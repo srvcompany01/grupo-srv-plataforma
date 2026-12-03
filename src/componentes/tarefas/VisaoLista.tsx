@@ -4,10 +4,10 @@ import { Ic } from '@/componentes/app/Ic'
 import { PainelCampos } from './PainelCampos'
 import { EVENTO_ABRIR_COLUNAS } from '@/dominio/eventos-lista'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
-import { Archive, ArrowLeftToLine, ArrowRightToLine, EyeOff, Flag, MoveHorizontal, Plus, Settings2, Trash2, UserRound, X } from 'lucide-react'
+import { Archive, ArrowLeftToLine, ArrowRightToLine, Copy, EyeOff, Flag, MoveHorizontal, Plus, Settings2, Trash2, UserRound, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, useTransition, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { arquivarCampoGestaoAcao } from '@/app/(app)/config/campos/acoes'
-import { arquivarTarefasAcao } from '@/app/(app)/tarefas/acoes'
+import { arquivarTarefasAcao, duplicarTarefasAcao } from '@/app/(app)/tarefas/acoes'
 import { IconeVisual } from '@/componentes/IconeVisual'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/componentes/ui/dropdown-menu'
 import type { GrupoTarefas } from '@/dominio/agrupamento'
@@ -235,6 +235,10 @@ export function VisaoLista({ grupos, ctx, criarEm, euId, chaveLarguras }: { grup
       return true
     })
   }
+  const duplicarSelecionadas = () =>
+    iniciarExclusao(async () => {
+      if (avisar(await duplicarTarefasAcao(idsRaizSelecionados()), true)) setSelecionadas(new Set())
+    })
   const excluirSelecionadas = async () => {
     const quantidade = selecionadas.size
     if (!quantidade || !(await confirmar({ titulo: `Excluir ${quantidade} ${quantidade === 1 ? 'tarefa' : 'tarefas'}?`, descricao: 'As subtarefas relacionadas também serão removidas da visualização.', confirmar: 'Excluir', perigo: true }))) return
@@ -406,6 +410,7 @@ export function VisaoLista({ grupos, ctx, criarEm, euId, chaveLarguras }: { grup
         <div className="ls-lote">
           <span>{selecionadas.size} {selecionadas.size === 1 ? 'selecionada' : 'selecionadas'}</span>
           {selecionadas.size >= 2 && <EditarCamposEmLote ids={[...selecionadas]} campos={campos} equipe={ctx.equipe} />}
+          <button type="button" disabled={excluindo} onClick={duplicarSelecionadas}><Copy />Duplicar</button>
           <button type="button" disabled={excluindo} onClick={excluirSelecionadas}><Trash2 />{excluindo ? 'Excluindo…' : 'Excluir'}</button>
           <button type="button" disabled={excluindo} onClick={() => setSelecionadas(new Set())}><X /> Limpar seleção</button>
         </div>

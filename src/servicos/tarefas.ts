@@ -208,6 +208,53 @@ export async function arquivarTarefas(sb: Supabase, ids: string[]) {
   if (!count) throw { code: '42501' }
 }
 
+/**
+ * Duplica a tarefa com tudo (responsáveis, etiquetas, cliente, datas, descrição, valores dos campos) e as subtarefas.
+ * A cópia entra no fim da lista, no mesmo status; só a tarefa-raiz ganha " (cópia)" no título.
+ * Devolve o id da cópia.
+ */
+export async function duplicarTarefa(sb: Supabase, id: string): Promise<string> {
+  const copiar = async (origemId: string, paiId: string | null, sufixo: string): Promise<string> => {
+    const [{ data: t, error }, { data: resp, error: e2 }, { data: tags, error: e3 }, { data: valores, error: e4 }] = await Promise.all([
+      sb.from('tasks').select('list_id, title, description, status_id, priority, start_date, due_date, due_time, estimate_minutes, visible_to_client, client_id').eq('id', origemId).is('archived_at', null).single(),
+      sb.from('task_assignees').select('user_id').eq('task_id', origemId),
+      sb.from('task_tags').select('tag_id').eq('task_id', origemId),
+      sb.from('task_custom_field_values').select('field_id, value').eq('task_id', origemId),
+    ])
+    if (error) throw error
+    if (e2) throw e2
+    if (e3) throw e3
+    if (e4) throw e4
+    const novaId = await criarTarefa(sb, { listaId: t.list_id, titulo: `${t.title}${sufixo}`, responsaveis: resp.map((r) => r.user_id), paiId, statusId: t.status_id })
+    await atualizarTarefa(sb, novaId, {
+      descricao: t.description ?? undefined,
+      prioridade: t.priority as Prioridade,
+      inicio: t.start_date,
+      prazo: t.due_date,
+      horario: t.due_time?.slice(0, 5) ?? null,
+      estimativaMin: t.estimate_minutes,
+      visivelCliente: t.visible_to_client,
+    })
+    if (t.client_id) {
+      const { error: ec } = await sb.from('tasks').update({ client_id: t.client_id }).eq('id', novaId)
+      if (ec) throw ec
+    }
+    if (tags.length) {
+      const { error: et } = await sb.from('task_tags').insert(tags.map((x) => ({ task_id: novaId, tag_id: x.tag_id })))
+      if (et) throw et
+    }
+    if (valores.length) {
+      const { error: ev } = await sb.from('task_custom_field_values').insert(valores.map((v) => ({ task_id: novaId, field_id: v.field_id, value: v.value })))
+      if (ev) throw ev
+    }
+    const { data: filhas, error: ef } = await sb.from('tasks').select('id').eq('parent_task_id', origemId).is('archived_at', null).order('position')
+    if (ef) throw ef
+    for (const f of filhas) await copiar(f.id, novaId, '')
+    return novaId
+  }
+  return copiar(id, (await sb.from('tasks').select('parent_task_id').eq('id', id).single()).data?.parent_task_id ?? null, ' (cópia)')
+}
+
 export type TarefaCompleta = {
   id: string
   titulo: string

@@ -72,6 +72,14 @@ export async function arquivarTarefasAcao(ids: string[]): Promise<Resultado> {
   return executar((sb) => tarefas.arquivarTarefas(sb, unicos), `${unicos.length} ${unicos.length === 1 ? 'tarefa excluída' : 'tarefas excluídas'}.`)
 }
 
+export async function duplicarTarefasAcao(ids: string[]): Promise<Resultado> {
+  const unicos = [...new Set(ids)].slice(0, 50)
+  if (!unicos.length) return { erro: 'Selecione ao menos uma tarefa.' }
+  return executar(async (sb) => {
+    for (const id of unicos) await tarefas.duplicarTarefa(sb, id)
+  }, `${unicos.length} ${unicos.length === 1 ? 'tarefa duplicada' : 'tarefas duplicadas'}.`)
+}
+
 export async function criarStatusAcao(listaId: string, nome: string, cor: string, categoria: Categoria): Promise<Resultado> {
   if (!nome.trim()) return { erro: 'Informe o nome do status.' }
   return executar((sb) => status.criarStatus(sb, listaId, nome.trim(), cor, categoria), 'Status criado.')
