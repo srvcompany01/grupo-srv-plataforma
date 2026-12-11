@@ -724,6 +724,12 @@ export type Database = {
         Update: { id?: string; form_id?: string; task_id?: string | null; answers?: Json; questions?: Json; score?: number; attribution?: Json; dedup_key?: string | null; created_at?: string }
         Relationships: []
       }
+      form_partials: {
+        Row: { id: string; form_id: string; session_id: string; answers: Json; step: number; score: number; attribution: Json; completed_at: string | null; contacted_at: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; form_id: string; session_id: string; answers?: Json; step?: number; score?: number; attribution?: Json; completed_at?: string | null; contacted_at?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; form_id?: string; session_id?: string; answers?: Json; step?: number; score?: number; attribution?: Json; completed_at?: string | null; contacted_at?: string | null; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
       folders: {
         Row: {
           archived_at: string | null

@@ -4,7 +4,7 @@ import type { CampoFormulario, ConfigFormulario, RespostasFormulario } from '@/d
 const hash = (v: string) => createHash('sha256').update(v.trim().toLowerCase()).digest('hex')
 const VERSAO = 'v21.0'
 
-export type ContextoConversao = { eventId: string; url: string; ip?: string | null; userAgent?: string | null; fbp?: string | null; fbc?: string | null }
+export type ContextoConversao = { eventId: string; url: string; ip?: string | null; userAgent?: string | null; fbp?: string | null; fbc?: string | null; evento?: string }
 
 /** Dados do usuário em hash, como a Meta exige. Só usa respostas de e-mail, telefone e nome. */
 export function dadosDoUsuarioMeta(campos: CampoFormulario[], respostas: RespostasFormulario, ctx: ContextoConversao) {
@@ -36,7 +36,7 @@ export async function enviarLeadMeta(config: ConfigFormulario, nome: string, cam
   if (!config.metaPixelId || !config.metaApiToken) return
   const corpo: Record<string, unknown> = {
     data: [{
-      event_name: 'Lead', event_time: Math.floor(Date.now() / 1000), event_id: ctx.eventId, action_source: 'website', event_source_url: ctx.url,
+      event_name: ctx.evento ?? 'Lead', event_time: Math.floor(Date.now() / 1000), event_id: ctx.eventId, action_source: 'website', event_source_url: ctx.url,
       user_data: dadosDoUsuarioMeta(campos, respostas, ctx), custom_data: { content_name: nome },
     }],
   }

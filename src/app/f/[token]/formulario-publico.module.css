@@ -96,3 +96,36 @@
 .depoimento blockquote svg { position: absolute; top: 20px; left: 18px; width: 24px; height: 24px; color: var(--form-resposta); opacity: .9; }
 .depoimento figcaption { display: flex; align-items: center; gap: 8px; padding: 10px 20px; font-size: 14px; background: color-mix(in srgb, var(--form-resposta) 10%, transparent); }
 .depoimento figcaption img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+
+.erroCampo { margin: 0; font-size: 13px; line-height: 1.5; color: #aa2424; }
+.telefone { display: flex; gap: 8px; min-width: 0; }
+.telefone select, .telefone input { box-sizing: border-box; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid transparent; border-radius: var(--form-raio); background: color-mix(in srgb, var(--form-texto) 5%, var(--form-fundo)); color: var(--form-resposta); font: inherit; font-size: 16px; }
+.telefone select { flex: none; width: 110px; }
+.telefone input { flex: 1; }
+.telefone select:focus, .telefone input:focus { border-color: var(--form-resposta); box-shadow: 0 0 0 3px color-mix(in srgb, var(--form-resposta) 15%, transparent); outline: none; }
+.pagina[data-modo='conversa'] .telefone input, .pagina[data-modo='conversa'] .telefone select { border: 0; border-bottom: 2px solid color-mix(in srgb, var(--form-resposta) 45%, transparent); border-radius: 0; background: transparent; font-size: 22px; }
+.rodizio { max-width: 760px; margin: 24px auto 0; animation: aparecer 300ms ease; }
+@keyframes aparecer { from { opacity: 0; transform: translateY(6px); } }
+.principal { display: contents; }
+.painel { display: none; }
+.pagina[data-layout='dividido'] { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0; padding: 0; }
+.pagina[data-layout='dividido'][data-painel='direita'] { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+.pagina[data-layout='dividido'][data-painel='direita'] .painel { order: 2; }
+.pagina[data-layout='dividido'] .principal { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 64px 48px; }
+.pagina[data-layout='dividido'] .logo, .pagina[data-modo='conversa'][data-layout='dividido'] .logo { position: static; width: 100%; max-width: 760px; margin: 0 auto 24px; }
+.pagina[data-modo='conversa'][data-layout='dividido'] { padding: 0; }
+.pagina[data-layout='dividido'] .painel { display: flex; flex-direction: column; justify-content: center; gap: 24px; min-width: 0; padding: 64px 48px; background: color-mix(in srgb, var(--form-resposta) 14%, var(--form-fundo)) center / cover; }
+.painel[data-imagem='true'] { color: #fff; }
+.painel h2 { margin: 0; font-size: clamp(24px, 3vw, 36px); line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.painel p { margin: 0; font-size: 17px; line-height: 1.6; opacity: .85; white-space: pre-line; overflow-wrap: anywhere; }
+.logos { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.logos li { display: flex; align-items: center; justify-content: center; padding: 8px 14px; border-radius: var(--form-raio); background: #fff; }
+.logos img { display: block; width: auto; max-width: 110px; height: auto; max-height: 36px; object-fit: contain; }
+.painel .rodizio { width: 100%; max-width: none; margin: 0; color: var(--form-texto); }
+@media (max-width: 860px) {
+  .pagina[data-layout='dividido'], .pagina[data-layout='dividido'][data-painel='direita'] { grid-template-columns: minmax(0, 1fr); }
+  .pagina[data-layout='dividido'] .painel, .pagina[data-layout='dividido'][data-painel='direita'] .painel { order: 2; padding: 40px 20px; }
+  .pagina[data-layout='dividido'] .principal { padding: 72px 20px 32px; }
+}
+@media (prefers-reduced-motion: reduce) { .rodizio { animation: none; } }
+.pagina[data-layout='dividido'] .avisoPrevia { grid-column: 1 / -1; margin: 12px auto; }

@@ -29,6 +29,18 @@ export function numeroWhatsappFormulario(valor: string): string | null {
   return /^[1-9]\d{9,14}$/.test(numero) && !/^(\d)\1+$/.test(numero) ? numero : null
 }
 
+export const RegraDestinoSchema = z.object({
+  campo: z.string().max(80).describe("'pontos' (pontuação) ou a chave de uma pergunta."),
+  operador: z.enum(['igual', 'diferente', 'contem', 'maiorIgual', 'menorIgual']),
+  valor: z.string().trim().max(200).describe("Em igual/diferente/contem, separe alternativas com |."),
+  destino: z.enum(['link', 'whatsapp']).default('link'),
+  link: url.default(''), whatsapp: z.string().trim().max(40).default(''),
+  titulo: z.string().max(200).default(''), texto: z.string().max(2000).default(''),
+}).superRefine((r, ctx) => {
+  if (r.destino === 'whatsapp' && !numeroWhatsappFormulario(r.whatsapp)) ctx.addIssue({ code: 'custom', path: ['whatsapp'], message: 'Informe um WhatsApp válido em cada regra que abre o WhatsApp.' })
+  if (!r.campo || r.valor === '') ctx.addIssue({ code: 'custom', path: ['valor'], message: 'Complete a pergunta e o valor de cada regra de destino.' })
+})
+export type RegraDestino = z.infer<typeof RegraDestinoSchema>
 export const ConfigFormularioSchema = z.object({
   usarDominioBiolytics: z.boolean().default(false).describe('Usa o endereço Biolytics do cliente selecionado; requer cliente com página da bio.'),
   modo: z.enum(['conversa', 'pagina']).default('pagina'),
@@ -47,6 +59,16 @@ export const ConfigFormularioSchema = z.object({
   barraProgresso: z.boolean().default(true).describe('Barra no topo que enche conforme a pessoa responde.'),
   logoPosicao: z.enum(['esquerda', 'centro']).default('esquerda'),
   rodape: z.string().max(600, 'O rodapé deve ter até 600 caracteres.').default('').describe('Texto pequeno no fim da página, como consentimento e direitos.'),
+  layout: z.enum(['simples', 'dividido']).default('simples').describe('dividido = painel lateral com imagem, logos de clientes e depoimento ao lado do formulário.'),
+  painelPosicao: z.enum(['esquerda', 'direita']).default('esquerda'),
+  painelImagem: url.default(''), painelTitulo: z.string().max(200).default(''), painelTexto: z.string().max(600).default(''),
+  painelLogos: z.array(url).max(8, 'O painel aceita até 8 logos.').transform((a) => a.filter(Boolean)).default([]).describe('Mural de logos de clientes no painel lateral (URLs HTTPS).'),
+  depoimentos: z.array(z.object({ texto: z.string().trim().min(1, 'Escreva o texto do depoimento.').max(600, 'O depoimento deve ter até 600 caracteres.'), autor: z.string().trim().max(120).default(''), foto: url.default('') })).max(10, 'Cadastre até 10 depoimentos.').default([]).describe('Lista de depoimentos: um aparece por etapa, em rodízio, no painel lateral ou abaixo do formulário.'),
+  salvarPorEtapa: z.boolean().default(false).describe('Guarda as respostas parciais enquanto a pessoa preenche, para recuperar quem desistiu no meio.'),
+  mensagemRecuperacao: z.string().max(600).default('').describe('Mensagem do contato de recuperação. Aceita {nome}.'),
+  eventosFunil: z.boolean().default(false).describe('Dispara eventos de funil (primeiro campo e lead qualificado) no Pixel, Google e dataLayer.'),
+  pontosQualificado: z.number().int().min(-100000).max(100000).nullable().default(null).describe('Pontuação mínima para o lead contar como qualificado. null = sem qualificação.'),
+  regrasDestino: z.array(RegraDestinoSchema).max(10, 'Cadastre até 10 regras de destino.').default([]).describe('Encerramento condicional: a primeira regra que bater define a página final.'),
   textoEnvio: z.string().trim().min(1).max(50).default('Enviar respostas'), duplicadoPor: z.string().max(80).default(''), capturarUtm: z.boolean().default(true),
 }).superRefine((c, ctx) => {
   if (c.metaApiToken && !c.metaPixelId) ctx.addIssue({ code: 'custom', path: ['metaPixelId'], message: 'Informe o ID do Pixel da Meta para usar a API de Conversões.' })
@@ -90,7 +112,7 @@ export const PerguntaSchema = z.object({
   tipo: z.enum(TIPOS_PERGUNTA).optional(), descricao: z.string().max(2000).optional(), placeholder: z.string().max(200).optional(),
   opcoes: z.array(z.string().trim().min(1).max(200)).max(100).optional(), multipla: z.boolean().optional(),
   minimo: z.number().finite().optional(), maximo: z.number().finite().optional(), limite: z.number().int().min(1).max(20000).optional(),
-  imagem: url.optional(), midias: z.array(MidiaSchema).max(6, 'Cada pergunta aceita até 6 blocos de mídia.').optional(), pontos: z.record(z.string(), z.number().int().min(-10000).max(10000)).optional(),
+  telefoneAvancado: z.boolean().optional().describe('Só para telefone: seletor de país, máscara e validação real do número.'), imagem: url.optional(), midias: z.array(MidiaSchema).max(6, 'Cada pergunta aceita até 6 blocos de mídia.').optional(), pontos: z.record(z.string(), z.number().int().min(-10000).max(10000)).optional(),
   condicao: z.object({ campo: chave, operador: z.enum(['igual', 'diferente', 'contem', 'preenchido']), valor: z.string().max(200).default('') }).optional(),
 })
 export type CampoFormulario = z.infer<typeof PerguntaSchema>
@@ -147,6 +169,7 @@ export function validarResposta(c: CampoFormulario, valor: ValorResposta | undef
     const min = c.minimo ?? (c.tipo === 'rating' ? 1 : undefined), max = c.maximo ?? (c.tipo === 'rating' ? 5 : undefined)
     if ((min !== undefined && valor < min) || (max !== undefined && valor > max)) return `Valor fora dos limites em: ${c.label}.`
   }
+  if (c.tipo === 'phone' && c.telefoneAvancado && !numeroWhatsappFormulario(texto)) return `Telefone inválido em: ${c.label}. Confira o DDD e o número.`
   if (c.tipo === 'email' && !z.email().safeParse(texto).success) return `E-mail inválido em: ${c.label}.`
   if (c.tipo === 'site' && !/^https?:\/\//i.test(texto)) return `Use um link com http:// ou https:// em: ${c.label}.`
   if (c.tipo === 'date' && (!/^\d{4}-\d{2}-\d{2}$/.test(texto) || Number.isNaN(Date.parse(texto)) || (!Number.isNaN(Date.parse(texto)) && new Date(texto).toISOString().slice(0, 10) !== texto))) return `Data inválida em: ${c.label}.`
@@ -186,7 +209,7 @@ export function whatsappDoFormulario(nome: string, campos: CampoFormulario[], re
   if (config.destinoFinal !== 'whatsapp' || !numero) return null
   const blocos = [`*${tituloDaMensagem(nome)}*`, 'Respostas do formulário']
   for (const c of perguntasVisiveis(campos, respostas)) {
-    if (c.tipo !== 'statement') blocos.push(`*${tituloDaMensagem(c.label)}*\n${respostaParaWhatsapp(c, respostas[c.key])}`)
+    if (c.tipo !== 'statement') blocos.push(`*${tituloDaMensagem(interpolarTexto(c.label, campos, respostas))}*\n${respostaParaWhatsapp(c, respostas[c.key])}`)
   }
   if (config.mostrarPontuacao) blocos.push(`*Pontuação:* ${pontuacaoFormulario(campos, respostas)}`)
   if (config.capturarUtm) {
@@ -219,4 +242,60 @@ export function respostasDoForm(campos: CampoFormulario[], tipos: Record<string,
 export function valorCsv(valor: unknown): string {
   const texto = Array.isArray(valor) ? valor.join(', ') : String(valor ?? '')
   return `"${(/^[\s]*[=+\-@\t\r]/.test(texto) ? "'" : '') + texto.replaceAll('"', '""')}"`
+}
+
+const semAcento = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+const textoDaResposta = (v: ValorResposta | undefined) => v === undefined || typeof v === 'boolean' ? '' : Array.isArray(v) ? v.join(', ') : String(v).trim()
+/** Troca {nome} pelo primeiro nome já respondido e {Rótulo da pergunta} pela resposta dela. Sem chaves, devolve o texto como está. */
+export function interpolarTexto(texto: string, campos: CampoFormulario[], respostas: RespostasFormulario): string {
+  if (!texto.includes('{')) return texto
+  let removeu = false
+  const r = texto.replace(/\{([^{}]{1,60})\}/g, (inteiro, bruto: string) => {
+    const chave = semAcento(bruto)
+    const completo = chave === 'nome completo'
+    const alvo = chave === 'nome' || completo ? campos.find((c) => c.tipo === 'name' && textoDaResposta(respostas[c.key])) : campos.find((c) => c.tipo !== 'statement' && semAcento(c.label) === chave)
+    if (!alvo && !['nome', 'nome completo'].includes(chave)) return inteiro
+    const valor = alvo ? textoDaResposta(respostas[alvo.key]) : ''
+    if (!valor) { removeu = true; return '' }
+    return chave === 'nome' ? valor.split(/\s+/)[0] : valor
+  })
+  return removeu ? r.replace(/\s+([,.!?;:])/g, '$1').replace(/,\s*([!?.])/g, '$1').replace(/\s{2,}/g, ' ').trim() : r
+}
+
+/** Primeira regra de destino que bate com as respostas (ou com a pontuação). Sem regras, devolve null e vale o encerramento padrão. */
+export function regraDestinoFormulario(config: ConfigFormulario, campos: CampoFormulario[], respostas: RespostasFormulario): RegraDestino | null {
+  if (!config.regrasDestino.length) return null
+  const pontos = pontuacaoFormulario(campos, respostas)
+  const visiveis = new Set(perguntasVisiveis(campos, respostas).map((c) => c.key))
+  return config.regrasDestino.find((r) => {
+    if (r.campo !== 'pontos' && !visiveis.has(r.campo)) return false
+    const bruto = r.campo === 'pontos' ? pontos : respostas[r.campo]
+    const valores = (Array.isArray(bruto) ? bruto : [String(bruto ?? '')]).map(String)
+    const alvos = r.valor.split('|').map((v) => v.trim()).filter(Boolean)
+    if (r.operador === 'igual') return valores.some((v) => alvos.includes(v))
+    if (r.operador === 'diferente') return !valores.some((v) => alvos.includes(v))
+    if (r.operador === 'contem') return valores.some((v) => alvos.some((a) => v.toLowerCase().includes(a.toLowerCase())))
+    const n = Number(valores[0]), alvo = Number(r.valor.replace(',', '.'))
+    return valores[0] !== '' && Number.isFinite(n) && Number.isFinite(alvo) && (r.operador === 'maiorIgual' ? n >= alvo : n <= alvo)
+  }) ?? null
+}
+/** Encerramento do envio: a regra que bateu (se houver) e a mensagem do WhatsApp correspondente. */
+export function destinoFinalFormulario(nome: string, campos: CampoFormulario[], respostas: RespostasFormulario, config: ConfigFormulario, origem: Record<string, string> = {}): { regra: RegraDestino | null; whatsapp: MensagemWhatsappFormulario | null } {
+  const regra = regraDestinoFormulario(config, campos, respostas)
+  if (!regra) return { regra, whatsapp: whatsappDoFormulario(nome, campos, respostas, config, origem) }
+  return { regra, whatsapp: regra.destino === 'whatsapp' ? whatsappDoFormulario(nome, campos, respostas, { ...config, destinoFinal: 'whatsapp', whatsappFinal: regra.whatsapp }, origem) : null }
+}
+/** Lead qualificado = pontuação mínima definida e atingida. Sem mínimo, ninguém é qualificado. */
+export function leadQualificado(config: ConfigFormulario, campos: CampoFormulario[], respostas: RespostasFormulario): boolean {
+  return config.pontosQualificado !== null && pontuacaoFormulario(campos, respostas) >= config.pontosQualificado
+}
+
+export const PAISES_TELEFONE = [{ ddi: '55', nome: 'Brasil', bandeira: '🇧🇷' }, { ddi: '351', nome: 'Portugal', bandeira: '🇵🇹' }, { ddi: '1', nome: 'EUA e Canadá', bandeira: '🇺🇸' }, { ddi: '54', nome: 'Argentina', bandeira: '🇦🇷' }, { ddi: '56', nome: 'Chile', bandeira: '🇨🇱' }, { ddi: '57', nome: 'Colômbia', bandeira: '🇨🇴' }, { ddi: '52', nome: 'México', bandeira: '🇲🇽' }, { ddi: '595', nome: 'Paraguai', bandeira: '🇵🇾' }, { ddi: '598', nome: 'Uruguai', bandeira: '🇺🇾' }, { ddi: '34', nome: 'Espanha', bandeira: '🇪🇸' }, { ddi: '44', nome: 'Reino Unido', bandeira: '🇬🇧' }, { ddi: '49', nome: 'Alemanha', bandeira: '🇩🇪' }, { ddi: '33', nome: 'França', bandeira: '🇫🇷' }, { ddi: '39', nome: 'Itália', bandeira: '🇮🇹' }, { ddi: '244', nome: 'Angola', bandeira: '🇦🇴' }, { ddi: '258', nome: 'Moçambique', bandeira: '🇲🇿' }] as const
+/** Valor guardado: "+55 (91) 99999-9999". Só o Brasil tem máscara; os demais países guardam os dígitos. */
+export function telefoneComMascara(ddi: string, digitos: string): string {
+  const d = digitos.replace(/\D/g, '').slice(0, ddi === '55' ? 11 : 13)
+  if (!d) return ''
+  if (ddi !== '55') return `+${ddi} ${d}`
+  const corte = d.length > 10 ? 7 : 6
+  return `+55 ${d.length <= 2 ? `(${d}` : `(${d.slice(0, 2)}) ${d.slice(2, corte)}${d.length > corte ? `-${d.slice(corte)}` : ''}`}`
 }

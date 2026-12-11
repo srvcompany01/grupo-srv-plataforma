@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { camposOferecidos, respostasDoForm } from '@/dominio/formularios'
+import { camposOferecidos, ConfigFormularioSchema, configuracaoFormulario, destinoFinalFormulario, interpolarTexto, leadQualificado, regraDestinoFormulario, respostasDoForm, telefoneComMascara, validarResposta, type CampoFormulario } from '@/dominio/formularios'
 import type { DefinicaoCampo } from '@/dominio/personalizacao'
 
 const def = (id: string, tipo: DefinicaoCampo['tipo']): DefinicaoCampo => ({ id, espacoId: null, nome: id, tipo, configuracao: {}, cor: '#000000', icone: 'type' })
@@ -48,5 +48,50 @@ describe('mídias da pergunta', () => {
     expect(ok.midias?.[1]).toMatchObject({ urls: ['https://a.com/1.png', 'https://a.com/2.png'] })
     expect(PerguntaSchema.safeParse({ ...base, midias: [{ tipo: 'video', url: 'https://x.com/pagina' }] }).success).toBe(false)
     expect(PerguntaSchema.safeParse({ ...base, midias: [{ tipo: 'carrossel', urls: ['https://a.com/1.png'] }] }).success).toBe(false)
+  })
+})
+
+describe('recursos opcionais do construtor', () => {
+  const campos: CampoFormulario[] = [
+    { key: 'title', label: 'Como podemos ajudar?', required: true, tipo: 'text' },
+    { key: 'q_nome1234', label: 'Qual seu nome?', required: true, tipo: 'name' },
+    { key: 'q_fatura12', label: 'Faturamento', required: true, tipo: 'multiple_choice', opcoes: ['Baixo', 'Alto'], pontos: { Baixo: 1, Alto: 5 } },
+  ]
+  const resp = { title: 'x', q_nome1234: 'Maria Souza', q_fatura12: 'Alto' }
+
+  it('um formulário simples não ativa nenhum recurso', () => {
+    const c = configuracaoFormulario({})
+    expect(c).toMatchObject({ layout: 'simples', depoimentos: [], regrasDestino: [], salvarPorEtapa: false, eventosFunil: false, pontosQualificado: null })
+    expect(regraDestinoFormulario(c, campos, resp)).toBeNull()
+    expect(leadQualificado(c, campos, resp)).toBe(false)
+  })
+  it('repete o nome e outras respostas no texto, e limpa a vírgula quando não há resposta', () => {
+    expect(interpolarTexto('Prazer, {nome}!', campos, resp)).toBe('Prazer, Maria!')
+    expect(interpolarTexto('Você tem {faturamento}', campos, resp)).toBe('Você tem Alto')
+    expect(interpolarTexto('Prazer, {nome}!', campos, {})).toBe('Prazer!')
+    expect(interpolarTexto('Sem {chave}', campos, resp)).toBe('Sem {chave}')
+  })
+  it('a primeira regra que bate define o destino, por pontos ou por resposta', () => {
+    const c = configuracaoFormulario({ pontosQualificado: 5, regrasDestino: [
+      { campo: 'q_fatura12', operador: 'igual', valor: 'Alto|Médio', destino: 'link', link: 'https://exemplo.com/alto' },
+      { campo: 'pontos', operador: 'maiorIgual', valor: '1', destino: 'link', link: 'https://exemplo.com/geral' },
+    ] })
+    expect(regraDestinoFormulario(c, campos, resp)?.link).toBe('https://exemplo.com/alto')
+    expect(regraDestinoFormulario(c, campos, { ...resp, q_fatura12: 'Baixo' })?.link).toBe('https://exemplo.com/geral')
+    expect(leadQualificado(c, campos, resp)).toBe(true)
+    expect(leadQualificado(c, campos, { ...resp, q_fatura12: 'Baixo' })).toBe(false)
+  })
+  it('regra pelo WhatsApp monta a mensagem e exige número válido', () => {
+    const c = configuracaoFormulario({ regrasDestino: [{ campo: 'pontos', operador: 'maiorIgual', valor: '5', destino: 'whatsapp', whatsapp: '+55 (91) 99999-9999' }] })
+    expect(destinoFinalFormulario('Contato', campos, resp, c).whatsapp?.numero).toBe('5591999999999')
+    expect(ConfigFormularioSchema.safeParse({ regrasDestino: [{ campo: 'pontos', operador: 'igual', valor: '1', destino: 'whatsapp', whatsapp: '123' }] }).success).toBe(false)
+  })
+  it('telefone avançado aplica máscara e valida o número', () => {
+    expect(telefoneComMascara('55', '91999998888')).toBe('+55 (91) 99999-8888')
+    expect(telefoneComMascara('351', '912345678')).toBe('+351 912345678')
+    const tel: CampoFormulario = { key: 'q_tel12345', label: 'Telefone', required: true, tipo: 'phone', telefoneAvancado: true }
+    expect(validarResposta(tel, '+55 (91) 99999-8888')).toBeNull()
+    expect(validarResposta(tel, '+55 (91) 9')).toMatch(/inválido/)
+    expect(validarResposta({ ...tel, telefoneAvancado: undefined }, '12')).toBeNull()
   })
 })

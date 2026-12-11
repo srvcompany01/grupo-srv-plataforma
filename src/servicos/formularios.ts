@@ -187,3 +187,27 @@ export async function publicarRascunhoFormulario(sb: Supabase, formularioId: str
   if (!entrada.success) throw erroFormulario('O rascunho está inválido. Abra o editor e confira os campos.')
   await salvarFormulario(sb, formularioId, entrada.data, true)
 }
+
+/** Guarda (ou atualiza) as respostas parciais de uma sessão. Cliente de serviço: quem preenche não tem login. */
+export async function salvarRespostaParcial(sb: Supabase, token: string, sessao: string, respostas: Json, etapa: number, pontuacao: number, origem: Json): Promise<void> {
+  const { data: f } = await sb.from('forms').select('id').eq('token', token).eq('active', true).is('archived_at', null).maybeSingle()
+  if (!f) return
+  const { error } = await sb.from('form_partials').upsert({ form_id: f.id, session_id: sessao, answers: respostas, step: etapa, score: pontuacao, attribution: origem, updated_at: new Date().toISOString() }, { onConflict: 'form_id,session_id' })
+  if (error) throw error
+}
+/** Marca a sessão como concluída para ela sair da lista de incompletas. */
+export async function concluirRespostaParcial(sb: Supabase, token: string, sessao: string): Promise<void> {
+  const { data: f } = await sb.from('forms').select('id').eq('token', token).maybeSingle()
+  // upsert: se o último salvamento ainda estiver a caminho, ele não reabre a sessão (completed_at não é reescrito)
+  if (f) await sb.from('form_partials').upsert({ form_id: f.id, session_id: sessao, completed_at: new Date().toISOString() }, { onConflict: 'form_id,session_id' })
+}
+export type RespostaParcial = { id: string; respostas: RespostasFormulario; etapa: number; pontuacao: number; origem: Record<string, string>; atualizadaEm: string; contatadaEm: string | null }
+export async function respostasParciais(sb: Supabase, formularioId: string): Promise<RespostaParcial[]> {
+  const { data, error } = await sb.from('form_partials').select('id, answers, step, score, attribution, updated_at, contacted_at').eq('form_id', formularioId).is('completed_at', null).order('updated_at', { ascending: false }).limit(100)
+  if (error) throw error
+  return (data ?? []).map((r) => ({ id: r.id, respostas: r.answers as RespostasFormulario, etapa: r.step, pontuacao: r.score, origem: r.attribution as Record<string, string>, atualizadaEm: r.updated_at, contatadaEm: r.contacted_at }))
+}
+export async function marcarParcialContatada(sb: Supabase, id: string, contatada: boolean): Promise<void> {
+  const { error } = await sb.from('form_partials').update({ contacted_at: contatada ? new Date().toISOString() : null }).eq('id', id)
+  if (error) throw error
+}

@@ -5,7 +5,7 @@ import type { EntradaFormulario } from '@/dominio/formularios'
 import { exigirAdmin } from '@/infra/supabase/sessao'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
 import { tentar, type Resultado } from '@/servicos/acao'
-import { alternarFormulario, arquivarFormulario, duplicarFormulario, linkPublicadoFormulario, respostasFormulario, salvarFormulario, type RespostaFormulario } from '@/servicos/formularios'
+import { alternarFormulario, arquivarFormulario, duplicarFormulario, linkPublicadoFormulario, marcarParcialContatada, respostasFormulario, respostasParciais, salvarFormulario, type RespostaFormulario, type RespostaParcial } from '@/servicos/formularios'
 
 const atualizado = () => revalidatePath('/config/formularios')
 export async function salvarFormularioAcao(id: string | null, entrada: EntradaFormulario, publicar = true): Promise<{ ok?: string; erro?: string; id?: string; token?: string; urlPublica?: string | null }> {
@@ -37,4 +37,13 @@ export async function respostasFormularioAcao(id: string, pagina = 0): Promise<{
   if (!Number.isInteger(pagina) || pagina < 0) return { itens: [], total: 0, erro: 'Página inválida.' }
   try { return await respostasFormulario(await criarClienteServidor(), id, pagina) }
   catch { return { itens: [], total: 0, erro: 'Não foi possível carregar as respostas.' } }
+}
+export async function respostasParciaisAcao(id: string): Promise<{ itens: RespostaParcial[]; erro?: string }> {
+  await exigirAdmin()
+  try { return { itens: await respostasParciais(await criarClienteServidor(), id) } }
+  catch { return { itens: [], erro: 'Não foi possível carregar os leads incompletos. Confira se a migração das respostas parciais foi aplicada.' } }
+}
+export async function contatarParcialAcao(id: string, contatada: boolean): Promise<Resultado> {
+  await exigirAdmin(); const sb = await criarClienteServidor()
+  return tentar(() => marcarParcialContatada(sb, id, contatada), contatada ? 'Marcado como contatado.' : 'Marcação removida.')
 }
