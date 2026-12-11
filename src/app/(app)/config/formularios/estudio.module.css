@@ -81,3 +81,4 @@
   .canvas { padding: 16px; } .perguntaPrevia { min-height: 220px; padding: 24px 16px; } .perguntaPrevia label { font-size: 19px; } .propriedades { width: 100%; padding: 20px; } .fimLista { display: none; }
   .opcoes, .respostas, .compartilhar { padding: 16px; } .bloco { padding: 20px; } .cores { gap: 8px; } .resposta dl { grid-template-columns: 1fr; } .previaCompleta { padding: 12px; }
 }
+.blocoMidia { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: var(--bg); }

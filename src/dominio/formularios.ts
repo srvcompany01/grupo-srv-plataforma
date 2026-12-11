@@ -44,6 +44,9 @@ export const ConfigFormularioSchema = z.object({
   metaCodigoTeste: z.string().trim().max(40).regex(/^[A-Za-z0-9_-]*$/, 'Código de teste inválido.').default('').describe('test_event_code opcional para validar no Gerenciador de Eventos.'),
   googleTagId: z.string().trim().regex(/^((AW|G|GT)-[A-Za-z0-9]{4,20})?$/, 'Use o ID da tag do Google no formato AW-123456789 ou G-XXXXXXX.').default('').describe('Tag do Google (Google Ads AW- ou Analytics G-).'),
   googleRotuloConversao: z.string().trim().max(80).regex(/^[A-Za-z0-9_-]*$/, 'Rótulo de conversão inválido.').default('').describe('Rótulo da conversão do Google Ads disparada ao enviar.'),
+  barraProgresso: z.boolean().default(true).describe('Barra no topo que enche conforme a pessoa responde.'),
+  logoPosicao: z.enum(['esquerda', 'centro']).default('esquerda'),
+  rodape: z.string().max(600, 'O rodapé deve ter até 600 caracteres.').default('').describe('Texto pequeno no fim da página, como consentimento e direitos.'),
   textoEnvio: z.string().trim().min(1).max(50).default('Enviar respostas'), duplicadoPor: z.string().max(80).default(''), capturarUtm: z.boolean().default(true),
 }).superRefine((c, ctx) => {
   if (c.metaApiToken && !c.metaPixelId) ctx.addIssue({ code: 'custom', path: ['metaPixelId'], message: 'Informe o ID do Pixel da Meta para usar a API de Conversões.' })
@@ -60,12 +63,34 @@ export function configuracaoParaNavegador(c: ConfigFormulario): ConfigFormulario
 export function urlFormularioBiolytics(token: string, urlBiolytics: string | null | undefined): string | null {
   return token && urlBiolytics ? `${urlBiolytics.replace(/\/$/, '')}/f/${encodeURIComponent(token)}` : null
 }
+const urlMidia = url.min(1, 'Informe o endereço HTTPS de cada mídia.')
+/** Converte o link do vídeo no que pode ser embutido. Só YouTube, Vimeo e arquivos; o endereço do iframe é montado aqui, nunca copiado do usuário. */
+export function videoEmbutido(valor: string): { tipo: 'iframe' | 'arquivo'; src: string } | null {
+  let u: URL
+  try { u = new URL(valor.trim()) } catch { return null }
+  if (u.protocol !== 'https:') return null
+  const host = u.hostname.replace(/^(www|m)\./, '')
+  const yt = /^[\w-]{11}$/
+  const id = host === 'youtu.be' ? u.pathname.slice(1) : host === 'youtube.com' ? (u.pathname === '/watch' ? u.searchParams.get('v') : u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})/)?.[1]) : null
+  if (id && yt.test(id)) return { tipo: 'iframe', src: `https://www.youtube-nocookie.com/embed/${id}?rel=0` }
+  const vimeo = host === 'vimeo.com' ? u.pathname.match(/^\/(\d{5,12})(?:\/([0-9a-f]{8,12}))?$/) : null
+  if (vimeo) return { tipo: 'iframe', src: `https://player.vimeo.com/video/${vimeo[1]}${vimeo[2] ? `?h=${vimeo[2]}` : ''}` }
+  return /\.(mp4|webm|mov)$/i.test(u.pathname) ? { tipo: 'arquivo', src: u.href } : null
+}
+const posicaoMidia = z.enum(['acima', 'abaixo']).default('abaixo').describe('acima = antes da pergunta; abaixo = depois do botão.')
+export const MidiaSchema = z.discriminatedUnion('tipo', [
+  z.object({ tipo: z.literal('imagem'), posicao: posicaoMidia, url: urlMidia, legenda: z.string().trim().max(200).default('') }),
+  z.object({ tipo: z.literal('carrossel'), posicao: posicaoMidia, urls: z.preprocess((v) => Array.isArray(v) ? v.map((x) => typeof x === 'string' ? x.trim() : x).filter(Boolean) : v, z.array(urlMidia).min(2, 'O carrossel precisa de ao menos 2 imagens.').max(10, 'O carrossel aceita até 10 imagens.')) }),
+  z.object({ tipo: z.literal('video'), posicao: posicaoMidia, url: urlMidia.refine((v) => videoEmbutido(v) !== null, 'Use um link do YouTube, do Vimeo ou de um arquivo .mp4.'), legenda: z.string().trim().max(200).default('') }),
+  z.object({ tipo: z.literal('depoimento'), posicao: posicaoMidia, texto: z.string().trim().min(1, 'Escreva o texto do depoimento.').max(600, 'O depoimento deve ter até 600 caracteres.'), autor: z.string().trim().max(120).default(''), foto: url.default('') }),
+])
+export type MidiaFormulario = z.infer<typeof MidiaSchema>
 export const PerguntaSchema = z.object({
   key: chave, label: z.string().trim().min(1, 'Preencha o nome de cada campo.').max(120, 'O nome de cada campo deve ter até 120 caracteres.'), required: z.boolean(),
   tipo: z.enum(TIPOS_PERGUNTA).optional(), descricao: z.string().max(2000).optional(), placeholder: z.string().max(200).optional(),
   opcoes: z.array(z.string().trim().min(1).max(200)).max(100).optional(), multipla: z.boolean().optional(),
   minimo: z.number().finite().optional(), maximo: z.number().finite().optional(), limite: z.number().int().min(1).max(20000).optional(),
-  imagem: url.optional(), pontos: z.record(z.string(), z.number().int().min(-10000).max(10000)).optional(),
+  imagem: url.optional(), midias: z.array(MidiaSchema).max(6, 'Cada pergunta aceita até 6 blocos de mídia.').optional(), pontos: z.record(z.string(), z.number().int().min(-10000).max(10000)).optional(),
   condicao: z.object({ campo: chave, operador: z.enum(['igual', 'diferente', 'contem', 'preenchido']), valor: z.string().max(200).default('') }).optional(),
 })
 export type CampoFormulario = z.infer<typeof PerguntaSchema>

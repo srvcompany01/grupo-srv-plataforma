@@ -1,10 +1,10 @@
 'use client'
 
-import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, Copy, LoaderCircle, MessageCircle } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, Check, CheckCircle2, Copy, LoaderCircle, MessageCircle, Quote } from 'lucide-react'
 import Image from 'next/image'
 import Script from 'next/script'
 import { useId, useState, useTransition, type CSSProperties } from 'react'
-import { configuracaoFormulario, type ConfigFormulario, destinoWhatsappFormulario, perguntasVisiveis, pontuacaoFormulario, validarResposta, whatsappDoFormulario, type CampoFormulario, type MensagemWhatsappFormulario, type RespostasFormulario, type ValorResposta } from '@/dominio/formularios'
+import { configuracaoFormulario, type ConfigFormulario, destinoWhatsappFormulario, perguntasVisiveis, pontuacaoFormulario, validarResposta, videoEmbutido, whatsappDoFormulario, type CampoFormulario, type MidiaFormulario, type MensagemWhatsappFormulario, type RespostasFormulario, type ValorResposta } from '@/dominio/formularios'
 import type { FormularioPublico as Dados, CampoPublico } from '@/servicos/formularios'
 import { enviarFormularioAcao } from './acoes'
 import s from './formulario-publico.module.css'
@@ -23,7 +23,9 @@ export function FormularioPublico({ token, formulario, previa = false }: { token
   const atual = campos[posicao]
   const conversa = config.modo === 'conversa'
   const ultimo = posicao === campos.length - 1
-  const progresso = enviado ? 100 : !comecou ? 0 : Math.round((posicao / Math.max(1, campos.length)) * 100)
+  const perguntas = campos.filter((c) => c.tipo !== 'statement')
+  const respondidas = perguntas.filter((c) => { const v = respostas[c.key]; return v !== undefined && v !== '' && !(Array.isArray(v) && !v.length) }).length
+  const progresso = enviado ? 100 : !comecou ? 0 : conversa ? Math.round((posicao / Math.max(1, campos.length)) * 100) : Math.round((respondidas / Math.max(1, perguntas.length)) * 100)
   const estilo = {
     '--form-botao': config.corBotao, '--form-texto': config.corTexto, '--form-resposta': config.corResposta, '--form-fundo': config.corFundo,
     '--form-em-botao': (parseInt(config.corBotao.slice(1,3),16)*.299+parseInt(config.corBotao.slice(3,5),16)*.587+parseInt(config.corBotao.slice(5,7),16)*.114)>150?'#111113':'#ffffff', '--form-raio': `${config.bordas}px`, fontFamily: config.fonte === 'serif' ? 'Georgia, serif' : config.fonte === 'mono' ? 'var(--font-mono)' : 'var(--font-ui)',
@@ -66,10 +68,10 @@ export function FormularioPublico({ token, formulario, previa = false }: { token
   })
   const rastreio = !previa && <Rastreamento config={config} />
   return (
-    <section aria-label={formulario.nome} className={s.pagina} data-modo={config.modo} data-previa={previa} style={estilo}>
+    <section aria-label={formulario.nome} className={s.pagina} data-modo={config.modo} data-previa={previa} data-logo={config.logoPosicao} style={estilo}>
       {rastreio}
       {previa && <div className={s.avisoPrevia}>Prévia · nenhum dado será enviado</div>}
-      {conversa && <div className={s.progresso} role="progressbar" aria-label="Progresso do formulário" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progresso}><span style={{ width: `${progresso}%` }} /></div>}
+      {config.barraProgresso && <div className={s.progresso} role="progressbar" aria-label="Progresso do formulário" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progresso}><span style={{ width: `${progresso}%` }} /></div>}
       {config.logo && <div className={s.logo}><Image unoptimized width={150} height={64} src={config.logo} alt="Logotipo" referrerPolicy="no-referrer" /></div>}
       <div className={s.cartao}>
         {enviado ? <div className={s.sucesso}><CheckCircle2 aria-hidden /><h1 role="status">{config.tituloFinal}</h1><p>{config.textoFinal}</p>{config.mostrarPontuacao && <p className={s.pontuacao}>Sua pontuação: <strong>{pontuacaoFormulario(formulario.campos, respostas)}</strong></p>}{whatsapp ? <FinalWhatsapp whatsapp={whatsapp} rotulo={config.botaoFinal.trim() || 'Enviar pelo WhatsApp'} previa={previa} /> : config.destinoFinal === 'link' && config.linkFinal && config.botaoFinal ? <a className={s.botao} href={config.linkFinal} rel="noopener noreferrer">{config.botaoFinal}<ArrowRight aria-hidden /></a> : null}</div> : !comecou ? <section className={s.boasVindas}><h1>{config.tituloBoasVindas || formulario.nome}</h1><p>{config.textoBoasVindas || formulario.descricao}</p><button className={s.botao} type="button" onClick={() => setComecou(true)}>{config.botaoInicio}<ArrowRight aria-hidden /></button></section> : <>
@@ -88,13 +90,31 @@ export function FormularioPublico({ token, formulario, previa = false }: { token
                 {pendente ? <LoaderCircle className={s.carregando} aria-hidden /> : conversa && !ultimo ? <ArrowDown aria-hidden /> : <Check aria-hidden />}
                 {pendente ? 'Enviando…' : conversa && !ultimo ? atual?.tipo === 'statement' ? 'Continuar' : 'Avançar' : config.textoEnvio}
               </button>
-              {conversa && <span className={s.contador}>{posicao + 1} de {campos.length}</span>}
+              {conversa ? <span className={s.contador}>{posicao + 1} de {campos.length}</span> : config.barraProgresso && <span className={s.contador}>{progresso}%</span>}
             </div>
+            {(conversa ? atual ? [atual] : [] : campos).map((c) => <Midias key={c.key} midias={c.midias} posicao="abaixo" />)}
           </form>
         </>}
       </div>
+      {config.rodape && <p className={s.rodapePagina}>{config.rodape}</p>}
     </section>
   )
+}
+
+/** Imagem, carrossel, vídeo (VSL) e depoimento de uma pergunta. Os links já foram validados como HTTPS no schema. */
+export function Midias({ midias, posicao }: { midias?: MidiaFormulario[]; posicao: 'acima' | 'abaixo' }) {
+  const lista = (midias ?? []).filter((m) => m.posicao === posicao)
+  return lista.length ? <div className={s.midias}>{lista.map((m, i) => <Midia key={i} m={m} />)}</div> : null
+}
+function Midia({ m }: { m: MidiaFormulario }) {
+  if (m.tipo === 'imagem') return m.url ? <figure className={s.figura}><Image unoptimized width={800} height={450} src={m.url} alt={m.legenda || 'Imagem'} referrerPolicy="no-referrer" />{m.legenda && <figcaption>{m.legenda}</figcaption>}</figure> : null
+  if (m.tipo === 'carrossel') return <div className={s.carrossel} role="group" aria-roledescription="carrossel" aria-label="Carrossel de imagens" tabIndex={0}>{m.urls.filter(Boolean).map((u, i, a) => <Image key={`${u}-${i}`} unoptimized width={640} height={480} src={u} alt={`Imagem ${i + 1} de ${a.length}`} referrerPolicy="no-referrer" />)}</div>
+  if (m.tipo === 'video') {
+    const v = videoEmbutido(m.url)
+    if (!v) return null
+    return <figure className={s.figura}><div className={s.video}>{v.tipo === 'iframe' ? <iframe src={v.src} title={m.legenda || 'Vídeo'} loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /> : <video src={v.src} controls playsInline preload="metadata" aria-label={m.legenda || 'Vídeo'} />}</div>{m.legenda && <figcaption>{m.legenda}</figcaption>}</figure>
+  }
+  return <figure className={s.depoimento}><blockquote><Quote aria-hidden />{m.texto}</blockquote>{m.autor && <figcaption>{m.foto && <Image unoptimized width={28} height={28} src={m.foto} alt="" referrerPolicy="no-referrer" />}{m.autor}</figcaption>}</figure>
 }
 
 function FinalWhatsapp({ whatsapp, rotulo, previa }: { whatsapp: MensagemWhatsappFormulario; rotulo: string; previa: boolean }) {
@@ -130,6 +150,7 @@ export function CampoPergunta({ campo: c, valor, aoMudar, numero }: { campo: Cam
   const opcoes = c.opcoes ?? []
   const valores = Array.isArray(valor) ? valor : valor === undefined ? [] : [String(valor)]
   return <div className={s.campo} data-largo={longo || c.key === 'title'}>
+    <Midias midias={c.midias} posicao="acima" />
     <label htmlFor={id} className={s.pergunta}>{numero && <span className={s.numero}>{numero} <ArrowRight aria-hidden /></span>}{c.label}{c.required && <span className={s.asterisco} aria-hidden> *</span>}</label>
     {c.descricao && <p id={`${id}-ajuda`} className={s.descricao}>{c.descricao}</p>}
     {c.imagem && <div className={s.midia}><Image unoptimized width={800} height={400} src={c.imagem} alt="Imagem da pergunta" referrerPolicy="no-referrer" /></div>}

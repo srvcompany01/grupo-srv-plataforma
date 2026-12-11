@@ -49,7 +49,7 @@
 .midia img { display: block; max-width: 100%; max-height: 240px; border-radius: var(--form-raio); object-fit: contain; }
 .logo { width: min(800px, 100%); margin: 0 auto 24px; }
 .logo img { display: block; max-width: 150px; max-height: 64px; object-fit: contain; }
-.progresso { position: absolute; top: 0; left: 0; right: 0; height: 4px; background: color-mix(in srgb, var(--form-resposta) 12%, transparent); }
+.progresso { position: fixed; z-index: 2; top: 0; left: 0; right: 0; height: 6px; background: color-mix(in srgb, var(--form-resposta) 12%, transparent); }
 .progresso span { display: block; height: 100%; background: var(--form-resposta); transition: width 180ms ease; }
 .numero { display: inline-flex; align-items: center; gap: 4px; margin-right: 12px; color: var(--form-resposta); font-size: 14px; }
 .numero svg { width: 14px; }
@@ -77,3 +77,22 @@
   .pagina[data-modo='conversa'] .logo { top: 20px; left: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .carregando { animation: none; } .progresso span { transition: none; } }
+
+.pagina[data-previa='true'] .progresso { position: absolute; }
+.pagina[data-logo='centro'] .logo img { margin: 0 auto; }
+.pagina[data-modo='conversa'][data-logo='centro'] .logo { left: 0; right: 0; width: auto; }
+.rodapePagina { max-width: 760px; margin: 32px auto 0; font-size: 12px; line-height: 1.6; text-align: center; white-space: pre-line; opacity: .65; overflow-wrap: anywhere; }
+.midias { display: flex; flex-direction: column; gap: 16px; min-width: 0; margin: 8px 0; }
+.campo > .midias { margin: 0 0 4px; }
+.figura { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.figura img { display: block; width: 100%; height: auto; border-radius: var(--form-raio); }
+.figura figcaption { font-size: 13px; opacity: .7; }
+.video { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--form-raio); background: #000; }
+.video iframe, .video video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.carrossel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding-bottom: 6px; }
+.carrossel img { flex: none; width: min(85%, 420px); height: auto; scroll-snap-align: center; border-radius: var(--form-raio); object-fit: cover; }
+.depoimento { margin: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--form-texto) 12%, transparent); border-radius: var(--form-raio); background: color-mix(in srgb, var(--form-texto) 3%, var(--form-fundo)); box-shadow: 0 2px 10px color-mix(in srgb, var(--form-texto) 8%, transparent); }
+.depoimento blockquote { position: relative; margin: 0; padding: 20px 20px 20px 56px; font-size: 16px; line-height: 1.6; opacity: .8; white-space: pre-line; overflow-wrap: anywhere; }
+.depoimento blockquote svg { position: absolute; top: 20px; left: 18px; width: 24px; height: 24px; color: var(--form-resposta); opacity: .9; }
+.depoimento figcaption { display: flex; align-items: center; gap: 8px; padding: 10px 20px; font-size: 14px; background: color-mix(in srgb, var(--form-resposta) 10%, transparent); }
+.depoimento figcaption img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
