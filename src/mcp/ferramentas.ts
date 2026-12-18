@@ -23,6 +23,7 @@ import { hashtagsDoCliente, hashtagsDoClienteTodas, legendaComHashtags, salvarHa
 import { idDaPastaDoDrive } from '@/dominio/caixa-de-entrada'
 import { proximasJanelas, ranquearHorarios } from '@/dominio/horarios-postagem'
 import { guiaDeAnuncioGoogle, guiaDeAnuncioMeta, guiaDePost, MODOS_META_GUIA } from '@/dominio/guia-publicacao'
+import { DISPOSITIVOS_META, POSICOES_META, TAMANHO_MAX_IMAGEM } from '@/dominio/controle-anuncios'
 import { after } from 'next/server'
 import * as abasDaLista from '@/servicos/visoes-lista'
 import { ehTipoDeVisao } from '@/dominio/visoes-lista'
@@ -203,6 +204,14 @@ const PUBLICO_META = z.object({
   interesses: z.array(z.object({ id: z.string().max(40), nome: z.string().max(120) })).max(25).optional(),
   advantage: z.boolean().optional().describe('Público Advantage+ (a Meta amplia quando achar melhor)'),
 })
+const lista = (k: keyof typeof POSICOES_META) => z.array(z.enum(POSICOES_META[k])).max(POSICOES_META[k].length).optional()
+const POSICIONAMENTOS = z.object({
+  plataformas: z.array(z.enum(['facebook', 'instagram', 'whatsapp'])).min(1),
+  facebook: lista('facebook'),
+  instagram: lista('instagram'),
+  whatsapp: lista('whatsapp'),
+  dispositivos: z.array(z.enum(DISPOSITIVOS_META)).optional(),
+}).describe('Onde o anúncio aparece. Só posições de plataformas listadas em plataformas. Sem este campo, a Meta escolhe (Advantage+). Ex.: só feed = {plataformas:["facebook","instagram"],facebook:["feed"],instagram:["stream"]}')
 const ANUNCIO_META = z.object({
   criativoId: id('Criativo da biblioteca'),
   nome: z.string().max(80).optional(),
@@ -245,7 +254,7 @@ export const FERRAMENTAS: Ferramenta[] = [
         'Performance (aba Performance): por cliente e mês, investimento e leads pagos (Meta: formulários e conversas no WhatsApp/Direct; Google Ads: conversões), orgânico do Instagram (toques nos botões de contato do perfil e visitas à página da bio da plataforma: uma página só preto e branco com o nome e a logo do cliente, o botão do WhatsApp com mensagem pronta e botões extras, no domínio dedicado BIO_DOMINIO quando configurado; as visitas são contadas por origem (bio, story, anuncio) e cada toque por botão, sem robôs; ver_cliente traz o endereço em linkBio e link_bio_cliente o relatório: visitas, toques por botão, origem, por dia e insights; a aba Relatórios → Link da bio mostra o mesmo), leads orgânicos (cada pessoa que conclui o quiz da página da bio e abre o WhatsApp, uma vez por dia) e o faturamento (obrigatório) e o número de vendas (opcional) lançados pela equipe; calcula CPL, ROAS, custo por venda, ticket médio e conversão. Use performance_cliente e registrar_resultado_mes. Não há exclusão por aqui.',
         'Biolytics (área própria na barra lateral, /biolytics): a plataforma de captação e medição de cada cliente. Cada cliente usa os módulos que precisar; hoje são o Link da bio (página preto e branco com os botões do cliente; link_bio_cliente traz cliques no link, visualizações, toques por botão e origem) e o Quiz do WhatsApp (o botão do WhatsApp da página abre até 3 perguntas de múltipla escolha; o WhatsApp só abre depois do quiz e só então conta um lead orgânico, uma vez por pessoa por dia, e as respostas vão na mensagem; link_bio_cliente traz quiz.iniciaram, quiz.concluiram e as respostas; definir_quiz_bio_cliente troca as perguntas; sem perguntas vale um quiz padrão). Sem cliente a área compara todos; com um cliente mostra Visão geral e uma aba por módulo, com métricas, insights e a configuração. Formulário e outros módulos entram na mesma área conforme forem criados.',
         'Estratégia de tráfego da agência: há dois papéis de campanha. LEAD (conversas no WhatsApp/Direct, formulário): o resultado é a conversa/lead e se avalia pelo custo por resultado. MARCA (campanhas de tráfego/conteúdo para o Instagram, ex.: "CONTEÚDO / TRAF-INSTA", seguidores, reconhecimento): levam pessoas ao perfil, que viram lead depois; o objetivo primário NÃO é lead, então se avaliam pelo custo por clique no link, CTR no link e crescimento de seguidores — nunca as reprove nem as compare com as de lead por não gerarem conversas. anuncios_meta_cliente já traz o papel de cada anúncio e as referências de cada papel.',
-        'Controle de anúncios: estrutura_anuncios_cliente mostra campanhas › conjuntos › anúncios (Meta) e campanhas (Google Ads) com ids, status, orçamento, gasto e leads, mais os pedidos pendentes e o histórico. pausar_anuncio pausa na hora (só admin e gestor). Ativar e mudar orçamento NUNCA são diretos: propor_alteracao_anuncio cria um pedido que admin ou gestor aprova na aba Anúncios (avisa no sino). Para criar na Meta: o criativo precisa estar na biblioteca do cliente (a equipe sobe na aba Anúncios → Criativos; veja listar_criativos_cliente); monte o público com buscar_locais_meta e buscar_interesses_meta; para formulário de cadastro use listar_formularios_meta; então criar_campanha_meta (campanha + conjunto + anúncios) ou adicionar_anuncio_meta (criativo novo num conjunto existente). Tudo nasce PAUSADO; para ir ao ar, proponha ativar. No Google Ads: buscar_locais_google e ideias_palavras_google (volume de buscas e lance) ajudam a montar criar_campanha_google_pesquisa (orçamento, locais, palavras com correspondência, negativas e anúncio responsivo com 3 a 15 títulos de até 30 caracteres e 2 a 4 descrições de até 90), que nasce PAUSADA. Sempre confirme com a pessoa o cliente, o objetivo, o orçamento, o público e os textos antes de criar. Não há exclusão por aqui.',
+        'Controle de anúncios: estrutura_anuncios_cliente mostra campanhas › conjuntos › anúncios (Meta) e campanhas (Google Ads) com ids, status, orçamento, gasto e leads, mais os pedidos pendentes e o histórico. pausar_anuncio pausa na hora (só admin e gestor). Ativar e mudar orçamento NUNCA são diretos: propor_alteracao_anuncio cria um pedido que admin ou gestor aprova na aba Anúncios (avisa no sino). Para criar na Meta: o criativo precisa estar na biblioteca do cliente (a equipe sobe na aba Anúncios → Criativos; veja listar_criativos_cliente); monte o público com buscar_locais_meta e buscar_interesses_meta; para formulário de cadastro use listar_formularios_meta; então criar_campanha_meta (campanha + conjunto + anúncios; posicionamentos opcional escolhe plataformas e posições, e editar_objeto_meta troca no conjunto) ou adicionar_anuncio_meta (criativo novo num conjunto existente). Imagem que está no computador sobe com preparar_envio_criativo + PUT + confirmar_envio_criativo (vídeo: preparar_envio_caixa). Tudo nasce PAUSADO; para ir ao ar, proponha ativar. No Google Ads: buscar_locais_google e ideias_palavras_google (volume de buscas e lance) ajudam a montar criar_campanha_google_pesquisa (orçamento, locais, palavras com correspondência, negativas e anúncio responsivo com 3 a 15 títulos de até 30 caracteres e 2 a 4 descrições de até 90), que nasce PAUSADA. Sempre confirme com a pessoa o cliente, o objetivo, o orçamento, o público e os textos antes de criar. Não há exclusão por aqui.',
         'Arquivos (ciclo de renovação): todo dia a plataforma apaga os arquivos vencidos e marca o registro como arquivado: mídias de post publicado 90 dias depois da publicação (não publicado: 180 dias sem versão nova), anexos de tarefas e do chat em 12 meses, criativos já enviados à Meta em 90 dias e gravações de reunião logo depois da ata. Blog e capas de cliente nunca saem. Mídia arquivada não pode ser publicada nem usada em anúncio: peça para subir de novo.',
         'Posts e métricas: a aba Posts mostra os posts em lista, Kanban e calendário, com as métricas do Instagram de cada publicado (atualizadas a cada 5 minutos). posts_publicados lista os publicados com métricas e nota; insight_post traz as métricas, a comparação com a mediana do perfil (nota bom, mediano ou ruim) e a última análise; analisar_post faz a IA assistir o vídeo/imagem e explicar o que deu certo, o que não deu e o que replicar.',
         'GMN (Google Meu Negócio, aba GMN): pelos dados PÚBLICOS do Google (Places API), sem depender da API do Business Profile. Primeiro ligue o lugar do cliente no Google (gmn_buscar_lugares + definir_lugar_google_cliente). gmn_cliente traz o perfil, a nota de saúde de 0 a 100 (Fraco/Razoável/Bom por item), as avaliações em destaque, a evolução e o link de avaliação. gmn_geogrid roda a palavra-chave numa grade ao redor do endereço e guarda a posição em cada ponto (próxima da do Maps, não idêntica); gmn_varreduras lê as varreduras com os concorrentes do top 3; gmn_acompanhar liga o geogrid automático toda segunda, com aviso se a posição piorar. Prospecção: gmn_buscar_lugares (segmento + cidade) e gmn_analisar_lugar (pré-análise e texto de abordagem).',
@@ -937,7 +946,7 @@ export const FERRAMENTAS: Ferramenta[] = [
 
   definir({
     nome: 'editar_objeto_meta',
-    descricao: 'Edita na Meta um item que JÁ EXISTE, mesmo ativo (só admin e gestor; fica no histórico). Campanha: nome. Conjunto: nome, idadeMin/idadeMax e fim (AAAA-MM-DD). Anúncio: nome e, no criativo, texto (legenda), titulo, descricao, botao (ex.: LEARN_MORE, SIGN_UP, WHATSAPP_MESSAGE) e link — a Meta não edita o criativo: a plataforma cria um novo com a cópia ajustada e liga ao anúncio, que volta para análise. Não edita anúncio que usa publicação existente nem criativo dinâmico/carrossel (só o texto principal). Status e orçamento NÃO mudam aqui: use pausar_anuncio e propor_alteracao_anuncio. Se o item está ATIVO, confirme com a pessoa e envie confirmarAlteracaoEmAtivo=true. Leia o texto atual com detalhar_objeto_meta e mostre o antes e o depois para a pessoa aprovar.',
+    descricao: 'Edita na Meta um item que JÁ EXISTE, mesmo ativo (só admin e gestor; fica no histórico). Campanha: nome. Conjunto: nome, idadeMin/idadeMax, fim (AAAA-MM-DD) e posicionamentos. Anúncio: nome e, no criativo, texto (legenda), titulo, descricao, botao (ex.: LEARN_MORE, SIGN_UP, WHATSAPP_MESSAGE) e link — a Meta não edita o criativo: a plataforma cria um novo com a cópia ajustada e liga ao anúncio, que volta para análise. Não edita anúncio que usa publicação existente nem criativo dinâmico/carrossel (só o texto principal). Status e orçamento NÃO mudam aqui: use pausar_anuncio e propor_alteracao_anuncio. Se o item está ATIVO, confirme com a pessoa e envie confirmarAlteracaoEmAtivo=true. Leia o texto atual com detalhar_objeto_meta e mostre o antes e o depois para a pessoa aprovar.',
     escrita: true,
     entrada: {
       clienteId: id('Cliente (id de listar_clientes)'),
@@ -952,6 +961,7 @@ export const FERRAMENTAS: Ferramenta[] = [
       idadeMin: z.number().int().min(13).max(65).optional(),
       idadeMax: z.number().int().min(13).max(65).optional(),
       fim: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('Data de fim do conjunto'),
+      posicionamentos: POSICIONAMENTOS.optional().describe('Só no conjunto: troca onde o anúncio aparece, mantendo locais, idades e interesses'),
       confirmarAlteracaoEmAtivo: z.boolean().optional().describe('true só depois de a pessoa confirmar a edição de um item ativo'),
     },
     executar: async ({ sb, userId, papel }, a) => {
@@ -987,7 +997,7 @@ export const FERRAMENTAS: Ferramenta[] = [
 
   definir({
     nome: 'criar_campanha_meta',
-    descricao: 'Cria na Meta uma campanha completa, PAUSADA: campanha + conjunto (orçamento diário e público) + um anúncio por criativo. modo: whatsapp (conversas no WhatsApp ligado à Página), direct (conversas no Direct do Instagram), formulario (cadastro na Meta; precisa de formularioId), site (cliques para o link) ou perfil_instagram (papel MARCA: tráfego para o perfil do Instagram do cliente, otimizado para visitas ao perfil). Idade mínima maior que a máxima é recusada. Um conjunto (publico + anuncios) ou vários (conjuntos, até 10); orçamento por conjunto (ABO, padrão) ou na campanha (cbo=true). Criativos: ids de listar_criativos_cliente. Público: locais de buscar_locais_meta (vazio = Brasil), interesses de buscar_interesses_meta. Para ir ao ar, use propor_alteracao_anuncio (ativar) na campanha e no conjunto. Só admin e gestor.',
+    descricao: 'Cria na Meta uma campanha completa, PAUSADA: campanha + conjunto (orçamento diário e público) + um anúncio por criativo. modo: whatsapp (conversas no WhatsApp ligado à Página), direct (conversas no Direct do Instagram), formulario (cadastro na Meta; precisa de formularioId), site (cliques para o link) ou perfil_instagram (papel MARCA: tráfego para o perfil do Instagram do cliente, otimizado para visitas ao perfil). Idade mínima maior que a máxima é recusada. posicionamentos (opcional): escolhe plataformas e posições (feed, stories, reels…). Um conjunto (publico + anuncios) ou vários (conjuntos, até 10); orçamento por conjunto (ABO, padrão) ou na campanha (cbo=true). Criativos: ids de listar_criativos_cliente. Público: locais de buscar_locais_meta (vazio = Brasil), interesses de buscar_interesses_meta. Para ir ao ar, use propor_alteracao_anuncio (ativar) na campanha e no conjunto. Só admin e gestor.',
     escrita: true,
     entrada: {
       clienteId: id('Cliente (id de listar_clientes)'),
@@ -998,11 +1008,13 @@ export const FERRAMENTAS: Ferramenta[] = [
       fim: data('Fim (opcional)').optional(),
       cbo: z.boolean().optional().describe('true = orçamento na CAMPANHA (CBO: a Meta divide entre os conjuntos); sem isso, cada conjunto tem o seu (ABO)'),
       publico: PUBLICO_META.optional().describe('Um conjunto só (formato simples). Para vários públicos, use conjuntos'),
+      posicionamentos: POSICIONAMENTOS.optional().describe('Formato simples: posicionamentos do conjunto único (nos vários conjuntos, vai dentro de cada um)'),
       anuncios: z.array(ANUNCIO_META).min(1).max(6).optional().describe('Anúncios do conjunto único (formato simples)'),
       conjuntos: z.array(z.object({
         nome: z.string().max(120).optional(),
         publico: PUBLICO_META,
         orcamentoDiario: z.number().positive().max(50000).optional().describe('Só em ABO: reais por dia deste conjunto (sem ele, usa o orcamentoDiario geral)'),
+        posicionamentos: POSICIONAMENTOS.optional(),
         anuncios: z.array(ANUNCIO_META).min(1).max(6),
       })).min(1).max(10).optional().describe('Vários conjuntos (públicos), cada um com os seus anúncios'),
       link: z.string().url().optional().describe('Obrigatório no modo site'),
@@ -1660,6 +1672,31 @@ export const FERRAMENTAS: Ferramenta[] = [
     escrita: false,
     entrada: { tipo: z.enum(['post', 'anuncio_meta', 'anuncio_google']), modo: z.enum(MODOS_META_GUIA).optional().describe('Só para anuncio_meta: whatsapp, direct, formulario, site ou perfil_instagram') },
     executar: async (_ctx, a) => (a.tipo === 'post' ? guiaDePost() : a.tipo === 'anuncio_meta' ? guiaDeAnuncioMeta(a.modo) : guiaDeAnuncioGoogle()),
+  }),
+
+  definir({
+    nome: 'preparar_envio_criativo',
+    descricao: 'Para subir uma IMAGEM (PNG ou JPEG, até 30 MB) que está no computador de quem usa a IA direto para a biblioteca de criativos de anúncio do cliente (aba Anúncios → Criativos). Devolve urlEnvio: faça um PUT do arquivo nela (curl -X PUT -H "Content-Type: <mime>" --upload-file <arquivo> "<urlEnvio>"; nada de base64 no MCP) e depois chame confirmar_envio_criativo com o envioId. Vídeo usa preparar_envio_caixa. Só admin e gestor.',
+    escrita: true,
+    entrada: { clienteId: id('Cliente (id de listar_clientes)'), nome: z.string().min(1).max(200), mime: z.enum(['image/png', 'image/jpeg']), tamanho: z.number().int().min(1).max(TAMANHO_MAX_IMAGEM).describe('Bytes do arquivo (até 30 MB)') },
+    executar: async ({ sb, userId, papel }, a) => {
+      const cliente = (await listarClientes(sb)).find((c) => c.id === a.clienteId)
+      if (!cliente) throw new Error('Cliente não encontrado.')
+      const r = await (await import('@/servicos/controle-anuncios')).prepararEnvioCriativo({ id: userId, papel }, cliente, a)
+      return { ...r, comando: `curl -X PUT -H "Content-Type: ${a.mime}" --upload-file "<caminho do arquivo>" "${r.urlEnvio}"`, proximoPasso: 'Faça o PUT e chame confirmar_envio_criativo com o envioId.' }
+    },
+  }),
+
+  definir({
+    nome: 'confirmar_envio_criativo',
+    descricao: 'Depois do PUT de preparar_envio_criativo: confere o arquivo pelo CONTEÚDO (um arquivo de outro tipo renomeado para .png é recusado e descartado), põe a imagem na biblioteca de criativos do cliente e devolve criativoId, nome, tipo, largura e altura. Chamar de novo com o mesmo envioId devolve o mesmo criativo. Use o criativoId em criar_campanha_meta e adicionar_anuncio_meta.',
+    escrita: true,
+    entrada: { clienteId: id('Cliente (o mesmo de preparar_envio_criativo)'), envioId: z.string().min(10).max(600) },
+    executar: async ({ sb, userId, papel }, a) => {
+      const cliente = (await listarClientes(sb)).find((c) => c.id === a.clienteId)
+      if (!cliente) throw new Error('Cliente não encontrado.')
+      return (await import('@/servicos/controle-anuncios')).confirmarEnvioCriativo(sb, { id: userId, papel }, cliente, a.envioId)
+    },
   }),
 
   definir({

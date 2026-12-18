@@ -1,7 +1,7 @@
 import 'server-only'
-import { centavos, configDoModo, corta, editarFaixaEtaria, editarSpecDoCriativo, type EdicaoTextoAnuncio, modoDoDestino, montarCriativo, montarPublico, planoCampanhaMeta, type ConjuntoPedido, operacoesPesquisaGoogle, podeGerirAnuncios, problemaPesquisaGoogle, type Modo, type NovaPesquisaGoogle, type Publico, type TextoAnuncio } from '@/dominio/controle-anuncios'
+import { aplicarPosicionamentos, centavos, configDoModo, corta, lerImagem, TAMANHO_MAX_IMAGEM, type Posicionamentos, editarFaixaEtaria, editarSpecDoCriativo, type EdicaoTextoAnuncio, modoDoDestino, montarCriativo, montarPublico, planoCampanhaMeta, type ConjuntoPedido, operacoesPesquisaGoogle, podeGerirAnuncios, problemaPesquisaGoogle, type Modo, type NovaPesquisaGoogle, type Publico, type TextoAnuncio } from '@/dominio/controle-anuncios'
 import { leadsDasAcoes, totalLeads } from '@/dominio/performance'
-import { urlLeitura } from '@/infra/r2'
+import { apagarArquivos, gerarChaveCriativo, lerInicio, tamanhoDoArquivo, urlLeitura, urlUpload } from '@/infra/r2'
 import { criarClienteAdmin } from '@/infra/supabase/admin'
 import type { Supabase } from '@/infra/supabase/servidor'
 import type { Json } from '@/infra/supabase/tipos'
@@ -210,6 +210,43 @@ export async function listarCriativos(sb: Supabase, clienteId: string): Promise<
   return data.map((c) => ({ id: c.id, nome: c.nome, tipo: c.tipo as Criativo['tipo'], chave: c.chave, criadoEm: c.created_at }))
 }
 
+const MIME_IMAGEM = ['image/png', 'image/jpeg']
+
+/** Imagem que está no computador de quem usa a IA: devolve a URL para o PUT. O envioId carrega a chave e o nome (nada fica no banco até confirmar). */
+export async function prepararEnvioCriativo(quem: Quem, cliente: Cliente, e: { nome: string; mime: string; tamanho: number }): Promise<{ envioId: string; urlEnvio: string; expiraEm: string }> {
+  if (!podeGerirAnuncios(quem.papel)) throw falha('Só admin e gestor sobem criativos.')
+  if (!MIME_IMAGEM.includes(e.mime)) throw falha('Só PNG ou JPEG. Para vídeo, use preparar_envio_caixa.')
+  if (e.tamanho < 1 || e.tamanho > TAMANHO_MAX_IMAGEM) throw falha('A imagem pode ter até 30 MB.')
+  const chave = gerarChaveCriativo(cliente.id, e.mime)
+  return { envioId: Buffer.from(JSON.stringify({ c: chave, n: e.nome.trim().slice(0, 200) })).toString('base64url'), urlEnvio: await urlUpload(chave, e.mime, e.tamanho), expiraEm: new Date(Date.now() + 3600_000).toISOString() }
+}
+
+/** Confere o arquivo pelo conteúdo e põe na biblioteca (a mesma da aba Anúncios → Criativos). Repetir devolve o mesmo criativo. */
+export async function confirmarEnvioCriativo(sb: Supabase, quem: Quem, cliente: Cliente, envioId: string): Promise<{ criativoId: string; nome: string; tipo: 'imagem'; largura: number; altura: number }> {
+  if (!podeGerirAnuncios(quem.papel)) throw falha('Só admin e gestor sobem criativos.')
+  let chave = ''
+  let nome = ''
+  try {
+    const j = JSON.parse(Buffer.from(envioId, 'base64url').toString()) as { c?: unknown; n?: unknown }
+    chave = String(j.c)
+    nome = String(j.n ?? '')
+  } catch { /* cai na validação abaixo */ }
+  if (!chave.startsWith(`criativos/${cliente.id}/`)) throw falha('envioId inválido para este cliente.')
+  const tamanho = await tamanhoDoArquivo(chave)
+  if (!tamanho) throw falha('O arquivo ainda não chegou ao armazenamento. Faça o PUT em urlEnvio e chame de novo.')
+  const img = tamanho <= TAMANHO_MAX_IMAGEM ? lerImagem(await lerInicio(chave, 262144)) : null
+  if (!img || !chave.endsWith(img.mime === 'image/png' ? '.png' : '.jpg')) {
+    await apagarArquivos([chave]).catch(() => [])
+    throw falha('O arquivo não é um PNG ou JPEG válido (ou passa de 30 MB). Foi descartado.')
+  }
+  const titulo = (nome || chave.split('/').pop()!).slice(0, 200)
+  const { data: ja } = await sb.from('ad_creatives').select('id, nome').eq('client_id', cliente.id).eq('chave', chave).maybeSingle()
+  if (ja) return { criativoId: ja.id, nome: ja.nome, tipo: 'imagem', largura: img.largura, altura: img.altura }
+  const { data, error } = await sb.from('ad_creatives').insert({ client_id: cliente.id, nome: titulo, tipo: 'imagem', chave, mime: img.mime, tamanho }).select('id').single()
+  if (error) throw error
+  return { criativoId: data.id, nome: titulo, tipo: 'imagem', largura: img.largura, altura: img.altura }
+}
+
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** Envia o criativo para a conta da Meta (uma vez por conta; depois reaproveita). */
@@ -269,14 +306,14 @@ async function criarAnuncio(sb: Supabase, cliente: Cliente, ctx: Awaited<ReturnT
  * `conjuntos` (vários públicos) ou, no formato antigo, `publico` + `anuncios` (um conjunto só). `cbo`: orçamento na
  * campanha (a Meta divide); sem ele, cada conjunto tem o seu (o `orcamentoDiario` geral quando não informado).
  */
-export type NovaCampanha = { nome: string; modo: Modo; orcamentoDiario: number; cbo?: boolean; inicio?: string; fim?: string; publico?: Publico; anuncios?: NovoAnuncio[]; conjuntos?: ConjuntoPedido<NovoAnuncio>[]; link?: string; formularioId?: string }
+export type NovaCampanha = { nome: string; modo: Modo; orcamentoDiario: number; cbo?: boolean; inicio?: string; fim?: string; publico?: Publico; anuncios?: NovoAnuncio[]; conjuntos?: ConjuntoPedido<NovoAnuncio>[]; posicionamentos?: Posicionamentos; link?: string; formularioId?: string }
 
 /** Campanha + conjuntos + anúncios, tudo PAUSADO. Se algo falhar no meio, o que já foi criado continua pausado. */
 export async function criarCampanhaMeta(sb: Supabase, quem: Quem, cliente: Cliente, n: NovaCampanha): Promise<{ campanhaId: string; conjuntoId: string; conjuntos: { id: string; nome: string; anuncios: string[] }[]; anuncios: string[]; erros: string[] }> {
   if (!podeGerirAnuncios(quem.papel)) throw falha('Só admin e gestor criam campanhas.')
   let plano: ReturnType<typeof planoCampanhaMeta<NovoAnuncio>>
   try {
-    plano = planoCampanhaMeta({ nome: n.nome, orcamentoDiario: n.orcamentoDiario, cbo: n.cbo, conjuntos: n.conjuntos?.length ? n.conjuntos : [{ publico: n.publico ?? {}, anuncios: n.anuncios ?? [] }] })
+    plano = planoCampanhaMeta({ nome: n.nome, orcamentoDiario: n.orcamentoDiario, cbo: n.cbo, conjuntos: n.conjuntos?.length ? n.conjuntos : [{ publico: n.publico ?? {}, posicionamentos: n.posicionamentos, anuncios: n.anuncios ?? [] }] })
   } catch (e) {
     throw falha(e instanceof Error ? e.message : 'Campanha inválida.')
   }
@@ -300,7 +337,7 @@ export async function criarCampanhaMeta(sb: Supabase, quem: Quem, cliente: Clien
           optimization_goal: cfg.otimizacao,
           destination_type: cfg.destino,
           promoted_object: JSON.stringify({ page_id: ctx.paginaId }),
-          targeting: JSON.stringify(montarPublico(c.publico)),
+          targeting: JSON.stringify(c.posicionamentos ? aplicarPosicionamentos(montarPublico(c.publico), c.posicionamentos).targeting : montarPublico(c.publico)),
           ...(n.inicio ? { start_time: `${n.inicio}T00:00:00-0300` } : {}),
           ...(n.fim ? { end_time: `${n.fim}T23:59:00-0300` } : {}),
         },
@@ -360,7 +397,7 @@ export async function detalharObjetoMeta(cliente: Cliente, nivel: Nivel, objetoI
   })
 }
 
-export type EdicaoMeta = EdicaoTextoAnuncio & { nome?: string; idadeMin?: number; idadeMax?: number; fim?: string }
+export type EdicaoMeta = EdicaoTextoAnuncio & { nome?: string; idadeMin?: number; idadeMax?: number; fim?: string; posicionamentos?: Posicionamentos }
 
 /**
  * Edita um item da Meta que já existe (ativo ou pausado). Só admin e gestor; fica no histórico.
@@ -388,14 +425,23 @@ export async function editarObjetoMeta(sb: Supabase, quem: Quem, cliente: Client
     }
 
     if (p.nivel === 'campanha') {
-      if (e.texto !== undefined || e.titulo !== undefined || e.descricao !== undefined || e.botao !== undefined || e.link !== undefined || e.idadeMin !== undefined || e.idadeMax !== undefined || e.fim !== undefined)
+      if (e.texto !== undefined || e.titulo !== undefined || e.descricao !== undefined || e.botao !== undefined || e.link !== undefined || e.idadeMin !== undefined || e.idadeMax !== undefined || e.fim !== undefined || e.posicionamentos !== undefined)
         throw falha('Na campanha só dá para mudar o nome. Público e data de fim são do conjunto; texto e botão são do anúncio.')
     } else if (p.nivel === 'conjunto') {
       if (e.texto !== undefined || e.titulo !== undefined || e.descricao !== undefined || e.botao !== undefined || e.link !== undefined) throw falha('Texto, título, descrição, botão e link são do anúncio, não do conjunto.')
-      if (e.idadeMin !== undefined || e.idadeMax !== undefined) {
-        const r = editarFaixaEtaria((o.targeting ?? {}) as Record<string, unknown>, e.idadeMin, e.idadeMax)
-        mudancas.push(...r.mudancas)
-        params.targeting = JSON.stringify(r.targeting)
+      if (e.idadeMin !== undefined || e.idadeMax !== undefined || e.posicionamentos) {
+        let alvo = (o.targeting ?? {}) as Record<string, unknown>
+        if (e.idadeMin !== undefined || e.idadeMax !== undefined) {
+          const r = editarFaixaEtaria(alvo, e.idadeMin, e.idadeMax)
+          mudancas.push(...r.mudancas)
+          alvo = r.targeting
+        }
+        if (e.posicionamentos) {
+          const r = aplicarPosicionamentos(alvo, e.posicionamentos)
+          mudancas.push(...r.mudancas)
+          alvo = r.targeting
+        }
+        params.targeting = JSON.stringify(alvo)
       }
       if (e.fim !== undefined) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(e.fim)) throw falha('Data de fim inválida (use AAAA-MM-DD).')
@@ -403,7 +449,7 @@ export async function editarObjetoMeta(sb: Supabase, quem: Quem, cliente: Client
         params.end_time = `${e.fim}T23:59:59-0300`
       }
     } else {
-      if (e.idadeMin !== undefined || e.idadeMax !== undefined || e.fim !== undefined) throw falha('Faixa etária e data de fim são do conjunto, não do anúncio.')
+      if (e.idadeMin !== undefined || e.idadeMax !== undefined || e.fim !== undefined || e.posicionamentos !== undefined) throw falha('Faixa etária, data de fim e posicionamentos são do conjunto, não do anúncio.')
       const textoMudou = e.texto !== undefined || e.titulo !== undefined || e.descricao !== undefined || e.botao !== undefined || e.link !== undefined
       if (textoMudou) {
         const criativo = (o.creative ?? {}) as { id?: string; name?: string; object_story_spec?: Record<string, unknown>; asset_feed_spec?: unknown }

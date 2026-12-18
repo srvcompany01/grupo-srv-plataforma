@@ -283,7 +283,7 @@ export function googleParaIA(campanhas: CampanhaGoogleIA[], f: FiltroEstrutura) 
 
 // ───────────────────────────── Estrutura da campanha da Meta (CBO / ABO) ─────────────────────────────
 
-export type ConjuntoPedido<A> = { nome?: string; publico: Publico; orcamentoDiario?: number; anuncios: A[] }
+export type ConjuntoPedido<A> = { nome?: string; publico: Publico; orcamentoDiario?: number; posicionamentos?: Posicionamentos; anuncios: A[] }
 
 /**
  * Onde fica o orçamento: CBO (na campanha; a Meta divide entre os conjuntos) ou ABO (cada conjunto com o seu; sem
@@ -297,6 +297,8 @@ export function planoCampanhaMeta<A>(n: { nome: string; orcamentoDiario: number;
     const ruim = problemaPublico(c.publico)
     if (ruim) throw new Error(`Conjunto ${i + 1}: ${ruim}`)
     if (n.cbo && c.orcamentoDiario !== undefined) throw new Error('Com orçamento na campanha (CBO), os conjuntos não têm orçamento próprio.')
+    const posRuim = c.posicionamentos && problemaPosicionamentos(c.posicionamentos)
+    if (posRuim) throw new Error(`Conjunto ${i + 1}: ${posRuim}`)
   }
   const campanha: Record<string, string> = n.cbo
     ? { daily_budget: String(centavos(n.orcamentoDiario)), bid_strategy: 'LOWEST_COST_WITHOUT_CAP' }
@@ -306,9 +308,78 @@ export function planoCampanhaMeta<A>(n: { nome: string; orcamentoDiario: number;
     params: (n.cbo ? {} : { daily_budget: String(centavos(c.orcamentoDiario ?? n.orcamentoDiario)), bid_strategy: 'LOWEST_COST_WITHOUT_CAP' }) as Record<string, string>,
     orcamento: n.cbo ? null : (c.orcamentoDiario ?? n.orcamentoDiario),
     publico: c.publico,
+    posicionamentos: c.posicionamentos,
     anuncios: c.anuncios,
   }))
   return { campanha, conjuntos }
+}
+
+// ───────────────────────────── Posicionamentos (onde o anúncio aparece) ─────────────────────────────
+
+export const POSICOES_META = {
+  facebook: ['feed', 'marketplace', 'video_feeds', 'story', 'search', 'instream_video', 'facebook_reels', 'profile_feed', 'right_hand_column', 'facebook_reels_overlay'],
+  instagram: ['stream', 'story', 'explore', 'explore_home', 'reels', 'profile_feed', 'ig_search', 'profile_reels'],
+  whatsapp: ['status'],
+} as const
+export const DISPOSITIVOS_META = ['mobile', 'desktop'] as const
+
+export type Posicionamentos = {
+  plataformas: (keyof typeof POSICOES_META)[]
+  facebook?: string[]
+  instagram?: string[]
+  whatsapp?: string[]
+  dispositivos?: string[]
+}
+
+/** Posição que a Meta não conhece ou de uma plataforma que não foi escolhida. null = ok. */
+export function problemaPosicionamentos(p: Posicionamentos): string | null {
+  if (!p.plataformas.length) return 'Escolha ao menos uma plataforma em posicionamentos.'
+  for (const pl of Object.keys(POSICOES_META) as (keyof typeof POSICOES_META)[]) {
+    const pos = p[pl] ?? []
+    if (pos.length && !p.plataformas.includes(pl)) return `Posições de ${pl} sem ${pl} em plataformas.`
+    const ruim = pos.find((x) => !(POSICOES_META[pl] as readonly string[]).includes(x))
+    if (ruim) return `Posição "${ruim}" não existe em ${pl}. Opções: ${POSICOES_META[pl].join(', ')}.`
+  }
+  const disp = p.dispositivos?.find((d) => !(DISPOSITIVOS_META as readonly string[]).includes(d))
+  return disp ? `Dispositivo "${disp}" inválido (use mobile ou desktop).` : null
+}
+
+const CHAVES_POSICAO = ['publisher_platforms', 'facebook_positions', 'instagram_positions', 'whatsapp_positions', 'device_platforms']
+
+/** Troca só os posicionamentos do `targeting` (locais, idades e interesses ficam como estão). */
+export function aplicarPosicionamentos(targeting: Record<string, unknown>, p: Posicionamentos): { targeting: Record<string, unknown>; mudancas: string[] } {
+  const ruim = problemaPosicionamentos(p)
+  if (ruim) throw new Error(ruim)
+  const novo = JSON.parse(JSON.stringify(targeting)) as Record<string, unknown>
+  const antes = CHAVES_POSICAO.map((k) => JSON.stringify(novo[k] ?? null))
+  for (const k of CHAVES_POSICAO) delete novo[k]
+  novo.publisher_platforms = p.plataformas
+  if (p.facebook?.length) novo.facebook_positions = p.facebook
+  if (p.instagram?.length) novo.instagram_positions = p.instagram
+  if (p.whatsapp?.length) novo.whatsapp_positions = p.whatsapp
+  if (p.dispositivos?.length) novo.device_platforms = p.dispositivos
+  const mudou = CHAVES_POSICAO.some((k, i) => JSON.stringify(novo[k] ?? null) !== antes[i])
+  const resumo = [`plataformas ${p.plataformas.join(', ')}`, ...(['facebook', 'instagram', 'whatsapp'] as const).filter((k) => p[k]?.length).map((k) => `${k}: ${p[k]!.join(', ')}`), ...(p.dispositivos?.length ? [`dispositivos ${p.dispositivos.join(', ')}`] : [])].join(' · ')
+  return { targeting: novo, mudancas: mudou ? [`posicionamentos: ${resumo}`] : [] }
+}
+
+// ───────────────────────────── Imagem de criativo (confere o conteúdo, não a extensão) ─────────────────────────────
+
+export const TAMANHO_MAX_IMAGEM = 30 * 1024 * 1024
+
+/** Tipo real e tamanho em pixels, lidos do começo do arquivo (PNG ou JPEG). null = não é uma imagem aceita. */
+export function lerImagem(b: Uint8Array): { mime: 'image/png' | 'image/jpeg'; largura: number; altura: number } | null {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength)
+  if (b.length >= 24 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((x, i) => b[i] === x)) return { mime: 'image/png', largura: v.getUint32(16), altura: v.getUint32(20) }
+  if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return null
+  for (let i = 2; i + 9 < b.length; ) {
+    if (b[i] !== 0xff) return null
+    const m = b[i + 1]
+    if (m === 0xff) { i++; continue }
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { mime: 'image/jpeg', largura: v.getUint16(i + 7), altura: v.getUint16(i + 5) }
+    i += 2 + (m === 0x01 || (m >= 0xd0 && m <= 0xd8) ? 0 : v.getUint16(i + 2))
+  }
+  return null
 }
 
 // ───────────────────────────── Meta: editar o que já está no ar ─────────────────────────────

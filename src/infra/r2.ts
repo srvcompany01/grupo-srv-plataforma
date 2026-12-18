@@ -163,6 +163,13 @@ export async function tamanhoDoArquivo(chave: string): Promise<number | null> {
   }
 }
 
+/** Primeiros `bytes` do arquivo (para conferir o tipo real pelo conteúdo). */
+export async function lerInicio(chave: string, bytes: number): Promise<Uint8Array> {
+  if (armazenamentoLocal()) throw new Error('Ler o arquivo só funciona com o R2.')
+  const r = await s3().send(new GetObjectCommand({ Bucket: exigir('R2_BUCKET'), Key: chave, Range: `bytes=0-${bytes - 1}` }))
+  return r.Body!.transformToByteArray()
+}
+
 /** Copia um arquivo dentro do bucket (do lado do servidor do R2, sem baixar). Até 5 GB. */
 export async function copiarArquivo(origem: string, destino: string, tipoMime: string): Promise<void> {
   if (armazenamentoLocal()) throw new Error('Copiar arquivos só funciona com o R2.')

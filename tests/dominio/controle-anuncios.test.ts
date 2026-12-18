@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { centavos, configDoModo, modoDoDestino, montarCriativo, montarPublico, alertaSemGasto, estruturaParaIA, googleParaIA, operacoesPesquisaGoogle, planoCampanhaMeta, podeGerirAnuncios, problemaPesquisaGoogle, problemaPublico, type ItemArvore } from '@/dominio/controle-anuncios'
+import { aplicarPosicionamentos, lerImagem, problemaPosicionamentos, centavos, configDoModo, modoDoDestino, montarCriativo, montarPublico, alertaSemGasto, estruturaParaIA, googleParaIA, operacoesPesquisaGoogle, planoCampanhaMeta, podeGerirAnuncios, problemaPesquisaGoogle, problemaPublico, type ItemArvore } from '@/dominio/controle-anuncios'
 
 describe('controle de anúncios', () => {
   it('só admin e gestor mexem', () => {
@@ -188,5 +188,42 @@ describe('CBO e ABO com vários conjuntos', () => {
     expect(() => planoCampanhaMeta({ nome: 'x', orcamentoDiario: 10, conjuntos: [{ publico: pub, anuncios: [] }] })).toThrow(/sem anúncios/)
     expect(() => planoCampanhaMeta({ nome: 'x', orcamentoDiario: 10, conjuntos: [{ publico: { idadeMin: 40, idadeMax: 20 }, anuncios: ['a'] }] })).toThrow(/Conjunto 1: Idade mínima/)
     expect(() => planoCampanhaMeta({ nome: 'x', orcamentoDiario: 10, cbo: true, conjuntos: [{ publico: pub, orcamentoDiario: 5, anuncios: ['a'] }] })).toThrow(/CBO/)
+  })
+})
+
+describe('posicionamentos e imagem de criativo', () => {
+  const alvo = { geo_locations: { countries: ['BR'] }, age_min: 25, age_max: 40, publisher_platforms: ['facebook', 'instagram', 'messenger'], facebook_positions: ['feed', 'story'], flexible_spec: [{ interests: [{ id: '1' }] }] }
+
+  it('troca só os posicionamentos e preserva o resto', () => {
+    const r = aplicarPosicionamentos(alvo, { plataformas: ['facebook', 'instagram'], facebook: ['feed'], instagram: ['stream'], dispositivos: ['mobile'] })
+    expect(r.targeting).toMatchObject({ publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed'], instagram_positions: ['stream'], device_platforms: ['mobile'], age_min: 25, geo_locations: alvo.geo_locations, flexible_spec: alvo.flexible_spec })
+    expect(r.targeting).not.toHaveProperty('whatsapp_positions')
+    expect(r.mudancas).toHaveLength(1)
+    expect(alvo.facebook_positions).toEqual(['feed', 'story']) // não altera o original
+  })
+  it('sem mudança real, não lista mudança', () => {
+    expect(aplicarPosicionamentos({ publisher_platforms: ['facebook'], facebook_positions: ['feed'] }, { plataformas: ['facebook'], facebook: ['feed'] }).mudancas).toEqual([])
+  })
+  it('recusa posição de plataforma não escolhida, posição inexistente e plataforma vazia', () => {
+    expect(problemaPosicionamentos({ plataformas: ['facebook'], instagram: ['stream'] })).toMatch(/sem instagram/)
+    expect(problemaPosicionamentos({ plataformas: ['facebook'], facebook: ['stream'] })).toMatch(/não existe em facebook/)
+    expect(problemaPosicionamentos({ plataformas: [] })).toMatch(/ao menos uma/)
+    expect(problemaPosicionamentos({ plataformas: ['facebook'], dispositivos: ['tv'] })).toMatch(/inválido/)
+    expect(problemaPosicionamentos({ plataformas: ['whatsapp'], whatsapp: ['status'] })).toBeNull()
+  })
+  it('a campanha recusa posicionamento inválido num conjunto', () => {
+    expect(() => planoCampanhaMeta({ nome: 'x', orcamentoDiario: 10, conjuntos: [{ publico: {}, posicionamentos: { plataformas: ['facebook'], instagram: ['stream'] }, anuncios: [1] }] })).toThrow(/Conjunto 1/)
+  })
+
+  const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 4, 56, 0, 0, 5, 70, 8, 6])
+  const jpg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, 5, 70, 4, 56, 3, 0, 0, 0])
+  it('lê tipo e tamanho pelo conteúdo (PNG 1080x1350, JPEG 1080x1350)', () => {
+    expect(lerImagem(png)).toEqual({ mime: 'image/png', largura: 1080, altura: 1350 })
+    expect(lerImagem(jpg)).toEqual({ mime: 'image/jpeg', largura: 1080, altura: 1350 })
+  })
+  it('recusa o que não é PNG nem JPEG, mesmo com cara de imagem', () => {
+    expect(lerImagem(new TextEncoder().encode('MZ\x90\x00 not an image at all, renamed to .png'))).toBeNull()
+    expect(lerImagem(Uint8Array.from([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0, 0, 0, 0, 0, 0]))).toBeNull() // GIF
+    expect(lerImagem(new Uint8Array(0))).toBeNull()
   })
 })
