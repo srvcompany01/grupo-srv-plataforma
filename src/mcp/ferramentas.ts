@@ -996,8 +996,20 @@ export const FERRAMENTAS: Ferramenta[] = [
   }),
 
   definir({
+    nome: 'listar_publicos_salvos_meta',
+    descricao: 'Públicos salvos da conta de anúncios do cliente na Meta (id, nome e a segmentação de cada um). Use o id em publicoSalvoId de criar_campanha_meta.',
+    escrita: false,
+    entrada: { clienteId: id('Cliente (id de listar_clientes)') },
+    executar: async ({ sb }, a) => {
+      const cliente = (await listarClientes(sb)).find((c) => c.id === a.clienteId)
+      if (!cliente) throw new Error('Cliente não encontrado.')
+      return (await import('@/servicos/controle-anuncios')).listarPublicosSalvos(cliente)
+    },
+  }),
+
+  definir({
     nome: 'criar_campanha_meta',
-    descricao: 'Cria na Meta uma campanha completa, PAUSADA: campanha + conjunto (orçamento diário e público) + um anúncio por criativo. modo: whatsapp (conversas no WhatsApp ligado à Página), direct (conversas no Direct do Instagram), formulario (cadastro na Meta; precisa de formularioId), site (cliques para o link) ou perfil_instagram (papel MARCA: tráfego para o perfil do Instagram do cliente, otimizado para visitas ao perfil). Idade mínima maior que a máxima é recusada. posicionamentos (opcional): escolhe plataformas e posições (feed, stories, reels…). Um conjunto (publico + anuncios) ou vários (conjuntos, até 10); orçamento por conjunto (ABO, padrão) ou na campanha (cbo=true). Criativos: ids de listar_criativos_cliente. Público: locais de buscar_locais_meta (vazio = Brasil), interesses de buscar_interesses_meta. Para ir ao ar, use propor_alteracao_anuncio (ativar) na campanha e no conjunto. Só admin e gestor.',
+    descricao: 'Cria na Meta uma campanha completa, PAUSADA: campanha + conjunto (orçamento diário e público) + um anúncio por criativo. modo: whatsapp (conversas no WhatsApp ligado à Página), direct (conversas no Direct do Instagram), formulario (cadastro na Meta; precisa de formularioId), site (cliques para o link) ou perfil_instagram (papel MARCA: tráfego para o perfil do Instagram do cliente, otimizado para visitas ao perfil). Idade mínima maior que a máxima é recusada. Público salvo: publicoSalvoId (de listar_publicos_salvos_meta) usa a segmentação como está. campanhaId cria o conjunto numa campanha que já existe. Cidade sem raioKm vai só com a chave. posicionamentos (opcional): escolhe plataformas e posições (feed, stories, reels…). Um conjunto (publico + anuncios) ou vários (conjuntos, até 10); orçamento por conjunto (ABO, padrão) ou na campanha (cbo=true). Criativos: ids de listar_criativos_cliente. Público: locais de buscar_locais_meta (vazio = Brasil), interesses de buscar_interesses_meta. Para ir ao ar, use propor_alteracao_anuncio (ativar) na campanha e no conjunto. Só admin e gestor.',
     escrita: true,
     entrada: {
       clienteId: id('Cliente (id de listar_clientes)'),
@@ -1008,14 +1020,17 @@ export const FERRAMENTAS: Ferramenta[] = [
       fim: data('Fim (opcional)').optional(),
       cbo: z.boolean().optional().describe('true = orçamento na CAMPANHA (CBO: a Meta divide entre os conjuntos); sem isso, cada conjunto tem o seu (ABO)'),
       publico: PUBLICO_META.optional().describe('Um conjunto só (formato simples). Para vários públicos, use conjuntos'),
+      publicoSalvoId: z.string().regex(/^\d{1,25}$/).optional().describe('Formato simples: id de listar_publicos_salvos_meta; usa a segmentação salva exatamente como está (não envie publico)'),
+      campanhaId: z.string().regex(/^\d{1,25}$/).optional().describe('Cria o(s) conjunto(s) DENTRO desta campanha que já existe (ex.: uma campanha vazia que sobrou), em vez de criar outra. O objetivo precisa bater com o modo; o orçamento segue a campanha (CBO se ela tiver orçamento)'),
       posicionamentos: POSICIONAMENTOS.optional().describe('Formato simples: posicionamentos do conjunto único (nos vários conjuntos, vai dentro de cada um)'),
-      anuncios: z.array(ANUNCIO_META).min(1).max(6).optional().describe('Anúncios do conjunto único (formato simples)'),
+      anuncios: z.array(ANUNCIO_META).min(1).max(10).optional().describe('Anúncios do conjunto único (formato simples)'),
       conjuntos: z.array(z.object({
         nome: z.string().max(120).optional(),
-        publico: PUBLICO_META,
+        publico: PUBLICO_META.optional(),
         orcamentoDiario: z.number().positive().max(50000).optional().describe('Só em ABO: reais por dia deste conjunto (sem ele, usa o orcamentoDiario geral)'),
         posicionamentos: POSICIONAMENTOS.optional(),
-        anuncios: z.array(ANUNCIO_META).min(1).max(6),
+        publicoSalvoId: z.string().regex(/^\d{1,25}$/).optional().describe('Id de listar_publicos_salvos_meta (no lugar de publico)'),
+        anuncios: z.array(ANUNCIO_META).min(1).max(10),
       })).min(1).max(10).optional().describe('Vários conjuntos (públicos), cada um com os seus anúncios'),
       link: z.string().url().optional().describe('Obrigatório no modo site'),
       formularioId: z.string().regex(/^\d{1,25}$/).optional().describe('Obrigatório no modo formulario'),
@@ -1023,7 +1038,7 @@ export const FERRAMENTAS: Ferramenta[] = [
     executar: async ({ sb, userId, papel }, a) => {
       const cliente = (await listarClientes(sb)).find((c) => c.id === a.clienteId)
       if (!cliente) throw new Error('Cliente não encontrado.')
-      if (!a.conjuntos?.length && !(a.publico && a.anuncios?.length)) throw new Error('Informe conjuntos, ou publico + anuncios para um conjunto só.')
+      if (!a.conjuntos?.length && !((a.publico || a.publicoSalvoId) && a.anuncios?.length)) throw new Error('Informe conjuntos, ou publico (ou publicoSalvoId) + anuncios para um conjunto só.')
       const r = await (await import('@/servicos/controle-anuncios')).criarCampanhaMeta(sb, { id: userId, papel }, cliente, a)
       return { ...r, status: 'PAUSADA', proximoPasso: 'Revise no Gerenciador de Anúncios se quiser e use propor_alteracao_anuncio (ativar) na campanha e nos conjuntos.' }
     },

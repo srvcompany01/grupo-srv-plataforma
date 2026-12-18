@@ -227,3 +227,21 @@ describe('posicionamentos e imagem de criativo', () => {
     expect(lerImagem(new Uint8Array(0))).toBeNull()
   })
 })
+
+describe('público salvo e cidade sem raio', () => {
+  it('cidade sem raioKm vai só com a chave; com raioKm mantém o limite', () => {
+    const g = montarPublico({ locais: [{ chave: '1', tipo: 'cidade' }, { chave: '2', tipo: 'cidade', raioKm: 5 }] }).geo_locations as { cities: unknown[] }
+    expect(g.cities).toEqual([{ key: '1' }, { key: '2', radius: 10, distance_unit: 'kilometer' }])
+  })
+  it('conjunto aceita publicoSalvoId sem publico, mas não os dois nem nenhum', () => {
+    const c = (x: object) => planoCampanhaMeta({ nome: 'x', orcamentoDiario: 10, conjuntos: [{ anuncios: [1], ...x }] })
+    expect(c({ publicoSalvoId: '123' }).conjuntos[0].publicoSalvoId).toBe('123')
+    expect(() => c({ publicoSalvoId: '123', publico: {} })).toThrow(/OU/)
+    expect(() => c({})).toThrow(/informe publico/)
+  })
+  it('em campanha existente com orçamento (CBO), o conjunto não leva orçamento próprio', () => {
+    const p = planoCampanhaMeta({ nome: 'x', orcamentoDiario: 10, cbo: true, conjuntos: [{ publicoSalvoId: '1', anuncios: Array(10).fill(1) }] })
+    expect(p.conjuntos[0].params).toEqual({})
+    expect(p.conjuntos[0].anuncios).toHaveLength(10)
+  })
+})

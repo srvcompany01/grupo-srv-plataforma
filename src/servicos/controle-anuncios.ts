@@ -306,26 +306,40 @@ async function criarAnuncio(sb: Supabase, cliente: Cliente, ctx: Awaited<ReturnT
  * `conjuntos` (vários públicos) ou, no formato antigo, `publico` + `anuncios` (um conjunto só). `cbo`: orçamento na
  * campanha (a Meta divide); sem ele, cada conjunto tem o seu (o `orcamentoDiario` geral quando não informado).
  */
-export type NovaCampanha = { nome: string; modo: Modo; orcamentoDiario: number; cbo?: boolean; inicio?: string; fim?: string; publico?: Publico; anuncios?: NovoAnuncio[]; conjuntos?: ConjuntoPedido<NovoAnuncio>[]; posicionamentos?: Posicionamentos; link?: string; formularioId?: string }
+export type NovaCampanha = { nome: string; modo: Modo; orcamentoDiario: number; cbo?: boolean; campanhaId?: string; inicio?: string; fim?: string; publico?: Publico; publicoSalvoId?: string; anuncios?: NovoAnuncio[]; conjuntos?: ConjuntoPedido<NovoAnuncio>[]; posicionamentos?: Posicionamentos; link?: string; formularioId?: string }
 
 /** Campanha + conjuntos + anúncios, tudo PAUSADO. Se algo falhar no meio, o que já foi criado continua pausado. */
 export async function criarCampanhaMeta(sb: Supabase, quem: Quem, cliente: Cliente, n: NovaCampanha): Promise<{ campanhaId: string; conjuntoId: string; conjuntos: { id: string; nome: string; anuncios: string[] }[]; anuncios: string[]; erros: string[] }> {
   if (!podeGerirAnuncios(quem.papel)) throw falha('Só admin e gestor criam campanhas.')
-  let plano: ReturnType<typeof planoCampanhaMeta<NovoAnuncio>>
-  try {
-    plano = planoCampanhaMeta({ nome: n.nome, orcamentoDiario: n.orcamentoDiario, cbo: n.cbo, conjuntos: n.conjuntos?.length ? n.conjuntos : [{ publico: n.publico ?? {}, posicionamentos: n.posicionamentos, anuncios: n.anuncios ?? [] }] })
-  } catch (e) {
-    throw falha(e instanceof Error ? e.message : 'Campanha inválida.')
-  }
   return comMensagem(async () => {
     const ctx = await contexto(cliente)
     const cfg = configDoModo(n.modo)
     const act = `act_${ctx.contaId}`
-    const camp = await graph<{ id: string }>(`${act}/campaigns`, { metodo: 'POST', params: { name: n.nome, objective: cfg.objetivo, status: 'PAUSED', special_ad_categories: '[]', ...plano.campanha } })
-    await registrar(sb, cliente.id, { plataforma: 'meta', nivel: 'campanha', objetoId: camp.id, acao: 'criar', nome: n.nome, depois: n.cbo ? `pausado · CBO ${reais(n.orcamentoDiario)}/dia` : 'pausado', origem: 'ia' })
+    // Campanha que já existe (ex.: ficou vazia): reaproveita; o orçamento é CBO se a campanha tiver orçamento próprio.
+    let existente: { id: string; name?: string; account_id?: string; objective?: string; daily_budget?: string; lifetime_budget?: string } | null = null
+    if (n.campanhaId) {
+      if (!/^\d{1,25}$/.test(n.campanhaId)) throw falha('Id da campanha inválido.')
+      existente = await graph(n.campanhaId, { params: { fields: 'id,name,account_id,objective,daily_budget,lifetime_budget' } })
+      if (existente!.account_id !== ctx.contaId) throw falha('Esta campanha não é da conta de anúncios do cliente.')
+      if (existente!.objective !== cfg.objetivo) throw falha(`Esta campanha tem o objetivo ${existente!.objective}, mas o modo ${n.modo} pede ${cfg.objetivo}.`)
+    }
+    const cbo = existente ? !!(existente.daily_budget || existente.lifetime_budget) : n.cbo
+    let plano: ReturnType<typeof planoCampanhaMeta<NovoAnuncio>>
+    try {
+      plano = planoCampanhaMeta({ nome: n.nome, orcamentoDiario: n.orcamentoDiario, cbo, conjuntos: n.conjuntos?.length ? n.conjuntos : [{ publico: n.publicoSalvoId ? undefined : (n.publico ?? {}), publicoSalvoId: n.publicoSalvoId, posicionamentos: n.posicionamentos, anuncios: n.anuncios ?? [] }] })
+    } catch (e) {
+      throw falha(e instanceof Error ? e.message : 'Campanha inválida.')
+    }
+    // Públicos salvos lidos ANTES de criar qualquer coisa: se um id estiver errado, nada fica pela metade.
+    const alvos = await Promise.all(plano.conjuntos.map(async (c) => {
+      const base = c.publicoSalvoId ? await segmentacaoSalva(cliente, c.publicoSalvoId) : montarPublico(c.publico!)
+      return c.posicionamentos ? aplicarPosicionamentos(base, c.posicionamentos).targeting : base
+    }))
+    const camp = existente ?? await graph<{ id: string }>(`${act}/campaigns`, { metodo: 'POST', params: { name: n.nome, objective: cfg.objetivo, status: 'PAUSED', special_ad_categories: '[]', ...plano.campanha } })
+    if (!existente) await registrar(sb, cliente.id, { plataforma: 'meta', nivel: 'campanha', objetoId: camp.id, acao: 'criar', nome: n.nome, depois: n.cbo ? `pausado · CBO ${reais(n.orcamentoDiario)}/dia` : 'pausado', origem: 'ia' })
     const criados: { id: string; nome: string; anuncios: string[] }[] = []
     const erros: string[] = []
-    for (const c of plano.conjuntos) {
+    for (const [ci, c] of plano.conjuntos.entries()) {
       const conj = await graph<{ id: string }>(`${act}/adsets`, {
         metodo: 'POST',
         params: {
@@ -337,7 +351,7 @@ export async function criarCampanhaMeta(sb: Supabase, quem: Quem, cliente: Clien
           optimization_goal: cfg.otimizacao,
           destination_type: cfg.destino,
           promoted_object: JSON.stringify({ page_id: ctx.paginaId }),
-          targeting: JSON.stringify(c.posicionamentos ? aplicarPosicionamentos(montarPublico(c.publico), c.posicionamentos).targeting : montarPublico(c.publico)),
+          targeting: JSON.stringify(alvos[ci]),
           ...(n.inicio ? { start_time: `${n.inicio}T00:00:00-0300` } : {}),
           ...(n.fim ? { end_time: `${n.fim}T23:59:00-0300` } : {}),
         },
@@ -473,6 +487,26 @@ export async function editarObjetoMeta(sb: Supabase, quem: Quem, cliente: Client
 }
 
 // ───────────────────────────── Busca de público e formulários ─────────────────────────────
+
+type PublicoSalvo = { id: string; name: string; account_id?: string; targeting?: Record<string, unknown> }
+
+/** Públicos salvos da conta de anúncios do cliente (Gerenciador de Anúncios → Públicos), com a segmentação de cada um. */
+export async function listarPublicosSalvos(cliente: Cliente): Promise<{ id: string; nome: string; segmentacao: Record<string, unknown> }[]> {
+  if (!cliente.metaContaId) throw falha('O cliente não tem conta de anúncios da Meta no cadastro.')
+  return comMensagem(async () => {
+    const r = await graph<{ data: PublicoSalvo[] }>(`act_${cliente.metaContaId}/saved_audiences`, { params: { fields: 'id,name,targeting', limit: '100' } })
+    return r.data.map((p) => ({ id: p.id, nome: p.name, segmentacao: p.targeting ?? {} }))
+  })
+}
+
+/** O `targeting` de um público salvo, exatamente como a Meta devolve (nada é acrescentado). */
+async function segmentacaoSalva(cliente: Cliente, id: string): Promise<Record<string, unknown>> {
+  if (!/^\d{1,25}$/.test(id)) throw falha('Id do público salvo inválido.')
+  const p = await graph<PublicoSalvo>(id, { params: { fields: 'id,name,account_id,targeting' } })
+  if (p.account_id !== undefined && String(p.account_id) !== cliente.metaContaId) throw falha('Este público salvo não é da conta de anúncios do cliente.')
+  if (!p.targeting || !Object.keys(p.targeting).length) throw falha(`O público salvo "${p.name ?? id}" veio sem segmentação.`)
+  return p.targeting
+}
 
 export async function buscarInteresses(q: string): Promise<{ id: string; nome: string; tamanho: string; caminho: string }[]> {
   return comMensagem(async () => {

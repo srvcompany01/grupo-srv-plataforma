@@ -56,7 +56,7 @@ export function problemaPublico(p: Publico): string | null {
 }
 
 export function montarPublico(p: Publico) {
-  const cidades = (p.locais ?? []).filter((l) => l.tipo === 'cidade').map((l) => ({ key: l.chave, radius: Math.min(80, Math.max(10, l.raioKm ?? 10)), distance_unit: 'kilometer' }))
+  const cidades = (p.locais ?? []).filter((l) => l.tipo === 'cidade').map((l) => ({ key: l.chave, ...(l.raioKm === undefined ? {} : { radius: Math.min(80, Math.max(10, l.raioKm)), distance_unit: 'kilometer' }) }))
   const estados = (p.locais ?? []).filter((l) => l.tipo === 'estado').map((l) => ({ key: l.chave }))
   return {
     geo_locations: cidades.length || estados.length ? { ...(cidades.length ? { cities: cidades } : {}), ...(estados.length ? { regions: estados } : {}) } : { countries: ['BR'] },
@@ -283,7 +283,7 @@ export function googleParaIA(campanhas: CampanhaGoogleIA[], f: FiltroEstrutura) 
 
 // ───────────────────────────── Estrutura da campanha da Meta (CBO / ABO) ─────────────────────────────
 
-export type ConjuntoPedido<A> = { nome?: string; publico: Publico; orcamentoDiario?: number; posicionamentos?: Posicionamentos; anuncios: A[] }
+export type ConjuntoPedido<A> = { nome?: string; publico?: Publico; /** Id de listar_publicos_salvos_meta: usa a segmentação salva como está (sem publico). */ publicoSalvoId?: string; orcamentoDiario?: number; posicionamentos?: Posicionamentos; anuncios: A[] }
 
 /**
  * Onde fica o orçamento: CBO (na campanha; a Meta divide entre os conjuntos) ou ABO (cada conjunto com o seu; sem
@@ -294,7 +294,9 @@ export function planoCampanhaMeta<A>(n: { nome: string; orcamentoDiario: number;
   if (n.conjuntos.length > 10) throw new Error('No máximo 10 conjuntos por campanha.')
   for (const [i, c] of n.conjuntos.entries()) {
     if (!c.anuncios.length) throw new Error(`O conjunto ${i + 1} está sem anúncios.`)
-    const ruim = problemaPublico(c.publico)
+    if (c.publicoSalvoId && c.publico) throw new Error(`Conjunto ${i + 1}: use publicoSalvoId OU publico, não os dois.`)
+    if (!c.publicoSalvoId && !c.publico) throw new Error(`Conjunto ${i + 1}: informe publico ou publicoSalvoId.`)
+    const ruim = c.publico && problemaPublico(c.publico)
     if (ruim) throw new Error(`Conjunto ${i + 1}: ${ruim}`)
     if (n.cbo && c.orcamentoDiario !== undefined) throw new Error('Com orçamento na campanha (CBO), os conjuntos não têm orçamento próprio.')
     const posRuim = c.posicionamentos && problemaPosicionamentos(c.posicionamentos)
@@ -308,6 +310,7 @@ export function planoCampanhaMeta<A>(n: { nome: string; orcamentoDiario: number;
     params: (n.cbo ? {} : { daily_budget: String(centavos(c.orcamentoDiario ?? n.orcamentoDiario)), bid_strategy: 'LOWEST_COST_WITHOUT_CAP' }) as Record<string, string>,
     orcamento: n.cbo ? null : (c.orcamentoDiario ?? n.orcamentoDiario),
     publico: c.publico,
+    publicoSalvoId: c.publicoSalvoId,
     posicionamentos: c.posicionamentos,
     anuncios: c.anuncios,
   }))
