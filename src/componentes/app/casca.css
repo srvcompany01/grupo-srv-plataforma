@@ -220,7 +220,7 @@ button.cs-secao:hover { color: var(--text-2); }
 .cs-avisos > div:nth-child(2) > button[data-nova] { color: var(--text); }
 .cs-avisos > div:nth-child(2) > button > span:first-child { width: 28px; height: 28px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--bg-subtle); color: var(--text-2); }
 .cs-avisos > div:nth-child(2) > button > span:first-child[data-erro] { background: var(--warn-soft); color: var(--warn); }
-.cs-avisos > div:nth-child(2) > button > span:nth-child(2) { flex: 1; min-width: 0; font-size: 13px; line-height: 1.45; }
+.cs-avisos > div:nth-child(2) > button > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; }
 .cs-avisos > div:nth-child(2) > button > span:last-child { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-3); white-space: nowrap; }
 .cs-avisos > div:nth-child(2) > button > span:last-child > span { width: 7px; height: 7px; border-radius: 50%; background: #d80d12; }
 .cs-avisos > button:last-child { margin: 6px; height: 30px; border: 0; border-radius: 10px; background: var(--bg-subtle); font-size: 12px; cursor: pointer; }

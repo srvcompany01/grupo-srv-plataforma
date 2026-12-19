@@ -37,7 +37,7 @@ export function VincularPerfilGoogle({ clienteId, ligado }: { clienteId: string;
         {perfis.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
       </select>
       <button type="button" onClick={() => salvar(escolhido)} disabled={pendente || !escolhido} className={botaoPrimario}>Ligar</button>
-      <button type="button" onClick={() => setPerfis(null)} className={botaoFantasma}>Cancelar</button>
+      <button type="button" onClick={() => setPerfis(null)} className={botaoSecundario}>Cancelar</button>
     </div>
   )
 }

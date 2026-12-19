@@ -39,7 +39,7 @@ export function GerenciarAutores({ autores }: { autores: Autor[] }) {
           <textarea className={campo} rows={2} placeholder="Perfis oficiais (LinkedIn, Instagram, site), um link https:// por linha" value={form.links} onChange={(e) => setForm({ ...form, links: e.target.value })} />
           <div className="flex gap-2">
             <button type="button" onClick={salvar} disabled={pendente || !form.nome.trim()} className={botaoPrimario}>Salvar</button>
-            <button type="button" onClick={() => setEditando(null)} className={botaoFantasma}>Cancelar</button>
+            <button type="button" onClick={() => setEditando(null)} className={botaoSecundario}>Cancelar</button>
           </div>
         </div>
       ) : (

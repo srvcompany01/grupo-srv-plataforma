@@ -78,14 +78,14 @@
 [data-slot='checkbox'] svg { width: 12px; height: 12px; }
 
 /* Interruptor (componentes/ui/interruptor e qualquer role=switch): 28×16, bolinha 12. */
-[role='switch'] {
-  position: relative; width: 28px; height: 16px; flex: none; padding: 0; border: 0; border-radius: var(--r-pill);
+[role='switch']:not(.botao) {
+  position: relative; display: inline-block; width: 28px; height: 16px; flex: none; padding: 0; border: 0; border-radius: var(--r-pill);
   background: var(--border-strong); cursor: pointer; transition: background 150ms;
 }
-[role='switch'][aria-checked='true'] { background: var(--primary); }
-[role='switch']:disabled { opacity: .5; cursor: default; }
-[role='switch'] > span { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); transition: left 150ms; }
-[role='switch'][aria-checked='true'] > span { left: 14px; }
+[role='switch']:not(.botao)[aria-checked='true'] { background: var(--primary); }
+[role='switch']:not(.botao):disabled { opacity: .5; cursor: default; }
+[role='switch']:not(.botao) > span { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); transition: left 150ms; }
+[role='switch']:not(.botao)[aria-checked='true'] > span { left: 14px; }
 
 /* Tamanho e espaço do que flutua: medida padrão, que a tela pode ajustar com as classes dela. */
 @layer components {
@@ -112,7 +112,7 @@
 }
 :is([data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-checkbox-item'], [data-slot='dropdown-menu-radio-item'], [data-slot='dropdown-menu-sub-trigger'], [data-slot='context-menu-item'], [data-slot='select-item'], [data-slot='command-item']):is([data-highlighted], [data-selected='true'], :hover) { background: var(--bg-hover); }
 :is([data-slot='dropdown-menu-item'], [data-slot='context-menu-item'])[data-variant='destructive'] { color: var(--red); }
-[data-disabled]:is([data-slot$='-item']) { opacity: .5; pointer-events: none; }
+[data-disabled]:not([data-disabled='false']):is([data-slot$='-item']) { opacity: .5; pointer-events: none; }
 :is([data-slot$='-item'], [data-slot='dropdown-menu-sub-trigger']) svg, :is([data-slot$='-item']) .material-symbols { width: 16px; height: 16px; flex: none; color: var(--text-2); }
 :is([data-slot='dropdown-menu-checkbox-item'], [data-slot='dropdown-menu-radio-item'], [data-slot='select-item']) { padding-right: 28px; }
 :is([data-slot='dropdown-menu-checkbox-item-indicator'], [data-slot='dropdown-menu-radio-item-indicator']) { position: absolute; right: 8px; display: flex; }
@@ -123,6 +123,17 @@
   height: 1px; margin: 4px -4px; background: var(--border-soft);
 }
 [data-slot='dropdown-menu-shortcut'], [data-slot='command-shortcut'] { margin-left: auto; font-size: 11px; color: var(--text-3); }
+
+/* busca dentro de um menu (responsáveis, paleta): lupa à esquerda, campo sem borda própria */
+[data-slot='command-input-wrapper'] { width: auto; margin: 4px; }
+[data-slot='input-group'] { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+[data-slot='input-group'] :is(input, textarea) { flex: 1; min-width: 0; border: 0; padding: 0; background: transparent; color: inherit; font-size: 13px; outline: none; box-shadow: none; }
+[data-slot='command-input-wrapper']:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-ring); }
+[data-slot='input-group-addon'] { display: flex; align-items: center; color: var(--text-3); }
+[data-slot='input-group-addon'][data-align='inline-start'] { order: -1; }
+[data-slot='input-group-addon'] svg { width: 15px; height: 15px; }
+:is([data-slot='popover-content'], [data-slot='dialog-content']) [data-slot='command'] { padding: 0; box-shadow: none; background: transparent; animation: none; }
+[data-slot='command-empty'] { padding: 16px 8px; text-align: center; color: var(--text-3); font-size: 13px; }
 
 [data-slot='tooltip-content'] {
   z-index: 70; max-width: 280px; padding: 5px 8px; border-radius: 8px; background: var(--primary); color: var(--on-primary);
@@ -251,3 +262,6 @@
 .modulo > div > p { margin: 0; color: var(--text-3); }
 .modulo[data-perigo] { border-color: color-mix(in srgb, var(--red) 28%, var(--bg)); }
 .modulo[data-perigo] > header > div:first-child > span { background: var(--red-soft); color: var(--red); }
+
+/* Ícone de campo salvo em quase preto (#111111): no tema escuro usa a cor do texto, senão some. */
+body:has(.app-ui[data-tema='escuro']) span:is([style*='color:#111111'], [style*='color: rgb(17, 17, 17)']):not([style*='background']) { color: var(--text) !important; }

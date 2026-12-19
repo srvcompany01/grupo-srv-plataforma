@@ -70,7 +70,7 @@ function Cartao({ c }: { c: Comentario }) {
           <textarea autoFocus rows={3} className={campo} value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={2000} placeholder={`Responder ${c.plataforma === 'instagram' ? '@' : ''}${c.autor} como ${c.clienteNome}…`} />
           <div className="flex gap-2">
             <button type="button" disabled={pendente || !texto.trim()} onClick={() => rodar(() => responderComentarioAcao(c.plataforma, c.id, texto), () => { setRespondendo(false); setTexto('') })} className={botaoPrimario}><Reply className="h-3.5 w-3.5" /> Publicar resposta</button>
-            <button type="button" onClick={() => setRespondendo(false)} className={botaoFantasma}>Cancelar</button>
+            <button type="button" onClick={() => setRespondendo(false)} className={botaoSecundario}>Cancelar</button>
           </div>
         </div>
       ) : (

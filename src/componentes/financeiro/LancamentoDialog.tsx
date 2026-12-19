@@ -6,7 +6,7 @@ import { atualizarLancamentoAcao, criarLancamentoAcao } from '@/app/(app)/financ
 import { avisar } from '@/componentes/tarefas/avisar'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/componentes/ui/dialog'
 import { CATEGORIAS, ROTULO_TIPO, TIPOS_LANCAMENTO, type Lancamento, type TipoLancamento } from '@/dominio/financeiro'
-import { botaoFantasma, botaoPrimario, campo } from '@/lib/ui'
+import { botaoPrimario, botaoSecundario, campo } from '@/lib/ui'
 
 const valorEmTexto = (centavos: number) => (centavos / 100).toFixed(2).replace('.', ',')
 
@@ -99,7 +99,7 @@ export function LancamentoDialog({ lancamento, clientes, hoje, tipoInicial = 'en
           )}
         </div>
         <div className="flex justify-end gap-2">
-          <button type="button" className={botaoFantasma} onClick={() => setAberto(false)}>Cancelar</button>
+          <button type="button" className={botaoSecundario} onClick={() => setAberto(false)}>Cancelar</button>
           <button type="button" className={botaoPrimario} disabled={pendente} onClick={salvar}>Salvar</button>
         </div>
       </DialogContent>

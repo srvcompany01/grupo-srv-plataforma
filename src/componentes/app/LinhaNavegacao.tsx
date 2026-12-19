@@ -13,6 +13,7 @@ import { avisar } from '@/componentes/tarefas/avisar'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/componentes/ui/context-menu'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/componentes/ui/dropdown-menu'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/componentes/ui/dialog'
+import { botaoPrimario, botaoSecundario, campo } from '@/lib/ui'
 
 export type TipoArrastavel = 'space' | 'folder' | 'list'
 
@@ -125,7 +126,7 @@ export function LinhaNavegacao({ tipo, id, nome, habilitado, podeEditar, podeExc
             {(podeEditar || podeExcluir) && (
               <DropdownMenu>
                 <DropdownMenuTrigger aria-label={`Ações de ${nome}`} className="ao-passar"><MoreHorizontal /></DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
+                <DropdownMenuContent align="start" className="w-48">
                   {podeEditar && <DropdownMenuItem onSelect={() => setPersonalizando(true)}><Palette /> Personalizar</DropdownMenuItem>}
                   {podeEditar && <DropdownMenuItem onSelect={() => { setNovoNome(nome); setRenomeando(true) }}><Pencil /> Renomear</DropdownMenuItem>}
                   {podeEditar && <DropdownMenuItem onSelect={() => setMovendo(true)}><FolderInput /> Mover para…</DropdownMenuItem>}
@@ -162,34 +163,34 @@ export function LinhaNavegacao({ tipo, id, nome, habilitado, podeEditar, podeExc
       </ContextMenu>
       {podeEditar && personalizando && <PersonalizarItemDialog tipo={tipo === 'space' ? 'spaces' : tipo === 'folder' ? 'folders' : 'lists'} id={id} nomeInicial={nome} visualInicial={visual} aberto={personalizando} onOpenChange={setPersonalizando} />}
       <Dialog open={movendo} onOpenChange={setMovendo}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Mover {ROTULO[tipo]}</DialogTitle>
             <DialogDescription>Escolha onde &quot;{nome}&quot; vai ficar.</DialogDescription>
           </DialogHeader>
-          <div>
-            {tipo === 'space' && <button type="button" disabled={pendente} onClick={() => mover({ tipo: 'root' })}>Raiz (sem espaço pai)</button>}
+          <div className="-m-1 max-h-[50vh] overflow-y-auto p-1">
+            {tipo === 'space' && <button type="button" disabled={pendente} onClick={() => mover({ tipo: 'root' })} className="flex h-8 w-full items-center rounded-lg px-2 text-left text-corpo hover:bg-hover">Raiz (sem espaço pai)</button>}
             {destinos.map((d) => (
-              <button key={`${d.tipo}-${d.id}`} type="button" disabled={pendente} onClick={() => mover({ tipo: d.tipo, id: d.id })}>
-                <span>{d.tipo === 'space' ? 'Espaço' : 'Pasta'}</span>
-                <span>{d.nome}</span>
+              <button key={`${d.tipo}-${d.id}`} type="button" disabled={pendente} onClick={() => mover({ tipo: d.tipo, id: d.id })} className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-corpo hover:bg-hover">
+                <span className="text-texto-3">{d.tipo === 'space' ? 'Espaço' : 'Pasta'}</span>
+                <span className="truncate">{d.nome}</span>
               </button>
             ))}
-            {destinos.length === 0 && tipo !== 'space' && <p>Nenhum destino disponível.</p>}
+            {destinos.length === 0 && tipo !== 'space' && <p className="px-2 py-3 text-rotulo text-texto-3">Nenhum destino disponível.</p>}
           </div>
         </DialogContent>
       </Dialog>
       <Dialog open={renomeando} onOpenChange={setRenomeando}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Renomear {ROTULO[tipo]}</DialogTitle>
             <DialogDescription>O novo nome aparece para toda a equipe.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={(e) => { e.preventDefault(); salvarNome() }}>
-            <input autoFocus value={novoNome} onChange={(e) => setNovoNome(e.target.value)} maxLength={120} aria-label="Novo nome" />
-            <div>
-              <button type="button" onClick={() => setRenomeando(false)}>Cancelar</button>
-              <button disabled={pendente || !novoNome.trim()}>Salvar</button>
+          <form onSubmit={(e) => { e.preventDefault(); salvarNome() }} className="space-y-4">
+            <input autoFocus value={novoNome} onChange={(e) => setNovoNome(e.target.value)} maxLength={120} aria-label="Novo nome" className={campo} />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setRenomeando(false)} className={botaoSecundario}>Cancelar</button>
+              <button disabled={pendente || !novoNome.trim()} className={botaoPrimario}>Salvar</button>
             </div>
           </form>
         </DialogContent>

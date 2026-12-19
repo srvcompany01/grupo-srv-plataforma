@@ -49,9 +49,7 @@ const norm = (t: string) => t.toLocaleLowerCase('pt-BR').normalize('NFD').replac
 
 function Toggle({ ligado, aoAlternar, desabilitado = false, rotuloA11y }: { ligado: boolean; aoAlternar: () => void; desabilitado?: boolean; rotuloA11y: string }) {
   return (
-    <button type="button" role="switch" aria-checked={ligado} aria-label={rotuloA11y} disabled={desabilitado} onClick={aoAlternar} style={{ width: 36, height: 20, flex: 'none', borderRadius: 10, border: 0, padding: 0, position: 'relative', cursor: desabilitado ? 'not-allowed' : 'pointer', opacity: desabilitado ? 0.5 : 1, background: ligado ? 'var(--primary)' : 'var(--border-strong)', transition: 'background 150ms' }}>
-      <span style={{ position: 'absolute', top: 2, left: ligado ? 18 : 2, width: 16, height: 16, borderRadius: '50%', background: 'var(--bg)', transition: 'left 150ms' }} />
-    </button>
+    <button type="button" role="switch" aria-checked={ligado} aria-label={rotuloA11y} disabled={desabilitado} onClick={aoAlternar}><span /></button>
   )
 }
 

@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import type { DefinicaoCampo } from '@/dominio/personalizacao'
 import type { Pessoa } from '@/dominio/tarefas'
 import type { Json } from '@/infra/supabase/tipos'
-import { botaoFantasma, botaoPrimario } from '@/lib/ui'
+import { botaoPrimario, botaoSecundario } from '@/lib/ui'
 import { avisar } from './avisar'
 import { EditorValorCampo } from './CamposPersonalizados'
 
@@ -23,7 +23,7 @@ export function AlterarColunaEmLote({ ids, campo, equipe, aoFechar }: { ids: str
         </DialogHeader>
         <EditorValorCampo definicao={{ ...campo, valor: null }} equipe={equipe} aoMudar={setValor} />
         <div className="flex justify-end gap-2">
-          <button type="button" className={botaoFantasma} onClick={aoFechar}>Cancelar</button>
+          <button type="button" className={botaoSecundario} onClick={aoFechar}>Cancelar</button>
           <button
             type="button"
             className={botaoPrimario}

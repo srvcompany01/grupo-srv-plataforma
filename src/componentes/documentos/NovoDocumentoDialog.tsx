@@ -8,7 +8,7 @@ import { avisar } from '@/componentes/tarefas/avisar'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/componentes/ui/dialog'
 import { MODELOS_DOCUMENTO } from '@/dominio/documento-modelos'
 import type { Visibilidade } from '@/dominio/documentos'
-import { botaoFantasma, botaoPrimario, campo } from '@/lib/ui'
+import { botaoPrimario, botaoSecundario, campo } from '@/lib/ui'
 
 /** Cria um documento (em branco ou de um modelo). Com `listaId`, ele já nasce vinculado à lista. */
 export function NovoDocumentoDialog({ listaId, clientes, rotulo = 'Novo documento', clienteInicial }: { listaId?: string; clientes: { id: string; nome: string }[]; rotulo?: string; clienteInicial?: string | null }) {
@@ -44,7 +44,7 @@ export function NovoDocumentoDialog({ listaId, clientes, rotulo = 'Novo document
           <input className={campo} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Título (opcional)" maxLength={200} autoFocus />
           <div className="grid grid-cols-2 gap-2">
             {MODELOS_DOCUMENTO.map((m) => (
-              <button key={m.id} type="button" onClick={() => setModelo(m.id)} className="botao botao-fantasma botao-icone botao-mini" data-ativo={(modelo === m.id) || undefined}>
+              <button key={m.id} type="button" onClick={() => setModelo(m.id)} aria-pressed={modelo === m.id} className={`rounded-xl border p-2.5 text-left ${modelo === m.id ? 'border-texto bg-hover' : 'border-borda hover:bg-hover'}`}>
                 <span className="block text-rotulo font-semibold text-texto">{m.nome}</span>
                 <span className="block text-legenda text-texto-3">{m.descricao}</span>
               </button>
@@ -73,7 +73,7 @@ export function NovoDocumentoDialog({ listaId, clientes, rotulo = 'Novo document
           )}
         </div>
         <div className="flex justify-end gap-2">
-          <button type="button" className={botaoFantasma} onClick={() => setAberto(false)}>Cancelar</button>
+          <button type="button" className={botaoSecundario} onClick={() => setAberto(false)}>Cancelar</button>
           <button type="button" className={botaoPrimario} disabled={pendente} onClick={criar}>Criar documento</button>
         </div>
       </DialogContent>

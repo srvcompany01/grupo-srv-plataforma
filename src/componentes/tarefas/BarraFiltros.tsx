@@ -153,9 +153,7 @@ export function BarraFiltros({
               ] as const).map((o) => (
                 <div key={o.chave} className="flex items-start gap-3" style={{ opacity: o.desabilitado ? 0.5 : 1 }}>
                   <span className="min-w-0 flex-1"><span className="block text-[13px] font-medium text-texto">{o.titulo}</span><span className="block text-[12px] leading-4 text-texto-3">{o.texto}</span></span>
-                  <button type="button" role="switch" aria-checked={o.ligado} aria-label={o.titulo} disabled={o.desabilitado} onClick={o.mudar} style={{ width: 28, height: 16, flex: 'none', marginTop: 2, borderRadius: 8, border: 0, padding: 0, position: 'relative', cursor: 'pointer', background: o.ligado ? 'var(--primary)' : 'var(--border-strong)', transition: 'background 150ms' }}>
-                    <span style={{ position: 'absolute', top: 2, left: o.ligado ? 14 : 2, width: 12, height: 12, borderRadius: '50%', background: 'var(--bg)', transition: 'left 150ms' }} />
-                  </button>
+                  <button type="button" role="switch" aria-checked={o.ligado} aria-label={o.titulo} disabled={o.desabilitado} onClick={o.mudar} className="mt-0.5"><span /></button>
                 </div>
               ))}
             </PopoverContent>

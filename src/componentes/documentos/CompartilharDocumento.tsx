@@ -7,7 +7,7 @@ import { definirAcessoAcao } from '@/app/(app)/documentos/acoes'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/componentes/ui/dialog'
 import { resumoAcesso, type PessoaDocumento, type ResumoDocumento, type Visibilidade } from '@/dominio/documentos'
-import { botaoFantasma, botaoPrimario, campo } from '@/lib/ui'
+import { botaoFantasma, botaoPrimario, botaoSecundario, campo } from '@/lib/ui'
 
 type Cliente = { id: string; nome: string }
 
@@ -107,7 +107,7 @@ export function CompartilharDocumento({ documento, pessoas, equipe, clientes, eu
         </fieldset>
         {podeGerir && (
           <div className="flex justify-end gap-2">
-            <button type="button" className={botaoFantasma} onClick={() => setAberto(false)}>Cancelar</button>
+            <button type="button" className={botaoSecundario} onClick={() => setAberto(false)}>Cancelar</button>
             <button type="button" className={botaoPrimario} disabled={pendente} onClick={salvar}>Salvar acesso</button>
           </div>
         )}

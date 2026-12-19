@@ -13,6 +13,7 @@ import { corDaOpcao, formatarValorCampo, type DefinicaoCampo } from '@/dominio/p
 import type { Pessoa } from '@/dominio/tarefas'
 import type { Json } from '@/infra/supabase/tipos'
 import type { Resultado } from '@/servicos/acao'
+import { botaoSecundario, campo } from '@/lib/ui'
 
 function paraTexto(valor: Json | null | undefined) {
   if (Array.isArray(valor)) return valor.map(String).join('\n')
@@ -55,13 +56,13 @@ function SeletorOpcoes({ definicao, valor, multiplo, compacto, pendente, onChang
   }
   return (
     <Popover open={aberto} onOpenChange={setAberto}>
-      <PopoverTrigger disabled={pendente}>
-        <span>{atuais.length ? atuais.map((o) => <Pilula key={o} nome={o} cor={corDaOpcao(definicao.configuracao, o)} />) : <span>{compacto ? '—' : 'Sem seleção'}</span>}</span>
-        <ChevronDown />
+      <PopoverTrigger disabled={pendente} className={compacto ? undefined : `${campo} flex items-center gap-1 py-1 text-left`}>
+        <span className={compacto ? undefined : 'flex min-w-0 flex-1 flex-wrap gap-1'}>{atuais.length ? atuais.map((o) => <Pilula key={o} nome={o} cor={corDaOpcao(definicao.configuracao, o)} />) : <span className="text-texto-3">{compacto ? '—' : 'Sem seleção'}</span>}</span>
+        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-texto-3" />
       </PopoverTrigger>
-      <PopoverContent align="start">
+      <PopoverContent align="start" className="w-64 p-1.5">
         <TituloMenu>{definicao.nome}</TituloMenu>
-        {opcoes.length === 0 && <p>Nenhuma opção configurada.</p>}
+        {opcoes.length === 0 && <p className="px-2.5 py-1 text-rotulo text-texto-3">Nenhuma opção configurada.</p>}
         <OpcaoMenu suave rotulo="Vazio" marcado={atuais.length === 0} desabilitado={pendente} aoClicar={() => { onChange(null); setAberto(false) }} />
         {opcoes.map((opcao) => (
           <OpcaoMenu key={opcao} cor={corDaOpcao(definicao.configuracao, opcao)} rotulo={opcao} marcado={atuais.includes(opcao)} desabilitado={pendente} aoClicar={() => alternar(opcao)} />
@@ -84,14 +85,14 @@ function CampoEditavel({ aoSalvar, definicao, equipe, compacto = false }: { aoSa
   const somenteLeitura = definicao.tipo === 'formula' || definicao.tipo === 'progress_auto'
 
   if (somenteLeitura) {
-    return <div>{formatarValorCampo(definicao, valor)}</div>
+    return <div className={compacto ? undefined : 'flex min-h-8 items-center rounded-lg bg-hover px-3 text-rotulo font-medium'}>{formatarValorCampo(definicao, valor)}</div>
   }
   if (definicao.tipo === 'button') {
     const href = definicao.configuracao.buttonUrl
-    return href ? <a href={href} target="_blank" rel="noreferrer">{definicao.configuracao.buttonLabel ?? 'Abrir'} <ExternalLink /></a> : <span>Configure uma URL para este botão.</span>
+    return href ? <a href={href} target="_blank" rel="noreferrer" className={`${botaoSecundario} botao-mini w-fit`}>{definicao.configuracao.buttonLabel ?? 'Abrir'} <ExternalLink className="h-3.5 w-3.5" /></a> : <span className="text-legenda text-texto-3">Configure uma URL para este botão.</span>
   }
   if (definicao.tipo === 'checkbox') {
-    return <label><input type="checkbox" checked={valor === true} disabled={pendente} onChange={(e) => { setValor(e.target.checked); salvar(e.target.checked) }} />{valor === true ? 'Sim' : 'Não'}</label>
+    return <label className="inline-flex cursor-pointer items-center gap-2 text-rotulo"><input type="checkbox" checked={valor === true} disabled={pendente} onChange={(e) => { setValor(e.target.checked); salvar(e.target.checked) }} />{valor === true ? 'Sim' : 'Não'}</label>
   }
   if (definicao.tipo === 'dropdown' || definicao.tipo === 'labels') {
     return <SeletorOpcoes definicao={definicao} valor={valor} multiplo={definicao.tipo === 'labels'} compacto={compacto} pendente={pendente} onChange={(novo) => { setValor(novo); salvar(novo) }} />
@@ -106,10 +107,10 @@ function CampoEditavel({ aoSalvar, definicao, equipe, compacto = false }: { aoSa
             <span>{atuais.length ? itens.filter((item) => atuais.includes(item.valor)).map((item) => item.nome).join(', ') : '—'}</span>
             <ChevronDown />
           </PopoverTrigger>
-          <PopoverContent align="start">
+          <PopoverContent align="start" className="w-64 p-1.5">
             <TituloMenu>{definicao.nome}</TituloMenu>
             <OpcaoMenu suave rotulo="Vazio" marcado={atuais.length === 0} desabilitado={pendente} aoClicar={() => { setValor([]); salvar([]) }} />
-            {itens.length === 0 && <p>Nenhuma pessoa disponível.</p>}
+            {itens.length === 0 && <p className="px-2.5 py-1 text-rotulo text-texto-3">Nenhuma pessoa disponível.</p>}
             {itens.map((item) => {
               const marcada = atuais.includes(item.valor)
               return (
@@ -124,24 +125,24 @@ function CampoEditavel({ aoSalvar, definicao, equipe, compacto = false }: { aoSa
         </PopoverPessoas>
       )
     }
-    return <select multiple value={atuais} disabled={pendente} onChange={(e) => { const novo = Array.from(e.target.selectedOptions, (o) => o.value); setValor(novo); salvar(novo) }}>{itens.map((item) => <option key={item.valor} value={item.valor}>{item.nome}</option>)}</select>
+    return <select multiple className={`${campo} min-h-20 py-1.5`} value={atuais} disabled={pendente} onChange={(e) => { const novo = Array.from(e.target.selectedOptions, (o) => o.value); setValor(novo); salvar(novo) }}>{itens.map((item) => <option key={item.valor} value={item.valor}>{item.nome}</option>)}</select>
   }
   if (['files', 'relationship', 'tasks'].includes(definicao.tipo)) {
     if (compacto) return <input value={Array.isArray(valor) ? valor.map(String).join(', ') : ''} placeholder="Adicionar referências…" onChange={(e) => setValor(e.target.value.split(',').map((x) => x.trim()).filter(Boolean))} onBlur={() => salvar()} />
-    return <div><textarea value={paraTexto(valor)} placeholder={definicao.tipo === 'files' ? 'Uma URL de arquivo por linha' : 'Um identificador ou referência por linha'} onChange={(e) => setValor(e.target.value.split('\n').map((x) => x.trim()).filter(Boolean))} /><button type="button" aria-label={`Salvar ${definicao.nome}`} disabled={pendente} onClick={() => salvar()}><Save /></button></div>
+    return <div className="flex items-start gap-2"><textarea className={`${campo} min-h-16 py-2`} value={paraTexto(valor)} placeholder={definicao.tipo === 'files' ? 'Uma URL de arquivo por linha' : 'Um identificador ou referência por linha'} onChange={(e) => setValor(e.target.value.split('\n').map((x) => x.trim()).filter(Boolean))} /><button type="button" aria-label={`Salvar ${definicao.nome}`} disabled={pendente} onClick={() => salvar()} className={`${botaoSecundario} botao-icone`}><Save className="h-4 w-4" /></button></div>
   }
   if (definicao.tipo === 'long_text') {
     if (compacto) return <input value={paraTexto(valor)} placeholder={definicao.configuracao.placeholder} onChange={(e) => setValor(e.target.value)} onBlur={() => salvar()} />
-    return <textarea value={paraTexto(valor)} placeholder={definicao.configuracao.placeholder} onChange={(e) => setValor(e.target.value)} onBlur={() => salvar()} />
+    return <textarea className={`${campo} min-h-20 py-2`} value={paraTexto(valor)} placeholder={definicao.configuracao.placeholder} onChange={(e) => setValor(e.target.value)} onBlur={() => salvar()} />
   }
   if (['number', 'money', 'rating', 'progress_manual', 'vote'].includes(definicao.tipo)) {
     const max = definicao.tipo === 'rating' ? definicao.configuracao.max ?? 5 : definicao.tipo === 'progress_manual' ? 100 : undefined
-    return <div><input type="number" min={definicao.tipo === 'progress_manual' || definicao.tipo === 'rating' || definicao.tipo === 'vote' ? 0 : undefined} max={max} step={definicao.tipo === 'money' ? 0.01 : 'any'} value={typeof valor === 'number' ? valor : ''} placeholder={definicao.configuracao.placeholder} onChange={(e) => setValor(e.target.value === '' ? null : Number(e.target.value))} onBlur={() => salvar()} />{definicao.tipo === 'money' && typeof valor === 'number' && <span>{formatarValorCampo(definicao, valor)}</span>}</div>
+    return <div className="flex items-center gap-2"><input className={compacto ? undefined : campo} type="number" min={definicao.tipo === 'progress_manual' || definicao.tipo === 'rating' || definicao.tipo === 'vote' ? 0 : undefined} max={max} step={definicao.tipo === 'money' ? 0.01 : 'any'} value={typeof valor === 'number' ? valor : ''} placeholder={definicao.configuracao.placeholder} onChange={(e) => setValor(e.target.value === '' ? null : Number(e.target.value))} onBlur={() => salvar()} />{definicao.tipo === 'money' && typeof valor === 'number' && <span>{formatarValorCampo(definicao, valor)}</span>}</div>
   }
 
   const tipoInput = definicao.tipo === 'date' ? 'date' : definicao.tipo === 'email' ? 'email' : definicao.tipo === 'phone' ? 'tel' : definicao.tipo === 'site' ? 'url' : 'text'
   const placeholder = definicao.configuracao.placeholder ?? (definicao.tipo === 'instagram' ? '@usuario' : definicao.tipo === 'tiktok' ? '@usuario' : definicao.tipo === 'location' ? 'Endereço ou coordenadas' : undefined)
-  return <input type={tipoInput} value={paraTexto(valor)} placeholder={placeholder} onChange={(e) => setValor(e.target.value)} onBlur={() => salvar()} />
+  return <input type={tipoInput} className={compacto ? undefined : campo} value={paraTexto(valor)} placeholder={placeholder} onChange={(e) => setValor(e.target.value)} onBlur={() => salvar()} />
 }
 
 /** Editor compacto usado nas colunas da visão de lista. */
@@ -158,10 +159,10 @@ export function EditorValorCampo({ definicao, equipe, aoMudar }: { definicao: De
 export function CamposPersonalizados({ tarefaId, campos, equipe }: { tarefaId: string; campos: DefinicaoCampo[]; equipe: Pessoa[] }) {
   if (campos.length === 0) return null
   return (
-    <div>
+    <div className="mt-2 divide-y divide-borda rounded-xl border border-borda">
       {campos.map((item) => (
-        <div key={item.id}>
-          <div><span style={{ color: item.cor }}><IconeVisual icone={item.icone} /></span><span>{item.nome}</span></div>
+        <div key={item.id} className="grid gap-2 px-3 py-2 sm:grid-cols-[150px_1fr] sm:items-center">
+          <div className="flex min-w-0 items-center gap-2 text-rotulo font-medium"><span style={{ color: item.cor }}><IconeVisual icone={item.icone} className="h-4 w-4" /></span><span className="truncate">{item.nome}</span></div>
           <CampoEditavel aoSalvar={(valor) => salvarValorCampo(tarefaId, item.id, valor)} definicao={item} equipe={equipe} />
         </div>
       ))}

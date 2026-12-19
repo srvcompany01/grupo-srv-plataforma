@@ -33,9 +33,8 @@ export function Interruptor({ ligado, nome, desabilitado, aoMudar }: { ligado: b
       title={desabilitado ? 'Só admin e gestor alteram' : ligado ? 'Pausar' : 'Ativar'}
       disabled={desabilitado}
       onClick={() => (ligado || confirm(`Ativar "${nome}"? Ele volta a gastar.`)) && aoMudar(!ligado)}
-      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50 ${ligado ? 'bg-sucesso' : 'bg-borda-forte'}`}
     >
-      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${ligado ? 'left-[18px]' : 'left-0.5'}`} />
+      <span />
     </button>
   )
 }
