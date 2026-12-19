@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
+import { botaoPrimario, campo, rotulo } from '@/lib/ui'
 import { convidarUsuario } from './acoes'
 
 type Opcao = { id: string; nome: string }
@@ -10,16 +11,16 @@ export function FormConvite({ clientes, espacos, clienteFixo }: { clientes: Opca
   const [papel, setPapel] = useState(clienteFixo ? 'cliente' : 'membro')
 
   return (
-    <form action={acao}>
-      <h2>{clienteFixo ? 'Convidar usuário do cliente' : 'Convidar pessoa'}</h2>
-      <div>
-        <label>
-          <span>Nome</span>
-          <input name="nome" required />
+    <form action={acao} className="surface-card space-y-3 p-4">
+      <h2 className="text-sm font-semibold">{clienteFixo ? 'Convidar usuário do cliente' : 'Convidar pessoa'}</h2>
+      <div className="grid gap-3 md:grid-cols-3">
+        <label className="space-y-1">
+          <span className={rotulo}>Nome</span>
+          <input name="nome" required className={campo} />
         </label>
-        <label>
-          <span>E-mail</span>
-          <input name="email" type="email" required />
+        <label className="space-y-1">
+          <span className={rotulo}>E-mail</span>
+          <input name="email" type="email" required className={campo} />
         </label>
         {clienteFixo ? (
           <>
@@ -27,9 +28,9 @@ export function FormConvite({ clientes, espacos, clienteFixo }: { clientes: Opca
             <input type="hidden" name="clienteId" value={clienteFixo} />
           </>
         ) : (
-          <label>
-            <span>Papel</span>
-            <select name="papel" value={papel} onChange={(e) => setPapel(e.target.value)}>
+          <label className="space-y-1">
+            <span className={rotulo}>Papel</span>
+            <select name="papel" value={papel} onChange={(e) => setPapel(e.target.value)} className={campo}>
               <option value="membro">Membro</option>
               <option value="gestor">Gestor</option>
               <option value="admin">Admin</option>
@@ -40,9 +41,9 @@ export function FormConvite({ clientes, espacos, clienteFixo }: { clientes: Opca
       </div>
 
       {!clienteFixo && papel === 'cliente' && (
-        <label>
-          <span>Cliente</span>
-          <select name="clienteId" required defaultValue="">
+        <label className="block space-y-1">
+          <span className={rotulo}>Cliente</span>
+          <select name="clienteId" required className={campo} defaultValue="">
             <option value="" disabled>
               Escolha…
             </option>
@@ -56,12 +57,12 @@ export function FormConvite({ clientes, espacos, clienteFixo }: { clientes: Opca
       )}
 
       {papel !== 'cliente' && papel !== 'admin' && (
-        <fieldset>
-          <legend>Departamentos</legend>
-          <div>
+        <fieldset className="space-y-1">
+          <legend className={rotulo}>Departamentos</legend>
+          <div className="grid gap-1 md:grid-cols-2">
             {espacos.map((e) => (
-              <label key={e.id}>
-                <select name="espaco" defaultValue="">
+              <label key={e.id} className="flex items-center gap-2 text-corpo">
+                <select name="espaco" defaultValue="" className={`${campo} w-32`}>
                   <option value="">—</option>
                   <option value={`${e.id}:membro`}>Membro</option>
                   <option value={`${e.id}:gestor`}>Gestor</option>
@@ -73,9 +74,9 @@ export function FormConvite({ clientes, espacos, clienteFixo }: { clientes: Opca
         </fieldset>
       )}
 
-      {estado?.erro && <p>{estado.erro}</p>}
-      {estado?.ok && <p>{estado.ok}</p>}
-      <button disabled={enviando}>
+      {estado?.erro && <p className="text-sm text-perigo">{estado.erro}</p>}
+      {estado?.ok && <p className="text-sm text-sucesso-forte">{estado.ok}</p>}
+      <button disabled={enviando} className={botaoPrimario}>
         {enviando ? 'Enviando…' : 'Enviar convite'}
       </button>
     </form>

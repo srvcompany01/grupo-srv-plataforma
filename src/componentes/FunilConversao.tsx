@@ -10,7 +10,7 @@ import './anuncios/bento.css'
 
 export type EtapaFunil = { rotulo: string; valor: number; extra?: string }
 
-const CORES = ['#5b8def', '#4aa3df', '#2bb5a4', '#56c271', '#8cc63f', '#e9b949', '#f5a35c']
+const CORES = ['#1d6fe0', '#4aa3df', '#2bb5a4', '#56c271', '#8cc63f', '#e9b949', '#f5a35c']
 const numero = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 0 })
 export const taxa = (de: number, para: number) => {
   if (de <= 0) return '—'

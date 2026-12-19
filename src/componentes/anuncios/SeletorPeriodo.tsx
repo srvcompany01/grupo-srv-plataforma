@@ -8,11 +8,8 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { consultaPeriodo, rotuloPeriodo, type PeriodoAnuncios } from '@/dominio/periodo-anuncios'
 
-const chipPadrao = (ativo: boolean) => `rounded-md px-2.5 py-1 text-rotulo font-semibold ${ativo ? 'bg-white text-texto shadow-sm' : 'text-texto-2 hover:text-texto'}`
-
 /** Período dos resultados: hoje, ontem, esta semana, 7 e 30 dias ou datas escolhidas. */
-export function SeletorPeriodo({ base, periodo, hoje, social = false }: { base: string; periodo: PeriodoAnuncios; hoje: string; /** Visual da página Social (Insights). */ social?: boolean }) {
-  const chip = (ativo: boolean) => (social ? '' : chipPadrao(ativo))
+export function SeletorPeriodo({ base, periodo, hoje }: { base: string; periodo: PeriodoAnuncios; hoje: string }) {
   const router = useRouter()
   const [aberto, setAberto] = useState(false)
   const [de, setDe] = useState(periodo.de)

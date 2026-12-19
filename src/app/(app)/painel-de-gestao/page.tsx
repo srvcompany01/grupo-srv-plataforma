@@ -21,13 +21,13 @@ const pct = (parte: number, total: number) => (total ? Math.round((parte / total
 
 function Metrica({ icone: Icone, rotulo, valor, detalhe, tom }: { icone: typeof ClipboardList; rotulo: string; valor: number; detalhe?: string; tom: string }) {
   return (
-    <div>
-      <span><Icone aria-hidden="true" /></span>
-      <div>
-        <p>{rotulo}</p>
-        <p>{valor}</p>
+    <div className="numero">
+      <div className="flex items-center justify-between gap-2">
+        <p className="numero-rotulo">{rotulo}</p>
+        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${tom}`}><Icone className="h-4 w-4" aria-hidden="true" /></span>
       </div>
-      {detalhe && <p>{detalhe}</p>}
+      <p className="numero-valor">{valor}</p>
+      {detalhe && <p className="numero-detalhe">{detalhe}</p>}
     </div>
   )
 }
@@ -53,27 +53,29 @@ export default async function PainelDeGestao({ searchParams }: PageProps<'/paine
   const dataExtenso = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Belem', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())
 
   return (
-    <div>
+    <div className="page-shell relatorio">
       <header>
-        <p>Visão geral</p>
-        <h1>Painel de Gestão</h1>
-        <p>{dataExtenso}</p>
+        <p className="eyebrow">Visão geral</p>
+        <h1 className="page-title mt-1">Painel de Gestão</h1>
+        <p className="mt-1 text-corpo text-texto-3 first-letter:uppercase">{dataExtenso}</p>
       </header>
 
-      <section aria-label="Indicadores">
+      <section aria-label="Indicadores" className="grid gap-3 md:grid-cols-3">
         <Metrica icone={ClipboardList} rotulo="Tarefas no quadro" valor={arvore.length} tom="bg-marca-fundo text-marca" />
         <Metrica icone={Loader} rotulo="Em andamento" valor={emAndamento} detalhe={`${pct(emAndamento, arvore.length)}% do total`} tom="bg-azul-fundo text-azul" />
         <Metrica icone={CircleCheck} rotulo="Concluídas" valor={concluidas} detalhe={`${pct(concluidas, arvore.length)}% do total`} tom="bg-sucesso-fundo text-sucesso" />
       </section>
 
-      <section aria-label="Resumo">
+      <section aria-label="Resumo" className="grid gap-3 lg:grid-cols-2">
         <TabelaResumo titulo="Por departamento" descricao="Onde o trabalho está concentrado" linhas={porDepartamento} href={(l) => `/listas/${l.id}`} />
         <TabelaResumo titulo="Por cliente" descricao="Quanto cada cliente tem em andamento" linhas={porCliente} href={(l) => `/clientes/${l.id}`} clientes />
       </section>
 
-      <div>
-        <AlternadorVisao caminho={CAMINHO} filtros={filtros} />
-        <BarraFiltros filtros={filtros} equipe={equipe} status={[]} clientes={clientes} comMes />
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <AlternadorVisao caminho={CAMINHO} filtros={filtros} />
+          <BarraFiltros filtros={filtros} equipe={equipe} status={[]} clientes={clientes} comMes />
+        </div>
         {tarefas.length === 0 ? (
           <EstadoVazio icone={ClipboardList} titulo="Nenhuma tarefa encontrada" descricao="Crie tarefas dentro de Social & Conteúdo ou Tráfego & Performance e elas aparecem aqui." />
         ) : filtros.visao === 'lista' ? (

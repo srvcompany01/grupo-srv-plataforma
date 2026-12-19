@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { DURACAO_MAX_GRAVACAO_S } from '@/dominio/anexos'
 import { formatarRelogio } from '@/dominio/formatar'
 import { escolherMime, MIMES_AUDIO, MIMES_VIDEO, nomeGravacao } from '@/dominio/gravacao'
+import { botaoFantasma, botaoPrimario, botaoSecundario } from '@/lib/ui'
 
 type Fase = 'escolha' | 'iniciando' | 'gravando' | 'previa'
 type Fonte = 'tela' | 'camera'
@@ -124,47 +125,47 @@ export function Gravador({
   }, [modo])
 
   return (
-    <div>
+    <div className="space-y-2 rounded-md  bg-white p-2 text-corpo">
       {fase === 'escolha' && (
-        <div>
-          <span>Gravar:</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-texto-2">Gravar:</span>
           <button type="button" onClick={() => {
               setFase('iniciando')
               void iniciar('tela')
-            }}>
-            <Monitor /> Tela
+            }} className={botaoSecundario}>
+            <Monitor className="h-4 w-4" /> Tela
           </button>
           <button type="button" onClick={() => {
               setFase('iniciando')
               void iniciar('camera')
-            }}>
-            <Video /> Câmera
+            }} className={botaoSecundario}>
+            <Video className="h-4 w-4" /> Câmera
           </button>
-          <button type="button" onClick={aoCancelar}>
+          <button type="button" onClick={aoCancelar} className={botaoFantasma}>
             Cancelar
           </button>
         </div>
       )}
-      {fase === 'iniciando' && <p>Aguardando permissão…</p>}
+      {fase === 'iniciando' && <p className="text-texto-3">Aguardando permissão…</p>}
       {fase === 'gravando' && (
-        <div>
-          <span />
-          <span>
+        <div className="flex items-center gap-2">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-perigo" />
+          <span className="font-mono tabular-nums">
             {formatarRelogio(segundos)} / {formatarRelogio(DURACAO_MAX_GRAVACAO_S)}
           </span>
-          <button type="button" onClick={() => gravador.current?.stop()}>
-            <Square /> Parar
+          <button type="button" onClick={() => gravador.current?.stop()} className={`${botaoSecundario} ml-auto`}>
+            <Square className="h-3.5 w-3.5" /> Parar
           </button>
         </div>
       )}
       {fase === 'previa' && previa && (
-        <div>
-          {modo === 'audio' ? <audio src={previa.url} controls /> : <video src={previa.url} controls />}
-          <div>
-            <button type="button" onClick={() => aoConcluir(previa.blob, previa.nome)}>
+        <div className="space-y-2">
+          {modo === 'audio' ? <audio src={previa.url} controls className="w-full" /> : <video src={previa.url} controls className="max-h-48 w-full rounded" />}
+          <div className="flex gap-1">
+            <button type="button" onClick={() => aoConcluir(previa.blob, previa.nome)} className={botaoPrimario}>
               Usar
             </button>
-            <button type="button" onClick={aoCancelar}>
+            <button type="button" onClick={aoCancelar} className={botaoFantasma}>
               Descartar
             </button>
           </div>

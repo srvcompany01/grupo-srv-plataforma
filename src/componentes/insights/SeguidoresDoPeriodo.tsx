@@ -10,22 +10,22 @@ const pct = (parte: number, todo: number) => (todo ? `${(Math.round((parte / tod
  */
 export function SeguidoresDoPeriodo({ s }: { s: SeguidoresSeparados }) {
   const partes = [
-    { rotulo: 'Pelos anúncios', valor: s.pagos, cor: '#6250d6', icone: Users, ajuda: 'atribuídos pela Meta a qualquer campanha' },
-    { rotulo: 'Orgânicos', valor: s.organicos, cor: '#1baf7a', icone: UserPlus, ajuda: 'ganhos − anúncios' },
+    { rotulo: 'Pelos anúncios', valor: s.pagos, cor: '#7c3aed', icone: Users, ajuda: 'atribuídos pela Meta a qualquer campanha' },
+    { rotulo: 'Orgânicos', valor: s.organicos, cor: '#16a34a', icone: UserPlus, ajuda: 'ganhos − anúncios' },
     { rotulo: 'Deixaram de seguir', valor: s.perdidos, cor: '#d64545', icone: UserMinus, ajuda: `saldo do período: ${s.saldo >= 0 ? '+' : ''}${n(s.saldo)}` },
   ]
   return (
-    <section aria-label="Seguidores ganhos no período">
-      <p>Seguidores ganhos no período</p>
-      <p>{n(s.ganhos)}</p>
-      <div>
+    <section className="surface-card p-4" aria-label="Seguidores ganhos no período">
+      <p className="text-legenda font-medium text-texto-3">Seguidores ganhos no período</p>
+      <p className="mt-0.5 text-[34px] font-bold leading-none tabular-nums text-texto">{n(s.ganhos)}</p>
+      <div className="mt-3 grid gap-2 sm:grid-cols-3">
         {partes.map((p) => {
           const Icone = p.icone
           return (
-            <div key={p.rotulo}>
-              <p><span style={{ background: `${p.cor}1f`, color: p.cor }}><Icone /></span>{p.rotulo}</p>
-              <p>{p.valor === null ? '—' : n(p.valor)}</p>
-              <p>{p.valor === null ? 'sem dado dos anúncios' : p.rotulo === 'Deixaram de seguir' ? p.ajuda : `${pct(p.valor, s.ganhos)} dos ganhos · ${p.ajuda}`}</p>
+            <div key={p.rotulo} className="numero">
+              <p className="flex items-center gap-1.5 text-legenda text-texto-2"><span className="flex h-5 w-5 items-center justify-center rounded-md" style={{ background: `${p.cor}1f`, color: p.cor }}><Icone className="h-3 w-3" /></span>{p.rotulo}</p>
+              <p className="numero-valor">{p.valor === null ? '—' : n(p.valor)}</p>
+              <p className="text-micro text-texto-3">{p.valor === null ? 'sem dado dos anúncios' : p.rotulo === 'Deixaram de seguir' ? p.ajuda : `${pct(p.valor, s.ganhos)} dos ganhos · ${p.ajuda}`}</p>
             </div>
           )
         })}

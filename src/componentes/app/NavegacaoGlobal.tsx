@@ -110,7 +110,7 @@ export function FaixaAtalhos({ avisos, naoLidos, euId, ...props }: PropsNavegaca
           </div>
         )}
         {popAberto?.tipo === 'mais' && (
-          <div role="menu" aria-label="Mais módulos" className="cs-pop" style={{ width: 320, bottom: 16, top: 'auto' }}>
+          <div role="menu" aria-label="Mais módulos" className="cs-pop" style={{ width: 344, bottom: 16, top: 'auto' }}>
             <p style={{ padding: '6px 8px 4px', fontSize: 11, fontWeight: 600, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--text-3)' }}>Módulos</p>
             <ListaOrdenavel
               cookie={COOKIE_ORDEM_INICIO}

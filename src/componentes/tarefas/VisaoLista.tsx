@@ -1,5 +1,6 @@
 'use client'
 
+import '@/app/(app)/listas/lista.css'
 import { Ic } from '@/componentes/app/Ic'
 import { PainelCampos } from './PainelCampos'
 import { EVENTO_ABRIR_COLUNAS } from '@/dominio/eventos-lista'

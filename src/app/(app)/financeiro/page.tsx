@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { ChevronLeft, ChevronRight, Wallet } from 'lucide-react'
 import Link from 'next/link'
 import { AcoesLancamento } from '@/componentes/financeiro/AcoesLancamento'
@@ -17,22 +18,23 @@ const dia = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/')
 
 function Cartao({ rotulo, valor, tom, detalhe }: { rotulo: string; valor: number; tom?: 'bom' | 'ruim'; detalhe?: string }) {
   return (
-    <div>
-      <p>{rotulo}</p>
-      <p>{formatarReais(valor)}</p>
-      {detalhe && <p>{detalhe}</p>}
+    <div className="numero">
+      <p className="numero-rotulo">{rotulo}</p>
+      <p className="numero-valor" data-tom={tom}>{formatarReais(valor)}</p>
+      {detalhe && <p className="numero-detalhe">{detalhe}</p>}
     </div>
   )
 }
 
 function CartaoMargem({ rotulo, margem, lucro, base, anterior, ajuda }: { rotulo: string; margem: number | null; lucro: number; base: string; anterior: number | null; ajuda: string }) {
   const dif = margem !== null && anterior !== null ? margem - anterior : null
+  const tom = margem === null ? undefined : margem >= 0 ? 'bom' : 'ruim'
   return (
-    <div title={ajuda}>
-      <p>{rotulo}</p>
-      <p>{pct(margem)}</p>
-      <p>{base}: <b>{formatarReais(lucro)}</b></p>
-      {dif !== null && <p>{dif >= 0 ? '▲' : '▼'} {Math.abs(dif).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} p.p. vs. mês anterior</p>}
+    <div className="numero" title={ajuda}>
+      <p className="numero-rotulo">{rotulo}</p>
+      <p className="numero-valor" data-tom={tom}>{pct(margem)}</p>
+      <p className="mt-0.5 text-rotulo tabular-nums text-texto-2">{base}: <b className={lucro >= 0 ? 'text-sucesso' : 'text-perigo'}>{formatarReais(lucro)}</b></p>
+      {dif !== null && <p className="mt-0.5 text-legenda text-texto-3">{dif >= 0 ? '▲' : '▼'} {Math.abs(dif).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} p.p. vs. mês anterior</p>}
     </div>
   )
 }
@@ -63,21 +65,18 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps<'/fin
   const href = (m: string, a = aba) => `/financeiro?mes=${m}${a === 'todos' ? '' : `&aba=${a}`}`
 
   return (
-    <div>
-      <header>
-        <h1><Wallet /> Financeiro</h1>
-        <div>
-          <nav aria-label="Mês">
-            <Link href={href(mesVizinho(mes, -1))} aria-label="Mês anterior"><ChevronLeft /></Link>
-            <span>{nomeMes(mes)}</span>
-            <Link href={href(mesVizinho(mes, 1))} aria-label="Próximo mês"><ChevronRight /></Link>
+    <div className="page-shell relatorio">
+      <CabecalhoPagina assunto="Administração" titulo="Financeiro">
+          <nav className="flex items-center gap-1" aria-label="Mês">
+            <Link href={href(mesVizinho(mes, -1))} aria-label="Mês anterior" className="botao botao-fantasma botao-icone botao-mini"><ChevronLeft className="h-4 w-4" /></Link>
+            <span className="inline-block min-w-32 text-center text-rotulo font-semibold text-texto first-letter:uppercase">{nomeMes(mes)}</span>
+            <Link href={href(mesVizinho(mes, 1))} aria-label="Próximo mês" className="botao botao-fantasma botao-icone botao-mini"><ChevronRight className="h-4 w-4" /></Link>
           </nav>
           <LancamentoDialog clientes={opcoesClientes} hoje={hoje} />
-        </div>
-      </header>
+      </CabecalhoPagina>
 
-      <main>
-        <section aria-label="Resumo do mês">
+      <main className="space-y-4">
+        <section className="grid grid-cols-2 gap-3 md:grid-cols-5" aria-label="Resumo do mês">
           <Cartao rotulo="Entradas" valor={resumo.entradas} tom="bom" detalhe={resumo.aReceber ? `+ ${formatarReais(resumo.aReceber)} a receber` : undefined} />
           <Cartao rotulo="Despesas" valor={resumo.despesas} tom="ruim" detalhe={resumo.aPagar ? `+ ${formatarReais(resumo.aPagar)} a pagar` : undefined} />
           <Cartao rotulo="Saldo do mês" valor={resumo.saldo} tom={resumo.saldo >= 0 ? 'bom' : 'ruim'} detalhe="só o que já foi pago" />
@@ -85,41 +84,41 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps<'/fin
           <Cartao rotulo="A receber / pagar" valor={resumo.aReceber - resumo.aPagar} detalhe={`${formatarReais(resumo.aReceber)} / ${formatarReais(resumo.aPagar)}`} />
         </section>
 
-        <section aria-label="Margem de lucro">
-          <div>
+        <section className="space-y-2" aria-label="Margem de lucro">
+          <div className="grid gap-3 md:grid-cols-2">
             <CartaoMargem rotulo="Margem líquida" margem={margens.margemLiquida} lucro={margens.lucro} base="lucro" anterior={margensAnterior.margemLiquida} ajuda="(entradas − todas as despesas, impostos inclusos) ÷ entradas, pelo que está lançado: recebido e a receber, pago e a pagar" />
             <CartaoMargem rotulo="Margem de contribuição" margem={margens.margemContribuicao} lucro={margens.contribuicao} base="sobra antes dos custos fixos" anterior={margensAnterior.margemContribuicao} ajuda={`(entradas − ${CATEGORIAS_DIRETAS.join(', ').toLowerCase()}) ÷ entradas`} />
           </div>
-          <p>Calculada pelo que está lançado no mês, já recebido/pago ou ainda por receber/pagar. Receita: {formatarReais(margens.receita)} · Despesas: {formatarReais(margens.despesas)}. A contribuição desconta só {CATEGORIAS_DIRETAS.join(', ').toLowerCase()}.</p>
+          <p className="text-legenda text-texto-3">Calculada pelo que está lançado no mês, já recebido/pago ou ainda por receber/pagar. Receita: {formatarReais(margens.receita)} · Despesas: {formatarReais(margens.despesas)}. A contribuição desconta só {CATEGORIAS_DIRETAS.join(', ').toLowerCase()}.</p>
         </section>
 
-        <section>
-          <div>
-            <h2>Últimos 6 meses</h2>
-            <div>
+        <section className="grid gap-3 lg:grid-cols-2">
+          <div className="surface-card p-5">
+            <h2 className="mb-2 text-rotulo font-semibold text-texto">Últimos 6 meses</h2>
+            <div className="flex h-36 items-end gap-3">
               {serie.map((m) => (
-                <Link key={m.mes} href={href(m.mes)} title={`${nomeMes(m.mes)}: entradas ${formatarReais(m.entradas)}, despesas ${formatarReais(m.despesas)}`}>
-                  <div>
-                    <span style={{ height: `${(m.entradas / maior) * 100}%` }} />
-                    <span style={{ height: `${(m.despesas / maior) * 100}%` }} />
+                <Link key={m.mes} href={href(m.mes)} className="flex h-full min-w-0 flex-1 flex-col justify-end gap-1" title={`${nomeMes(m.mes)}: entradas ${formatarReais(m.entradas)}, despesas ${formatarReais(m.despesas)}`}>
+                  <div className="flex flex-1 items-end justify-center gap-1">
+                    <span className="w-3 rounded-t bg-sucesso" style={{ height: `${(m.entradas / maior) * 100}%` }} />
+                    <span className="w-3 rounded-t bg-perigo" style={{ height: `${(m.despesas / maior) * 100}%` }} />
                   </div>
-                  <span>{nomeMes(m.mes).split(' ')[0].slice(0, 3)}</span>
-                  <span>{pct(serieMargem.find((x) => x.mes === m.mes)?.margemLiquida ?? null)}</span>
+                  <span className={`truncate text-center text-micro capitalize ${m.mes === mes ? 'font-bold text-texto' : 'text-texto-3'}`}>{nomeMes(m.mes).split(' ')[0].slice(0, 3)}</span>
+                  <span className={`truncate text-center text-micro tabular-nums ${(serieMargem.find((x) => x.mes === m.mes)?.margemLiquida ?? 0) < 0 ? 'text-perigo' : 'text-texto-3'}`}>{pct(serieMargem.find((x) => x.mes === m.mes)?.margemLiquida ?? null)}</span>
                 </Link>
               ))}
             </div>
-            <p><span>■</span> entradas <span>■</span> despesas (pagas e pendentes)</p>
+            <p className="mt-1 text-legenda text-texto-3"><span className="text-sucesso">■</span> entradas <span className="ml-2 text-perigo">■</span> despesas (pagas e pendentes)</p>
           </div>
-          <div>
-            <h2>Por categoria</h2>
+          <div className="surface-card p-5">
+            <h2 className="mb-2 text-rotulo font-semibold text-texto">Por categoria</h2>
             {resumo.porCategoria.length === 0 ? (
-              <p>Nada lançado neste mês.</p>
+              <p className="py-6 text-center text-rotulo text-texto-3">Nada lançado neste mês.</p>
             ) : (
-              <ul>
+              <ul className="space-y-1.5">
                 {resumo.porCategoria.map((c) => (
-                  <li key={`${c.tipo}-${c.categoria}`}>
-                    <div><span>{c.categoria}</span><span>{formatarReais(c.centavos)}</span></div>
-                    <div><div style={{ width: `${(c.centavos / maiorCategoria) * 100}%` }} /></div>
+                  <li key={`${c.tipo}-${c.categoria}`} className="text-rotulo">
+                    <div className="flex justify-between"><span className="text-texto-2">{c.categoria}</span><span className="tabular-nums text-texto">{formatarReais(c.centavos)}</span></div>
+                    <div className="mt-0.5 h-1.5 rounded-full bg-fundo"><div className={`h-1.5 rounded-full ${c.tipo === 'entrada' ? 'bg-sucesso' : 'bg-perigo'}`} style={{ width: `${(c.centavos / maiorCategoria) * 100}%` }} /></div>
                   </li>
                 ))}
               </ul>
@@ -128,52 +127,52 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps<'/fin
         </section>
 
         {porCliente.length > 0 && (
-          <section>
-            <h2>Margem por cliente</h2>
-            <div>
-              <table>
-                <thead><tr><th>Cliente</th><th>Entradas</th><th>Despesas</th><th>Lucro</th><th>Margem</th></tr></thead>
+          <section className="surface-card p-5">
+            <h2 className="mb-2 text-rotulo font-semibold text-texto">Margem por cliente</h2>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] text-left text-rotulo">
+                <thead className="text-legenda font-medium text-texto-3"><tr><th className="py-1.5 pr-3">Cliente</th><th className="py-1.5 pr-3 text-right">Entradas</th><th className="py-1.5 pr-3 text-right">Despesas</th><th className="py-1.5 pr-3 text-right">Lucro</th><th className="py-1.5 text-right">Margem</th></tr></thead>
                 <tbody>
                   {porCliente.map((c) => (
                     <tr key={c.clienteId ?? 'geral'}>
-                      <td>{c.clienteId ? <NomeCliente nome={c.clienteNome} /> : <span>{c.clienteNome}</span>}</td>
-                      <td>{formatarReais(c.margens.receita)}</td>
-                      <td>{formatarReais(c.margens.despesas)}</td>
-                      <td>{formatarReais(c.margens.lucro)}</td>
-                      <td>{pct(c.margens.margemLiquida)}</td>
+                      <td className="py-1.5 pr-3">{c.clienteId ? <NomeCliente nome={c.clienteNome} /> : <span className="text-texto-2">{c.clienteNome}</span>}</td>
+                      <td className="py-1.5 pr-3 text-right tabular-nums">{formatarReais(c.margens.receita)}</td>
+                      <td className="py-1.5 pr-3 text-right tabular-nums">{formatarReais(c.margens.despesas)}</td>
+                      <td className={`py-1.5 pr-3 text-right font-semibold tabular-nums ${c.margens.lucro >= 0 ? 'text-sucesso' : 'text-perigo'}`}>{formatarReais(c.margens.lucro)}</td>
+                      <td className="py-1.5 text-right tabular-nums">{pct(c.margens.margemLiquida)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p>Só o que foi lançado com o cliente; custos sem cliente (escritório, ferramentas…) ficam na linha &quot;custos gerais&quot;.</p>
+            <p className="mt-1 text-legenda text-texto-3">Só o que foi lançado com o cliente; custos sem cliente (escritório, ferramentas…) ficam na linha &quot;custos gerais&quot;.</p>
           </section>
         )}
 
         <section>
-          <nav aria-label="Filtro de lançamentos">
+          <nav className="abas mb-2" aria-label="Filtro de lançamentos">
             {ABAS_FINANCEIRO.map((a) => (
-              <Link key={a} href={href(mes, a)}>{ROTULO_ABA_FINANCEIRO[a]}</Link>
+              <Link key={a} href={href(mes, a)} className="aba" data-ativo={(a === aba) || undefined}>{ROTULO_ABA_FINANCEIRO[a]}</Link>
             ))}
           </nav>
           {linhas.length === 0 ? (
-            <p>Nenhum lançamento aqui. Use &quot;Novo lançamento&quot; para registrar entradas, equipe, tráfego e outras despesas.</p>
+            <p className="py-12 text-center text-corpo text-texto-3">Nenhum lançamento aqui. Use &quot;Novo lançamento&quot; para registrar entradas, equipe, tráfego e outras despesas.</p>
           ) : (
-            <div>
-              <table>
-                <thead>
-                  <tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Cliente</th><th>Situação</th><th>Valor</th><th /></tr>
+            <div className="surface-card overflow-x-auto">
+              <table className="w-full min-w-[720px] text-left text-rotulo">
+                <thead className="bg-fundo/70 text-legenda font-medium text-texto-3">
+                  <tr><th className="px-3 py-2">Data</th><th className="px-3 py-2">Descrição</th><th className="px-3 py-2">Categoria</th><th className="px-3 py-2">Cliente</th><th className="px-3 py-2">Situação</th><th className="px-3 py-2 text-right">Valor</th><th className="w-24 px-3 py-2" /></tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-borda">
                   {linhas.map((l) => (
-                    <tr key={l.id}>
-                      <td>{dia(l.data)}</td>
-                      <td>{l.descricao || '—'}</td>
-                      <td>{l.categoria}</td>
-                      <td>{l.clienteNome ? <NomeCliente nome={l.clienteNome} /> : '—'}</td>
-                      <td><span>{l.pago ? (l.tipo === 'entrada' ? 'Recebido' : 'Pago') : l.tipo === 'entrada' ? 'A receber' : 'A pagar'}</span></td>
-                      <td>{l.tipo === 'entrada' ? '+' : '−'} {formatarReais(l.centavos)}</td>
-                      <td><AcoesLancamento lancamento={l} clientes={opcoesClientes} hoje={hoje} /></td>
+                    <tr key={l.id} className="hover:bg-hover/50">
+                      <td className="px-3 py-2 tabular-nums text-texto-2">{dia(l.data)}</td>
+                      <td className="max-w-64 truncate px-3 py-2 text-texto">{l.descricao || '—'}</td>
+                      <td className="px-3 py-2 text-texto-2">{l.categoria}</td>
+                      <td className="px-3 py-2 text-texto-2">{l.clienteNome ? <NomeCliente nome={l.clienteNome} /> : '—'}</td>
+                      <td className="px-3 py-2"><span className={`rounded-md px-2 py-0.5 text-legenda font-medium ${l.pago ? 'bg-sucesso/10 text-sucesso' : 'bg-aviso-fundo text-aviso-forte'}`}>{l.pago ? (l.tipo === 'entrada' ? 'Recebido' : 'Pago') : l.tipo === 'entrada' ? 'A receber' : 'A pagar'}</span></td>
+                      <td className={`px-3 py-2 text-right font-semibold tabular-nums ${l.tipo === 'entrada' ? 'text-sucesso' : 'text-perigo'}`}>{l.tipo === 'entrada' ? '+' : '−'} {formatarReais(l.centavos)}</td>
+                      <td className="px-3 py-2"><AcoesLancamento lancamento={l} clientes={opcoesClientes} hoje={hoje} /></td>
                     </tr>
                   ))}
                 </tbody>

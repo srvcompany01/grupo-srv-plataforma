@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { acaoPedirUpload } from '@/app/admin/(protegido)/acoes'
 import { TIPOS_ACEITOS } from '@/dominio/midias'
 import type { MidiaEntrada, TipoMidia } from '@/dominio/tipos'
+import { botaoFantasma } from '@/lib/ui'
 import { Icone } from './Icone'
 
 function formatarTamanho(bytes: number): string {
@@ -113,7 +114,7 @@ export function EditorMidias({
   }
 
   return (
-    <div>
+    <div className="space-y-3">
       <div
         onDragOver={(e) => {
           e.preventDefault()
@@ -126,12 +127,15 @@ export function EditorMidias({
           adicionar(e.dataTransfer.files)
         }}
         onClick={() => entrada.current?.click()}
+        className={`flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed p-6 text-center text-corpo transition ${
+          arrastando ? 'border-marca bg-marca-fundo text-marca' : 'border-borda-forte bg-fundo text-texto-2 hover:border-marca hover:text-marca'
+        }`}
       >
-        <Icone nome="upload" />
+        <Icone nome="upload" className="h-5 w-5" />
         <span>
-          Solte os arquivos aqui ou <span>escolha no computador</span>
+          Solte os arquivos aqui ou <span className="font-medium text-marca">escolha no computador</span>
         </span>
-        <span>1 vídeo, 1 imagem ou carrossel de até 20 imagens · até 4 GB</span>
+        <span className="text-xs text-texto-3">1 vídeo, 1 imagem ou carrossel de até 20 imagens · até 4 GB</span>
         <input
           ref={entrada}
           type="file"
@@ -145,39 +149,39 @@ export function EditorMidias({
         />
       </div>
 
-      <ol>
+      <ol className="surface-card divide-y divide-borda overflow-hidden empty:hidden">
         {itens.map((item, i) => (
-          <li key={item.id}>
-            <span>{i + 1}</span>
-            <div>
+          <li key={item.id} className="flex items-center gap-3 px-2 py-2 hover:bg-hover">
+            <span className="w-5 text-center text-xs text-texto-3">{i + 1}</span>
+            <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md bg-hover">
               {item.tipo === 'video' ? (
-                <video src={item.preview} muted preload="metadata" />
+                <video src={item.preview} muted preload="metadata" className="h-full w-full object-cover" />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.preview} alt="" />
+                <img src={item.preview} alt="" className="h-full w-full object-cover" />
               )}
             </div>
-            <div>
-              <p>{item.nome}</p>
+            <div className="min-w-0 flex-1 text-corpo">
+              <p className="truncate">{item.nome}</p>
               {item.erro ? (
-                <p>
+                <p className="text-perigo">
                   {item.erro}{' '}
                   {item.arquivo && TIPOS_ACEITOS[item.arquivo.type] && (
-                    <button type="button" onClick={() => subir(item)}>
+                    <button type="button" className="underline" onClick={() => subir(item)}>
                       Tentar de novo
                     </button>
                   )}
                 </p>
               ) : item.progresso < 1 ? (
-                <div>
-                  <div style={{ width: `${item.progresso * 100}%` }} />
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-hover">
+                  <div className="h-full rounded-full bg-marca transition-all" style={{ width: `${item.progresso * 100}%` }} />
                 </div>
               ) : (
-                <p>{formatarTamanho(item.tamanhoBytes)}</p>
+                <p className="text-xs text-texto-3">{formatarTamanho(item.tamanhoBytes)}</p>
               )}
             </div>
-            <div>
-              <button type="button" aria-label="Subir" disabled={i === 0} onClick={() => mover(i, -1)}>
+            <div className="flex gap-0.5">
+              <button type="button" aria-label="Subir" disabled={i === 0} onClick={() => mover(i, -1)} className={`${botaoFantasma} w-8`}>
                 ↑
               </button>
               <button
@@ -185,6 +189,7 @@ export function EditorMidias({
                 aria-label="Descer"
                 disabled={i === itens.length - 1}
                 onClick={() => mover(i, 1)}
+                className={`${botaoFantasma} w-8`}
               >
                 ↓
               </button>
@@ -192,8 +197,9 @@ export function EditorMidias({
                 type="button"
                 aria-label="Remover"
                 onClick={() => setItens((atual) => atual.filter((x) => x.id !== item.id))}
+                className={`${botaoFantasma} w-8`}
               >
-                <Icone nome="x" />
+                <Icone nome="x" className="h-3.5 w-3.5" />
               </button>
             </div>
           </li>

@@ -18,7 +18,7 @@ body:has(.app-ui[data-tema='escuro']) {
   --anu-trilho: var(--bg-active);
 }
 
-.bn-cartao { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border-radius: var(--r-secao); background: var(--card-sheen), var(--bg-subtle); }
+.bn-cartao { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border: 1px solid var(--border-soft); border-radius: var(--r-cartao); background: var(--bg); }
 .bn-cartao > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .bn-cartao > header h2 { font-size: 13px; font-weight: 600; color: var(--text-2); }
 .bn-cartao > header h2 > span { font-size: 30px; font-weight: 600; line-height: 1.15; color: var(--text); font-variant-numeric: tabular-nums; }
@@ -27,7 +27,7 @@ body:has(.app-ui[data-tema='escuro']) {
 .bn-cartao h3 { font-size: 13px; font-weight: 600; }
 .bn-cartao ul { list-style: none; margin: 0; padding: 0; }
 .bn-cartao nav { display: flex; flex-wrap: wrap; gap: 6px; }
-.bn-cartao nav a { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 4px; border-radius: var(--r-pill); background: var(--bg); font-size: 12px; text-decoration: none; }
+.bn-cartao nav a { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: 12px; text-decoration: none; }
 .bn-cartao nav a > span { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--bg-active); }
 .bn-cartao nav a svg { width: 12px; height: 12px; }
 .bn-cartao > div > p { margin: 0; font-size: 13px; }
@@ -130,21 +130,21 @@ body:has(.app-ui[data-tema='escuro']) {
 @media (max-width: 767px) { .fn li { grid-template-columns: 1fr 90px; } .fn li > div:nth-child(2) { grid-column: 1 / -1; grid-row: 2; } }
 
 /* seletores de período (cápsula) e de cliente */
-.sp { position: relative; }
-.sp > nav { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: var(--r-pill); background: var(--bg-subtle); }
+.sp { position: relative; min-width: 0; max-width: 100%; }
+.sp > nav { max-width: 100%; overflow-x: auto; scrollbar-width: none; display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: var(--r-ctl); background: var(--bg-active); }
 .sp > nav > :is(a, button) {
-  height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: transparent;
-  color: var(--text-2); font-size: 12px; text-decoration: none; white-space: nowrap; cursor: pointer;
+  flex: none; height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 11px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--text-2); font-size: 12px; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer;
 }
 .sp > nav > :is(a, button):hover { color: var(--text); }
-.sp > nav > :is([data-on], [aria-pressed='true']) { background: var(--bg); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(17, 17, 19, .12); }
+.sp > nav > :is([data-on], [aria-pressed='true']) { background: var(--bg); color: var(--text); font-weight: 600; }
 .sp > nav svg { width: 14px; height: 14px; }
 .sp > [role='dialog'] {
   position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; width: 240px; display: flex; flex-direction: column; gap: 10px; padding: 12px;
   border: 1px solid var(--border); border-radius: var(--r-linha); background: var(--bg-elev); box-shadow: var(--shadow-pop);
 }
 .sp > [role='dialog'] label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-2); }
-.sp > [role='dialog'] button { height: 30px; border: 0; border-radius: var(--r-ctl); background: var(--primary); color: var(--on-primary); font-weight: 600; cursor: pointer; }
+.sp > [role='dialog'] button { height: var(--h-botao); border: 0; border-radius: var(--r-ctl); background: var(--primary); color: var(--on-primary); font-weight: 600; cursor: pointer; }
 .sp > [role='dialog'] button:disabled { opacity: .4; cursor: default; }
 .sc { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-3); }
-.sc select { height: 30px; min-width: 200px; }
+.sc select { height: var(--h-botao); min-width: 200px; }

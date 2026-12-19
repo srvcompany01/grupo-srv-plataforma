@@ -1,4 +1,4 @@
-.dialog { width: min(580px, calc(100vw - 32px)); padding: 26px; gap: 22px; border: 1px solid var(--border); border-radius: 20px; }
+.dialog { width: min(580px, calc(100vw - 32px)); padding: 26px; gap: 22px; }
 .dialog > [data-slot='dialog-header'] { padding-right: 24px; }
 .dialog [data-slot='dialog-title'] { font-size: 21px; letter-spacing: -.025em; }
 .dialog [data-slot='dialog-description'] { font-size: 13px; line-height: 1.6; }

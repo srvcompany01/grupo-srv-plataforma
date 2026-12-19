@@ -13,6 +13,7 @@ import { avisar } from '../avisar'
 import { SeletorResponsaveis } from '../SeletorResponsaveis'
 import { SeletorTagCliente } from '../SeletorTagCliente'
 import type { Opcao } from './TelaTarefa'
+import { campo } from '@/lib/ui'
 
 function Linha({ icone: Icone, titulo, children }: { icone: React.ComponentType<{ className?: string }>; titulo: string; children: React.ReactNode }) {
   return (
@@ -130,18 +131,20 @@ export function GradePropriedades({
               <PopoverTrigger aria-label="Etiquetas">
                 {t.tags.length === 0 ? 'Vazio' : <Tag />}
               </PopoverTrigger>
-              <PopoverContent align="start">
-                {tags.length === 0 && <p>Nenhuma etiqueta neste departamento.</p>}
+              <PopoverContent className="w-60 space-y-0.5 p-1.5" align="start">
+                {tags.length === 0 && <p className="px-2 py-1 text-rotulo text-texto-3">Nenhuma etiqueta neste departamento.</p>}
                 {tags.map((g) => {
                   const marcada = t.tags.some((x) => x.id === g.id)
                   return (
                     <button
                       key={g.id}
+                      type="button"
+                      className="flex min-h-[30px] w-full items-center gap-2 rounded-lg px-2 text-left text-rotulo hover:bg-hover"
                       onClick={() => iniciar(async () => void avisar(await definirEtiquetaAcao(t.id, g.id, !marcada)))}
                     >
-                      <span style={{ background: g.cor }} />
-                      <span>{g.nome}</span>
-                      {marcada && <Check />}
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: g.cor }} />
+                      <span className="min-w-0 flex-1 truncate">{g.nome}</span>
+                      {marcada && <Check className="h-3.5 w-3.5 text-texto-2" />}
                     </button>
                   )
                 })}
@@ -150,11 +153,11 @@ export function GradePropriedades({
                     onSubmit={(e) => {
                       e.preventDefault()
                       iniciar(async () => {
-                        if (avisar(await criarEtiquetaAcao(t.id, espacoId, novaTag, '#7b68ee'))) setNovaTag('')
+                        if (avisar(await criarEtiquetaAcao(t.id, espacoId, novaTag, '#7c3aed'))) setNovaTag('')
                       })
                     }}
                   >
-                    <input value={novaTag} onChange={(e) => setNovaTag(e.target.value)} placeholder="Nova etiqueta + Enter" />
+                    <input value={novaTag} onChange={(e) => setNovaTag(e.target.value)} placeholder="Nova etiqueta + Enter" aria-label="Nova etiqueta" className={`${campo} mt-1`} />
                   </form>
                 )}
               </PopoverContent>

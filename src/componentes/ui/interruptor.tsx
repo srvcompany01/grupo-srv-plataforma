@@ -1,7 +1,6 @@
 'use client'
 
-
-/** Interruptor 24×14 (medida do ClickUp): ligado na cor de ação do tema, desligado em cinza; bola de 10px. */
+/** Interruptor da plataforma: o desenho (28×16, bolinha de 12px) fica em `[role='switch']`, em base.css. */
 export function Interruptor({ marcado, aoMudar, desabilitado, rotulo, className }: { marcado: boolean; aoMudar: (valor: boolean) => void; desabilitado?: boolean; rotulo: string; className?: string }) {
   return (
     <button
@@ -11,6 +10,7 @@ export function Interruptor({ marcado, aoMudar, desabilitado, rotulo, className 
       aria-label={rotulo}
       disabled={desabilitado}
       onClick={() => aoMudar(!marcado)}
+      className={className}
     >
       <span aria-hidden />
     </button>

@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
 import { useState, useTransition } from 'react'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/componentes/ui/dialog'
 import { ROTULO_CATEGORIA, type Categoria, type StatusLista } from '@/dominio/tarefas'
+import { botaoFantasma, botaoPrimario, campo } from '@/lib/ui'
 import {
   atualizarStatusAcao,
   criarStatusAcao,
@@ -19,7 +20,7 @@ type S = StatusLista & { posicao: string }
 export function EditorStatus({ listaId, status }: { listaId: string; status: S[] }) {
   const [pendente, iniciar] = useTransition()
   const confirmar = useConfirmar()
-  const [novo, setNovo] = useState({ nome: '', cor: '#7b68ee', categoria: 'in_progress' as Categoria })
+  const [novo, setNovo] = useState({ nome: '', cor: '#7c3aed', categoria: 'in_progress' as Categoria })
   const rodar = (fn: () => Promise<Parameters<typeof avisar>[0]>) => iniciar(async () => void avisar(await fn()))
 
   function mover(i: number, direcao: -1 | 1) {
@@ -31,27 +32,30 @@ export function EditorStatus({ listaId, status }: { listaId: string; status: S[]
 
   return (
     <Dialog>
-      <DialogTrigger><Ic n="adjust" s={16} />Editar status</DialogTrigger>
-      <DialogContent>
+      <DialogTrigger className="botao botao-fantasma botao-mini"><Ic n="adjust" s={16} />Editar status</DialogTrigger>
+      <DialogContent className="max-w-lg">
         <DialogTitle>Status da lista</DialogTitle>
-        <div>
+        <div className="space-y-2">
           {status.map((s, i) => (
-            <div key={s.id}>
+            <div key={s.id} className="flex items-center gap-2">
               <input
                 type="color"
                 defaultValue={s.cor}
                 aria-label="Cor"
                 onBlur={(e) => e.target.value !== s.cor && rodar(() => atualizarStatusAcao(s.id, { cor: e.target.value }))}
+                className="h-8 w-9 rounded border border-borda"
               />
               <input
                 defaultValue={s.nome}
                 aria-label="Nome"
                 onBlur={(e) => e.target.value.trim() && e.target.value !== s.nome && rodar(() => atualizarStatusAcao(s.id, { nome: e.target.value.trim() }))}
+                className={campo}
               />
               <select
                 defaultValue={s.categoria}
                 aria-label="Categoria"
                 onChange={(e) => rodar(() => atualizarStatusAcao(s.id, { categoria: e.target.value as Categoria }))}
+                className={`${campo} w-36`}
               >
                 {(Object.keys(ROTULO_CATEGORIA) as Categoria[]).map((c) => (
                   <option key={c} value={c}>
@@ -59,11 +63,11 @@ export function EditorStatus({ listaId, status }: { listaId: string; status: S[]
                   </option>
                 ))}
               </select>
-              <button aria-label="Subir" disabled={pendente} onClick={() => mover(i, -1)}>
-                <ArrowUp />
+              <button aria-label="Subir" disabled={pendente} onClick={() => mover(i, -1)} className={botaoFantasma}>
+                <ArrowUp className="h-4 w-4" />
               </button>
-              <button aria-label="Descer" disabled={pendente} onClick={() => mover(i, 1)}>
-                <ArrowDown />
+              <button aria-label="Descer" disabled={pendente} onClick={() => mover(i, 1)} className={botaoFantasma}>
+                <ArrowDown className="h-4 w-4" />
               </button>
               <button
                 aria-label="Remover"
@@ -74,8 +78,9 @@ export function EditorStatus({ listaId, status }: { listaId: string; status: S[]
                     rodar(() => removerStatusAcao(s.id, destino.id))
                   }
                 }}
+                className={botaoFantasma}
               >
-                <Trash2 />
+                <Trash2 className="h-4 w-4" />
               </button>
             </div>
           ))}
@@ -89,13 +94,15 @@ export function EditorStatus({ listaId, status }: { listaId: string; status: S[]
               return r
             })
           }}
+          className="flex items-center gap-2 border-t border-borda pt-3"
         >
-          <input type="color" value={novo.cor} onChange={(e) => setNovo({ ...novo, cor: e.target.value })} aria-label="Cor" />
-          <input value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} placeholder="Novo status" />
+          <input type="color" value={novo.cor} onChange={(e) => setNovo({ ...novo, cor: e.target.value })} aria-label="Cor" className="h-8 w-9 rounded border border-borda" />
+          <input value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} placeholder="Novo status" className={campo} />
           <select
             value={novo.categoria}
             onChange={(e) => setNovo({ ...novo, categoria: e.target.value as Categoria })}
             aria-label="Categoria"
+            className={`${campo} w-36`}
           >
             {(Object.keys(ROTULO_CATEGORIA) as Categoria[]).map((c) => (
               <option key={c} value={c}>
@@ -103,7 +110,7 @@ export function EditorStatus({ listaId, status }: { listaId: string; status: S[]
               </option>
             ))}
           </select>
-          <button disabled={pendente || !novo.nome.trim()}>
+          <button disabled={pendente || !novo.nome.trim()} className={botaoPrimario}>
             Adicionar
           </button>
         </form>

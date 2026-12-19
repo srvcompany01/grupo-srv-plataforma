@@ -10,6 +10,7 @@ import { avisar } from '@/componentes/tarefas/avisar'
 import type { PessoaMencao } from '@/componentes/tarefas/tela/SeletorMencao'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/componentes/ui/dialog'
 import { nomeDeCanal } from '@/dominio/chat'
+import { botaoPrimario, botaoSecundario, campo, rotulo } from '@/lib/ui'
 
 export type ListaChat = { id: string; nome: string; post: boolean }
 
@@ -66,9 +67,9 @@ export function CaixaChat({ canalId, paiId, canalNome, pessoas, listas = [] }: {
 
 function EscolherPessoas({ equipe, marcadas, alternar }: { equipe: PessoaMencao[]; marcadas: string[]; alternar: (id: string) => void }) {
   return (
-    <div>
+    <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-borda p-2">
       {equipe.map((p) => (
-        <label key={p.id}>
+        <label key={p.id} className="flex cursor-pointer items-center gap-2 text-rotulo">
           <input type="checkbox" checked={marcadas.includes(p.id)} onChange={() => alternar(p.id)} /> {p.nome}
         </label>
       ))}
@@ -103,24 +104,24 @@ export function NovoCanal({ equipe }: { equipe: PessoaMencao[] }) {
           <DialogTitle>Novo canal</DialogTitle>
           <DialogDescription>Um canal por assunto ou área (vendas, tráfego, um cliente…).</DialogDescription>
         </DialogHeader>
-        <div>
-          <label>
-            <span>Nome</span>
-            <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="area-de-vendas" maxLength={60} autoFocus />
-            {nome && <span>Vai ficar #{nomeDeCanal(nome) || '…'}</span>}
+        <div className="space-y-3">
+          <label className="block space-y-1">
+            <span className={rotulo}>Nome</span>
+            <input className={campo} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="area-de-vendas" maxLength={60} autoFocus />
+            {nome && <span className="text-legenda text-texto-3">Vai ficar #{nomeDeCanal(nome) || '…'}</span>}
           </label>
-          <label>
-            <span>Descrição (opcional)</span>
-            <input value={descricao} onChange={(e) => setDescricao(e.target.value)} maxLength={300} placeholder="Do que se fala aqui" />
+          <label className="block space-y-1">
+            <span className={rotulo}>Descrição (opcional)</span>
+            <input className={campo} value={descricao} onChange={(e) => setDescricao(e.target.value)} maxLength={300} placeholder="Do que se fala aqui" />
           </label>
-          <label>
-            <input type="checkbox" checked={privado} onChange={(e) => setPrivado(e.target.checked)} /> <Lock /> Privado (só quem você escolher)
+          <label className="flex cursor-pointer items-center gap-2 text-rotulo">
+            <input type="checkbox" checked={privado} onChange={(e) => setPrivado(e.target.checked)} /> <Lock className="h-3.5 w-3.5" /> Privado (só quem você escolher)
           </label>
           {privado && <EscolherPessoas equipe={equipe} marcadas={membros} alternar={(id) => setMembros((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]))} />}
         </div>
-        <div>
-          <button type="button" onClick={() => setAberto(false)}>Cancelar</button>
-          <button type="button" disabled={pendente || !nomeDeCanal(nome)} onClick={criar}>Criar canal</button>
+        <div className="flex justify-end gap-2">
+          <button type="button" className={botaoSecundario} onClick={() => setAberto(false)}>Cancelar</button>
+          <button type="button" className={botaoPrimario} disabled={pendente || !nomeDeCanal(nome)} onClick={criar}>Criar canal</button>
         </div>
       </DialogContent>
     </Dialog>
@@ -154,9 +155,9 @@ export function GerenciarCanal({ canalId, privado, membros, equipe, podeGerir }:
               <EscolherPessoas equipe={equipe} marcadas={marcadas} alternar={(id) => setMarcadas((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]))} />
             </fieldset>
             {podeGerir && (
-              <div>
-                <button type="button" onClick={() => setAberto(false)}>Cancelar</button>
-                <button type="button" disabled={pendente} onClick={() => iniciar(async () => { if (avisar(await definirMembrosAcao(canalId, marcadas), true)) setAberto(false) })}>Salvar</button>
+              <div className="flex justify-end gap-2">
+                <button type="button" className={botaoSecundario} onClick={() => setAberto(false)}>Cancelar</button>
+                <button type="button" className={botaoPrimario} disabled={pendente} onClick={() => iniciar(async () => { if (avisar(await definirMembrosAcao(canalId, marcadas), true)) setAberto(false) })}>Salvar</button>
               </div>
             )}
           </DialogContent>

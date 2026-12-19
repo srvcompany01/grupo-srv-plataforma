@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import Link from 'next/link'
 import './inicio.css'
 import { Ic } from '@/componentes/app/Ic'
@@ -16,10 +17,10 @@ import { listarEquipe } from '@/servicos/usuarios'
 const COR_PRIO = { urgente: '#d80d12', alta: '#e08a00', normal: '#1d6fe0', baixa: '#8b8b94' } as const
 
 const GRUPOS: { id: GrupoPrazo; nome: string; cor: string }[] = [
-  { id: 'atrasadas', nome: 'Em atraso', cor: '#e5484d' },
+  { id: 'atrasadas', nome: 'Em atraso', cor: '#d80d12' },
   { id: 'hoje', nome: 'Hoje', cor: '#f76808' },
-  { id: 'semana', nome: 'Próximos 7 dias', cor: '#7b68ee' },
-  { id: 'depois', nome: 'Depois', cor: '#5b8def' },
+  { id: 'semana', nome: 'Próximos 7 dias', cor: '#7c3aed' },
+  { id: 'depois', nome: 'Depois', cor: '#1d6fe0' },
   { id: 'sem-prazo', nome: 'Sem vencimento', cor: '#87909e' },
 ]
 
@@ -38,15 +39,13 @@ export default async function MinhasTarefas({ searchParams }: PageProps<'/inicio
   const emAtraso = todas.filter((t) => !t.concluidaEm && t.prazo && t.prazo < hoje).length
 
   return (
-    <div className="mt">
-      <header className="mt-topo">
-        <h1>Minhas tarefas</h1>
-        <span className="mt-resumo">{abertas} abertas · <b data-atraso={emAtraso > 0 ? '' : undefined}>{emAtraso} em atraso</b></span>
+    <div className="mt page-shell">
+      <CabecalhoPagina assunto="Seu trabalho" titulo="Minhas tarefas" descricao={<span className="mt-resumo">{abertas} abertas · <b data-atraso={emAtraso > 0 ? '' : undefined}>{emAtraso} em atraso</b></span>}>
         <Link href={comConcluidas ? '/inicio' : '/inicio?concluidas=1'} className="mt-publicadas">
           Mostrar publicadas
           <span role="switch" aria-checked={comConcluidas}><span /></span>
         </Link>
-      </header>
+      </CabecalhoPagina>
       {tarefas.length === 0 ? (
         <div className="mt-vazio">
           <div>
@@ -56,7 +55,7 @@ export default async function MinhasTarefas({ searchParams }: PageProps<'/inicio
           </div>
         </div>
       ) : (
-        <div className="mt-corpo">
+        <div className="mt-corpo surface-card">
           {GRUPOS.map((g) => ({ ...g, tarefas: planas.filter((t) => grupoDePrazo(t.prazo, t.concluidaEm, hoje) === g.id) })).filter((g) => g.tarefas.length).map((g) => (
             <details key={g.id} open className="mt-grupo">
               <summary data-atrasadas={g.id === 'atrasadas' ? '' : undefined}>
