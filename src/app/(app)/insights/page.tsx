@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { MapPin, MessageCircle, Share2 } from 'lucide-react'
 import Link from 'next/link'
 import { Suspense } from 'react'
@@ -47,18 +48,17 @@ export default async function Insights({ searchParams }: PageProps<'/insights'>)
 
   return (
     <div className="ins">
-      <header className="ins-topo">
-        <Share2 className="h-4 w-4 flex-none" style={{ color: 'var(--text-2)' }} strokeWidth={1.7} />
-        <h1 className="text-[14px] font-semibold">Insights</h1>
+      <div className="ins-topo">
+      <CabecalhoPagina assunto="Redes sociais" titulo="Insights">
         <SeletorCliente social base={aba === 'geral' ? '/insights' : `/insights?aba=${aba}`} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={escolhido?.id ?? null} consultaPeriodo={consultaPeriodo(periodo)} />
-        <span className="flex-1" />
         <span className="hidden whitespace-nowrap text-[12px] xl:inline" style={{ color: 'var(--ins-suave)' }}>{periodo.atalho === 'hoje' ? 'dados de hoje, ao vivo' : 'atualiza a cada hora'}</span>
-        {aba === 'geral' && <SeletorPeriodo social base={escolhido ? `/insights?cliente=${escolhido.id}` : '/insights'} periodo={periodo} hoje={hoje} />}
-      </header>
+        {aba === 'geral' && <SeletorPeriodo base={escolhido ? `/insights?cliente=${escolhido.id}` : '/insights'} periodo={periodo} hoje={hoje} />}
+      </CabecalhoPagina>
+      </div>
       <div className="ins-corpo">
-      <nav className="flex flex-wrap gap-2" aria-label="Abas de insights">
+      <nav className="abas" aria-label="Abas de insights">
         {([['geral', 'Métricas', null], ['organico', 'Comentários orgânicos', resumo?.organico], ['anuncios', 'Comentários de anúncios', resumo?.anuncio]] as const).map(([a, rotulo, n]) => (
-          <Link key={a} href={linkAba(a)} aria-current={aba === a ? 'page' : undefined} className="ins-aba">
+          <Link key={a} href={linkAba(a)} aria-current={aba === a ? 'page' : undefined} className="aba">
             {a !== 'geral' && <MessageCircle className="h-3.5 w-3.5" />}{rotulo}
             {n && n.alertas > 0 && <span className="rounded-md bg-perigo px-1.5 text-micro font-bold text-claro" title="Negativos ou agressivos sem decisão">{n.alertas}</span>}
             {n && n.semResposta > 0 && <span className="rounded-md px-1.5 text-micro font-semibold" style={{ background: 'var(--bg-active)' }} title="Sem resposta">{n.semResposta}</span>}
@@ -75,7 +75,7 @@ export default async function Insights({ searchParams }: PageProps<'/insights'>)
           <div className="space-y-3">
             <div className="flex flex-wrap gap-1.5">
               {([['todos', 'Todos'], ['sem_resposta', 'Sem resposta'], ['alerta', 'Negativos e agressivos'], ['respondidos', 'Respondidos'], ['ocultos', 'Ocultos']] as const).map(([f, r]) => (
-                <Link key={f} href={linkAba(aba, f)} data-on={filtro === f || undefined} className="ins-filtro">{r}</Link>
+                <Link key={f} href={linkAba(aba, f)} data-ativo={filtro === f || undefined} className="botao botao-mini">{r}</Link>
               ))}
             </div>
             <Suspense fallback={<p className="py-6 text-center text-rotulo text-texto-3">Carregando os comentários…</p>}>
@@ -150,8 +150,8 @@ async function Panorama({ clientes, periodo }: { clientes: Cliente[]; periodo: P
             { id: 'alcance', rotulo: 'Alcance', valor: numero.format(soma('alcance')), icone: 'donut_large', cor: '#1d6fe0', extra: 'inclui anúncios' },
             { id: 'views', rotulo: 'Visualizações', valor: numero.format(soma('visualizacoes')), icone: 'visibility', cor: '#7c3aed' },
             { id: 'interacoes', rotulo: 'Interações', valor: numero.format(soma('interacoes')), icone: 'touch_app', cor: '#16a34a' },
-            { id: 'posts', rotulo: 'Posts', valor: String(posts), icone: 'photo_library', cor: '#8b5cf6' },
-            { id: 'perfis', rotulo: 'Perfis', valor: `${ok.length} de ${linhas.length}`, icone: 'account_circle', cor: ok.length < linhas.length ? '#e5484d' : '#16a34a', extra: ok.length < linhas.length ? `${linhas.length - ok.length} com erro` : 'todos respondendo' },
+            { id: 'posts', rotulo: 'Posts', valor: String(posts), icone: 'photo_library', cor: '#7c3aed' },
+            { id: 'perfis', rotulo: 'Perfis', valor: `${ok.length} de ${linhas.length}`, icone: 'account_circle', cor: ok.length < linhas.length ? '#d80d12' : '#16a34a', extra: ok.length < linhas.length ? `${linhas.length - ok.length} com erro` : 'todos respondendo' },
           ]}
         />
         {linhas.length === 0 ? (

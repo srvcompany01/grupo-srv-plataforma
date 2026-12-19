@@ -31,7 +31,7 @@ function CartaoPost({ p, base }: { p: PostPortal; base: string }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-corpo font-semibold text-texto">{p.titulo}</span>
-        <span className="block text-legenda capitalize text-texto-3">{ROTULO_FORMATO[p.formato]} · {p.publicarEm ? quando.format(new Date(p.publicarEm)) : 'data a combinar'}</span>
+        <span className="block text-legenda text-texto-3 first-letter:uppercase">{ROTULO_FORMATO[p.formato]} · {p.publicarEm ? quando.format(new Date(p.publicarEm)) : 'data a combinar'}</span>
         <span className="mt-1 block"><SeloPost p={p} /></span>
       </span>
     </Link>
@@ -61,7 +61,7 @@ export default async function PaginaDoCliente({ params, searchParams }: PageProp
         </div>
       </div>
       {posts.length > 0 && (
-        <section className="space-y-3 rounded-xl border border-borda bg-white p-4" aria-label="Seus posts">
+        <section className="surface-card space-y-3 p-4" aria-label="Seus posts">
           <div>
             <h2 className="text-corpo font-semibold text-texto">Seus posts</h2>
             <p className="text-legenda text-texto-3">{aguardando.length ? `${aguardando.length} ${aguardando.length === 1 ? 'post espera' : 'posts esperam'} a sua aprovação.` : 'Nada esperando a sua aprovação agora.'}</p>
@@ -76,7 +76,7 @@ export default async function PaginaDoCliente({ params, searchParams }: PageProp
         </section>
       )}
       {cliente.metaContaId && (
-        <Suspense fallback={<p className="rounded-xl border border-borda bg-white p-4 text-rotulo text-texto-3">Carregando seus anúncios…</p>}>
+        <Suspense fallback={<p className="surface-card p-5 text-rotulo text-texto-3">Carregando seus anúncios…</p>}>
           <GaleriaAnuncios contaId={cliente.metaContaId} periodo={periodo} mostrarGasto={false} seletor={<SeletorPeriodo base={base} periodo={periodo} hoje={hoje} />} />
         </Suspense>
       )}
@@ -87,7 +87,7 @@ export default async function PaginaDoCliente({ params, searchParams }: PageProp
           <p className="rounded-lg border border-dashed border-borda p-6 text-center text-corpo text-texto-3">Nenhum documento disponível por enquanto.</p>
         ) : (
           docs.map((d) => (
-            <Link key={d.id} href={`${base}/documentos/${d.id}`} className="flex items-center gap-3 rounded-lg border border-borda bg-white p-3 hover:border-marca-clara">
+            <Link key={d.id} href={`${base}/documentos/${d.id}`} className="flex items-center gap-3 surface-card p-4 hover:border-borda-forte">
               <FileText className="h-4 w-4 text-texto-3" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-corpo font-semibold text-texto">{d.titulo}</span>

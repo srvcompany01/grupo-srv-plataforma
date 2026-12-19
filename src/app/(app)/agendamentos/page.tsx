@@ -38,7 +38,7 @@ function Linha({ a, agora, soHora, hoje, x }: { a: Agendamento; agora: Date; soH
   const cor = a.status === 'publicado' ? 'text-sucesso-forte' : a.status === 'falhou' || a.aprovacao === 'ajuste' ? 'text-perigo-forte' : a.modo === 'aprovacao' && a.aprovacao !== 'aprovado' ? 'text-aviso-forte' : 'text-texto-2'
   return (
     <li className="flex items-center gap-3 px-3 py-2.5 hover:bg-hover/50">
-      <span className="w-14 shrink-0 text-center text-rotulo font-semibold tabular-nums text-texto">
+      <span className="w-20 shrink-0 text-legenda font-semibold tabular-nums text-texto">
         {a.status === 'publicado' && a.publicadoEm ? diaHora.format(new Date(a.publicadoEm)) : a.em ? (soHora ? hora.format(new Date(a.em)) : diaHora.format(new Date(a.em))) : '—'}
       </span>
       <Link href={`/tarefas/${a.id}`} className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-fundo">
@@ -60,14 +60,14 @@ function Linha({ a, agora, soHora, hoje, x }: { a: Agendamento; agora: Date; soH
           <p className="mt-0.5 flex flex-wrap items-center gap-2">
             {m ? <MetricasMini m={m} /> : a.igMediaId && <span className="text-legenda text-texto-3">sem métricas do Instagram</span>}
             {nota && <SeloNota nota={nota} />}
-            {a.igMediaId && <Link href={x.insight(a.id)} scroll={false} className="inline-flex items-center gap-1 text-legenda font-semibold text-[#6250d6] hover:underline"><BarChart3 className="h-3 w-3" /> Insights</Link>}
+            {a.igMediaId && <Link href={x.insight(a.id)} scroll={false} className="inline-flex items-center gap-1 text-legenda hover:underline font-medium text-cliente"><BarChart3 className="h-3 w-3" /> Insights</Link>}
           </p>
         )}
       </div>
       {(a.igLink || a.fbLink) && (
         <div className="flex shrink-0 flex-col items-end gap-0.5 text-legenda">
-          {a.igLink && <a href={a.igLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-marca hover:underline">Instagram <ExternalLink className="h-3 w-3" /></a>}
-          {a.fbLink && <a href={a.fbLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-marca hover:underline">Facebook <ExternalLink className="h-3 w-3" /></a>}
+          {a.igLink && <a href={a.igLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline font-medium text-cliente">Instagram <ExternalLink className="h-3 w-3" /></a>}
+          {a.fbLink && <a href={a.fbLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline font-medium text-cliente">Facebook <ExternalLink className="h-3 w-3" /></a>}
         </div>
       )}
       <AcoesAgendamento id={a.id} em={a.em} alvos={a.alvos} modo={a.modo} status={a.status} hoje={hoje} />
@@ -76,7 +76,7 @@ function Linha({ a, agora, soHora, hoje, x }: { a: Agendamento; agora: Date; soH
 }
 
 const Lista = ({ itens, agora, soHora, hoje, x }: { itens: Agendamento[]; agora: Date; soHora?: boolean; hoje: string; x: Extras }) => (
-  <ul className="divide-y divide-borda rounded-lg border border-borda">{itens.map((a) => <Linha key={a.id} a={a} agora={agora} soHora={soHora} hoje={hoje} x={x} />)}</ul>
+  <ul className="surface-card divide-y divide-borda">{itens.map((a) => <Linha key={a.id} a={a} agora={agora} soHora={soHora} hoje={hoje} x={x} />)}</ul>
 )
 
 /** Kanban: uma coluna por etapa (atenção, com o cliente, agendado, publicado). */
@@ -84,7 +84,7 @@ function Kanban({ colunas, agora, x }: { colunas: { titulo: string; cor: string;
   return (
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
       {colunas.map((c) => (
-        <section key={c.titulo} className="flex min-w-0 flex-col rounded-lg border border-borda bg-fundo/50">
+        <section key={c.titulo} className="flex min-w-0 flex-col rounded-2xl border border-borda-fraca bg-fundo/50">
           <h2 className="flex items-center gap-2 border-b border-borda px-3 py-2 text-rotulo font-semibold text-texto">
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.cor }} aria-hidden /> {c.titulo}
             <span className="ml-auto rounded-md bg-white px-1.5 text-micro font-semibold text-texto-2">{c.itens.length}</span>
@@ -96,7 +96,7 @@ function Kanban({ colunas, agora, x }: { colunas: { titulo: string; cor: string;
               const nota = x.notas.get(a.id)
               const quando = a.status === 'publicado' ? a.publicadoEm ?? a.em : a.em
               return (
-                <li key={a.id} className={`overflow-hidden rounded-lg border-l-4 bg-white shadow-sm ${corDoItem(a)}`}>
+                <li key={a.id} className={`overflow-hidden rounded-lg border border-l-4 border-borda-fraca bg-white ${corDoItem(a)}`}>
                   <Link href={`/tarefas/${a.id}`} className="flex gap-2 p-2 hover:bg-hover/50">
                     <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md bg-fundo">
                       {a.capa && (a.capa.tipo === 'video' ? <><video src={a.capa.url} muted className="h-full w-full object-cover" /><Video className="absolute bottom-0.5 right-0.5 h-3.5 w-3.5 text-claro drop-shadow" /></> : (
@@ -114,7 +114,7 @@ function Kanban({ colunas, agora, x }: { colunas: { titulo: string; cor: string;
                     <div className="space-y-1 border-t border-borda/60 px-2 py-1.5">
                       {a.cliente && <p className="flex items-center gap-1 text-legenda"><span className="h-2 w-2 rounded-full" style={{ background: a.cliente.cor }} /><NomeCliente nome={a.cliente.nome} href={`/clientes/${a.cliente.id}`} /></p>}
                       {(m || nota) && <div className="flex flex-wrap items-center gap-1.5">{m && <MetricasMini m={m} />}{nota && <SeloNota nota={nota} />}</div>}
-                      {a.igMediaId && <Link href={x.insight(a.id)} scroll={false} className="inline-flex items-center gap-1 text-legenda font-semibold text-[#6250d6] hover:underline"><BarChart3 className="h-3 w-3" /> Insights</Link>}
+                      {a.igMediaId && <Link href={x.insight(a.id)} scroll={false} className="inline-flex items-center gap-1 text-legenda hover:underline font-medium text-cliente"><BarChart3 className="h-3 w-3" /> Insights</Link>}
                     </div>
                   )}
                 </li>
@@ -144,12 +144,12 @@ function Calendario({ itens, mes, hoje, href }: { itens: Agendamento[]; mes: str
   return (
     <Modulo icone={CalendarDays} titulo={nomeMes.replace(/^./, (c) => c.toUpperCase())} descricao="Borda verde: publicado · amarela: esperando o cliente · azul: agendado · vermelha: atenção" acoes={
       <nav className="flex items-center gap-1">
-        <Link href={href(mesVizinho(mes, -1))} aria-label="Mês anterior" className="rounded-lg p-1.5 text-texto-2 hover:bg-hover"><ChevronLeft className="h-4 w-4" /></Link>
-        <Link href={href(hoje.slice(0, 7))} className="rounded-lg border border-borda px-2 py-0.5 text-rotulo font-semibold text-texto-2 hover:bg-hover">Hoje</Link>
-        <Link href={href(mesVizinho(mes, 1))} aria-label="Próximo mês" className="rounded-lg p-1.5 text-texto-2 hover:bg-hover"><ChevronRight className="h-4 w-4" /></Link>
+        <Link href={href(mesVizinho(mes, -1))} aria-label="Mês anterior" className="botao botao-fantasma botao-icone botao-mini"><ChevronLeft className="h-4 w-4" /></Link>
+        <Link href={href(hoje.slice(0, 7))} className="botao botao-mini">Hoje</Link>
+        <Link href={href(mesVizinho(mes, 1))} aria-label="Próximo mês" className="botao botao-fantasma botao-icone botao-mini"><ChevronRight className="h-4 w-4" /></Link>
       </nav>
     }>
-      <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-borda bg-borda">
+      <div className="grid grid-cols-7 gap-px overflow-hidden rounded-2xl border border-borda-fraca bg-borda-fraca">
         {SEMANA.map((d) => <div key={d} className="bg-fundo px-1 py-1 text-center text-micro font-semibold text-texto-3">{d}</div>)}
         {dias.map((dia) => {
           const lista = porDia.get(dia) ?? []
@@ -225,7 +225,6 @@ export default async function Agendamentos({ searchParams }: PageProps<'/agendam
     const dia = a.em ? dataDeHoje(new Date(a.em)) : hoje
     porDia.set(dia, [...(porDia.get(dia) ?? []), a])
   }
-  const chip = (ativo: boolean) => `rounded-md px-3 py-1 text-rotulo font-medium ${ativo ? 'bg-petroleo text-claro' : 'border border-borda bg-white text-texto-2 hover:bg-hover'}`
 
   return (
     <div className="page-shell">
@@ -235,10 +234,10 @@ export default async function Agendamentos({ searchParams }: PageProps<'/agendam
           <h1 className="page-title mt-1">Posts</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <nav className="flex gap-0.5 rounded-lg bg-fundo p-0.5" aria-label="Visão">
-            <Link href={url({ visao: 'lista' })} className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-rotulo font-semibold ${visao === 'lista' ? 'bg-white text-texto shadow-sm' : 'text-texto-2 hover:text-texto'}`}><List className="h-3.5 w-3.5" /> Lista</Link>
-            <Link href={url({ visao: 'kanban' })} className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-rotulo font-semibold ${visao === 'kanban' ? 'bg-white text-texto shadow-sm' : 'text-texto-2 hover:text-texto'}`}><Columns3 className="h-3.5 w-3.5" /> Kanban</Link>
-            <Link href={url({ visao: 'calendario' })} className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-rotulo font-semibold ${visao === 'calendario' ? 'bg-white text-texto shadow-sm' : 'text-texto-2 hover:text-texto'}`}><CalendarDays className="h-3.5 w-3.5" /> Calendário</Link>
+          <nav className="segmentos" aria-label="Visão">
+            <Link href={url({ visao: 'lista' })} data-ativo={(visao === 'lista') || undefined}><List className="h-3.5 w-3.5" /> Lista</Link>
+            <Link href={url({ visao: 'kanban' })} data-ativo={(visao === 'kanban') || undefined}><Columns3 className="h-3.5 w-3.5" /> Kanban</Link>
+            <Link href={url({ visao: 'calendario' })} data-ativo={(visao === 'calendario') || undefined}><CalendarDays className="h-3.5 w-3.5" /> Calendário</Link>
           </nav>
           {listaConteudo[0] && <NovoPostDialog listaId={listaConteudo[0].id} maes={maes} clientes={todosClientes.filter((c) => !c.interno && c.status !== 'encerrado').map((c) => ({ id: c.id, nome: c.nome }))} />}
         </div>
@@ -246,8 +245,8 @@ export default async function Agendamentos({ searchParams }: PageProps<'/agendam
       <p className="text-rotulo text-texto-3">{proximos.length} para sair · {esperandoCliente.length} com o cliente · {atencao.length} pedindo atenção</p>
       {clientes.length > 1 && (
         <nav className="flex flex-wrap gap-1.5" aria-label="Filtrar por cliente">
-          <Link href={url({ cliente: null })} className={chip(!filtro)}>Todos</Link>
-          {clientes.map((c) => <Link key={c.id} href={url({ cliente: c.id })} className={chip(filtro === c.id)}>{c.nome}</Link>)}
+          <Link href={url({ cliente: null })} className="botao botao-mini" data-ativo={!filtro || undefined}>Todos</Link>
+          {clientes.map((c) => <Link key={c.id} href={url({ cliente: c.id })} className="botao botao-mini" data-ativo={filtro === c.id || undefined}>{c.nome}</Link>)}
         </nav>
       )}
 
@@ -261,13 +260,13 @@ export default async function Agendamentos({ searchParams }: PageProps<'/agendam
           x={x}
           colunas={[
             { titulo: 'Pedindo atenção', cor: '#d64545', itens: atencao },
-            { titulo: 'Aguardando o cliente', cor: '#eda100', itens: esperandoCliente },
-            { titulo: 'Agendados', cor: '#2a78d6', itens: [...proximos].sort((a, b) => (a.em ?? '').localeCompare(b.em ?? '')) },
-            { titulo: 'Publicados', cor: '#1baf7a', itens: publicados },
+            { titulo: 'Aguardando o cliente', cor: '#e08a00', itens: esperandoCliente },
+            { titulo: 'Agendados', cor: '#1d6fe0', itens: [...proximos].sort((a, b) => (a.em ?? '').localeCompare(b.em ?? '')) },
+            { titulo: 'Publicados', cor: '#16a34a', itens: publicados },
           ]}
         />
       ) : (
-        <div className="grid items-start gap-5 xl:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-2">
           <div className="space-y-5">
             {atencao.length > 0 && (
               <Modulo icone={AlertTriangle} titulo="Pedindo atenção" descricao="Falhou ao publicar ou o cliente pediu ajuste" perigo>
@@ -279,7 +278,7 @@ export default async function Agendamentos({ searchParams }: PageProps<'/agendam
                 <div className="space-y-3">
                   {[...porDia.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([dia, lista]) => (
                     <div key={dia} className="space-y-1.5">
-                      <p className="text-legenda font-semibold capitalize text-texto-2">{dia < hoje ? 'Atrasados (saem na próxima rodada)' : rotuloDia(dia, hoje)}</p>
+                      <p className="text-legenda font-semibold text-texto-2 first-letter:uppercase">{dia < hoje ? 'Atrasados (saem na próxima rodada)' : rotuloDia(dia, hoje)}</p>
                       <Lista itens={lista} agora={agora} soHora={dia >= hoje} hoje={hoje} x={x} />
                     </div>
                   ))}

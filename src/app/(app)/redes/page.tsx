@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import Link from 'next/link'
 import { LogoRede } from '@/componentes/redes/LogoRede'
 import { NomeCliente } from '@/componentes/NomeCliente'
@@ -12,13 +13,12 @@ export default async function Redes() {
   const clientes = (await listarClientes(sb)).filter((c) => !c.interno && c.status !== 'encerrado')
   return (
     <div className="page-shell">
-      <h1 className="text-xl font-semibold">Redes sociais</h1>
-      <p className="mt-1 text-sm text-[var(--text-2)]">Cada rede com suas funções e relatórios. As que ainda não estão conectadas já têm o espaço pronto.</p>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <CabecalhoPagina assunto="Canais" titulo="Redes sociais" descricao="Cada rede com suas funções e relatórios. As que ainda não estão conectadas já têm o espaço pronto." />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {REDES.map((r) => {
           const n = clientes.filter((c) => ligadaNoCliente(c, r.slug)).length
           return (
-            <Link key={r.slug} href={`/redes/${r.slug}`} className="group flex flex-col gap-3 rounded-lg border border-[var(--border-soft)] bg-[var(--bg-elev)] p-4 transition-colors hover:border-[var(--border)]">
+            <Link key={r.slug} href={`/redes/${r.slug}`} className="group flex flex-col gap-3 surface-card p-4 transition-colors hover:border-[var(--border)]">
               <div className="flex items-center gap-3">
                 <LogoRede slug={r.slug} tamanho={36} />
                 <div className="min-w-0">
@@ -31,8 +31,8 @@ export default async function Redes() {
           )
         })}
       </div>
-      <h2 className="mt-8 text-sm font-semibold">Panorama dos clientes</h2>
-      <div className="mt-2 overflow-x-auto rounded-lg border border-[var(--border-soft)] bg-[var(--bg-elev)]">
+      <h2 className="text-sm font-semibold">Panorama dos clientes</h2>
+      <div className="overflow-x-auto surface-card">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-[var(--text-3)]">
@@ -44,7 +44,7 @@ export default async function Redes() {
             {clientes.map((c) => (
               <tr key={c.id} className="border-t border-[var(--border-soft)]">
                 <td className="px-3 py-2"><NomeCliente nome={c.nome} /></td>
-                {REDES.map((r) => <td key={r.slug} className="px-3 py-2">{ligadaNoCliente(c, r.slug) ? <span className="text-emerald-600">●</span> : <span className="text-[var(--text-3)]">—</span>}</td>)}
+                {REDES.map((r) => <td key={r.slug} className="px-3 py-2">{ligadaNoCliente(c, r.slug) ? <span className="text-sucesso">●</span> : <span className="text-[var(--text-3)]">—</span>}</td>)}
               </tr>
             ))}
           </tbody>

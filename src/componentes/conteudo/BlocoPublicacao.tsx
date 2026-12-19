@@ -71,10 +71,10 @@ export function BlocoPublicacao({ tarefaId, p, conta, formato, aprovacao, hoje }
         <div className="space-y-1 text-rotulo">
           {p.publicadoEm && <p className="text-texto-2">Publicado {quando.format(new Date(p.publicadoEm))}.</p>}
           <div className="flex flex-wrap gap-3">
-            {p.igLink && <a href={p.igLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-marca hover:underline">Ver no Instagram <ExternalLink className="h-3 w-3" /></a>}
+            {p.igLink && <a href={p.igLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline font-medium text-cliente">Ver no Instagram <ExternalLink className="h-3 w-3" /></a>}
             {p.collabs.length > 0 && <span className="text-texto-2">Collab com {p.collabs.map((c) => `@${c}`).join(', ')}</span>}
-            {p.googleLink && <a href={p.googleLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-marca hover:underline">Ver no Google <ExternalLink className="h-3 w-3" /></a>}
-            {p.fbLink && <a href={p.fbLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-marca hover:underline">Ver no Facebook <ExternalLink className="h-3 w-3" /></a>}
+            {p.googleLink && <a href={p.googleLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline font-medium text-cliente">Ver no Google <ExternalLink className="h-3 w-3" /></a>}
+            {p.fbLink && <a href={p.fbLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline font-medium text-cliente">Ver no Facebook <ExternalLink className="h-3 w-3" /></a>}
           </div>
         </div>
       ) : (
@@ -82,8 +82,8 @@ export function BlocoPublicacao({ tarefaId, p, conta, formato, aprovacao, hoje }
           {p.status === 'falhou' && p.erro && <p className="rounded-lg border border-perigo-borda bg-perigo-fundo/40 px-3 py-2 text-rotulo text-perigo-forte">{p.erro}</p>}
           {agendado && p.em && <p className="text-rotulo text-texto-2">Marcado para <strong>{quando.format(new Date(p.em))}</strong> em {p.alvos.map((a) => ROTULO_ALVO[a]).join(' e ')}{p.collabs.length ? ` (collab com ${p.collabs.map((c) => `@${c}`).join(', ')})` : ''}{p.modo === 'aprovacao' ? ', depois da aprovação do cliente' : ', sem aprovação'}.</p>}
           <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
-            <label className="space-y-1"><span className={rotulo}>Dia</span><input type="date" className={`${campo} h-9`} value={data} onChange={(e) => setData(e.target.value)} /></label>
-            <label className="space-y-1"><span className={rotulo}>Hora</span><input type="time" className={`${campo} h-9`} value={hora} onChange={(e) => setHora(e.target.value)} /></label>
+            <label className="space-y-1"><span className={rotulo}>Dia</span><input type="date" className={campo} value={data} onChange={(e) => setData(e.target.value)} /></label>
+            <label className="space-y-1"><span className={rotulo}>Hora</span><input type="time" className={campo} value={hora} onChange={(e) => setHora(e.target.value)} /></label>
             <div className="space-y-1">
               <span className={rotulo}>Onde</span>
               <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1">
@@ -113,7 +113,7 @@ export function BlocoPublicacao({ tarefaId, p, conta, formato, aprovacao, hoje }
           {aceitaCollab && (
             <label className="block space-y-1">
               <span className={rotulo}>Collab no Instagram (opcional, até {MAX_COLLABS} perfis)</span>
-              <input className={`${campo} h-9`} value={collabs} onChange={(e) => setCollabs(e.target.value)} placeholder="@perfil1 @perfil2" />
+              <input className={campo} value={collabs} onChange={(e) => setCollabs(e.target.value)} placeholder="@perfil1 @perfil2" />
               <span className="block text-legenda text-texto-3">O post sai como coautoria: cada perfil recebe o convite no Instagram e, quando aceita, o post aparece nos dois perfis. O perfil convidado precisa ser público.</span>
             </label>
           )}

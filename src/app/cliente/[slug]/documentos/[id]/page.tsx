@@ -41,7 +41,7 @@ export default async function DocumentoDoCliente({ params, searchParams }: PageP
             ))}
           </nav>
         )}
-        <article className="min-w-0 flex-1 rounded-lg border border-borda bg-white p-6">
+        <article className="surface-card min-w-0 flex-1 p-6">
           {pagina.titulo && <h2 className="mb-2 text-[1.6rem] font-bold text-texto">{pagina.titulo}</h2>}
           <LeitorDocumento conteudo={yjsParaJson(pagina.ydoc, pagina.conteudo)} />
         </article>

@@ -5,7 +5,7 @@ import { ESTILO_TOM, ORDEM_TOM, SeloTom } from './tom'
 function Lista({ titulo, icone: Icone, cor, itens, comAcao }: { titulo: string; icone: LucideIcon; cor: string; itens: Item[]; comAcao: boolean }) {
   const ordenados = comAcao ? [...itens].sort((a, b) => ORDEM_TOM[a.tom] - ORDEM_TOM[b.tom]) : itens
   return (
-    <div className="rounded-lg border border-borda bg-white p-3">
+    <div className="surface-card p-3">
       <h4 className="mb-2 flex items-center gap-2 text-rotulo font-semibold text-texto">
         <span className={`flex h-6 w-6 items-center justify-center rounded-md ${cor}`}><Icone className="h-3.5 w-3.5" /></span> {titulo}
       </h4>
@@ -41,7 +41,7 @@ export function BlocoAnalise({ analise }: { analise: Analise }) {
       </div>
       <div className="grid gap-3 md:grid-cols-2">
         <Lista titulo="Insights" icone={Lightbulb} cor="bg-aviso-fundo text-aviso-forte" itens={analise.destaques} comAcao={false} />
-        <Lista titulo="Recomendações" icone={Target} cor="bg-[#e6f0fb] text-[#2a78d6]" itens={analise.recomendacoes} comAcao />
+        <Lista titulo="Recomendações" icone={Target} cor="bg-[#e6f0fb] text-[#1d6fe0]" itens={analise.recomendacoes} comAcao />
       </div>
     </div>
   )
@@ -55,11 +55,11 @@ export type Numero = { rotulo: string; valor: string; extra?: string; tom?: Tom;
  */
 export function Numeros({ itens }: { itens: Numero[] }) {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]">
       {itens.map((n, k) => {
         const Icone = n.icone
         return (
-          <div key={n.rotulo} data-destaque={k === 0 ? '' : undefined} className="numero relative overflow-hidden rounded-lg border border-borda bg-white p-2.5">
+          <div key={n.rotulo} data-destaque={k === 0 ? '' : undefined} className="numero relative overflow-hidden">
             {n.tom && n.tom !== 'neutro' && <span className={`absolute inset-x-0 top-0 h-1 ${ESTILO_TOM[n.tom].forte}`} aria-hidden />}
             <div className="flex items-center gap-1.5">
               {Icone && (
@@ -67,9 +67,9 @@ export function Numeros({ itens }: { itens: Numero[] }) {
                   <Icone className="h-3 w-3" />
                 </span>
               )}
-              <p className="truncate text-micro text-texto-3">{n.rotulo}</p>
+              <p className="numero-rotulo">{n.rotulo}</p>
             </div>
-            <p className="mt-0.5 text-destaque font-bold tabular-nums text-texto">{n.valor}</p>
+            <p className="numero-valor">{n.valor}</p>
             <div className="flex flex-wrap items-center gap-1">
               {n.tom && n.tom !== 'neutro' && <SeloTom tom={n.tom} rotulo={n.rotuloTom} />}
               {n.extra && <span className="text-micro text-texto-3">{n.extra}</span>}

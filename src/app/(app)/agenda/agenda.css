@@ -19,10 +19,10 @@
 .ag-topo-dir svg { width: 16px; height: 16px; }
 
 /* Dia / Semana / Mês em cápsula */
-.ag-visoes { display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r-pill); background: var(--bg-subtle); }
-.ag-topo-dir .ag-visoes a { height: 24px; display: flex; align-items: center; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text-2); font-size: 12px; text-decoration: none; }
+.ag-visoes { display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r-ctl); background: var(--bg-active); }
+.ag-topo-dir .ag-visoes a { height: 24px; display: flex; align-items: center; padding: 0 11px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); font-size: 12px; font-weight: 500; text-decoration: none; }
 .ag-topo-dir .ag-visoes a:hover { color: var(--text); background: transparent; }
-.ag-topo-dir .ag-visoes a[aria-current='page'] { background: var(--bg); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(17, 17, 19, .12); }
+.ag-topo-dir .ag-visoes a[aria-current='page'] { background: var(--bg); color: var(--text); font-weight: 600; }
 
 .ag-novo { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 8px; border: 0; border-radius: 10px; background: var(--primary); color: var(--on-primary); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background var(--t-rapido); }
 .ag-novo:hover { background: var(--primary-hover); }

@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { BarChart3, ExternalLink, IdCard, KeyRound, LayoutGrid, ListChecks, MapPin, Megaphone, MessageCircle, Search, Send } from 'lucide-react'
 import Link from 'next/link'
 import { Ic } from '@/componentes/app/Ic'
@@ -101,33 +102,30 @@ export default async function Cliente({ params, searchParams }: PageProps<'/clie
     return { l: `S${n}`, plan: sem.length, feitas: sem.filter((t) => t.concluidaEm || categoria(t) === 'done').length }
   })
   const indicadores = [
-    { rotulo: 'Posts no mês', valor: doMes.length, vermelho: false, icone: 'photo_library', cor: '#6d3fe0' },
+    { rotulo: 'Posts no mês', valor: doMes.length, vermelho: false, icone: 'photo_library', cor: '#7c3aed' },
     { rotulo: 'Aprovados ou publicados', valor: doMes.filter((t) => t.concluidaEm || categoria(t) === 'done').length, vermelho: false, icone: 'check_circle', cor: '#16a34a' },
     { rotulo: 'Em atraso', valor: emAtraso, vermelho: emAtraso > 0, icone: 'schedule', cor: '#d80d12' },
   ]
 
   return (
-    <div className="cd">
-      <div className="cd-topo">
-        <Link href="/clientes">Clientes</Link>
-        <span>/</span>
-        <h2>{cliente.nome}</h2>
-        <span>{ROTULO_STATUS_CLIENTE[cliente.status]}</span>
-      </div>
+    <div className="cd page-shell">
+      <CabecalhoPagina assunto={<Link href="/clientes" className="hover:underline">Clientes</Link>} titulo={cliente.nome}>
+        <span className="ins-selo" data-tom="neutro">{ROTULO_STATUS_CLIENTE[cliente.status]}</span>
+      </CabecalhoPagina>
       <div className="cd-corpo">
       <div className="cd-grade">
         <aside className="hidden lg:block cd-lista" aria-label="Clientes">
           {lista.map((c) => (
-            <Link key={c.id} href={`/clientes/${c.id}${aba === 'visao' ? '' : `?aba=${aba}`}`}>
+            <Link key={c.id} href={`/clientes/${c.id}${aba === 'visao' ? '' : `?aba=${aba}`}`} aria-current={c.id === id ? 'page' : undefined}>
               <span>{c.nome}</span>
               {abertasPorCliente.get(c.id) ? <span>{abertasPorCliente.get(c.id)}</span> : null}
             </Link>
           ))}
         </aside>
         <div className="cd-main">
-          <nav aria-label="Seções do cliente" className="cd-abas">
+          <nav aria-label="Seções do cliente" className="abas mb-4">
             {ABAS.map((a) => (
-              <Link key={a.id} href={a.id === 'visao' ? `/clientes/${id}` : `/clientes/${id}?aba=${a.id}`} aria-current={aba === a.id ? 'page' : undefined}>{a.rotulo}</Link>
+              <Link key={a.id} href={a.id === 'visao' ? `/clientes/${id}` : `/clientes/${id}?aba=${a.id}`} className="aba" aria-current={aba === a.id ? 'page' : undefined}>{a.rotulo}</Link>
             ))}
           </nav>
           {aba === 'visao' && (
@@ -149,7 +147,7 @@ export default async function Cliente({ params, searchParams }: PageProps<'/clie
             // eslint-disable-next-line @next/next/no-img-element -- origem externa (Unsplash) ou URL assinada do R2
             <img src={capa.url} alt="" width={1600} height={400} />
           ) : (
-            <span>{iniciais(cliente.nome)}</span>
+            <span aria-hidden="true" className="cd-capa-iniciais">{iniciais(cliente.nome)}</span>
           )}
           <span />
                     <div>

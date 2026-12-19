@@ -18,7 +18,7 @@ export default async function Usuarios() {
   return (
     <div className="space-y-6">
       <FormConvite clientes={clientes.filter((c) => !c.interno).map((c) => ({ id: c.id, nome: c.nome }))} espacos={espacos} />
-      <div className="overflow-hidden rounded-lg border border-borda bg-white">
+      <div className="surface-card overflow-hidden">
         <table className="w-full text-corpo">
           <thead className="bg-hover text-left text-legenda font-medium text-texto-3">
             <tr>

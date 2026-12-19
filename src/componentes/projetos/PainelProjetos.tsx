@@ -11,10 +11,10 @@ const dia = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/')
 
 function Cartao({ rotulo, valor, detalhe, tom }: { rotulo: string; valor: string; detalhe?: string; tom?: 'bom' | 'ruim' }) {
   return (
-    <div className="rounded-lg border border-borda p-3">
-      <p className="text-legenda font-medium text-texto-3">{rotulo}</p>
-      <p className={`mt-1 text-xl font-bold tabular-nums ${tom === 'bom' ? 'text-sucesso' : tom === 'ruim' ? 'text-perigo' : 'text-texto'}`}>{valor}</p>
-      {detalhe && <p className="mt-0.5 text-legenda text-texto-3">{detalhe}</p>}
+    <div className="numero">
+      <p className="numero-rotulo">{rotulo}</p>
+      <p className="numero-valor" data-tom={tom}>{valor}</p>
+      {detalhe && <p className="numero-detalhe">{detalhe}</p>}
     </div>
   )
 }
@@ -44,17 +44,16 @@ export function PainelProjetos({ painel, rotulo, periodo, quem, href, vazio }: {
   const maiorLinha = Math.max(1, ...linhas.map((l) => l.segundosPeriodo))
   const atencao = linhas.filter((l) => l.saude === 'atencao')
   const ativas = linhas.filter((l) => l.saude !== 'vazio')
-  const chip = (ativo: boolean) => `rounded-md px-2.5 py-1 text-rotulo font-semibold ${ativo ? 'bg-white text-texto shadow-sm' : 'text-texto-2 hover:text-texto'}`
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <nav className="flex gap-0.5 rounded-lg bg-fundo p-0.5" aria-label="Período">
-          {PERIODOS_PAINEL.map((p) => <Link key={p} href={href({ periodo: p })} scroll={false} className={chip(p === periodo)}>{p} dias</Link>)}
+        <nav className="segmentos" aria-label="Período">
+          {PERIODOS_PAINEL.map((p) => <Link key={p} href={href({ periodo: p })} scroll={false} data-ativo={(p === periodo) || undefined}>{p} dias</Link>)}
         </nav>
-        <nav className="flex gap-0.5 rounded-lg bg-fundo p-0.5" aria-label="Tempo de quem">
-          <Link href={href({ quem: 'eu' })} scroll={false} className={chip(quem === 'eu')}>Meu tempo</Link>
-          <Link href={href({ quem: 'equipe' })} scroll={false} className={chip(quem === 'equipe')}>Equipe toda</Link>
+        <nav className="segmentos" aria-label="Tempo de quem">
+          <Link href={href({ quem: 'eu' })} scroll={false} data-ativo={(quem === 'eu') || undefined}>Meu tempo</Link>
+          <Link href={href({ quem: 'equipe' })} scroll={false} data-ativo={(quem === 'equipe') || undefined}>Equipe toda</Link>
         </nav>
         <span className="text-legenda text-texto-3">desde {dia(painel.inicioPeriodo)}</span>
       </div>
@@ -68,7 +67,7 @@ export function PainelProjetos({ painel, rotulo, periodo, quem, href, vazio }: {
       </section>
 
       <section className="grid gap-3 lg:grid-cols-[1fr_2fr]">
-        <div className="rounded-lg border border-borda p-3">
+        <div className="surface-card p-5">
           <h2 className="mb-2 text-rotulo font-semibold text-texto">Tempo por semana</h2>
           <div className="flex h-32 items-end gap-1.5">
             {semanas.map((s) => (
@@ -80,7 +79,7 @@ export function PainelProjetos({ painel, rotulo, periodo, quem, href, vazio }: {
             ))}
           </div>
         </div>
-        <div className="rounded-lg border border-borda p-3">
+        <div className="surface-card p-5">
           <h2 className="mb-2 text-rotulo font-semibold text-texto">Onde está o foco <span className="font-normal text-texto-3">· tempo no período</span></h2>
           {totais.segundosPeriodo === 0 ? (
             <p className="py-6 text-center text-rotulo text-texto-3">Nenhum tempo lançado no período. Use o cronômetro ou &quot;Lançar tempo&quot; nas tarefas.</p>
@@ -107,7 +106,7 @@ export function PainelProjetos({ painel, rotulo, periodo, quem, href, vazio }: {
           <ul className="flex flex-wrap gap-1.5">
             {atencao.map((l) => (
               <li key={l.id}>
-                <Link href={l.href} className="flex items-center gap-1.5 rounded-md border border-borda bg-white px-2.5 py-1 text-rotulo hover:bg-hover">
+                <Link href={l.href} className="botao botao-mini">
                   <span className="h-2 w-2 rounded-full" style={{ background: l.cor }} /> {l.nome}
                   <span className="text-legenda text-texto-3">{l.ultimaAtividade ? `última atividade ${dia(l.ultimaAtividade)}` : 'sem atividade'}</span>
                 </Link>
@@ -120,7 +119,7 @@ export function PainelProjetos({ painel, rotulo, periodo, quem, href, vazio }: {
       {ativas.length === 0 ? (
         <p className="rounded-lg border border-dashed border-borda py-12 text-center text-corpo text-texto-3">{vazio}</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-borda">
+        <div className="surface-card overflow-x-auto">
           <table className="w-full min-w-[820px] text-left text-rotulo">
             <thead className="bg-fundo/70 text-legenda font-medium text-texto-3">
               <tr>

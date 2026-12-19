@@ -149,7 +149,7 @@ export function EditorMidias({
         />
       </div>
 
-      <ol className="divide-y divide-borda overflow-hidden rounded-lg border border-borda bg-white empty:hidden">
+      <ol className="surface-card divide-y divide-borda overflow-hidden empty:hidden">
         {itens.map((item, i) => (
           <li key={item.id} className="flex items-center gap-3 px-2 py-2 hover:bg-hover">
             <span className="w-5 text-center text-xs text-texto-3">{i + 1}</span>
@@ -181,7 +181,7 @@ export function EditorMidias({
               )}
             </div>
             <div className="flex gap-0.5">
-              <button type="button" aria-label="Subir" disabled={i === 0} onClick={() => mover(i, -1)} className={`${botaoFantasma} w-8 px-0`}>
+              <button type="button" aria-label="Subir" disabled={i === 0} onClick={() => mover(i, -1)} className={`${botaoFantasma} w-8`}>
                 ↑
               </button>
               <button
@@ -189,7 +189,7 @@ export function EditorMidias({
                 aria-label="Descer"
                 disabled={i === itens.length - 1}
                 onClick={() => mover(i, 1)}
-                className={`${botaoFantasma} w-8 px-0`}
+                className={`${botaoFantasma} w-8`}
               >
                 ↓
               </button>
@@ -197,7 +197,7 @@ export function EditorMidias({
                 type="button"
                 aria-label="Remover"
                 onClick={() => setItens((atual) => atual.filter((x) => x.id !== item.id))}
-                className={`${botaoFantasma} w-8 px-0`}
+                className={`${botaoFantasma} w-8`}
               >
                 <Icone nome="x" className="h-3.5 w-3.5" />
               </button>

@@ -42,7 +42,7 @@ export function EditarCamposEmLote({ ids, campos, equipe }: { ids: string[]; cam
   if (editaveis.length === 0) return null
   return (
     <>
-      <button type="button" onClick={() => setAberto(true)} className={`${botaoSecundario} h-8 gap-1.5 rounded-lg px-3 text-rotulo`}>
+      <button type="button" onClick={() => setAberto(true)} className={botaoSecundario}>
         <SlidersHorizontal className="h-3.5 w-3.5" /> Editar campos
       </button>
       <Dialog open={aberto} onOpenChange={(o) => { setAberto(o); if (!o) trocar('') }}>

@@ -1,13 +1,9 @@
 /* Minhas tarefas (Leva 1): só vale para esta tela (prefixo mt-). Trocar o design = trocar este arquivo e as classes mt-*. */
-.mt { min-height: 100%; }
-.mt-topo { height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 16px; }
-.mt-topo h1 { margin: 0; font-size: 14px; font-weight: 600; }
-.mt-resumo { flex: 1; font-size: 12px; color: var(--text-3); }
 .mt-resumo b { font-weight: 400; }
 .mt-resumo b[data-atraso] { color: var(--red); font-weight: 600; }
 .mt-publicadas { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); text-decoration: none; white-space: nowrap; }
 
-.mt-corpo { max-width: 1200px; padding: 4px 16px 80px; }
+.mt-corpo { padding: 4px 16px 16px; }
 .mt-grupo { margin-top: 10px; }
 .mt-grupo > summary { height: 32px; display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; }
 .mt-grupo > summary::-webkit-details-marker { display: none; }

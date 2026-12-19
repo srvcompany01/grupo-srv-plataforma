@@ -10,7 +10,7 @@ import { SeletorCor } from './SeletorCor'
 export function AparenciaCampo({ cor, aoMudarCor, icone, aoMudarIcone, iconePadrao }: { cor: string; aoMudarCor: (cor: string) => void; icone: string; aoMudarIcone: (icone: string) => void; iconePadrao: string }) {
   const atual = icone || iconePadrao
   const icones = [...new Set([iconePadrao, ...ICONES_PERSONALIZACAO])]
-  const botao = (ativo: boolean) => `flex h-8 w-8 items-center justify-center rounded-lg border ${ativo ? 'border-texto bg-hover' : 'border-borda hover:bg-hover'}`
+  const botao = (ativo: boolean) => `botao botao-icone ${ativo ? 'ativo' : ''}`
   return (
     <>
       <div className="space-y-1"><span className={rotulo}>Cor</span><SeletorCor cor={cor} onChange={aoMudarCor} /></div>

@@ -33,7 +33,7 @@ export function LigarLugar({ clienteId, sugestao }: { clienteId: string; sugesta
                 <p className="font-semibold text-texto">{l.nome}</p>
                 <p className="truncate text-legenda text-texto-3">{l.endereco}{l.categoria ? ` · ${l.categoria}` : ''}</p>
               </div>
-              {l.nota !== null && <span className="inline-flex items-center gap-1 tabular-nums text-texto-2"><Star className="h-3.5 w-3.5 fill-[#eda100] text-[#eda100]" />{l.nota.toLocaleString('pt-BR')} ({l.avaliacoes})</span>}
+              {l.nota !== null && <span className="inline-flex items-center gap-1 tabular-nums text-texto-2"><Star className="h-3.5 w-3.5 fill-[#e08a00] text-[#e08a00]" />{l.nota.toLocaleString('pt-BR')} ({l.avaliacoes})</span>}
               <button type="button" disabled={pendente} onClick={() => iniciar(async () => { avisar(await definirLugarAcao(clienteId, l.id), true) })} className={botaoSecundario}>É este</button>
             </li>
           ))}

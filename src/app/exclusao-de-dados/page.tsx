@@ -34,8 +34,8 @@ export default async function ExclusaoDeDados() {
       <p>Confirmamos o pedido e concluímos a exclusão em até 30 dias, mantendo apenas o que a lei exigir guardar.</p>
 
       <p className="flex gap-4 pt-4">
-        <Link href="/privacidade" className="font-semibold text-petroleo hover:underline">Política de Privacidade</Link>
-        <Link href="/sobre" className="font-semibold text-petroleo hover:underline">Sobre a plataforma</Link>
+        <Link href="/privacidade" className="hover:underline font-medium text-cliente">Política de Privacidade</Link>
+        <Link href="/sobre" className="hover:underline font-medium text-cliente">Sobre a plataforma</Link>
       </p>
     </main>
   )

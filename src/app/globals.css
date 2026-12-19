@@ -238,7 +238,10 @@ body:has(.app-ui[data-tema='escuro']) {
   --warn: #fbbf24;
   --warn-soft: #2d2310;
   --perigo: #ff5a5e;
+  /* repetidos aqui: no :root já saem calculados com as cores claras */
+  --bg-pagina: color-mix(in srgb, var(--bg-subtle) 52%, var(--bg-frame));
   --hatch: #34343a;
+  --hachura: var(--hatch);
   --card-sheen: linear-gradient(155deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 55%);
   --shadow-pop: 0 10px 28px rgba(0, 0, 0, .55), 0 0 0 1px #2a2a2e;
   --shadow-panel: -8px 0 24px rgba(0, 0, 0, .4);

@@ -55,7 +55,7 @@ export function EditorCampo({ alvo, espacos, listas, campos, aoFechar }: { alvo:
     })
   return (
     <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); salvar() }}>
-      {!editando && <button type="button" className="text-xs font-semibold text-marca hover:underline" onClick={() => setItem(null)}>← Voltar aos tipos</button>}
+      {!editando && <button type="button" className="text-xs hover:underline font-medium text-cliente" onClick={() => setItem(null)}>← Voltar aos tipos</button>}
       <div className="flex items-center gap-3">
         <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-fundo" style={{ color: cor }}>{(icone || item.icone) === 'nenhum' ? <span className="text-lg font-bold">{nome.trim().charAt(0).toUpperCase() || 'A'}</span> : <IconeVisual icone={icone || item.icone} className="h-6 w-6" />}</span>
         <div><p className="font-semibold">{item.nome}</p><p className="text-xs text-texto-3">{editando ? 'O tipo não pode ser alterado depois de criado.' : item.descricao}</p></div>
@@ -74,7 +74,7 @@ export function EditorCampo({ alvo, espacos, listas, campos, aoFechar }: { alvo:
         <legend className={rotulo}>Listas onde o campo aparece ({listaIds.length})</legend>
         <div className="max-h-44 space-y-1 overflow-y-auto">
           {listasDoEspaco.map((l) => (
-            <label key={l.id} className="controle flex items-center gap-2 rounded-lg border border-borda px-3 py-2 text-sm"><input type="checkbox" checked={listaIds.includes(l.id)} onChange={() => alternarLista(l.id)} className="accent-marca" />{l.caminho}</label>
+            <label key={l.id} className="flex items-center gap-2 rounded-lg border border-borda px-3 py-2 text-sm"><input type="checkbox" checked={listaIds.includes(l.id)} onChange={() => alternarLista(l.id)} className="accent-marca" />{l.caminho}</label>
           ))}
           {listasDoEspaco.length === 0 && <p className="rounded-lg bg-fundo p-3 text-xs text-texto-3">Este espaço ainda não tem listas.</p>}
         </div>

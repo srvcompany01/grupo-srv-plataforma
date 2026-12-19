@@ -64,7 +64,7 @@ export function SeletorCapa({ clienteId, temCapa }: { clienteId: string; temCapa
 
   return (
     <Dialog open={aberto} onOpenChange={setAberto}>
-      <DialogTrigger className="inline-flex h-9 items-center gap-2 rounded-lg border border-borda bg-white px-3 text-rotulo font-semibold transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-marca/25">
+      <DialogTrigger className="botao">
         <ImageIcon className="h-4 w-4" aria-hidden="true" /> {temCapa ? 'Alterar capa' : 'Escolher capa'}
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
@@ -88,10 +88,10 @@ export function SeletorCapa({ clienteId, temCapa }: { clienteId: string; temCapa
               onChange={(e) => setBusca(e.target.value)}
               placeholder="Buscar foto, ex.: clínica, restaurante…"
               autoComplete="off"
-              className="h-9 w-full rounded-lg border border-borda bg-white pl-9 pr-3 text-rotulo outline-none focus-visible:border-marca focus-visible:ring-3 focus-visible:ring-marca/20"
+              className="campo w-full pl-9"
             />
           </label>
-          <button disabled={buscando || !busca.trim()} className="h-9 rounded-lg bg-texto px-4 text-rotulo font-semibold text-claro transition-colors hover:bg-carbon disabled:opacity-40">
+          <button disabled={buscando || !busca.trim()} className="botao botao-primario">
             {buscando ? 'Buscando…' : 'Buscar'}
           </button>
         </form>
@@ -129,11 +129,11 @@ export function SeletorCapa({ clienteId, temCapa }: { clienteId: string; temCapa
               if (f) enviar(f)
             }}
           />
-          <button type="button" disabled={pendente} onClick={() => arquivo.current?.click()} className="inline-flex h-9 items-center gap-2 rounded-lg border border-borda px-3 text-rotulo font-semibold transition-colors hover:bg-hover disabled:opacity-50">
+          <button type="button" disabled={pendente} onClick={() => arquivo.current?.click()} className="botao">
             <Upload className="h-4 w-4" aria-hidden="true" /> {pendente ? 'Enviando…' : 'Enviar imagem'}
           </button>
           {temCapa && (
-            <button type="button" disabled={pendente} onClick={remover} className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-rotulo font-semibold text-perigo-forte transition-colors hover:bg-perigo-fundo disabled:opacity-50">
+            <button type="button" disabled={pendente} onClick={remover} className="botao botao-perigo">
               <Trash2 className="h-4 w-4" aria-hidden="true" /> Remover capa
             </button>
           )}

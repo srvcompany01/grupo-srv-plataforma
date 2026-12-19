@@ -52,7 +52,7 @@ export default function Login() {
               Operação, clientes e aprovações conectados em uma plataforma feita para o ritmo da SRV.
             </p>
 
-            <div className="mt-8 overflow-hidden rounded-2xl border border-borda bg-white">
+            <div className="surface-card mt-8 overflow-hidden">
               {[
                 ['PLANEJAMENTO', 'Campanha de outubro', '#d11a22'],
                 ['EM PRODUÇÃO', 'Criativos para social', '#0091ff'],
@@ -95,7 +95,7 @@ export default function Login() {
                 <input aria-label="E-mail" name="email" type="email" placeholder="E-mail" autoComplete="email" required className={campo} />
                 <input aria-label="Senha" name="senha" type="password" placeholder="Senha" autoComplete="current-password" required className={campo} />
                 <Mensagem estado={estadoEquipe} />
-                <button disabled={entrando} className={`${botaoPrimario} h-11 w-full text-sm`}>
+                <button disabled={entrando} className={`${botaoPrimario} botao-grande w-full`}>
                   {entrando ? 'Entrando…' : 'Entrar'}
                 </button>
                 <button type="button" onClick={() => setModo('esqueci')} className="w-full py-1 text-rotulo font-medium text-texto-2 hover:text-texto">
@@ -109,7 +109,7 @@ export default function Login() {
                 <p className="rounded-xl border border-borda bg-fundo p-3 text-rotulo leading-5 text-texto-2">Enviaremos um link de acesso para o seu e-mail. Não precisa de senha.</p>
                 <input aria-label="Seu e-mail" name="email" type="email" placeholder="Seu e-mail" autoComplete="email" required className={campo} />
                 <Mensagem estado={estadoLink} />
-                <button disabled={enviandoLink} className={`${botaoPrimario} h-11 w-full text-sm`}>
+                <button disabled={enviandoLink} className={`${botaoPrimario} botao-grande w-full`}>
                   {enviandoLink ? 'Enviando…' : 'Receber link por e-mail'}
                 </button>
               </form>
@@ -120,7 +120,7 @@ export default function Login() {
                 <p className="rounded-xl border border-borda bg-fundo p-3 text-rotulo leading-5 text-texto-2">Informe seu e-mail para receber um link de redefinição de senha.</p>
                 <input aria-label="E-mail" name="email" type="email" placeholder="E-mail" autoComplete="email" required className={campo} />
                 <Mensagem estado={estadoEsqueci} />
-                <button disabled={enviandoEsqueci} className={`${botaoPrimario} h-11 w-full text-sm`}>
+                <button disabled={enviandoEsqueci} className={`${botaoPrimario} botao-grande w-full`}>
                   {enviandoEsqueci ? 'Enviando…' : 'Enviar link'}
                 </button>
                 <button type="button" onClick={() => setModo('equipe')} className="w-full py-1 text-rotulo font-medium text-texto-2 hover:text-texto">

@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { BarChart3, Users } from 'lucide-react'
 import Link from 'next/link'
 import { EstadoVazio } from '@/componentes/EstadoVazio'
@@ -25,16 +26,12 @@ export default async function Clientes() {
   const podeCriar = eu.papel === 'admin' || eu.papel === 'gestor'
   const camposNaCapa = campos.filter((c) => c.naCapa)
   return (
-    <div className="cl">
-      <div className="cl-topo">
-        <div>
-          <p>Relacionamento</p>
-          <h1>Clientes</h1>
-        </div>
-        <Link href="/clientes/relatorio" className="cl-botao">
+    <div className="cl page-shell">
+      <CabecalhoPagina assunto="Relacionamento" titulo="Clientes">
+        <Link href="/clientes/relatorio" className="botao">
           <BarChart3 /> Relatório de trabalho
         </Link>
-      </div>
+      </CabecalhoPagina>
       {podeCriar && (
         <details className="cl-novo">
           <summary>+ Novo cliente</summary>

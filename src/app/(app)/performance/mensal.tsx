@@ -29,20 +29,20 @@ export function kpis(m: MesPerformance, ant: MesPerformance | null): Numero[] {
   const vFat = m.faturamento === null ? undefined : variacao(m.faturamento, ant?.faturamento ?? undefined)
   const seta = (v: number | undefined) => (v === undefined ? undefined : `${v >= 0 ? '▲ +' : '▼ '}${pct(v)} vs mês anterior`)
   return [
-    { rotulo: 'Investido total (Meta + Google)', valor: reais(investido(m)), extra: [seta(vInv), `Meta ${reais(m.investidoMeta)} · Google ${reais(m.investidoGoogle)}`].filter(Boolean).join(' · '), icone: Wallet, cor: '#2a78d6' },
+    { rotulo: 'Investido total (Meta + Google)', valor: reais(investido(m)), extra: [seta(vInv), `Meta ${reais(m.investidoMeta)} · Google ${reais(m.investidoGoogle)}`].filter(Boolean).join(' · '), icone: Wallet, cor: '#1d6fe0' },
     { rotulo: 'Investido na Meta', valor: reais(m.investidoMeta), extra: seta(vMeta), icone: Wallet, cor: '#0866ff' },
-    { rotulo: 'Investido no Google Ads', valor: reais(m.investidoGoogle), extra: seta(vGoogle), icone: Wallet, cor: '#eb6834' },
-    { rotulo: 'Leads (pagos + orgânicos)', valor: inteiro(i.leads), extra: seta(vLeads), tom: vLeads === undefined ? undefined : tomVariacao(vLeads), rotuloTom: vLeads !== undefined && vLeads >= 0 ? 'Subindo' : 'Caindo', icone: Target, cor: '#6250d6' },
-    { rotulo: 'Custo por lead', valor: reais(i.cpl), extra: 'só leads pagos', icone: ClipboardList, cor: '#eb6834' },
-    { rotulo: 'Faturamento', valor: reais(m.faturamento), extra: m.faturamento === null ? 'não lançado' : seta(vFat), tom: vFat === undefined ? undefined : tomVariacao(vFat), rotuloTom: vFat !== undefined && vFat >= 0 ? 'Subindo' : 'Caindo', icone: BadgeDollarSign, cor: '#1baf7a' },
-    { rotulo: 'ROAS', valor: vezes(i.roas), extra: 'faturamento ÷ investido', tom: i.roas === null ? undefined : i.roas >= 3 ? 'bom' : i.roas >= 1 ? 'atencao' : 'ruim', rotuloTom: i.roas === null ? undefined : i.roas >= 3 ? 'Saudável' : i.roas >= 1 ? 'Apertado' : 'Prejuízo', icone: TrendingUp, cor: '#eda100' },
-    { rotulo: 'Vendas (opcional)', valor: inteiro(m.vendas), extra: i.conversao === null ? (m.vendas === null ? 'não informado' : undefined) : `${pct(i.conversao)} dos leads · ticket ${reais(i.ticketMedio)}`, icone: ShoppingBag, cor: '#e87ba4' },
+    { rotulo: 'Investido no Google Ads', valor: reais(m.investidoGoogle), extra: seta(vGoogle), icone: Wallet, cor: '#e0620d' },
+    { rotulo: 'Leads (pagos + orgânicos)', valor: inteiro(i.leads), extra: seta(vLeads), tom: vLeads === undefined ? undefined : tomVariacao(vLeads), rotuloTom: vLeads !== undefined && vLeads >= 0 ? 'Subindo' : 'Caindo', icone: Target, cor: '#7c3aed' },
+    { rotulo: 'Custo por lead', valor: reais(i.cpl), extra: 'só leads pagos', icone: ClipboardList, cor: '#e0620d' },
+    { rotulo: 'Faturamento', valor: reais(m.faturamento), extra: m.faturamento === null ? 'não lançado' : seta(vFat), tom: vFat === undefined ? undefined : tomVariacao(vFat), rotuloTom: vFat !== undefined && vFat >= 0 ? 'Subindo' : 'Caindo', icone: BadgeDollarSign, cor: '#16a34a' },
+    { rotulo: 'ROAS', valor: vezes(i.roas), extra: 'faturamento ÷ investido', tom: i.roas === null ? undefined : i.roas >= 3 ? 'bom' : i.roas >= 1 ? 'atencao' : 'ruim', rotuloTom: i.roas === null ? undefined : i.roas >= 3 ? 'Saudável' : i.roas >= 1 ? 'Apertado' : 'Prejuízo', icone: TrendingUp, cor: '#e08a00' },
+    { rotulo: 'Vendas (opcional)', valor: inteiro(m.vendas), extra: i.conversao === null ? (m.vendas === null ? 'não informado' : undefined) : `${pct(i.conversao)} dos leads · ticket ${reais(i.ticketMedio)}`, icone: ShoppingBag, cor: '#db2777' },
   ]
 }
 
 function Fonte({ icone: Icone, cor, rotulo, valor, extra }: { icone: typeof Wallet; cor: string; rotulo: string; valor: string; extra?: string }) {
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-borda bg-white px-3 py-2">
+    <div className="flex items-center gap-2 surface-card px-4 py-3">
       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md" style={{ background: `${cor}1f`, color: cor }}><Icone className="h-3.5 w-3.5" /></span>
       <div className="min-w-0">
         <p className="truncate text-micro text-texto-3">{rotulo}</p>
@@ -162,8 +162,8 @@ export function SeletorMes({ mes, hoje, ocultos }: { mes: string; hoje: string; 
   return (
     <form action="/performance" className="flex items-center gap-2">
       {Object.entries(ocultos).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-      <input type="month" name="mes" defaultValue={mes} max={hoje.slice(0, 7)} className={`${campo} h-9 w-40`} aria-label="Mês" />
-      <button type="submit" className={`${botaoSecundario} h-9`}>Ver</button>
+      <input type="month" name="mes" defaultValue={mes} max={hoje.slice(0, 7)} className={`${campo} w-40`} aria-label="Mês" />
+      <button type="submit" className={botaoSecundario}>Ver</button>
     </form>
   )
 }
@@ -182,16 +182,16 @@ export async function ResultadoDoMes({ cliente, mes, hoje, acoes }: { cliente: C
         <div className="space-y-4">
           <Numeros itens={kpis(atual, ant)} />
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            <Fonte icone={ClipboardList} cor="#2a78d6" rotulo="Formulários instantâneos (Meta)" valor={inteiro(atual.formularios)} extra={atual.leadsSite ? `+ ${inteiro(atual.leadsSite)} leads do site` : undefined} />
-            <Fonte icone={MessageCircle} cor="#1baf7a" rotulo="Conversas WhatsApp/Direct (Meta)" valor={inteiro(atual.conversas)} />
-            <Fonte icone={Target} cor="#eb6834" rotulo="Conversões (Google Ads)" valor={cliente.googleAdsId ? inteiro(atual.conversoesGoogle) : 'sem conta'} />
+            <Fonte icone={ClipboardList} cor="#1d6fe0" rotulo="Formulários instantâneos (Meta)" valor={inteiro(atual.formularios)} extra={atual.leadsSite ? `+ ${inteiro(atual.leadsSite)} leads do site` : undefined} />
+            <Fonte icone={MessageCircle} cor="#16a34a" rotulo="Conversas WhatsApp/Direct (Meta)" valor={inteiro(atual.conversas)} />
+            <Fonte icone={Target} cor="#e0620d" rotulo="Conversões (Google Ads)" valor={cliente.googleAdsId ? inteiro(atual.conversoesGoogle) : 'sem conta'} />
             <Fonte icone={Camera} cor="#e1306c" rotulo="Toques nos botões de contato do perfil (Instagram)" valor={atual.cliquesPerfilInstagram === null ? (cliente.metaPaginaId ? 'Meta não entregou' : 'sem Página') : inteiro(atual.cliquesPerfilInstagram)} />
-            <Fonte icone={MousePointerClick} cor="#6250d6" rotulo="Cliques no link da bio" valor={bio?.slug ? inteiro(atual.cliquesLinkBio) : 'sem página da bio'} />
-            <Fonte icone={UserCheck} cor="#eb6834" rotulo="Leads orgânicos (quiz da bio)" valor={bio?.slug ? inteiro(atual.leadsOrganicos) : 'sem página da bio'} extra={bio?.slug && atual.cliquesLinkBio ? `${pct((atual.leadsOrganicos / atual.cliquesLinkBio) * 100)} dos cliques` : undefined} />
+            <Fonte icone={MousePointerClick} cor="#7c3aed" rotulo="Cliques no link da bio" valor={bio?.slug ? inteiro(atual.cliquesLinkBio) : 'sem página da bio'} />
+            <Fonte icone={UserCheck} cor="#e0620d" rotulo="Leads orgânicos (quiz da bio)" valor={bio?.slug ? inteiro(atual.leadsOrganicos) : 'sem página da bio'} extra={bio?.slug && atual.cliquesLinkBio ? `${pct((atual.leadsOrganicos / atual.cliquesLinkBio) * 100)} dos cliques` : undefined} />
             <Fonte icone={Wallet} cor="#0866ff" rotulo="Investido na Meta" valor={reais(atual.investidoMeta)} />
-            <Fonte icone={Wallet} cor="#eb6834" rotulo="Investido no Google Ads" valor={reais(atual.investidoGoogle)} />
-            <Fonte icone={Wallet} cor="#2a78d6" rotulo="Investido total" valor={reais(investido(atual))} />
-            <Fonte icone={BadgeDollarSign} cor="#eda100" rotulo="Custo por venda" valor={reais(numerosDe(atual).custoPorVenda)} />
+            <Fonte icone={Wallet} cor="#e0620d" rotulo="Investido no Google Ads" valor={reais(atual.investidoGoogle)} />
+            <Fonte icone={Wallet} cor="#1d6fe0" rotulo="Investido total" valor={reais(investido(atual))} />
+            <Fonte icone={BadgeDollarSign} cor="#e08a00" rotulo="Custo por venda" valor={reais(numerosDe(atual).custoPorVenda)} />
           </div>
         </div>
       </Modulo>
@@ -218,7 +218,7 @@ export async function EvolucaoCliente({ cliente, mes, hoje, acoes }: { cliente: 
             <GraficoDiario titulo="Investido por plataforma" dias={meses} rotulo={rotuloMesCurto} formato={(n) => reais(n)} series={[{ nome: 'Meta', valores: h.meses.map((m) => m.investidoMeta) }, { nome: 'Google Ads', valores: h.meses.map((m) => m.investidoGoogle) }]} />
             <GraficoDiario titulo="Leads por mês" dias={meses} rotulo={rotuloMesCurto} tipo="barras" formato={(n) => inteiro(n)} series={[{ nome: 'Leads', valores: h.meses.map((m) => numerosDe(m).leads) }]} />
           </div>
-          <TabelaMeses linhas={[...h.meses].reverse().map((m) => ({ chave: m.mes, rotulo: <span className="capitalize">{rotuloMesLongo(m.mes)}</span>, m }))} />
+          <TabelaMeses linhas={[...h.meses].reverse().map((m) => ({ chave: m.mes, rotulo: <span className="inline-block first-letter:uppercase">{rotuloMesLongo(m.mes)}</span>, m }))} />
         </div>
       )}
     </Modulo>

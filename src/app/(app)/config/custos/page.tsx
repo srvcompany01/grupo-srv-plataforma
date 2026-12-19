@@ -31,9 +31,10 @@ export default async function Custos() {
 
       <div className="grid gap-3 sm:grid-cols-4">
         {(Object.keys(ROTULO_SITUACAO) as SituacaoCusto[]).map((s) => (
-          <div key={s} className="rounded-lg border border-borda bg-white px-3 py-2">
-            <p className="text-legenda text-texto-3">{ROTULO_SITUACAO[s]}</p>
-            <p className="text-destaque font-semibold" style={{ color: COR[s] }}>{contagem(s)} serviço(s)</p>
+          <div key={s} className="numero">
+            <p className="numero-rotulo">{ROTULO_SITUACAO[s]}</p>
+            <p className="numero-valor" style={{ color: COR[s] }}>{contagem(s)}</p>
+            <p className="numero-detalhe">{contagem(s) === 1 ? 'serviço' : 'serviços'}</p>
           </div>
         ))}
       </div>
@@ -68,7 +69,7 @@ export default async function Custos() {
                   <td className="py-2 pr-3"><span className="whitespace-nowrap rounded px-1.5 text-legenda font-semibold" style={{ color: COR[s.situacao], background: `color-mix(in srgb, ${COR[s.situacao]} 14%, transparent)` }}>{ROTULO_SITUACAO[s.situacao]}</span></td>
                   <td className="py-2 pr-3 text-texto-2">{s.gratis}</td>
                   <td className="py-2 pr-3 text-texto-2">{s.depois}</td>
-                  <td className="py-2"><a href={s.painel} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap text-[var(--client)] hover:underline">Painel <ExternalLink className="h-3 w-3" /></a></td>
+                  <td className="py-2"><a href={s.painel} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap hover:underline font-medium text-cliente">Painel <ExternalLink className="h-3 w-3" /></a></td>
                 </tr>
               ))}
             </tbody>

@@ -8,7 +8,7 @@ export function CartaoResposta({ resposta }: { resposta: Resposta }) {
   return (
     <div className="flex gap-2.5">
       <Avatar nome={resposta.nomeRespondente} />
-      <div className="min-w-0 flex-1 rounded-lg border border-borda bg-white p-3">
+      <div className="surface-card min-w-0 flex-1 p-3">
         <p className="text-corpo">
           <strong className="font-semibold">{resposta.nomeRespondente}</strong>{' '}
           <span className={aprovado ? 'font-medium text-st-aprovado' : 'font-medium text-st-ajuste'}>

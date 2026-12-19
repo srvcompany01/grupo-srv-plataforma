@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { FileText, Lock, Users } from 'lucide-react'
 import Link from 'next/link'
 import { EstrelaDocumento } from '@/componentes/documentos/EstrelaDocumento'
@@ -28,29 +29,26 @@ export default async function PaginaDocumentos({ searchParams }: PageProps<'/doc
   const href = (a: string) => (a === 'todos' ? '/documentos' : `/documentos?aba=${a}`) + (busca && a === aba ? `${a === 'todos' ? '?' : '&'}busca=${encodeURIComponent(busca)}` : '')
 
   return (
-    <div className="min-h-full bg-white">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-borda px-4 py-3 md:px-5">
-        <h1 className="flex items-center gap-2 text-destaque font-bold text-texto"><FileText className="h-4 w-4" /> Documentos</h1>
-        <div className="flex items-center gap-2">
+    <div className="page-shell">
+      <CabecalhoPagina assunto="Conhecimento" titulo="Documentos">
           <form className="flex" action="/documentos">
             {aba !== 'todos' && <input type="hidden" name="aba" value={aba} />}
-            <input name="busca" defaultValue={busca} placeholder="Buscar documento, lista ou cliente…" className="h-8 w-64 rounded-lg border border-borda bg-white px-3 text-rotulo outline-none focus:border-marca" />
+            <input name="busca" defaultValue={busca} placeholder="Buscar documento, lista ou cliente…" className="campo w-64" />
           </form>
           <NovoDocumentoDialog clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} />
-        </div>
-      </header>
-      <nav className="flex gap-0.5 overflow-x-auto border-b border-borda px-4 md:px-5" aria-label="Filtro de documentos">
+      </CabecalhoPagina>
+      <nav className="abas" aria-label="Filtro de documentos">
         {ABAS_DOCUMENTOS.map((a) => (
-          <Link key={a} href={href(a)} className={`-mb-px border-b-2 px-2 py-1.5 text-rotulo font-semibold whitespace-nowrap ${a === aba ? 'border-petroleo text-petroleo' : 'border-transparent text-texto-2 hover:text-texto'}`}>
+          <Link key={a} href={href(a)} className="aba" data-ativo={(a === aba) || undefined}>
             {ROTULO_ABA[a]}
           </Link>
         ))}
       </nav>
-      <main className="p-4 md:p-5">
+      <main>
         {docs.length === 0 ? (
           <p className="py-16 text-center text-corpo text-texto-3">{busca ? 'Nenhum documento encontrado.' : aba === 'favoritos' ? 'Marque um documento com estrela para ele aparecer aqui.' : 'Nenhum documento ainda. Crie o primeiro em "Novo documento".'}</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-borda">
+          <div className="surface-card overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-rotulo">
               <thead className="bg-fundo/70 text-legenda font-medium text-texto-3">
                 <tr>

@@ -25,7 +25,7 @@ export function VisaoDocumentos({ listaId, docs, candidatos, clientes, clienteDa
           {docs.map((d) => {
             const Icone = d.visibilidade === 'team' ? Users : Lock
             return (
-              <div key={d.id} className="group relative rounded-lg border border-borda bg-white p-3 transition hover:border-marca-clara hover:shadow-sm">
+              <div key={d.id} className="surface-card group relative p-3 transition hover:border-borda-forte">
                 <Link href={`/documentos/${d.id}`} className="flex items-start gap-2">
                   <FileText className="mt-0.5 h-4 w-4 shrink-0 text-texto-3" />
                   <span className="min-w-0">

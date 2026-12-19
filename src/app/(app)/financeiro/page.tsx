@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { ChevronLeft, ChevronRight, Wallet } from 'lucide-react'
 import Link from 'next/link'
 import { AcoesLancamento } from '@/componentes/financeiro/AcoesLancamento'
@@ -17,21 +18,21 @@ const dia = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/')
 
 function Cartao({ rotulo, valor, tom, detalhe }: { rotulo: string; valor: number; tom?: 'bom' | 'ruim'; detalhe?: string }) {
   return (
-    <div className="rounded-lg border border-borda p-3">
-      <p className="text-legenda font-medium text-texto-3">{rotulo}</p>
-      <p className={`mt-1 text-xl font-bold tabular-nums ${tom === 'bom' ? 'text-sucesso' : tom === 'ruim' ? 'text-perigo' : 'text-texto'}`}>{formatarReais(valor)}</p>
-      {detalhe && <p className="mt-0.5 text-legenda text-texto-3">{detalhe}</p>}
+    <div className="numero">
+      <p className="numero-rotulo">{rotulo}</p>
+      <p className="numero-valor" data-tom={tom}>{formatarReais(valor)}</p>
+      {detalhe && <p className="numero-detalhe">{detalhe}</p>}
     </div>
   )
 }
 
 function CartaoMargem({ rotulo, margem, lucro, base, anterior, ajuda }: { rotulo: string; margem: number | null; lucro: number; base: string; anterior: number | null; ajuda: string }) {
   const dif = margem !== null && anterior !== null ? margem - anterior : null
-  const tom = margem === null ? 'text-texto' : margem >= 0 ? 'text-sucesso' : 'text-perigo'
+  const tom = margem === null ? undefined : margem >= 0 ? 'bom' : 'ruim'
   return (
-    <div className="rounded-lg border border-borda p-3" title={ajuda}>
-      <p className="text-legenda font-medium text-texto-3">{rotulo}</p>
-      <p className={`mt-1 text-3xl font-bold tabular-nums ${tom}`}>{pct(margem)}</p>
+    <div className="numero" title={ajuda}>
+      <p className="numero-rotulo">{rotulo}</p>
+      <p className="numero-valor" data-tom={tom}>{pct(margem)}</p>
       <p className="mt-0.5 text-rotulo tabular-nums text-texto-2">{base}: <b className={lucro >= 0 ? 'text-sucesso' : 'text-perigo'}>{formatarReais(lucro)}</b></p>
       {dif !== null && <p className="mt-0.5 text-legenda text-texto-3">{dif >= 0 ? '▲' : '▼'} {Math.abs(dif).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} p.p. vs. mês anterior</p>}
     </div>
@@ -64,20 +65,17 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps<'/fin
   const href = (m: string, a = aba) => `/financeiro?mes=${m}${a === 'todos' ? '' : `&aba=${a}`}`
 
   return (
-    <div className="relatorio min-h-full">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-borda px-4 py-3 md:px-5">
-        <h1 className="flex items-center gap-2 text-destaque font-bold text-texto"><Wallet className="h-4 w-4" /> Financeiro</h1>
-        <div className="flex items-center gap-2">
+    <div className="page-shell relatorio">
+      <CabecalhoPagina assunto="Administração" titulo="Financeiro">
           <nav className="flex items-center gap-1" aria-label="Mês">
-            <Link href={href(mesVizinho(mes, -1))} aria-label="Mês anterior" className="rounded-lg p-1.5 text-texto-2 hover:bg-hover"><ChevronLeft className="h-4 w-4" /></Link>
-            <span className="min-w-32 text-center text-rotulo font-semibold capitalize text-texto">{nomeMes(mes)}</span>
-            <Link href={href(mesVizinho(mes, 1))} aria-label="Próximo mês" className="rounded-lg p-1.5 text-texto-2 hover:bg-hover"><ChevronRight className="h-4 w-4" /></Link>
+            <Link href={href(mesVizinho(mes, -1))} aria-label="Mês anterior" className="botao botao-fantasma botao-icone botao-mini"><ChevronLeft className="h-4 w-4" /></Link>
+            <span className="inline-block min-w-32 text-center text-rotulo font-semibold text-texto first-letter:uppercase">{nomeMes(mes)}</span>
+            <Link href={href(mesVizinho(mes, 1))} aria-label="Próximo mês" className="botao botao-fantasma botao-icone botao-mini"><ChevronRight className="h-4 w-4" /></Link>
           </nav>
           <LancamentoDialog clientes={opcoesClientes} hoje={hoje} />
-        </div>
-      </header>
+      </CabecalhoPagina>
 
-      <main className="space-y-4 p-4 md:p-5">
+      <main className="space-y-4">
         <section className="grid grid-cols-2 gap-3 md:grid-cols-5" aria-label="Resumo do mês">
           <Cartao rotulo="Entradas" valor={resumo.entradas} tom="bom" detalhe={resumo.aReceber ? `+ ${formatarReais(resumo.aReceber)} a receber` : undefined} />
           <Cartao rotulo="Despesas" valor={resumo.despesas} tom="ruim" detalhe={resumo.aPagar ? `+ ${formatarReais(resumo.aPagar)} a pagar` : undefined} />
@@ -95,7 +93,7 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps<'/fin
         </section>
 
         <section className="grid gap-3 lg:grid-cols-2">
-          <div className="rounded-lg border border-borda p-3">
+          <div className="surface-card p-5">
             <h2 className="mb-2 text-rotulo font-semibold text-texto">Últimos 6 meses</h2>
             <div className="flex h-36 items-end gap-3">
               {serie.map((m) => (
@@ -111,7 +109,7 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps<'/fin
             </div>
             <p className="mt-1 text-legenda text-texto-3"><span className="text-sucesso">■</span> entradas <span className="ml-2 text-perigo">■</span> despesas (pagas e pendentes)</p>
           </div>
-          <div className="rounded-lg border border-borda p-3">
+          <div className="surface-card p-5">
             <h2 className="mb-2 text-rotulo font-semibold text-texto">Por categoria</h2>
             {resumo.porCategoria.length === 0 ? (
               <p className="py-6 text-center text-rotulo text-texto-3">Nada lançado neste mês.</p>
@@ -129,7 +127,7 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps<'/fin
         </section>
 
         {porCliente.length > 0 && (
-          <section className="rounded-lg border border-borda p-3">
+          <section className="surface-card p-5">
             <h2 className="mb-2 text-rotulo font-semibold text-texto">Margem por cliente</h2>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[520px] text-left text-rotulo">
@@ -152,15 +150,15 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps<'/fin
         )}
 
         <section>
-          <nav className="mb-2 flex gap-0.5 border-b border-borda" aria-label="Filtro de lançamentos">
+          <nav className="abas mb-2" aria-label="Filtro de lançamentos">
             {ABAS_FINANCEIRO.map((a) => (
-              <Link key={a} href={href(mes, a)} className={`-mb-px border-b-2 px-2 py-1.5 text-rotulo font-semibold ${a === aba ? 'border-petroleo text-petroleo' : 'border-transparent text-texto-2 hover:text-texto'}`}>{ROTULO_ABA_FINANCEIRO[a]}</Link>
+              <Link key={a} href={href(mes, a)} className="aba" data-ativo={(a === aba) || undefined}>{ROTULO_ABA_FINANCEIRO[a]}</Link>
             ))}
           </nav>
           {linhas.length === 0 ? (
             <p className="py-12 text-center text-corpo text-texto-3">Nenhum lançamento aqui. Use &quot;Novo lançamento&quot; para registrar entradas, equipe, tráfego e outras despesas.</p>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-borda">
+            <div className="surface-card overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-rotulo">
                 <thead className="bg-fundo/70 text-legenda font-medium text-texto-3">
                   <tr><th className="px-3 py-2">Data</th><th className="px-3 py-2">Descrição</th><th className="px-3 py-2">Categoria</th><th className="px-3 py-2">Cliente</th><th className="px-3 py-2">Situação</th><th className="px-3 py-2 text-right">Valor</th><th className="w-24 px-3 py-2" /></tr>

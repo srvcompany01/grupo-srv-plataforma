@@ -31,7 +31,7 @@ export function CompartilharLista({ nome }: { nome: string }) {
   }
 
   return (
-    <button type="button" onClick={compartilhar} className="inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-rotulo font-medium text-texto-2 transition hover:bg-hover hover:text-texto">
+    <button type="button" onClick={compartilhar} className="botao botao-fantasma botao-mini">
       <Share2 className="h-3.5 w-3.5 text-marca" /> Compartilhar
     </button>
   )
@@ -61,7 +61,7 @@ export function CriarTarefaTopo({ listaId, euId, status, modelos = [] }: { lista
     <div className="inline-flex items-center">
     <Popover open={aberto} onOpenChange={setAberto}>
       <PopoverTrigger asChild>
-        <button className="b-pri" style={{ borderRadius: '6px 0 0 6px' }}>
+        <button className="botao botao-primario botao-mini" style={{ borderRadius: '8px 0 0 8px' }}>
           <Ic n="add" s={16} />Tarefa
         </button>
       </PopoverTrigger>
@@ -86,11 +86,11 @@ export function CriarTarefaTopo({ listaId, euId, status, modelos = [] }: { lista
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <label className="relative">
               <span className="pointer-events-none absolute left-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full" style={{ background: escolhido?.cor ?? '#87909e' }} />
-              <select value={statusId} onChange={(e) => setStatusId(e.target.value)} aria-label="Status inicial" className={`${campo} h-9 py-0 pl-8 text-rotulo`}>
+              <select value={statusId} onChange={(e) => setStatusId(e.target.value)} aria-label="Status inicial" className={`${campo} pl-8`}>
                 {status.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}
               </select>
             </label>
-            <button disabled={pendente || !titulo.trim()} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-texto px-3 text-rotulo font-semibold text-claro disabled:opacity-50">
+            <button disabled={pendente || !titulo.trim()} className="botao botao-primario">
               <Check className="h-3.5 w-3.5" /> {pendente ? 'Criando…' : 'Criar'}
             </button>
           </div>
@@ -99,7 +99,7 @@ export function CriarTarefaTopo({ listaId, euId, status, modelos = [] }: { lista
       </PopoverContent>
     </Popover>
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label="Mais opções para criar" className="b-pri" style={{ width: 24, padding: 0, justifyContent: 'center', borderLeft: '1px solid rgba(127,127,127,.35)', borderRadius: '0 6px 6px 0' }}><Ic n="expand_more" s={16} /></DropdownMenuTrigger>
+      <DropdownMenuTrigger aria-label="Mais opções para criar" className="botao botao-primario botao-mini" style={{ width: 24, padding: 0, borderLeft: '1px solid rgba(127,127,127,.35)', borderRadius: '0 8px 8px 0' }}><Ic n="expand_more" s={16} /></DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuItem onSelect={() => setAberto(true)}><Plus className="h-4 w-4" /> Tarefa</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => setModeloAberto(true)}><LayoutTemplate className="h-4 w-4" /> A partir de modelo…</DropdownMenuItem>
@@ -122,7 +122,7 @@ export function CriarTarefaTopo({ listaId, euId, status, modelos = [] }: { lista
                 <span className="block truncate text-rotulo text-texto-3">{m.titulo}{m.subtarefas.length ? ` · ${m.subtarefas.length} subtarefa${m.subtarefas.length > 1 ? 's' : ''}` : ''}</span>
               </span>
               <button type="button" disabled={salvandoModelo} onClick={() => iniciarModelo(async () => { if (avisar(await criarDoModeloAcao(m.id, listaId), true)) setModeloAberto(false) })} className={botaoPrimario}>Usar</button>
-              <button type="button" aria-label={`Excluir modelo ${m.nome}`} disabled={salvandoModelo} onClick={() => iniciarModelo(async () => void avisar(await excluirModeloAcao(m.id), true))} className="rounded p-1.5 text-texto-3 hover:bg-hover hover:text-perigo"><Trash2 className="h-4 w-4" /></button>
+              <button type="button" aria-label={`Excluir modelo ${m.nome}`} disabled={salvandoModelo} onClick={() => iniciarModelo(async () => void avisar(await excluirModeloAcao(m.id), true))} className="botao botao-fantasma botao-icone botao-mini botao-excluir"><Trash2 className="h-4 w-4" /></button>
             </li>
           ))}
         </ul>

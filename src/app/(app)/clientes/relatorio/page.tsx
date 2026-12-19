@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { ArrowLeft, BarChart3 } from 'lucide-react'
 import Link from 'next/link'
 import { dataDeHoje } from '@/dominio/filtros'
@@ -13,7 +14,7 @@ const dia = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/')
 
 function Lista({ titulo, tom, linhas, maior, vazio }: { titulo: string; tom: 'bom' | 'ruim'; linhas: LinhaRanking[]; maior: number; vazio: string }) {
   return (
-    <div className="rounded-lg border border-borda p-3">
+    <div className="surface-card p-5">
       <h2 className={`mb-2 text-rotulo font-semibold ${tom === 'bom' ? 'text-sucesso' : 'text-perigo'}`}>{titulo} ({linhas.length})</h2>
       {linhas.length === 0 ? (
         <p className="py-6 text-center text-rotulo text-texto-3">{vazio}</p>
@@ -53,21 +54,17 @@ export default async function RelatorioClientes({ searchParams }: PageProps<'/cl
   const media = porDia.reduce((s, d) => s + d.total, 0) / periodo
 
   return (
-    <div className="min-h-full bg-white">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-borda px-4 py-3 md:px-5">
-        <div className="flex items-center gap-2">
-          <Link href="/clientes" aria-label="Voltar para clientes" className="rounded-lg p-1.5 text-texto-2 hover:bg-hover"><ArrowLeft className="h-4 w-4" /></Link>
-          <h1 className="flex items-center gap-2 text-destaque font-bold text-texto"><BarChart3 className="h-4 w-4" /> Clientes trabalhados</h1>
-        </div>
-        <nav className="flex gap-0.5 rounded-lg bg-fundo p-0.5" aria-label="Período">
+    <div className="page-shell">
+      <CabecalhoPagina assunto="Clientes" titulo="Clientes trabalhados" antes={<Link href="/clientes" aria-label="Voltar para clientes" className="botao botao-fantasma botao-icone botao-mini"><ArrowLeft className="h-4 w-4" /></Link>}>
+        <nav className="segmentos" aria-label="Período">
           {PERIODOS.map((p) => (
-            <Link key={p} href={`/clientes/relatorio?dias=${p}`} className={`rounded-md px-2.5 py-1 text-rotulo font-semibold ${p === periodo ? 'bg-white text-texto shadow-sm' : 'text-texto-2 hover:text-texto'}`}>{p} dias</Link>
+            <Link key={p} href={`/clientes/relatorio?dias=${p}`} data-ativo={(p === periodo) || undefined}>{p} dias</Link>
           ))}
         </nav>
-      </header>
+      </CabecalhoPagina>
 
-      <main className="space-y-4 p-4 md:p-5">
-        <section className="rounded-lg border border-borda p-3">
+      <main className="space-y-4">
+        <section className="surface-card p-5">
           <h2 className="mb-2 text-rotulo font-semibold text-texto">Clientes por dia <span className="font-normal text-texto-3">· média de {media.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por dia</span></h2>
           <div className="flex h-32 items-end gap-1">
             {porDia.map((d) => (

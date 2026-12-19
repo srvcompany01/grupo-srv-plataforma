@@ -69,14 +69,14 @@ function LinhaRegistro({ r, agora, podeMexer }: { r: RegistroTempo; agora: numbe
       <span className="shrink-0 font-mono tabular-nums">{rodando ? formatarRelogio(segundos) : formatarDuracao(segundos)}</span>
       {podeMexer && !rodando && (
         <span className="flex shrink-0 gap-0.5">
-          <button onClick={() => setEditando(true)} aria-label="Editar registro" className="rounded p-1 text-texto-3 hover:bg-hover hover:text-texto">
+          <button onClick={() => setEditando(true)} aria-label="Editar registro" className="botao botao-fantasma botao-icone botao-mini">
             <Pencil className="h-3.5 w-3.5" />
           </button>
           <button
             disabled={pendente}
             onClick={async () => (await confirmar({ titulo: 'Apagar este registro de tempo?', confirmar: 'Apagar', perigo: true })) && iniciar(async () => void avisar(await apagarTempoAcao(r.id), true))}
             aria-label="Apagar registro"
-            className="rounded p-1 text-texto-3 hover:bg-hover hover:text-perigo"
+            className="botao botao-fantasma botao-icone botao-mini botao-excluir"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -155,7 +155,7 @@ export function RastrearTempo({
         <button
           disabled={pendente}
           onClick={() => iniciar(async () => void avisar(await pararCronometroAcao(), true))}
-          className="inline-flex items-center gap-1.5 rounded-md bg-perigo-fundo px-2 py-1 text-rotulo font-medium text-perigo-forte hover:bg-perigo-fundo"
+          className="botao botao-perigo botao-mini"
           aria-label="Parar cronômetro"
         >
           <Square className="h-3.5 w-3.5 fill-current" />
@@ -165,13 +165,13 @@ export function RastrearTempo({
         <button
           disabled={pendente}
           onClick={() => iniciar(async () => void avisar(await iniciarCronometroAcao(tarefaId), true))}
-          className="inline-flex items-center gap-1.5 rounded-md bg-hover px-2 py-1 text-rotulo font-medium hover:bg-borda"
+          className="botao botao-fantasma botao-mini"
         >
           <Play className="h-3.5 w-3.5 fill-current" /> Start
         </button>
       )}
       <Popover>
-        <PopoverTrigger className="rounded-md px-1.5 py-1 text-rotulo text-texto-2 hover:bg-hover" aria-label="Ver registros de tempo">
+        <PopoverTrigger className="botao botao-fantasma botao-mini" aria-label="Ver registros de tempo">
           {total > 0 ? formatarDuracao(total) : 'Sem tempo'}
         </PopoverTrigger>
         <PopoverContent align="start" className="w-80 gap-3">

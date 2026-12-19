@@ -52,9 +52,9 @@ export default async function RotaDocumento({ params, searchParams }: PageProps<
         podeEditar={podeEditar}
         podeGerir={podeGerir}
       />
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <ArvorePaginas documentoId={id} paginas={doc.paginas} atualId={pagina.id} podeEditar={podeEditar} />
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <TituloPagina key={pagina.id} id={pagina.id} inicial={pagina.titulo} podeEditar={podeEditar} />
           <EditorPagina
             key={pagina.id}

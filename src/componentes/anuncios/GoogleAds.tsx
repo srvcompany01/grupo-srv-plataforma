@@ -39,9 +39,9 @@ function ResumoCampanhas({ r, hoje }: { r: { campanhas: Campanha[]; moeda: strin
     <div className="@container space-y-3">
       <div className="grid grid-cols-2 gap-2 @xl:grid-cols-3 @4xl:grid-cols-6">
         {itens.map(([rot, v]) => (
-          <div key={rot} className="rounded-lg border border-borda bg-white p-2.5">
-            <p className="text-micro text-texto-3">{rot}</p>
-            <p className="text-destaque font-bold tabular-nums text-texto">{v}</p>
+          <div key={rot} className="numero">
+            <p className="numero-rotulo">{rot}</p>
+            <p className="numero-valor">{v}</p>
           </div>
         ))}
       </div>

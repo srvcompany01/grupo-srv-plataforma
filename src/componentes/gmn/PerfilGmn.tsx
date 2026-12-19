@@ -50,18 +50,18 @@ export function Placar({ nota, itens }: { nota: number; itens: ItemSaude[] }) {
 
 export function CartaoLugar({ d }: { d: Detalhes }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-borda bg-white">
+    <div className="surface-card overflow-hidden">
       {d.fotos[0] && (
         // eslint-disable-next-line @next/next/no-img-element -- foto do Google pela rota com a chave no servidor
         <img src={`/api/gmn/foto?nome=${encodeURIComponent(d.fotos[0])}`} alt={`Foto de ${d.nome}`} className="aspect-[16/9] w-full object-cover" />
       )}
       <div className="space-y-2 p-3 text-rotulo">
         <p className="text-corpo font-bold text-texto">{d.nome}</p>
-        <p className="flex items-center gap-1.5 text-texto-2"><Star className="h-4 w-4 fill-[#eda100] text-[#eda100]" />{d.nota === null ? 'Sem nota' : n(d.nota)} <span className="text-texto-3">({n(d.avaliacoes)} avaliações)</span>{d.categoria && <span className="text-texto-3">· {d.categoria}</span>}</p>
+        <p className="flex items-center gap-1.5 text-texto-2"><Star className="h-4 w-4 fill-[#e08a00] text-[#e08a00]" />{d.nota === null ? 'Sem nota' : n(d.nota)} <span className="text-texto-3">({n(d.avaliacoes)} avaliações)</span>{d.categoria && <span className="text-texto-3">· {d.categoria}</span>}</p>
         <p className="flex gap-1.5 text-texto-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />{d.endereco}</p>
         {d.telefone && <p className="flex items-center gap-1.5 text-texto-2"><Phone className="h-3.5 w-3.5" />{d.telefone}</p>}
-        {d.site && <a href={d.site} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 truncate text-[#1d6fe0] hover:underline"><Globe className="h-3.5 w-3.5 shrink-0" />{d.site.replace(/^https?:\/\//, '')}</a>}
-        {d.mapa && <a href={d.mapa} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-[#1d6fe0] hover:underline">Ver no Google Maps <ExternalLink className="h-3 w-3" /></a>}
+        {d.site && <a href={d.site} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 truncate hover:underline font-medium text-cliente"><Globe className="h-3.5 w-3.5 shrink-0" />{d.site.replace(/^https?:\/\//, '')}</a>}
+        {d.mapa && <a href={d.mapa} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline font-medium text-cliente">Ver no Google Maps <ExternalLink className="h-3 w-3" /></a>}
         {d.horario.length > 0 && <details className="text-legenda text-texto-2"><summary className="cursor-pointer font-semibold">Horário</summary><ul className="mt-1 space-y-0.5">{d.horario.map((h) => <li key={h}>{h}</li>)}</ul></details>}
       </div>
     </div>

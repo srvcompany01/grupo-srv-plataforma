@@ -3,7 +3,7 @@ import type { VisaoTarefas } from '@/dominio/filtros'
 
 /** Cor de cada tipo de visualização (protótipo do redesign). */
 export const COR_VISAO: Record<VisaoTarefas | 'canal', string> = {
-  canal: '#6d3fe0',
+  canal: '#7c3aed',
   lista: '#52525b',
   calendario: '#e0620d',
   kanban: '#7c3aed',

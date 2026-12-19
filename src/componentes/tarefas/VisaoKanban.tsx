@@ -15,7 +15,7 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { CalendarDays, MessageSquare } from 'lucide-react'
+import { MessageSquare } from 'lucide-react'
 import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { indiceAoSoltar, posicaoAoSoltar, statusDaCategoria } from '@/dominio/kanban'
@@ -157,7 +157,6 @@ function Cartao({ tarefa, ctx, subtarefas }: { tarefa: TarefaResumo; ctx: Contex
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-rotulo text-texto-3">
         <span className="inline-flex items-center gap-0.5" title="Vencimento">
-          <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
           <EditorVencimento tarefaId={tarefa.id} prazo={tarefa.prazo} horario={tarefa.horario} concluida={!!tarefa.concluidaEm} hoje={ctx.hoje} />
         </span>
         {!!tarefa.comentarios && (

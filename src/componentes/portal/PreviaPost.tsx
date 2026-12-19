@@ -6,7 +6,7 @@ import type { MidiaPortal } from '@/servicos/portal-conteudo'
 export function PreviaPost({ nome, formato, midias, legenda, collabs = [] }: { nome: string; formato: Formato; midias: MidiaPortal[]; legenda: string; collabs?: string[] }) {
   const vertical = formato === 'reels' || formato === 'stories'
   return (
-    <article className="mx-auto w-full max-w-[420px] overflow-hidden rounded-xl border border-borda bg-white shadow-sm">
+    <article className="surface-card mx-auto w-full max-w-[420px] overflow-hidden">
       <header className="flex items-center gap-2 px-3 py-2">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 p-[2px]"><span className="flex h-full w-full items-center justify-center rounded-full bg-white text-legenda font-bold text-texto">{nome.slice(0, 1).toUpperCase()}</span></span>
         <span className="min-w-0 truncate text-rotulo font-semibold text-texto">{nome}{collabs.length > 0 && <span className="font-normal text-texto-2"> e {collabs.map((c) => `@${c}`).join(', ')}</span>}</span>

@@ -33,7 +33,7 @@ export function VincularPerfilGoogle({ clienteId, ligado }: { clienteId: string;
   if (!perfis.length) return <p className="text-rotulo text-texto-3">A conta Google da agência não gerencia nenhum perfil do Meu Negócio. Peça ao cliente para adicionar o e-mail da agência como gerente do perfil.</p>
   return (
     <div className="flex flex-wrap gap-2">
-      <select value={escolhido} onChange={(e) => setEscolhido(e.target.value)} className={`${campo} h-9 min-w-0 flex-1`}>
+      <select value={escolhido} onChange={(e) => setEscolhido(e.target.value)} className={`${campo} min-w-0 flex-1`}>
         {perfis.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
       </select>
       <button type="button" onClick={() => salvar(escolhido)} disabled={pendente || !escolhido} className={botaoPrimario}>Ligar</button>

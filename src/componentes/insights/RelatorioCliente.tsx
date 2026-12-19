@@ -55,15 +55,15 @@ export function RelatorioCliente({ dados, periodo, seletor, extraOrganico, cliqu
           </ul>
         )}
 
-        <Secao icone={Megaphone} titulo="Tráfego pago" descricao="Meta (Facebook e Instagram) e Google Ads" cor="#2a78d6">
+        <Secao icone={Megaphone} titulo="Tráfego pago" descricao="Meta (Facebook e Instagram) e Google Ads" cor="#1d6fe0">
           {(pago.meta || pago.google) && (
             <Numeros
               itens={[
-                { rotulo: 'Investido', valor: reais.format(total), icone: Wallet, cor: '#2a78d6' },
+                { rotulo: 'Investido', valor: reais.format(total), icone: Wallet, cor: '#1d6fe0' },
                 { rotulo: 'Meta', valor: pago.meta ? reais.format(pago.meta.gasto) : '—', extra: pago.meta ? `${pago.meta.anuncios} anúncios ativos` : 'sem conta', tom: pago.meta ? (pago.meta.fracos ? 'atencao' : 'bom') : undefined, icone: Megaphone, cor: '#0866ff' },
-                { rotulo: 'Google Ads', valor: pago.google ? reais.format(pago.google.custo) : '—', extra: pago.google ? `${pago.google.campanhas} campanhas` : 'sem conta', icone: Search, cor: '#eb6834' },
-                { rotulo: 'Impressões (Meta)', valor: numero.format(pago.meta?.impressoes ?? 0), icone: Eye, cor: '#1baf7a' },
-                { rotulo: 'Cliques', valor: numero.format(cliquesPagos), extra: pago.meta ? `CTR Meta ${pct(pago.meta.ctr)}` : undefined, tom: pago.meta ? tomCtrMeta(pago.meta.ctr) : undefined, icone: MousePointerClick, cor: '#e87ba4' },
+                { rotulo: 'Google Ads', valor: pago.google ? reais.format(pago.google.custo) : '—', extra: pago.google ? `${pago.google.campanhas} campanhas` : 'sem conta', icone: Search, cor: '#e0620d' },
+                { rotulo: 'Impressões (Meta)', valor: numero.format(pago.meta?.impressoes ?? 0), icone: Eye, cor: '#16a34a' },
+                { rotulo: 'Cliques', valor: numero.format(cliquesPagos), extra: pago.meta ? `CTR Meta ${pct(pago.meta.ctr)}` : undefined, tom: pago.meta ? tomCtrMeta(pago.meta.ctr) : undefined, icone: MousePointerClick, cor: '#db2777' },
                 { rotulo: 'Conversões (Google)', valor: pago.google ? pago.google.conversoes.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '—', tom: tomConversao, icone: Target, cor: '#008300' },
               ]}
             />
@@ -72,7 +72,7 @@ export function RelatorioCliente({ dados, periodo, seletor, extraOrganico, cliqu
           <EmBreve itens={['TikTok Ads', 'LinkedIn Ads']} />
         </Secao>
 
-        <Secao icone={Sprout} titulo="Orgânico" descricao="Instagram (e, quando liberados, Google Meu Negócio e TikTok)" cor="#d55181">
+        <Secao icone={Sprout} titulo="Orgânico" descricao="Instagram (e, quando liberados, Google Meu Negócio e TikTok)" cor="#db2777">
           {ig ? (
             <>
               <InstagramInsights ig={ig} dias={dias} cliquesLinkBio={cliquesLinkBio} seguidoresPagos={seguidoresPagos} />
@@ -85,7 +85,7 @@ export function RelatorioCliente({ dados, periodo, seletor, extraOrganico, cliqu
           <EmBreve itens={['TikTok', 'YouTube', 'Facebook (Página)']} />
         </Secao>
 
-        <Secao icone={Combine} titulo="Pago + orgânico" descricao="Como o investimento e o perfil andam juntos no período" cor="#6250d6">
+        <Secao icone={Combine} titulo="Pago + orgânico" descricao="Como o investimento e o perfil andam juntos no período" cor="#7c3aed">
           {(pago.meta || pago.google) && ig ? (
             <>
               <div className="grid gap-4 xl:grid-cols-2">

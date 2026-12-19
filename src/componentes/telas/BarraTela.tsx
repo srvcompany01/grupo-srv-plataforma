@@ -10,7 +10,7 @@ import type { TipoTela } from '@/servicos/telas'
 import type { SituacaoSalvamento } from './hooks'
 
 const TEXTO_SITUACAO: Record<SituacaoSalvamento, string> = { salvo: 'Salvo', pendente: 'Alterações por salvar…', salvando: 'Salvando…', erro: 'Erro ao salvar — tentando de novo ao editar' }
-const botao = 'rounded-md p-1.5 text-texto-2 hover:bg-hover hover:text-texto disabled:opacity-40 disabled:hover:bg-transparent'
+const botao = 'botao botao-fantasma botao-icone botao-mini'
 
 /** Topo do editor: voltar, nome editável, estado do salvamento, desfazer/refazer e zoom. */
 export function BarraTela({ tipo, id, titulo, situacao, zoom, podeDesfazer, podeRefazer, aoDesfazer, aoRefazer, aoAproximar, aoEnquadrar, extra }: {

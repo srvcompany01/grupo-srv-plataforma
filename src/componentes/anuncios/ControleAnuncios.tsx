@@ -49,7 +49,7 @@ export function Orcamento({ valor, total, desabilitado, aoSalvar }: { valor: num
     return (
       <span className="inline-flex items-center gap-1">
         <span className="tabular-nums">{reais(valor)}<span className="text-micro text-texto-3">{total ? ' total' : '/dia'}</span></span>
-        {!desabilitado && <button type="button" aria-label="Editar orçamento" title="Editar orçamento" onClick={() => { setTexto(String(valor).replace('.', ',')); setEditando(true) }} className="rounded p-0.5 text-texto-3 hover:bg-hover hover:text-texto"><Pencil className="h-3 w-3" /></button>}
+        {!desabilitado && <button type="button" aria-label="Editar orçamento" title="Editar orçamento" onClick={() => { setTexto(String(valor).replace('.', ',')); setEditando(true) }} className="botao botao-fantasma botao-icone botao-mini"><Pencil className="h-3 w-3" /></button>}
       </span>
     )
   const salvar = () => {
@@ -62,9 +62,9 @@ export function Orcamento({ valor, total, desabilitado, aoSalvar }: { valor: num
   }
   return (
     <span className="inline-flex items-center gap-1">
-      <input autoFocus inputMode="decimal" value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') salvar(); if (e.key === 'Escape') setEditando(false) }} className={`${campo} h-7 w-24 px-2 text-right`} aria-label="Novo orçamento em reais" />
-      <button type="button" aria-label="Salvar" onClick={salvar} className="rounded p-1 text-sucesso hover:bg-hover"><Check className="h-3.5 w-3.5" /></button>
-      <button type="button" aria-label="Cancelar" onClick={() => setEditando(false)} className="rounded p-1 text-texto-3 hover:bg-hover"><X className="h-3.5 w-3.5" /></button>
+      <input autoFocus inputMode="decimal" value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') salvar(); if (e.key === 'Escape') setEditando(false) }} className={`${campo} campo-mini w-24 text-right`} aria-label="Novo orçamento em reais" />
+      <button type="button" aria-label="Salvar" onClick={salvar} className="botao botao-fantasma botao-icone botao-mini"><Check className="h-3.5 w-3.5" /></button>
+      <button type="button" aria-label="Cancelar" onClick={() => setEditando(false)} className="botao botao-fantasma botao-icone botao-mini"><X className="h-3.5 w-3.5" /></button>
     </span>
   )
 }
@@ -83,7 +83,7 @@ function LinhaMeta({ o, clienteId, podeGerir, nivel, abertos, alternar }: { o: O
         <td className="py-1.5 pr-3">
           <div className="flex min-w-0 items-center gap-1.5" style={{ paddingLeft: nivel * 20 }}>
             {o.filhos.length > 0 ? (
-              <button type="button" onClick={() => alternar(o.id)} aria-expanded={aberto} aria-label={aberto ? 'Recolher' : 'Expandir'} className="rounded p-0.5 text-texto-3 hover:bg-hover"><ChevronRight className={`h-3.5 w-3.5 transition-transform ${aberto ? 'rotate-90' : ''}`} /></button>
+              <button type="button" onClick={() => alternar(o.id)} aria-expanded={aberto} aria-label={aberto ? 'Recolher' : 'Expandir'} className="botao botao-fantasma botao-icone botao-mini"><ChevronRight className={`h-3.5 w-3.5 transition-transform ${aberto ? 'rotate-90' : ''}`} /></button>
             ) : <span className="w-4.5" />}
             {/* eslint-disable-next-line @next/next/no-img-element -- miniatura da Meta */}
             {o.miniatura && <img loading="lazy" decoding="async" src={o.miniatura} alt="" className="h-8 w-8 shrink-0 rounded object-cover" />}
@@ -136,7 +136,7 @@ export function ArvoreMeta({ clienteId, campanhas, podeGerir }: { clienteId: str
       </div>
       {visiveis.length === 0 && <p className="py-4 text-center text-rotulo text-texto-3">Nenhuma campanha ativa ou com gasto no período.</p>}
       {campanhas.length > visiveis.length || todas ? (
-        <button type="button" onClick={() => setTodas(!todas)} className={`${botaoFantasma} h-8 text-legenda`}>{todas ? 'Mostrar só as ativas e com gasto' : `Mostrar todas (${campanhas.length - visiveis.length} pausadas sem gasto)`}</button>
+        <button type="button" onClick={() => setTodas(!todas)} className={botaoFantasma}>{todas ? 'Mostrar só as ativas e com gasto' : `Mostrar todas (${campanhas.length - visiveis.length} pausadas sem gasto)`}</button>
       ) : null}
     </div>
   )
@@ -173,7 +173,7 @@ export function TabelaGoogle({ clienteId, campanhas, podeGerir }: { clienteId: s
         </table>
       </div>
       {visiveis.length === 0 && <p className="py-4 text-center text-rotulo text-texto-3">Nenhuma campanha ativa ou com gasto no período.</p>}
-      {campanhas.length > visiveis.length || todas ? <button type="button" onClick={() => setTodas(!todas)} className={`${botaoFantasma} h-8 text-legenda`}>{todas ? 'Mostrar só as ativas e com gasto' : `Mostrar todas (${campanhas.length - visiveis.length} pausadas sem gasto)`}</button> : null}
+      {campanhas.length > visiveis.length || todas ? <button type="button" onClick={() => setTodas(!todas)} className={botaoFantasma}>{todas ? 'Mostrar só as ativas e com gasto' : `Mostrar todas (${campanhas.length - visiveis.length} pausadas sem gasto)`}</button> : null}
     </div>
   )
 }
@@ -198,8 +198,8 @@ export function Propostas({ propostas, podeGerir, mostrarCliente }: { propostas:
           </div>
           {podeGerir ? (
             <div className="flex gap-2">
-              <button type="button" disabled={pendente} onClick={() => decidir(p.id, false)} className={`${botaoSecundario} h-8`}>Recusar</button>
-              <button type="button" disabled={pendente} onClick={() => confirm('Aprovar e executar agora na plataforma de anúncios?') && decidir(p.id, true)} className={`${botaoPrimario} h-8`}>Aprovar</button>
+              <button type="button" disabled={pendente} onClick={() => decidir(p.id, false)} className={botaoSecundario}>Recusar</button>
+              <button type="button" disabled={pendente} onClick={() => confirm('Aprovar e executar agora na plataforma de anúncios?') && decidir(p.id, true)} className={botaoPrimario}>Aprovar</button>
             </div>
           ) : <span className="text-legenda text-texto-3">Aguardando admin ou gestor</span>}
         </li>
@@ -242,7 +242,7 @@ export function Criativos({ clienteId, criativos }: { clienteId: string; criativ
       ) : (
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {criativos.map((c) => (
-            <li key={c.id} className={`overflow-hidden rounded-lg border border-borda bg-white ${pendente ? 'opacity-60' : ''}`}>
+            <li key={c.id} className={`surface-card overflow-hidden ${pendente ? 'opacity-60' : ''}`}>
               <div className="flex aspect-square items-center justify-center bg-fundo">
                 {/* eslint-disable-next-line @next/next/no-img-element -- URL assinada do R2 */}
                 {c.tipo === 'imagem' ? <img loading="lazy" decoding="async" src={c.url} alt={c.nome} className="h-full w-full object-cover" /> : <video src={c.url} className="h-full w-full object-cover" muted preload="metadata" />}
@@ -250,8 +250,8 @@ export function Criativos({ clienteId, criativos }: { clienteId: string; criativ
               <div className="flex items-center gap-1 px-2 py-1.5">
                 {c.tipo === 'video' && <Film className="h-3.5 w-3.5 shrink-0 text-texto-3" aria-label="Vídeo" />}
                 <p className="min-w-0 flex-1 truncate text-legenda font-medium" title={c.nome}>{c.nome}</p>
-                <button type="button" aria-label="Copiar id do criativo" title="Copiar id (para a IA)" onClick={() => navigator.clipboard.writeText(c.id).then(() => avisar({ ok: 'Id copiado.' }, true))} className="rounded p-1 text-texto-3 hover:bg-hover"><Copy className="h-3.5 w-3.5" /></button>
-                <button type="button" disabled={pendente} aria-label="Remover criativo" title="Remover da biblioteca" onClick={() => confirm(`Remover "${c.nome}" da biblioteca? (anúncios já criados continuam)`) && iniciar(async () => { avisar(await removerCriativoAcao(c.id), true) })} className="rounded p-1 text-texto-3 hover:bg-hover hover:text-perigo"><Trash2 className="h-3.5 w-3.5" /></button>
+                <button type="button" aria-label="Copiar id do criativo" title="Copiar id (para a IA)" onClick={() => navigator.clipboard.writeText(c.id).then(() => avisar({ ok: 'Id copiado.' }, true))} className="botao botao-fantasma botao-icone botao-mini"><Copy className="h-3.5 w-3.5" /></button>
+                <button type="button" disabled={pendente} aria-label="Remover criativo" title="Remover da biblioteca" onClick={() => confirm(`Remover "${c.nome}" da biblioteca? (anúncios já criados continuam)`) && iniciar(async () => { avisar(await removerCriativoAcao(c.id), true) })} className="botao botao-fantasma botao-icone botao-mini botao-excluir"><Trash2 className="h-3.5 w-3.5" /></button>
               </div>
             </li>
           ))}

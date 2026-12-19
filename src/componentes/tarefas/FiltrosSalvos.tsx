@@ -42,7 +42,7 @@ export function FiltrosSalvos({ listaId, filtros, salvos }: { listaId: string; f
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="b-ghost">
+      <DropdownMenuTrigger className="botao botao-fantasma botao-mini">
         <Ic n="bookmark" s={16} />
         {filtros.logica === 'ou' ? 'Salvos · OU' : 'Salvos'}
       </DropdownMenuTrigger>
@@ -58,7 +58,7 @@ export function FiltrosSalvos({ listaId, filtros, salvos }: { listaId: string; f
         {salvos.map((f) => (
           <DropdownMenuItem key={f.id} onSelect={() => ir(aplicarFiltroSalvo(filtros, f.params))} className="justify-between">
             <span className="truncate">{f.nome}</span>
-            <button type="button" aria-label={`Remover ${f.nome}`} disabled={pendente} onClick={(e) => { e.stopPropagation(); remover(f.id) }} className="rounded p-1 text-texto-3 hover:bg-hover hover:text-texto">
+            <button type="button" aria-label={`Remover ${f.nome}`} disabled={pendente} onClick={(e) => { e.stopPropagation(); remover(f.id) }} className="botao botao-fantasma botao-icone botao-mini">
               <Trash2 className="h-3 w-3" />
             </button>
           </DropdownMenuItem>

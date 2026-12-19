@@ -47,7 +47,7 @@ export default function Confirmar() {
       {erro ? (
         <div className="space-y-3">
           <p className="text-sm text-perigo">{erro}</p>
-          <Link href="/login" className="text-sm text-marca hover:underline">
+          <Link href="/login" className="text-sm hover:underline font-medium text-cliente">
             Ir para o login
           </Link>
         </div>

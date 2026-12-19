@@ -32,7 +32,7 @@ export function NovoDocumentoDialog({ listaId, clientes, rotulo = 'Novo document
 
   return (
     <Dialog open={aberto} onOpenChange={setAberto}>
-      <DialogTrigger className={`${botaoPrimario} gap-1.5`}>
+      <DialogTrigger className={botaoPrimario}>
         <FilePlus2 className="h-3.5 w-3.5" /> {rotulo}
       </DialogTrigger>
       <DialogContent className="max-w-lg">
@@ -41,10 +41,10 @@ export function NovoDocumentoDialog({ listaId, clientes, rotulo = 'Novo document
           <DialogDescription>{listaId ? 'Ele fica nesta lista e também na aba Documentos.' : 'Depois você pode vinculá-lo a listas e escolher quem vê.'}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          <input className={`${campo} h-9`} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Título (opcional)" maxLength={200} autoFocus />
+          <input className={campo} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Título (opcional)" maxLength={200} autoFocus />
           <div className="grid grid-cols-2 gap-2">
             {MODELOS_DOCUMENTO.map((m) => (
-              <button key={m.id} type="button" onClick={() => setModelo(m.id)} className={`rounded-lg border p-2 text-left ${modelo === m.id ? 'border-marca bg-marca-fundo' : 'border-borda hover:bg-hover'}`}>
+              <button key={m.id} type="button" onClick={() => setModelo(m.id)} className="botao botao-fantasma botao-icone botao-mini" data-ativo={(modelo === m.id) || undefined}>
                 <span className="block text-rotulo font-semibold text-texto">{m.nome}</span>
                 <span className="block text-legenda text-texto-3">{m.descricao}</span>
               </button>
@@ -53,14 +53,14 @@ export function NovoDocumentoDialog({ listaId, clientes, rotulo = 'Novo document
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1 text-legenda text-texto-3">
               Quem vê
-              <select className={`${campo} h-9`} value={visibilidade} onChange={(e) => setVisibilidade(e.target.value as Visibilidade)}>
+              <select className={campo} value={visibilidade} onChange={(e) => setVisibilidade(e.target.value as Visibilidade)}>
                 <option value="team">Equipe toda</option>
                 <option value="private">Só eu</option>
               </select>
             </label>
             <label className="space-y-1 text-legenda text-texto-3">
               Cliente
-              <select className={`${campo} h-9`} value={clienteId} onChange={(e) => { setClienteId(e.target.value); if (!e.target.value) setClienteVe(false) }}>
+              <select className={campo} value={clienteId} onChange={(e) => { setClienteId(e.target.value); if (!e.target.value) setClienteVe(false) }}>
                 <option value="">Sem cliente</option>
                 {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
               </select>

@@ -17,9 +17,9 @@ export function VincularExistente({ listaId, candidatos }: { listaId: string; ca
   const opcoes = candidatos.filter((c) => c.titulo.toLowerCase().includes(busca.toLowerCase())).slice(0, 30)
   return (
     <Popover open={aberto} onOpenChange={setAberto}>
-      <PopoverTrigger className={`${botaoSecundario} gap-1.5`}><Link2 className="h-3.5 w-3.5" /> Vincular existente</PopoverTrigger>
+      <PopoverTrigger className={botaoSecundario}><Link2 className="h-3.5 w-3.5" /> Vincular existente</PopoverTrigger>
       <PopoverContent align="end" className="w-72 space-y-2 p-3">
-        <input className={`${campo} h-8`} autoFocus value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar documento…" />
+        <input className={campo} autoFocus value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar documento…" />
         <div className="max-h-56 overflow-y-auto">
           {opcoes.map((c) => (
             <button key={c.id} type="button" onClick={() => iniciar(async () => { if (avisar(await vincularListaAcao(c.id, listaId), true)) { setAberto(false); router.refresh() } })} className="flex w-full flex-col rounded-md px-2 py-1 text-left hover:bg-hover">
@@ -39,7 +39,7 @@ export function DesvincularDocumento({ listaId, documentoId }: { listaId: string
   const router = useRouter()
   const [, iniciar] = useTransition()
   return (
-    <button type="button" title="Desvincular desta lista (o documento continua existindo)" aria-label="Desvincular desta lista" onClick={() => iniciar(async () => { if (avisar(await desvincularListaAcao(documentoId, listaId), true)) router.refresh() })} className="rounded p-1 hover:bg-hover">
+    <button type="button" title="Desvincular desta lista (o documento continua existindo)" aria-label="Desvincular desta lista" onClick={() => iniciar(async () => { if (avisar(await desvincularListaAcao(documentoId, listaId), true)) router.refresh() })} className="botao botao-fantasma botao-icone botao-mini">
       <Unlink className="h-3.5 w-3.5" />
     </button>
   )

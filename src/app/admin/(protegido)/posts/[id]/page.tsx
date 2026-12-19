@@ -70,7 +70,7 @@ export default async function DetalhePost({ params }: PageProps<'/admin/posts/[i
                     {v.id !== atual.id && (
                       <details className="mt-1.5">
                         <summary className="cursor-pointer text-xs font-medium text-marca hover:underline">Ver conteúdo da v{v.numero}</summary>
-                        <div className="mt-3 space-y-4 rounded-lg border border-borda bg-white p-3">
+                        <div className="surface-card mt-3 space-y-4 p-3">
                           <VisualizadorMidia midias={midias[i]} formato={post.formato} nomeZip={zip.replace('.zip', `-v${v.numero}.zip`)} />
                           <TextosPost {...v} />
                         </div>

@@ -45,11 +45,11 @@ export const EMPATIA: (Campo & { pergunta: string })[] = [
 ]
 
 export const PROBLEMAS: (Campo & { cor: string })[] = [
-  { chave: 'dores', rotulo: 'Dores', tipo: 'lista', ajuda: 'O que incomoda no dia a dia.', cor: '#ef4444' },
+  { chave: 'dores', rotulo: 'Dores', tipo: 'lista', ajuda: 'O que incomoda no dia a dia.', cor: '#d80d12' },
   { chave: 'problemas', rotulo: 'Problemas', tipo: 'lista', ajuda: 'Situações concretas que precisam de solução.', cor: '#f97316' },
   { chave: 'desafios', rotulo: 'Desafios', tipo: 'lista', ajuda: 'O que tenta alcançar e não consegue sozinha.', cor: '#eab308' },
   { chave: 'medos', rotulo: 'Medos', tipo: 'lista', ajuda: 'O que tem receio que aconteça (inclusive ao comprar).', cor: '#a855f7' },
-  { chave: 'desejos', rotulo: 'Desejos e sonhos', tipo: 'lista', ajuda: 'Onde quer chegar; a vida ideal.', cor: '#22c55e' },
+  { chave: 'desejos', rotulo: 'Desejos e sonhos', tipo: 'lista', ajuda: 'Onde quer chegar; a vida ideal.', cor: '#16a34a' },
   { chave: 'objecoes', rotulo: 'Objeções', tipo: 'lista', ajuda: 'Por que não compraria: preço, confiança, tempo…', cor: '#64748b' },
 ]
 
@@ -245,10 +245,10 @@ export function textosDosNumerosReais(n: NumerosReais): { chave: string; rotulo:
 // ───────────────────────────── SWOT ─────────────────────────────
 
 export const SWOT = [
-  { chave: 'swot.forcas', rotulo: 'Forças', letra: 'S', ajuda: 'Interno · ajuda: o que fazemos bem, recursos, diferenciais.', cor: '#22c55e' },
-  { chave: 'swot.fraquezas', rotulo: 'Fraquezas', letra: 'W', ajuda: 'Interno · atrapalha: o que falta, onde perdemos.', cor: '#ef4444' },
-  { chave: 'swot.oportunidades', rotulo: 'Oportunidades', letra: 'O', ajuda: 'Externo · ajuda: tendências, mercado, brechas dos concorrentes.', cor: '#3b82f6' },
-  { chave: 'swot.ameacas', rotulo: 'Ameaças', letra: 'T', ajuda: 'Externo · atrapalha: concorrência, crise, mudanças de regra.', cor: '#f59e0b' },
+  { chave: 'swot.forcas', rotulo: 'Forças', letra: 'S', ajuda: 'Interno · ajuda: o que fazemos bem, recursos, diferenciais.', cor: '#16a34a' },
+  { chave: 'swot.fraquezas', rotulo: 'Fraquezas', letra: 'W', ajuda: 'Interno · atrapalha: o que falta, onde perdemos.', cor: '#d80d12' },
+  { chave: 'swot.oportunidades', rotulo: 'Oportunidades', letra: 'O', ajuda: 'Externo · ajuda: tendências, mercado, brechas dos concorrentes.', cor: '#1d6fe0' },
+  { chave: 'swot.ameacas', rotulo: 'Ameaças', letra: 'T', ajuda: 'Externo · atrapalha: concorrência, crise, mudanças de regra.', cor: '#e08a00' },
 ] as const
 
 /** Matriz cruzada (TOWS): transforma o SWOT em ações. */

@@ -55,7 +55,7 @@ function Cartao({ c }: { c: Comentario }) {
       <p className="text-legenda text-texto-3">
         {c.origem === 'anuncio' ? `Anúncio: ${c.anuncioNome || '—'}` : 'Post'}
         {c.postTexto && ` · “${c.postTexto.slice(0, 80)}${c.postTexto.length > 80 ? '…' : ''}”`}
-        {c.postLink && <> · <a href={c.postLink} target="_blank" rel="noreferrer" className="font-semibold text-petroleo hover:underline">ver na rede</a></>}
+        {c.postLink && <> · <a href={c.postLink} target="_blank" rel="noreferrer" className="hover:underline font-medium text-cliente">ver na rede</a></>}
         {c.curtidas > 0 && <span className="ml-2 inline-flex items-center gap-0.5"><Heart className="h-3 w-3" />{c.curtidas}</span>}
       </p>
       {c.respostas.length > 0 && (

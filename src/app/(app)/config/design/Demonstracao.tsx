@@ -14,7 +14,7 @@ const CORES = [
 const TAMANHOS = [['micro', 'text-micro', '10'], ['legenda', 'text-legenda', '11'], ['rótulo', 'text-rotulo', '12'], ['corpo', 'text-corpo', '13'], ['destaque', 'text-destaque', '14']] as const
 
 const Secao = ({ titulo, children }: { titulo: string; children: React.ReactNode }) => (
-  <section className="rounded-lg border border-borda bg-white p-4">
+  <section className="surface-card p-4">
     <h2 className="mb-3 text-destaque font-semibold text-texto">{titulo}</h2>
     {children}
   </section>
@@ -26,7 +26,7 @@ export function Demonstracao() {
   const [b, setB] = useState(false)
   return (
     <div className="space-y-4">
-      <p className="text-corpo text-texto-3">Componentes de base do novo design (Fase 1). Use o botão sol/lua no pé da barra de ícones para ver o tema claro e o escuro.</p>
+      <p className="text-corpo text-texto-3">Peças que valem para a plataforma inteira: mudar aqui muda todas as telas. Use o botão sol/lua no pé da barra de ícones para ver o tema claro e o escuro.</p>
       <Secao titulo="Cores do tema">
         <div className="grid grid-cols-4 gap-3 sm:grid-cols-8">
           {CORES.map(([nome, classe]) => (
@@ -40,7 +40,7 @@ export function Demonstracao() {
           <p className="page-title">Título de página</p>
         </div>
       </Secao>
-      <Secao titulo="Botões (24 / 28 / 32px, raio 6)">
+      <Secao titulo="Botões (28 / 34 / 40px, canto de 10px)">
         <div className="flex flex-wrap items-center gap-2">
           <Button size="xs">Pequeno</Button><Button size="sm">Médio</Button><Button>Padrão</Button>
           <Button variant="outline">Contorno</Button><Button variant="secondary">Secundário</Button><Button variant="ghost">Fantasma</Button><Button variant="destructive">Excluir</Button>
@@ -50,13 +50,13 @@ export function Demonstracao() {
         <div className="flex flex-wrap items-center gap-3">
           <Input className="w-56" placeholder="Pesquisar…" aria-label="Exemplo de campo" />
           <DropdownMenu>
-            <DropdownMenuTrigger className="controle rounded-md border border-borda px-3 py-1.5 text-rotulo font-medium text-texto">Menu suspenso</DropdownMenuTrigger>
+            <DropdownMenuTrigger className="botao">Menu suspenso</DropdownMenuTrigger>
             <DropdownMenuContent><DropdownMenuItem>Renomear</DropdownMenuItem><DropdownMenuItem>Duplicar</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem>Arquivar</DropdownMenuItem></DropdownMenuContent>
           </DropdownMenu>
           <Avatar nome="Grupo SRV" tamanho="h-8 w-8 text-rotulo" />
         </div>
       </Secao>
-      <Secao titulo="Painel lateral: grupo de linhas (interruptor 24×14, linha 28px)">
+      <Secao titulo="Painel lateral: grupo de linhas (interruptor 28×16, linha 28px)">
         <div className="w-80 rounded-lg border border-borda">
           <GrupoCampos legenda="Layout da página">
             <LinhaInterruptor rotulo="Mostrar status vazios" marcado={a} aoMudar={setA} />

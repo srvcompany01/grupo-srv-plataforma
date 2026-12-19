@@ -207,9 +207,9 @@ button.cs-secao:hover { color: var(--text-2); }
 .cs-avisos { width: 360px; padding: 0 !important; overflow: hidden; display: flex; flex-direction: column; }
 .cs-avisos > div:first-child { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
 .cs-avisos > div:first-child > p { flex: 1; margin: 0; font-size: 14px; font-weight: 600; }
-.cs-avisos [role='tablist'] { display: flex; padding: 2px; border-radius: 12px; background: var(--bg-active); }
-.cs-avisos [role='tab'] { height: 24px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; font-size: 12px; cursor: pointer; }
-.cs-avisos [role='tab'][data-on] { background: var(--bg); font-weight: 600; box-shadow: 0 1px 3px rgba(17, 17, 19, .12); }
+.cs-avisos [role='tablist'] { display: flex; padding: 2px; border-radius: var(--r-ctl); background: var(--bg-active); }
+.cs-avisos [role='tab'] { height: 24px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; font-size: 12px; cursor: pointer; }
+.cs-avisos [role='tab'][data-on] { background: var(--bg); font-weight: 600; }
 .cs-avisos > p { margin: 0; padding: 24px 12px; text-align: center; color: var(--text-3); }
 .cs-avisos > div:nth-child(2) { max-height: 380px; overflow: auto; padding: 0 4px; }
 .cs-avisos > div:nth-child(2) > button {

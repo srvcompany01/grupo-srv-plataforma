@@ -77,7 +77,7 @@ class ProtegePainel extends Component<{ children: ReactNode }, { erro: Error | n
       <section className="fixed bottom-4 right-4 z-40 w-[22rem] max-w-[calc(100vw-2rem)] space-y-2 rounded-2xl bg-white p-4 shadow-flutuante ring-1 ring-black/10">
         <p className="text-corpo font-semibold text-perigo">A Emma encontrou um problema</p>
         <p className="break-words text-legenda text-texto-2">{this.state.erro.message}</p>
-        <button type="button" onClick={() => this.setState({ erro: null })} className="h-8 rounded-lg bg-petroleo px-3 text-rotulo font-semibold text-claro">Tentar de novo</button>
+        <button type="button" onClick={() => this.setState({ erro: null })} className="botao botao-primario">Tentar de novo</button>
       </section>
     )
   }
@@ -249,11 +249,11 @@ function PainelIAInterno() {
               localStorage.setItem('srv-ia-grande', grande ? '0' : '1')
             } catch {}
           }}
-          className="rounded-lg p-1.5 text-texto-3 hover:bg-hover"
+          className="botao botao-fantasma botao-icone botao-mini"
         >
           {grande ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
         </button>
-        <button type="button" aria-label="Fechar" onClick={() => { voz.current?.stop(); setAberto(false) }} className="rounded-lg p-1.5 text-texto-3 hover:bg-hover"><X className="h-4 w-4" /></button>
+        <button type="button" aria-label="Fechar" onClick={() => { voz.current?.stop(); setAberto(false) }} className="botao botao-fantasma botao-icone botao-mini"><X className="h-4 w-4" /></button>
       </header>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-2">
         {mensagens.length === 0 && (
@@ -276,8 +276,8 @@ function PainelIAInterno() {
             <p className="font-semibold text-texto">Confirma estas ações?</p>
             <ul className="list-disc space-y-1 pl-5 text-rotulo text-texto-2">{propostas.map((p) => <li key={p.id}>{p.resumo}</li>)}</ul>
             <div className="flex gap-2">
-              <button type="button" disabled={!!andamento} onClick={() => void confirmar()} className="h-8 rounded-lg bg-petroleo px-3 text-rotulo font-semibold text-claro disabled:opacity-50">{andamento ?? 'Confirmar e executar'}</button>
-              <button type="button" disabled={!!andamento} onClick={() => { setPropostas(null); setMensagens((m) => [...m, { role: 'assistant', content: 'Cancelado. Nada foi alterado.' }]) }} className="h-8 rounded-lg px-3 text-rotulo font-medium text-texto-2 hover:bg-white/60 disabled:opacity-50">Cancelar</button>
+              <button type="button" disabled={!!andamento} onClick={() => void confirmar()} className="botao botao-primario">{andamento ?? 'Confirmar e executar'}</button>
+              <button type="button" disabled={!!andamento} onClick={() => { setPropostas(null); setMensagens((m) => [...m, { role: 'assistant', content: 'Cancelado. Nada foi alterado.' }]) }} className="botao botao-fantasma">Cancelar</button>
             </div>
           </div>
         )}
@@ -314,7 +314,7 @@ function PainelIAInterno() {
                   localStorage.setItem('srv-ia-pensar', pensar ? '0' : '1')
                 } catch {}
               }}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-legenda font-semibold transition ${pensar ? 'bg-petroleo text-claro' : 'bg-fundo text-texto-3 hover:bg-hover'}`}
+              className="botao botao-mini botao-fantasma"
             >
               <Brain className="h-3.5 w-3.5" /> Pensar {pensar ? 'ligado' : 'desligado'}
             </button>

@@ -7,7 +7,7 @@ import type { ItemAtividadeLista } from '@/servicos/tarefas'
 export function VisaoAtividade({ itens, nomes }: { itens: ItemAtividadeLista[]; nomes: NomesAtividade }) {
   if (!itens.length) return <p className="py-10 text-center text-corpo text-texto-3">Nenhuma atividade ainda.</p>
   return (
-    <ul className="mx-auto max-w-3xl divide-y divide-borda rounded-lg border border-borda bg-white">
+    <ul className="surface-card mx-auto max-w-3xl divide-y divide-borda">
       {itens.map((a) => (
         <li key={a.id} className="flex items-baseline gap-3 px-4 py-2.5 text-rotulo text-texto-2">
           <span className="min-w-0 flex-1">

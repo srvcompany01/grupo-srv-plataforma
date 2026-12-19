@@ -7,7 +7,7 @@ import { avisar } from '@/componentes/tarefas/avisar'
 import { validarCapa } from '@/dominio/clientes-galeria'
 import { iniciarUploadLogoAcao, salvarLogoAcao } from '../acoes-galeria'
 
-const botao = 'inline-flex h-9 items-center gap-2 rounded-lg border border-borda bg-white px-3 text-rotulo font-semibold transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-marca/25 disabled:opacity-60'
+const botao = 'botao'
 
 /** Logo do cliente: quadradinha com cantos arredondados na galeria e no topo da página dele (e na página da bio). */
 export function SeletorLogo({ clienteId, temLogo }: { clienteId: string; temLogo: boolean }) {

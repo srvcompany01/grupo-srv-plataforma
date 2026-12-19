@@ -8,7 +8,7 @@ export function EsqueletoPagina({ linhas = 8 }: { linhas?: number }) {
   return (
     <div className="page-shell" role="status" aria-label="Carregando">
       <Esqueleto className="h-6 w-48" />
-      <div className="overflow-hidden rounded-lg border border-borda bg-white">
+      <div className="surface-card overflow-hidden">
         {Array.from({ length: linhas }, (_, i) => (
           <div key={i} className="flex items-center gap-3 h-8 border-t border-borda-fraca px-3 first:border-t-0">
             <Esqueleto className="h-3.5 w-3.5 rounded-full" />

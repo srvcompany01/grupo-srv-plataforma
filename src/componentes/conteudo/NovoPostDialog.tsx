@@ -38,7 +38,7 @@ export function NovoPostDialog({ listaId, clientes, maes = [] }: { listaId: stri
   return (
     <Dialog open={aberto} onOpenChange={setAberto}>
       <DialogTrigger asChild>
-        <button className="b-out"><Ic n="add_photo_alternate" s={16} />Novo post</button>
+        <button className="botao"><Ic n="add_photo_alternate" s={16} />Novo post</button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>

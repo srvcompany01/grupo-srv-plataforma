@@ -62,7 +62,7 @@ export function EditorTema({ atual }: { atual: Tema }) {
         <div className="space-y-4">
           <h2 className="text-destaque font-semibold">Cores</h2>
           {CHAVES.map((k) => (
-            <div key={`${k}-${versao}`} className="space-y-1.5 rounded-lg border border-borda bg-white p-3">
+            <div key={`${k}-${versao}`} className="surface-card space-y-1.5 p-3">
               <p className="text-corpo font-semibold">{ROTULO_COR_TEMA[k].nome} <span className="font-normal text-texto-3">· {ROTULO_COR_TEMA[k].dica}</span></p>
               <SeletorCor cor={tema[k]} onChange={(cor) => setTema((t) => ({ ...t, [k]: cor }))} />
             </div>
@@ -81,7 +81,7 @@ export function EditorTema({ atual }: { atual: Tema }) {
               <span className="rounded-md bg-marca px-3 py-1 text-rotulo font-semibold text-claro">Todas as tarefas</span>
               <span className="rounded-md border border-borda bg-white px-3 py-1 text-rotulo">Minhas tarefas</span>
             </div>
-            <div className="rounded-lg border border-borda bg-white p-3 shadow-cartao">
+            <div className="surface-card p-3">
               <span className="rounded-md bg-marca-fundo px-2 py-0.5 text-legenda font-semibold text-marca">Marketing</span>
               <p className="mt-1.5 text-corpo font-medium">Revisar calendário editorial</p>
               <p className="text-legenda text-texto-3">14/09 · Amanda</p>

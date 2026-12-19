@@ -28,7 +28,7 @@ const PAUSA_GRAVAR_MS = 6000
 
 function Botao({ ativo, aoClicar, titulo, children, desabilitado }: { ativo?: boolean; aoClicar: () => void; titulo: string; children: React.ReactNode; desabilitado?: boolean }) {
   return (
-    <button type="button" title={titulo} aria-label={titulo} disabled={desabilitado} onMouseDown={(e) => e.preventDefault()} onClick={aoClicar} className={`rounded p-1.5 disabled:opacity-40 ${ativo ? 'bg-marca-fundo text-marca' : 'text-texto-2 hover:bg-hover'}`}>
+    <button type="button" title={titulo} aria-label={titulo} disabled={desabilitado} onMouseDown={(e) => e.preventDefault()} onClick={aoClicar} className="botao botao-fantasma botao-icone botao-mini" data-ativo={ativo || undefined}>
       {children}
     </button>
   )
@@ -188,7 +188,7 @@ export function EditorPagina({ pagina, podeEditar, eu, equipe, documentoTitulo }
         ) : (
           <div className="flex items-center gap-2 border-b border-borda bg-fundo/60 px-4 py-1.5 text-legenda text-texto-3">
             Somente leitura
-            <button type="button" onClick={exportar} className="ml-auto inline-flex items-center gap-1 rounded px-1.5 py-1 hover:bg-hover"><Download className="h-3.5 w-3.5" /> Exportar Markdown</button>
+            <button type="button" onClick={exportar} className="botao botao-fantasma botao-mini ml-auto"><Download className="h-3.5 w-3.5" /> Exportar Markdown</button>
           </div>
         )}
         <input ref={arquivo} type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden onChange={(e) => { void importar(e.target.files?.[0]); e.target.value = '' }} />

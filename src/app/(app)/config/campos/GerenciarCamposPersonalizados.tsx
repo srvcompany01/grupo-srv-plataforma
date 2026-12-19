@@ -50,7 +50,7 @@ export function GerenciarCamposPersonalizados({ campos, espacos, listas }: Dados
       </div>
 
       {tipos.map((tipo) => (
-        <section key={tipo} className="overflow-hidden rounded-lg border border-borda bg-white">
+        <section key={tipo} className="surface-card overflow-hidden">
           <h2 className="border-b border-borda bg-fundo px-3 py-2 text-rotulo font-semibold">{nomeDoTipo(tipo)} <span className="font-normal text-texto-3">{visiveis.filter((c) => c.tipo === tipo).length}</span></h2>
           <ul>
             {visiveis.filter((c) => c.tipo === tipo).map((c) => (
@@ -64,8 +64,8 @@ export function GerenciarCamposPersonalizados({ campos, espacos, listas }: Dados
                   </div>
                 </div>
                 <span className="h-4 w-4 rounded-full ring-1 ring-borda" style={{ background: c.cor }} title={c.cor} />
-                <button type="button" aria-label={`Editar ${c.nome}`} title="Editar" onClick={() => setAlvo({ tipo: 'editar', campo: c })} className="rounded-lg p-2 text-texto-3 transition hover:bg-hover hover:text-texto"><Pencil className="h-4 w-4" /></button>
-                <button type="button" disabled={pendente} aria-label={`Arquivar ${c.nome}`} title="Arquivar" onClick={() => arquivar(c)} className="rounded-lg p-2 text-texto-3 transition hover:bg-perigo-fundo hover:text-perigo"><Archive className="h-4 w-4" /></button>
+                <button type="button" aria-label={`Editar ${c.nome}`} title="Editar" onClick={() => setAlvo({ tipo: 'editar', campo: c })} className="botao botao-fantasma botao-icone"><Pencil className="h-4 w-4" /></button>
+                <button type="button" disabled={pendente} aria-label={`Arquivar ${c.nome}`} title="Arquivar" onClick={() => arquivar(c)} className="botao botao-fantasma botao-icone botao-excluir"><Archive className="h-4 w-4" /></button>
               </li>
             ))}
           </ul>

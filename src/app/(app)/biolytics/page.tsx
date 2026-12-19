@@ -91,15 +91,15 @@ function Casca({ children, periodo, hoje, q, clientes, escolhido, aba, base, aba
           <p className="eyebrow">Captação e medição por cliente</p>
           <h1 className="page-title mt-1">Biolytics</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           <SeletorCliente base={`/biolytics?aba=${escolhido ? aba : 'geral'}`} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={escolhido?.id ?? null} consultaPeriodo={q} />
           <SeletorPeriodo base={base} periodo={periodo} hoje={hoje} />
         </div>
       </div>
       {abas && (
-        <nav className="flex flex-wrap gap-1 border-b border-borda" aria-label="Módulos do Biolytics">
+        <nav className="abas" aria-label="Módulos do Biolytics">
           {abas.map(({ a, rotulo, Icone, href }) => (
-            <Link key={a} href={href} className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-rotulo font-semibold ${aba === a ? 'border-petroleo text-texto' : 'border-transparent text-texto-2 hover:text-texto'}`}>
+            <Link key={a} href={href} className="aba" data-ativo={(aba === a) || undefined}>
               <Icone className="h-4 w-4" /> {rotulo}
             </Link>
           ))}

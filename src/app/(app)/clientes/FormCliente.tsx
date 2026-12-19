@@ -18,7 +18,7 @@ export function FormCliente({ acao, cliente, podeEditar, embutido }: { acao: Aca
     </label>
   )
   return (
-    <form action={enviar} className={embutido ? 'space-y-3' : 'space-y-3 rounded-lg border border-borda bg-white p-4'}>
+    <form action={enviar} className={embutido ? 'space-y-3' : 'surface-card space-y-3 p-5'}>
       <div className="grid gap-3 md:grid-cols-2">
         {c('Nome', 'nome', cliente?.nome)}
         {c('Razão social', 'razaoSocial', cliente?.razaoSocial)}

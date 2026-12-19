@@ -45,3 +45,10 @@
 .artigo-blog code { background: #f0f0ec; padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.9em; }
 .artigo-blog hr { border: 0; border-top: 1px solid #e6e6e2; margin: 2em 0; }
 }
+
+/* Editor do artigo dentro da plataforma, no tema escuro (o blog público continua claro). */
+body:has(.app-ui[data-tema='escuro']) .artigo-blog { color: var(--text-2); }
+body:has(.app-ui[data-tema='escuro']) .artigo-blog :is(h2, h3, strong) { color: var(--text); }
+body:has(.app-ui[data-tema='escuro']) .artigo-blog a { color: var(--red); }
+body:has(.app-ui[data-tema='escuro']) .artigo-blog :is(blockquote, code) { background: var(--bg-active); }
+body:has(.app-ui[data-tema='escuro']) .artigo-blog :is(th, td, hr) { border-color: var(--border); }

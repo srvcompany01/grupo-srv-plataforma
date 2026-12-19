@@ -23,13 +23,13 @@ function EditorOpcoes({ campo }: { campo: CampoCliente }) {
       {opcoes.map((o, i) => (
         <div key={i} className="flex items-center gap-2">
           <input type="color" value={o.cor} onChange={(e) => trocar(i, { cor: e.target.value })} aria-label={`Cor de ${o.nome || 'opção'}`} className="h-8 w-8 cursor-pointer rounded border border-borda bg-white p-0.5" />
-          <input value={o.nome} onChange={(e) => trocar(i, { nome: e.target.value })} maxLength={40} placeholder="Nome da opção" autoComplete="off" className="h-8 min-w-0 flex-1 rounded-md border border-borda bg-white px-2 text-rotulo outline-none focus-visible:border-marca" />
-          <button type="button" aria-label="Remover opção" onClick={() => setOpcoes(opcoes.filter((_, k) => k !== i))} className="rounded-md p-1.5 text-texto-3 hover:bg-perigo-fundo hover:text-perigo"><Trash2 className="h-3.5 w-3.5" /></button>
+          <input value={o.nome} onChange={(e) => trocar(i, { nome: e.target.value })} maxLength={40} placeholder="Nome da opção" autoComplete="off" className="campo min-w-0 flex-1" />
+          <button type="button" aria-label="Remover opção" onClick={() => setOpcoes(opcoes.filter((_, k) => k !== i))} className="botao botao-fantasma botao-icone botao-mini botao-excluir"><Trash2 className="h-3.5 w-3.5" /></button>
         </div>
       ))}
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => setOpcoes([...opcoes, { nome: '', cor: COR_OPCAO_PADRAO }])} disabled={opcoes.length >= 20} className="inline-flex h-8 items-center gap-1 rounded-md border border-borda bg-white px-2.5 text-legenda font-semibold text-texto-2 hover:bg-hover"><Plus className="h-3.5 w-3.5" /> Adicionar opção</button>
-        <button type="button" disabled={!mudou || pendente} onClick={() => iniciar(async () => void avisar(await atualizarCampoClienteAcao(campo.id, { opcoes: opcoes.filter((o) => o.nome.trim()) }), true))} className="h-8 rounded-md bg-marca px-3 text-legenda font-semibold text-claro hover:bg-marca-escura disabled:opacity-40">Salvar opções</button>
+        <button type="button" onClick={() => setOpcoes([...opcoes, { nome: '', cor: COR_OPCAO_PADRAO }])} disabled={opcoes.length >= 20} className="botao"><Plus className="h-3.5 w-3.5" /> Adicionar opção</button>
+        <button type="button" disabled={!mudou || pendente} onClick={() => iniciar(async () => void avisar(await atualizarCampoClienteAcao(campo.id, { opcoes: opcoes.filter((o) => o.nome.trim()) }), true))} className="botao botao-primario">Salvar opções</button>
       </div>
     </div>
   )
@@ -71,7 +71,7 @@ function LinhaCampo({ campo }: { campo: CampoCliente }) {
         disabled={pendente}
         onClick={async () => (await confirmar({ titulo: `Excluir o campo "${campo.nome}"?`, descricao: 'Os valores preenchidos nos clientes também serão apagados.', confirmar: 'Excluir', perigo: true })) && iniciar(async () => void avisar(await excluirCampoClienteAcao(campo.id), true))}
         aria-label={`Excluir campo ${campo.nome}`}
-        className="rounded-md p-1.5 text-texto-3 transition-colors hover:bg-perigo-fundo hover:text-perigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca"
+        className="botao botao-fantasma botao-icone botao-mini botao-excluir"
       >
         <Trash2 className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -100,15 +100,15 @@ export function GerenciarCamposCliente({ campos }: { campos: CampoCliente[] }) {
             if (avisar(await criarCampoClienteAcao(nome, tipo, naCapa), true)) setNome('')
           })
         }}
-        className="flex flex-wrap items-end gap-3 rounded-lg border border-borda p-3"
+        className="surface-card flex flex-wrap items-end gap-3 p-5"
       >
         <label className="block min-w-48 flex-1">
           <span className="mb-1 block text-legenda font-semibold text-texto-2">Nome do campo</span>
-          <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={60} autoComplete="off" placeholder="Ex.: Plano contratado…" className="h-9 w-full rounded-lg border border-borda bg-white px-3 text-rotulo outline-none focus-visible:border-marca focus-visible:ring-3 focus-visible:ring-marca/20" />
+          <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={60} autoComplete="off" placeholder="Ex.: Plano contratado…" className="campo w-full" />
         </label>
         <label className="block">
           <span className="mb-1 block text-legenda font-semibold text-texto-2">Tipo</span>
-          <select value={tipo} onChange={(e) => setTipo(e.target.value)} className="h-9 rounded-lg border border-borda bg-white px-2 text-rotulo outline-none focus-visible:border-marca focus-visible:ring-3 focus-visible:ring-marca/20">
+          <select value={tipo} onChange={(e) => setTipo(e.target.value)} className="campo w-auto">
             {TIPOS_CAMPO_CLIENTE.map((t) => (
               <option key={t.tipo} value={t.tipo}>{t.rotulo}</option>
             ))}
@@ -118,7 +118,7 @@ export function GerenciarCamposCliente({ campos }: { campos: CampoCliente[] }) {
           <input type="checkbox" checked={naCapa} onChange={(e) => setNaCapa(e.target.checked)} className="h-3.5 w-3.5 cursor-pointer accent-marca" />
           Mostrar na galeria
         </label>
-        <button disabled={pendente || !nome.trim()} className="h-9 rounded-lg bg-marca px-4 text-rotulo font-semibold text-claro transition-colors hover:bg-marca-escura disabled:opacity-40">
+        <button disabled={pendente || !nome.trim()} className="botao botao-primario">
           {pendente ? 'Criando…' : 'Criar campo'}
         </button>
       </form>
@@ -126,7 +126,7 @@ export function GerenciarCamposCliente({ campos }: { campos: CampoCliente[] }) {
       {campos.length === 0 ? (
         <p className="rounded-lg border border-dashed border-borda px-4 py-8 text-center text-rotulo text-texto-3">Nenhum campo criado ainda.</p>
       ) : (
-        <ul className="overflow-hidden rounded-lg border border-borda bg-white">
+        <ul className="surface-card overflow-hidden">
           {campos.map((c) => (
             <LinhaCampo key={c.id} campo={c} />
           ))}

@@ -19,7 +19,7 @@ export function FormNovoPost({ clienteId }: { clienteId: string }) {
       {aberto && (
         <form
           action={acao}
-          className="absolute right-0 z-20 mt-2 w-72 space-y-3 rounded-xl border border-borda bg-white p-4 shadow-[0_8px_30px_rgba(16,24,40,0.12)]"
+          className="absolute right-0 z-20 mt-2 w-72 space-y-3 surface-card p-4 shadow-flutuante"
         >
           <label className="block space-y-1">
             <span className={rotulo}>Formato</span>

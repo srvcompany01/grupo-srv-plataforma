@@ -100,12 +100,12 @@ export function GerenciarCampos({ listaId, espacoId, camposDaLista, camposDoEspa
 
   return (
     <Dialog open={aberto} onOpenChange={setAberto}>
-      {abertoExterno === undefined && <DialogTrigger asChild><button className="b-ghost"><Ic n="view_column" s={16} />Campos</button></DialogTrigger>}
+      {abertoExterno === undefined && <DialogTrigger asChild><button className="botao botao-fantasma botao-mini"><Ic n="view_column" s={16} />Campos</button></DialogTrigger>}
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader><DialogTitle>Campos personalizados</DialogTitle><DialogDescription>Crie dados tipados para tarefas. Números, moedas e datas ficam prontos para filtros, métricas e relatórios.</DialogDescription></DialogHeader>
         {selecionado ? (
           <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); iniciar(async () => { const resultado = await criarCampoPersonalizado({ espacoId, listaId, nome, tipo: selecionado.tipo, configuracao: config, cor: corNova, icone: iconeNovo || selecionado.icone }); if (!avisar(resultado)) return; setSelecionado(null); setAberto(false) }) }}>
-            <button type="button" className="text-xs font-semibold text-marca hover:underline" onClick={() => setSelecionado(null)}>← Voltar aos tipos</button>
+            <button type="button" className="text-xs hover:underline font-medium text-cliente" onClick={() => setSelecionado(null)}>← Voltar aos tipos</button>
             <div className="flex items-center gap-3"><span className="flex h-12 w-12 items-center justify-center rounded-lg bg-fundo" style={{ color: corNova }}>{(iconeNovo || selecionado.icone) === 'nenhum' ? <span className="text-lg font-bold">{nome.trim().charAt(0).toUpperCase() || 'A'}</span> : <IconeVisual icone={iconeNovo || selecionado.icone} className="h-6 w-6" />}</span><div><p className="font-semibold">{selecionado.nome}</p><p className="text-xs text-texto-3">{selecionado.descricao}</p></div></div>
             <label className="block space-y-1"><span className={rotulo}>Nome do campo</span><input autoFocus required className={campo} value={nome} onChange={(e) => setNome(e.target.value)} /></label>
             <ConfiguracaoCampo item={selecionado} config={config} onChange={setConfig} campos={camposDoEspaco} />
@@ -144,7 +144,7 @@ export function GerenciarCampos({ listaId, espacoId, camposDaLista, camposDoEspa
                     aria-label={`Remover ${item.nome} da lista`}
                     title="Remover da lista"
                     onClick={() => iniciar(async () => void avisar(await removerCampoDaLista(listaId, item.id)))}
-                    className="rounded-lg p-2 text-texto-3 transition hover:bg-perigo-fundo hover:text-perigo"
+                    className="botao botao-fantasma botao-icone botao-excluir"
                   >
                     <X className="h-4 w-4" />
                   </button>

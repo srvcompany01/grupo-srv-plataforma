@@ -136,12 +136,12 @@ export function VisaoCalendario({
         <div className="flex items-center gap-2">
           <CalendarDays className="h-4 w-4 text-texto-3" />
           <div>
-            <h2 className="text-destaque font-semibold capitalize text-texto">{formatadorMes.format(new Date(Date.UTC(ano, mes - 1, 1)))}</h2>
+            <h2 className="text-destaque font-semibold text-texto first-letter:uppercase">{formatadorMes.format(new Date(Date.UTC(ano, mes - 1, 1)))}</h2>
             <p className="text-legenda text-texto-3">{tarefas.length} {niveis === 'subtarefas' ? 'subtarefas' : niveis === 'maes' ? 'tarefas-mãe' : 'itens'} nesta visualização</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="O que mostrar no calendário" className="controle flex items-center gap-0.5 rounded-xl  bg-white p-0.5">
+        <div role="group" aria-label="O que mostrar no calendário" className="segmentos">
           {NIVEIS.map((n) => (
             <Link
               key={n.valor}
@@ -150,7 +150,6 @@ export function VisaoCalendario({
               scroll={false}
               title={n.dica}
               aria-pressed={niveis === n.valor}
-              className={`rounded-xl px-2.5 py-1 text-legenda font-semibold transition ${niveis === n.valor ? 'bg-petroleo text-claro' : 'text-texto-2 hover:bg-hover hover:text-texto'}`}
             >
               {n.rotulo}
             </Link>
@@ -158,7 +157,7 @@ export function VisaoCalendario({
         </div>
         {campos.length > 0 && (
           <Popover>
-            <PopoverTrigger className="inline-flex items-center gap-1.5 rounded-xl  bg-white px-2.5 py-1.5 text-legenda font-semibold text-texto-2 shadow-sm hover:bg-hover">
+            <PopoverTrigger className="botao botao-fantasma botao-mini">
               <SlidersHorizontal className="h-3.5 w-3.5" /> Campos{camposVisiveis.length > 0 && <span className="rounded-xl bg-petroleo px-1.5 text-micro text-claro">{camposVisiveis.length}</span>}
             </PopoverTrigger>
             <PopoverContent align="end" className="w-64 space-y-0.5 p-2">
@@ -167,7 +166,7 @@ export function VisaoCalendario({
                 const marcado = filtros.campos.includes(c.id)
                 const novos = marcado ? filtros.campos.filter((id) => id !== c.id) : [...filtros.campos, c.id]
                 return (
-                  <Link key={c.id} href={enderecoDaVisao(caminho, { ...filtros, campos: novos })} replace scroll={false} className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-rotulo hover:bg-hover">
+                  <Link key={c.id} href={enderecoDaVisao(caminho, { ...filtros, campos: novos })} replace scroll={false} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-rotulo hover:bg-hover">
                     <span className={`flex h-4 w-4 items-center justify-center rounded border text-micro ${marcado ? 'border-petroleo bg-petroleo text-claro' : 'border-borda'}`}>{marcado && '✓'}</span>
                     <span className="truncate">{c.nome}</span>
                   </Link>
@@ -176,10 +175,10 @@ export function VisaoCalendario({
             </PopoverContent>
           </Popover>
         )}
-        <div className="controle flex items-center gap-1 rounded-xl  bg-white p-0.5">
-          <button type="button" aria-label="Mês anterior" onClick={() => setAnoMes(moverMes(anoMes, -1))} className="rounded-xl p-1.5 text-texto-2 hover:bg-hover"><ChevronLeft className="h-4 w-4" /></button>
-          <button type="button" onClick={() => setAnoMes(hoje.slice(0, 7))} className="rounded-xl px-2.5 py-1 text-legenda font-semibold text-texto-2 hover:bg-hover">Hoje</button>
-          <button type="button" aria-label="Próximo mês" onClick={() => setAnoMes(moverMes(anoMes, 1))} className="rounded-xl p-1.5 text-texto-2 hover:bg-hover"><ChevronRight className="h-4 w-4" /></button>
+        <div className="flex items-center gap-1">
+          <button type="button" aria-label="Mês anterior" onClick={() => setAnoMes(moverMes(anoMes, -1))} className="botao botao-fantasma botao-icone botao-mini"><ChevronLeft className="h-4 w-4" /></button>
+          <button type="button" onClick={() => setAnoMes(hoje.slice(0, 7))} className="botao botao-fantasma botao-mini">Hoje</button>
+          <button type="button" aria-label="Próximo mês" onClick={() => setAnoMes(moverMes(anoMes, 1))} className="botao botao-fantasma botao-icone botao-mini"><ChevronRight className="h-4 w-4" /></button>
         </div>
         </div>
       </div>
@@ -267,7 +266,7 @@ export function VisaoCalendario({
               <div className="flex flex-wrap gap-2">
                 {emAtraso.slice(0, 12).map((tarefa) => (
                   <Arrastavel key={tarefa.id} id={tarefa.id}>{() => (
-                <Link draggable={false} href={`/tarefas/${tarefa.id}`} scroll={false} className="controle block rounded-xl border border-perigo/40 bg-white px-2.5 py-1 text-legenda font-medium text-texto-2 hover:border-marca-clara hover:text-marca-escura">{tarefa.titulo}</Link>
+                <Link draggable={false} href={`/tarefas/${tarefa.id}`} scroll={false} className="block rounded-xl border border-perigo/40 bg-white px-2.5 py-1 text-legenda font-medium text-texto-2 hover:border-marca-clara hover:text-marca-escura">{tarefa.titulo}</Link>
                   )}</Arrastavel>
                 ))}
                 {emAtraso.length > 12 && <span className="px-2 py-1 text-legenda text-texto-3">+{emAtraso.length - 12}</span>}
@@ -278,7 +277,7 @@ export function VisaoCalendario({
           <div className="flex flex-wrap gap-2">
             {semData.slice(0, 12).map((tarefa) => (
               <Arrastavel key={tarefa.id} id={tarefa.id}>{() => (
-                <Link draggable={false} href={`/tarefas/${tarefa.id}`} scroll={false} className="controle block rounded-xl  bg-white px-2.5 py-1 text-legenda font-medium text-texto-2 hover:border-marca-clara hover:text-marca-escura">{tarefa.titulo}</Link>
+                <Link draggable={false} href={`/tarefas/${tarefa.id}`} scroll={false} className="block rounded-xl  bg-white px-2.5 py-1 text-legenda font-medium text-texto-2 hover:border-marca-clara hover:text-marca-escura">{tarefa.titulo}</Link>
               )}</Arrastavel>
             ))}
             {semData.length > 12 && <span className="px-2 py-1 text-legenda text-texto-3">+{semData.length - 12}</span>}

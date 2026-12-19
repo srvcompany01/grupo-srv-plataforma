@@ -29,11 +29,11 @@ export function SalvarVisao({ listaId, caminho, params, alterada, temSalva, vist
   if (alterada) {
     return (
       <div className="flex items-center gap-1.5" role="group" aria-label="Visualização alterada">
-        <button type="button" onClick={salvar} disabled={pendente} className="b-pri" title="Salvar visualização">
+        <button type="button" onClick={salvar} disabled={pendente} className="botao botao-primario botao-mini" title="Salvar visualização">
           <Ic n="save" s={16} /> Salvar visualização
         </button>
         {/* URL limpa: volta para a salva (ou o original). */}
-        <button type="button" onClick={() => router.replace(caminho, { scroll: false })} disabled={pendente} className="b-ghost" title="Descartar as mudanças desta tela">
+        <button type="button" onClick={() => router.replace(caminho, { scroll: false })} disabled={pendente} className="botao botao-fantasma botao-mini" title="Descartar as mudanças desta tela">
           <Ic n="undo" s={16} /> Descartar
         </button>
       </div>
@@ -42,15 +42,15 @@ export function SalvarVisao({ listaId, caminho, params, alterada, temSalva, vist
   if (temSalva) {
     return (
       <div className="flex items-center gap-1.5 text-rotulo text-texto-2">
-        <span className="b-icon" title="Visualização salva" style={{ color: 'var(--ok)' }}><Ic n="save" s={16} fill /></span>
-        <button type="button" onClick={restaurar} disabled={pendente} className="b-ghost" title="Apaga a visualização salva e volta ao original">
+        <span className="botao botao-fantasma botao-icone botao-mini" title="Visualização salva" style={{ color: 'var(--ok)' }}><Ic n="save" s={16} fill /></span>
+        <button type="button" onClick={restaurar} disabled={pendente} className="botao botao-fantasma botao-mini" title="Apaga a visualização salva e volta ao original">
           Voltar ao original
         </button>
       </div>
     )
   }
   return (
-    <button type="button" className="b-icon" title="Salvar visualização" aria-label="Salvar visualização" onClick={() => toast('Mude o agrupamento, os filtros ou as colunas para poder salvar a visualização.')}>
+    <button type="button" className="botao botao-fantasma botao-icone botao-mini" title="Salvar visualização" aria-label="Salvar visualização" onClick={() => toast('Mude o agrupamento, os filtros ou as colunas para poder salvar a visualização.')}>
       <Ic n="save" s={16} />
     </button>
   )

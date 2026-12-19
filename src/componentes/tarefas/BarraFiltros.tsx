@@ -29,9 +29,9 @@ const ROTULO_PRAZO: Record<FiltroPrazo, string> = {
   'sem-prazo': 'Sem vencimento',
 }
 
-const botao = 'inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-rotulo font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-petroleo/20'
-// Filtro ativo = chip cheio na cor de ação; inativo = contorno neutro. As chaves seguem só para compatibilidade com os chamadores.
-const ATIVO = 'border-petroleo bg-petroleo text-claro'
+// Filtro ativo = botão cheio na cor de ação; inativo = contorno neutro. As chaves seguem só para compatibilidade com os chamadores.
+const botao = 'botao botao-mini'
+const ATIVO = 'ativo'
 const TOM = { violeta: ATIVO, azul: ATIVO, rosa: ATIVO, âmbar: ATIVO, verde: ATIVO } as const
 
 type ChaveMulti = 'responsaveis' | 'status' | 'tags' | 'clientes' | 'prioridades'
@@ -57,7 +57,7 @@ function Multi({
   if (!opcoes.length) return null
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={`${botao} ${marcados.length ? TOM[tom] : 'border-borda bg-white text-texto-2 hover:bg-hover'}`}>
+      <DropdownMenuTrigger className={`${botao} ${marcados.length ? TOM[tom] : ''}`}>
         <Icone className={`h-3.5 w-3.5 ${marcados.length ? '' : 'text-texto-3'}`} />
         {rotulo}
         {marcados.length > 0 && ` · ${marcados.length}`}
@@ -123,7 +123,7 @@ export function BarraFiltros({
           <DropdownMenuTrigger
             aria-label={`Agrupar por: ${rotuloAgrupamento}`}
             title="Agrupar por"
-            className="b-pill"
+            className="botao botao-mini"
           >
             <Ic n="layers" s={15} style={{ color: 'var(--text-2)' }} />
             {rotuloAgrupamento}
@@ -145,7 +145,7 @@ export function BarraFiltros({
       {comAgrupamento && (
         <>
           <Popover>
-            <PopoverTrigger title="Subtarefas" aria-label="Opções de subtarefas" className={`b-icon ${filtros.subtarefas === 'planas' || filtros.expandidas ? 'on' : ''}`} style={filtros.subtarefas === 'planas' ? { background: 'var(--bg-active)', color: 'var(--text)' } : undefined}><Ic n="account_tree" s={16} /></PopoverTrigger>
+            <PopoverTrigger title="Subtarefas" aria-label="Opções de subtarefas" className={`botao botao-fantasma botao-icone botao-mini ${filtros.subtarefas === 'planas' || filtros.expandidas ? 'ativo' : ''}`}><Ic n="account_tree" s={16} /></PopoverTrigger>
             <PopoverContent align="start" className="w-80 gap-3 p-3">
               {([
                 { chave: 'expandidas', titulo: 'Expandir subtarefas', texto: 'As tarefas já abrem mostrando as subtarefas.', ligado: filtros.expandidas, desabilitado: filtros.subtarefas === 'planas', mudar: () => aplicar({ expandidas: !filtros.expandidas }) },
@@ -160,11 +160,11 @@ export function BarraFiltros({
               ))}
             </PopoverContent>
           </Popover>
-          <button type="button" title="Colunas" aria-label="Colunas" onClick={() => window.dispatchEvent(new Event(EVENTO_ABRIR_COLUNAS))} className="b-icon"><Ic n="view_week" s={16} /></button>
+          <button type="button" title="Colunas" aria-label="Colunas" onClick={() => window.dispatchEvent(new Event(EVENTO_ABRIR_COLUNAS))} className="botao botao-fantasma botao-icone botao-mini"><Ic n="view_week" s={16} /></button>
         </>
       )}
       <Popover>
-        <PopoverTrigger className={`b-ghost ml-auto ${nFiltros ? 'on' : ''}`}>
+        <PopoverTrigger className={`botao botao-fantasma botao-mini ml-auto ${nFiltros ? 'ativo' : ''}`}>
           <Ic n="filter_list" s={16} /> Filtro{nFiltros > 0 && <span style={{ minWidth: 16, height: 16, padding: '0 4px', borderRadius: 4, background: 'var(--primary)', color: 'var(--on-primary)', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{nFiltros}</span>}
         </PopoverTrigger>
         <PopoverContent align="start" className="flex w-[22rem] flex-wrap gap-2 p-3">
@@ -174,7 +174,7 @@ export function BarraFiltros({
       <Multi filtros={filtros} aplicar={aplicar} rotulo="Etiqueta" chave="tags" opcoes={tags} Icone={Tags} tom="rosa" />
       {clientes && <Multi filtros={filtros} aplicar={aplicar} rotulo="Tag do cliente" chave="clientes" opcoes={clientes.map((cliente) => ({ ...cliente, nome: `@${cliente.nome}` }))} Icone={Tags} tom="verde" />}
       <DropdownMenu>
-        <DropdownMenuTrigger className={`${botao} ${filtros.prazo ? ATIVO : 'border-borda bg-white text-texto-2 hover:bg-hover'}`}>
+        <DropdownMenuTrigger className={`${botao} ${filtros.prazo ? ATIVO : ''}`}>
           {filtros.prazo ? ROTULO_PRAZO[filtros.prazo] : 'Vencimento'}
           <ChevronDown className="h-3 w-3" />
         </DropdownMenuTrigger>
@@ -195,7 +195,7 @@ export function BarraFiltros({
           aria-label="Mês de referência"
           value={filtros.mes?.slice(0, 7) ?? ''}
           onChange={(e) => aplicar({ mes: e.target.value ? `${e.target.value}-01` : null })}
-          className={`${botao} border-borda bg-white text-texto-2`}
+          className="campo campo-mini w-auto"
         />
       )}
         </PopoverContent>
@@ -214,9 +214,9 @@ export function BarraFiltros({
           defaultValue={filtros.busca}
           aria-label="Pesquisar tarefas"
           placeholder="Buscar na lista" autoComplete="off"
-          className="h-7 w-full rounded-md border border-borda bg-white pl-7 pr-7 text-[13px] outline-none transition focus-visible:border-[var(--focus)] focus-visible:ring-3 focus-visible:ring-[var(--focus-ring)]"
+          className="campo campo-mini w-full pl-7 pr-7"
         />
-        {filtros.busca && <button type="button" aria-label="Limpar pesquisa" onClick={() => aplicar({ busca: '' })} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-texto-3 hover:bg-hover"><X className="h-3 w-3" /></button>}
+        {filtros.busca && <button type="button" aria-label="Limpar pesquisa" onClick={() => aplicar({ busca: '' })} className="botao botao-fantasma botao-icone botao-mini absolute right-2 top-1/2 -translate-y-1/2"><X className="h-3 w-3" /></button>}
       </form>
       {algum && (
         <button

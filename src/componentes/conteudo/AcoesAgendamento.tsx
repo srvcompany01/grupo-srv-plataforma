@@ -50,7 +50,7 @@ export function AcoesAgendamento({ id, em, alvos, modo, status, hoje }: Props) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger aria-label="Ações do post" disabled={pendente} className="rounded-md p-1.5 text-texto-3 hover:bg-hover hover:text-texto disabled:opacity-50">
+        <DropdownMenuTrigger aria-label="Ações do post" disabled={pendente} className="botao botao-fantasma botao-icone botao-mini">
           <MoreHorizontal className="h-4 w-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
@@ -80,8 +80,8 @@ export function AcoesAgendamento({ id, em, alvos, modo, status, hoje }: Props) {
           </DialogHeader>
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
-              <label className="space-y-1"><span className={rotulo}>Dia</span><input type="date" className={`${campo} h-9`} value={data} onChange={(e) => setData(e.target.value)} /></label>
-              <label className="space-y-1"><span className={rotulo}>Hora</span><input type="time" className={`${campo} h-9`} value={hora} onChange={(e) => setHora(e.target.value)} /></label>
+              <label className="space-y-1"><span className={rotulo}>Dia</span><input type="date" className={campo} value={data} onChange={(e) => setData(e.target.value)} /></label>
+              <label className="space-y-1"><span className={rotulo}>Hora</span><input type="time" className={campo} value={hora} onChange={(e) => setHora(e.target.value)} /></label>
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               {ALVOS.map((a) => (

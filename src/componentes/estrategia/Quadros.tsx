@@ -57,7 +57,7 @@ function Publico() {
           <div className="est-avatar" aria-hidden>{iniciais}</div>
           <div className="min-w-0 flex-1 space-y-2">
             <Texto k="persona.nome" ph="Nome da persona (ex.: Ana, a mãe empreendedora)" className="est-grande" />
-            <div className="border-l-2 border-[#8b5cf6] pl-3 text-texto-2"><Texto k="persona.frase" ph="Uma frase que ela diria…" className="italic" /></div>
+            <div className="border-l-2 border-[#7c3aed] pl-3 text-texto-2"><Texto k="persona.frase" ph="Uma frase que ela diria…" className="italic" /></div>
           </div>
         </div>
         <div className="est-fichas">
@@ -70,15 +70,15 @@ function Publico() {
 
       <Bloco titulo="Mapa de empatia" sub="Coloque-se no lugar da persona: o que ela pensa, vê, ouve e faz.">
         <div className="est-empatia">
-          {quadrante(pensa, '#8b5cf6', 'tl')}
-          {quadrante(ve, '#3b82f6', 'tr')}
-          {quadrante(ouve, '#f59e0b', 'bl')}
+          {quadrante(pensa, '#7c3aed', 'tl')}
+          {quadrante(ve, '#1d6fe0', 'tr')}
+          {quadrante(ouve, '#e08a00', 'bl')}
           {quadrante(fala, '#14b8a6', 'br')}
           <div className="est-cabeca" aria-hidden><span>{iniciais}</span><small>{nome || 'Persona'}</small></div>
         </div>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
-          {quadrante(dores, '#ef4444', '')}
-          {quadrante(ganhos, '#22c55e', '')}
+          {quadrante(dores, '#d80d12', '')}
+          {quadrante(ganhos, '#16a34a', '')}
         </div>
       </Bloco>
 
@@ -216,7 +216,7 @@ function Checklist({ nivel, etapa, padrao }: { nivel: NivelChecklist; etapa: str
 
 // ───────────────────────────── Posicionamento e marca ─────────────────────────────
 
-const CORES_CIRCULO = ['#f59e0b', '#3b82f6', '#64748b']
+const CORES_CIRCULO = ['#e08a00', '#1d6fe0', '#64748b']
 
 function Posicionamento() {
   const { d } = useEstrategia()
@@ -304,14 +304,14 @@ function Posicionamento() {
       <div className="grid gap-3 md:grid-cols-2">
         <Bloco titulo="Personalidade e valores">
           <h3 className="est-mini">Personalidade (adjetivos)</h3>
-          <Lista k="personalidade" chips cor="#8b5cf6" ph="+ adjetivo" />
+          <Lista k="personalidade" chips cor="#7c3aed" ph="+ adjetivo" />
           <h3 className="est-mini mt-3">Valores</h3>
           <Lista k="valores" chips cor="#0ea5e9" ph="+ valor" />
         </Bloco>
         <Bloco titulo="Somos / não somos">
           <div className="grid gap-3 sm:grid-cols-2">
-            <div><h3 className="est-mini text-[#16a34a]">Somos</h3><Lista k="somos" cor="#22c55e" /></div>
-            <div><h3 className="est-mini text-[var(--red)]">Não somos</h3><Lista k="naosomos" cor="#ef4444" /></div>
+            <div><h3 className="est-mini text-[#16a34a]">Somos</h3><Lista k="somos" cor="#16a34a" /></div>
+            <div><h3 className="est-mini text-[var(--red)]">Não somos</h3><Lista k="naosomos" cor="#d80d12" /></div>
           </div>
         </Bloco>
       </div>
@@ -323,9 +323,9 @@ function Posicionamento() {
 
       <Bloco titulo="Universo de palavras" sub="O vocabulário da marca: o que usamos e o que nunca dizemos.">
         <h3 className="est-mini text-[#16a34a]">Usamos</h3>
-        <Lista k="palavras.usar" chips cor="#22c55e" ph="+ palavra" />
+        <Lista k="palavras.usar" chips cor="#16a34a" ph="+ palavra" />
         <h3 className="est-mini mt-3 text-[var(--red)]">Evitamos</h3>
-        <Lista k="palavras.evitar" chips riscado cor="#ef4444" ph="+ palavra" />
+        <Lista k="palavras.evitar" chips riscado cor="#d80d12" ph="+ palavra" />
       </Bloco>
     </>
   )
@@ -333,7 +333,7 @@ function Posicionamento() {
 
 // ───────────────────────────── Arquitetura de Receita ─────────────────────────────
 
-const COR_LADO = { aquisicao: '#3b82f6', centro: '#0f172a', expansao: '#22c55e' } as const
+const COR_LADO = { aquisicao: '#1d6fe0', centro: '#0f172a', expansao: '#16a34a' } as const
 
 /** Gravata-borboleta: 3 fatias à esquerda afunilando, o nó no meio e 3 fatias abrindo à direita. */
 function Gravata({ ativa, escolher }: { ativa: string; escolher: (id: string) => void }) {
@@ -475,7 +475,7 @@ function Swot() {
       <Bloco titulo="Estratégias cruzadas" sub="Matriz TOWS: o que fazer com o SWOT.">
         <div className="grid gap-3 md:grid-cols-2">
           {TOWS.map((t, i) => (
-            <div key={t.chave} className="est-cartao" style={{ borderTopColor: ['#22c55e', '#f59e0b', '#3b82f6', '#ef4444'][i] }}>
+            <div key={t.chave} className="est-cartao" style={{ borderTopColor: ['#16a34a', '#e08a00', '#1d6fe0', '#d80d12'][i] }}>
               <h3>{t.rotulo}</h3>
               <p className="est-ajuda">{t.ajuda}</p>
               <Lista k={t.chave} />

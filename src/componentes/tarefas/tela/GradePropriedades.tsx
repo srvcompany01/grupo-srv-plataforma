@@ -150,7 +150,7 @@ export function GradePropriedades({
                     onSubmit={(e) => {
                       e.preventDefault()
                       iniciar(async () => {
-                        if (avisar(await criarEtiquetaAcao(t.id, espacoId, novaTag, '#7b68ee'))) setNovaTag('')
+                        if (avisar(await criarEtiquetaAcao(t.id, espacoId, novaTag, '#7c3aed'))) setNovaTag('')
                       })
                     }}
                   >

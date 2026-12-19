@@ -29,7 +29,7 @@ function Metrica({ rotulo, valor }: { rotulo: string; valor: string }) {
 function Cartao({ a, mostrarGasto }: { a: AnuncioAvaliado; mostrarGasto: boolean }) {
   const diag = [['Qualidade', a.qualidade], ['Engajamento', a.engajamento], ['Conversão', a.conversao]].filter(([, v]) => v) as [string, NonNullable<Ranking>][]
   return (
-    <li className="flex flex-col overflow-hidden rounded-lg border border-borda bg-white">
+    <li className="surface-card flex flex-col overflow-hidden">
       <div className="relative aspect-square bg-fundo">
         {a.imagem && (
           // eslint-disable-next-line @next/next/no-img-element -- imagem do CDN do Meta (URL assinada que expira)
@@ -43,7 +43,7 @@ function Cartao({ a, mostrarGasto }: { a: AnuncioAvaliado; mostrarGasto: boolean
           <p className="truncate text-rotulo font-semibold text-texto" title={a.nome}>{a.titulo || a.nome}</p>
           <p className="flex min-w-0 items-center gap-1.5 text-micro text-texto-3">
             <span
-              className={`shrink-0 rounded-md px-1.5 py-0.5 font-semibold ${a.papel === 'lead' ? 'bg-sucesso-fundo text-sucesso-forte' : 'bg-[#efeafd] text-[#6250d6]'}`}
+              className={`shrink-0 rounded-md px-1.5 py-0.5 font-semibold ${a.papel === 'lead' ? 'bg-sucesso-fundo text-sucesso-forte' : 'bg-[#efeafd] text-[#7c3aed]'}`}
               title={a.papel === 'lead' ? 'Gera conversas/leads: avaliado pelo custo por resultado' : 'Tráfego/conteúdo para o Instagram: traz seguidores e visitas que viram lead depois; avaliado pelo custo do clique, não por leads'}
             >
               {a.papel === 'lead' ? 'Leads' : 'Marca'}
@@ -70,7 +70,7 @@ function Cartao({ a, mostrarGasto }: { a: AnuncioAvaliado; mostrarGasto: boolean
           </ul>
         )}
         {a.link && (
-          <a href={a.link} target="_blank" rel="noreferrer" className="mt-auto inline-flex items-center gap-1 text-legenda font-semibold text-[#0866ff] hover:underline">
+          <a href={a.link} target="_blank" rel="noreferrer" className="mt-auto inline-flex items-center gap-1 text-legenda hover:underline font-medium text-cliente">
             Ver o anúncio publicado <ExternalLink className="h-3 w-3" />
           </a>
         )}
@@ -98,7 +98,7 @@ export async function GaleriaAnuncios({ contaId, periodo, mostrarGasto, seletor,
           <p className="text-legenda text-texto-3">
             {periodo.atalho === 'hoje' ? 'Dados consultados agora na Meta; a própria Meta pode levar alguns minutos para consolidar o dia. ' : 'Dados do Meta, atualizados a cada 30 minutos. '}Cada anúncio é avaliado pelo objetivo da campanha, comparando só com os do mesmo tipo (com 500+ impressões):{' '}
             <strong className="text-sucesso-forte">Leads</strong> (conversas no WhatsApp/Direct, formulário) pelo custo por resultado;{' '}
-            <strong className="text-[#6250d6]">Marca</strong> (tráfego e conteúdo para o Instagram) pelo custo do clique e CTR no link, porque o papel dela é levar pessoas ao perfil, que viram lead depois.
+            <strong className="text-[#7c3aed]">Marca</strong> (tráfego e conteúdo para o Instagram) pelo custo do clique e CTR no link, porque o papel dela é levar pessoas ao perfil, que viram lead depois.
           </p>
         </>
       )}
@@ -126,9 +126,9 @@ function Resumo({ anuncios, mostrarGasto }: { anuncios: AnuncioAvaliado[]; mostr
   return (
     <div className="grid grid-cols-2 gap-2 @xl:grid-cols-4 @5xl:grid-cols-7">
       {itens.map(([r, v]) => (
-        <div key={r} className="rounded-lg border border-borda bg-white p-2.5">
-          <p className="text-micro text-texto-3">{r}</p>
-          <p className="text-destaque font-bold tabular-nums text-texto">{v}</p>
+        <div key={r} className="numero">
+          <p className="numero-rotulo">{r}</p>
+          <p className="numero-valor">{v}</p>
         </div>
       ))}
     </div>

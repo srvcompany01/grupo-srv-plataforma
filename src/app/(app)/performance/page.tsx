@@ -74,9 +74,9 @@ export default async function Performance({ searchParams }: PageProps<'/performa
         </div>
       </div>
 
-      <nav className="flex flex-wrap gap-1 border-b border-borda" aria-label="Seções da Performance">
+      <nav className="abas" aria-label="Seções da Performance">
         {abasVisiveis.map(([a, rotulo, Icone]) => (
-          <Link key={a} href={link(a)} className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-rotulo font-semibold ${aba === a ? 'border-petroleo text-texto' : 'border-transparent text-texto-2 hover:text-texto'}`}>
+          <Link key={a} href={link(a)} className="aba" data-ativo={(aba === a) || undefined}>
             <Icone className="h-3.5 w-3.5" /> {rotulo}
           </Link>
         ))}
@@ -87,14 +87,14 @@ export default async function Performance({ searchParams }: PageProps<'/performa
           <div className="space-y-3">
             <EnviarRelatorio clienteId={escolhido.id} hoje={hoje} temWhatsapp={!!escolhido.whatsapp} />
             <div className="flex flex-wrap items-center gap-2 border-t border-borda pt-3">
-              <a href={`/api/performance/exportar?cliente=${escolhido.id}&${periodoXlsx}`} className={botaoSecundario}><Download className="h-4 w-4" /> Baixar planilha (.xlsx) do período</a>
+              <a href={`/api/performance/exportar?cliente=${escolhido.id}&${periodoXlsx}`} className={`${botaoSecundario} max-w-full`}><Download className="h-4 w-4" /> Baixar planilha (.xlsx) do período</a>
               <span className="text-legenda text-texto-3">A planilha segue o período escolhido no topo (padrão do Resumo e dos canais). Para PDF, gere o relatório acima e use o botão de PDF.</span>
             </div>
           </div>
         </Modulo>
       ) : aba === 'resumo' && (
         <div className="flex flex-wrap items-center gap-2">
-          <a href={`/api/performance/exportar?mes=${mes}`} className={botaoSecundario}><Download className="h-4 w-4" /> Baixar planilha (.xlsx) de todos os clientes no mês</a>
+          <a href={`/api/performance/exportar?mes=${mes}`} className={`${botaoSecundario} max-w-full`}><Download className="h-4 w-4" /> Baixar planilha (.xlsx) de todos os clientes no mês</a>
         </div>
       )}
 

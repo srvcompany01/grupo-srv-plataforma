@@ -31,14 +31,14 @@ export default async function EditorBlog() {
           <p className="eyebrow">Site · SEO</p>
           <h1 className="page-title mt-1">Blog</h1>
         </div>
-        <div className="flex gap-2">
-          <a href="/blog" target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-borda bg-white px-3 text-rotulo font-medium hover:bg-hover"><Eye className="h-3.5 w-3.5" /> Ver o blog</a>
+        <div className="flex flex-wrap gap-2">
+          <a href="/blog" target="_blank" rel="noreferrer" className="botao"><Eye className="h-3.5 w-3.5" /> Ver o blog</a>
           <ImportarArtigo />
           <Link href="/editor-blog/novo" className={botaoPrimario}><Plus className="h-3.5 w-3.5" /> Novo artigo</Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {[
           ['Publicados', publicados.length],
           ['Rascunhos e agendados', posts.length - publicados.length],
@@ -46,9 +46,9 @@ export default async function EditorBlog() {
           ['Cliques no CTA (90 dias)', [...numeros.values()].reduce((s, d) => s + d.cliquesCta + d.cliquesCta2, 0)],
           ['Inscritos na newsletter', lista.length],
         ].map(([r, v]) => (
-          <div key={r} className="rounded-lg border border-borda bg-white p-3">
-            <p className="text-micro text-texto-3">{r}</p>
-            <p className="text-destaque font-bold tabular-nums">{Number(v).toLocaleString('pt-BR')}</p>
+          <div key={r} className="numero">
+            <p className="numero-rotulo">{r}</p>
+            <p className="numero-valor">{Number(v).toLocaleString('pt-BR')}</p>
           </div>
         ))}
       </div>
@@ -105,7 +105,7 @@ export default async function EditorBlog() {
         <Modulo icone={UserPen} titulo="Autores" descricao="Quem assina os artigos: nome, cargo e uma bio curta mostram experiência (o Google valoriza)">
           <GerenciarAutores autores={listaAutores} />
         </Modulo>
-        <Modulo icone={Mail} titulo="Newsletter" descricao={`${lista.length} inscritos pelo blog`} acoes={lista.length > 0 ? <a href="/editor-blog/inscritos.csv" className="text-rotulo font-semibold text-petroleo hover:underline">Baixar CSV</a> : undefined}>
+        <Modulo icone={Mail} titulo="Newsletter" descricao={`${lista.length} inscritos pelo blog`} acoes={lista.length > 0 ? <a href="/editor-blog/inscritos.csv" className="text-rotulo hover:underline font-medium text-cliente">Baixar CSV</a> : undefined}>
           {lista.length === 0 ? (
             <p className="py-4 text-center text-rotulo text-texto-3">Ninguém se inscreveu ainda.</p>
           ) : (

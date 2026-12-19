@@ -25,7 +25,7 @@ export default async function Clientes() {
           </span>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-borda bg-white">
+        <div className="surface-card overflow-hidden">
           <div className="hidden grid-cols-[minmax(0,1fr)_140px_440px] gap-4 border-b border-borda px-4 py-2 text-xs font-medium text-texto-3 sm:grid">
             <span>Nome</span>
             <span>Pendentes</span>

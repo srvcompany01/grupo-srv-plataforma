@@ -48,7 +48,7 @@ export function FormResposta({ token, postId, versaoNumero }: { token: string; p
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-borda bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+    <div className="surface-card space-y-3 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
       {!nomeSalvo && (
         <label className="block space-y-1.5">
           <span className={rotulo}>Seu nome</span>
@@ -81,7 +81,7 @@ export function FormResposta({ token, postId, versaoNumero }: { token: string; p
 
       {decisao === 'ajuste' ? (
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" disabled={enviando} onClick={() => setDecisao(null)} className={`${botaoSecundario} h-11`}>
+          <button type="button" disabled={enviando} onClick={() => setDecisao(null)} className={`${botaoSecundario} botao-grande`}>
             Voltar
           </button>
           <button type="button" disabled={enviando} onClick={() => enviar('ajuste')} className={`${botao} h-11 bg-st-ajuste text-claro hover:brightness-95`}>
@@ -94,11 +94,11 @@ export function FormResposta({ token, postId, versaoNumero }: { token: string; p
             type="button"
             disabled={enviando}
             onClick={() => setDecisao('ajuste')}
-            className={`${botaoSecundario} h-11 text-sm`}
+            className={`${botaoSecundario} botao-grande`}
           >
             <Icone nome="mensagem" className="h-4 w-4" /> Pedir ajuste
           </button>
-          <button type="button" disabled={enviando} onClick={() => enviar('aprovado')} className={`${botaoPrimario} h-11 text-sm`}>
+          <button type="button" disabled={enviando} onClick={() => enviar('aprovado')} className={`${botaoPrimario} botao-grande`}>
             {enviando ? 'Enviando…' : (
               <>
                 <Icone nome="check" className="h-4 w-4" /> Aprovar

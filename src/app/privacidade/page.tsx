@@ -33,7 +33,7 @@ export default function Privacidade() {
       <h2>Seus direitos e como desconectar</h2>
       <p>A conta Google pode ser desconectada a qualquer momento pela própria plataforma ou em myaccount.google.com/permissions. Pedidos de acesso, correção ou exclusão de dados (LGPD) podem ser feitos pelos canais de atendimento da Grupo SRV.</p>
 
-      <p><Link href="/sobre" className="font-semibold text-petroleo hover:underline">Sobre a plataforma</Link></p>
+      <p><Link href="/sobre" className="hover:underline font-medium text-cliente">Sobre a plataforma</Link></p>
     </main>
   )
 }

@@ -27,7 +27,7 @@ export function VincularListas({ documentoId, vinculadas, todas, podeEditar }: {
 
   return (
     <Popover>
-      <PopoverTrigger className={`${botaoFantasma} gap-1.5`}>
+      <PopoverTrigger className={botaoFantasma}>
         <ListChecks className="h-3.5 w-3.5" /> {vinculadas.length ? `${vinculadas.length} ${vinculadas.length === 1 ? 'lista' : 'listas'}` : 'Vincular a listas'}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 space-y-2 p-3">
@@ -43,7 +43,7 @@ export function VincularListas({ documentoId, vinculadas, todas, podeEditar }: {
         </div>
         {podeEditar && (
           <>
-            <input className={`${campo} h-8`} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar lista para vincular…" />
+            <input className={campo} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar lista para vincular…" />
             <div className="max-h-48 overflow-y-auto">
               {opcoes.map((l) => (
                 <button key={l.id} type="button" onClick={() => mudar(() => vincularListaAcao(documentoId, l.id))} className="flex w-full flex-col rounded-md px-2 py-1 text-left hover:bg-hover">

@@ -48,12 +48,12 @@ export default async function PaginaEspaco({ params, searchParams }: PageProps<'
         </div>
       </header>
       {abas.length > 1 && (
-        <nav className="flex gap-6 border-b border-borda">
+        <nav className="abas">
           {abas.map(([a, rotulo]) => (
             <Link
               key={a}
               href={a === 'tarefas' ? `/espacos/${id}` : `/espacos/${id}?aba=${a}`}
-              className={`-mb-px border-b-2 pb-2.5 text-corpo font-semibold ${aba === a ? 'border-texto text-texto' : 'border-transparent text-texto-2 hover:text-texto'}`}
+              className="aba" data-ativo={(aba === a) || undefined}
             >
               {rotulo}
             </Link>
@@ -123,7 +123,7 @@ async function AbaMembros({ espacoId, podePromover }: { espacoId: string; podePr
   const espaco = espacos.find((e) => e.id === espacoId)
   if (!espaco) notFound()
   return (
-    <div className="rounded-lg border border-borda bg-white p-5">
+    <div className="surface-card p-5">
       <MembrosEspaco espaco={espaco} equipe={equipe} podePromover={podePromover} />
     </div>
   )

@@ -12,8 +12,8 @@ export default function Sobre() {
       <p>Com a autorização da conta Google da agência, a plataforma lê os resultados das campanhas do Google Ads e as métricas dos perfis do Google Meu Negócio dos clientes que a agência gerencia, e publica nesses perfis os posts aprovados pelos clientes. Pessoas da equipe também podem ligar o próprio Google Agenda para sincronizar compromissos.</p>
       <p>O acesso é restrito à equipe da agência e aos clientes, por link próprio.</p>
       <p className="flex gap-4">
-        <Link href="/privacidade" className="font-semibold text-petroleo hover:underline">Política de Privacidade</Link>
-        <Link href="/login" className="font-semibold text-petroleo hover:underline">Entrar</Link>
+        <Link href="/privacidade" className="hover:underline font-medium text-cliente">Política de Privacidade</Link>
+        <Link href="/login" className="hover:underline font-medium text-cliente">Entrar</Link>
       </p>
     </main>
   )

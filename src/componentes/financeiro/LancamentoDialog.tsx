@@ -44,7 +44,7 @@ export function LancamentoDialog({ lancamento, clientes, hoje, tipoInicial = 'en
   return (
     <Dialog open={aberto} onOpenChange={setAberto}>
       {lancamento ? (
-        <DialogTrigger aria-label="Editar lançamento" title="Editar" className="rounded p-1 text-texto-3 hover:bg-hover hover:text-texto"><Pencil className="h-3.5 w-3.5" /></DialogTrigger>
+        <DialogTrigger aria-label="Editar lançamento" title="Editar" className="botao botao-fantasma botao-icone botao-mini"><Pencil className="h-3.5 w-3.5" /></DialogTrigger>
       ) : (
         <DialogTrigger className={botaoPrimario}><Plus className="h-3.5 w-3.5" /> Novo lançamento</DialogTrigger>
       )}
@@ -64,36 +64,36 @@ export function LancamentoDialog({ lancamento, clientes, hoje, tipoInicial = 'en
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1 text-legenda text-texto-3">
               Valor (R$)
-              <input className={`${campo} h-9`} inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="1.500,00" autoFocus />
+              <input className={campo} inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="1.500,00" autoFocus />
             </label>
             <label className="space-y-1 text-legenda text-texto-3">
               Data
-              <input type="date" className={`${campo} h-9`} value={data} onChange={(e) => setData(e.target.value)} />
+              <input type="date" className={campo} value={data} onChange={(e) => setData(e.target.value)} />
             </label>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1 text-legenda text-texto-3">
               Categoria
-              <select className={`${campo} h-9`} value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+              <select className={campo} value={categoria} onChange={(e) => setCategoria(e.target.value)}>
                 {categorias.map((c) => <option key={c}>{c}</option>)}
               </select>
             </label>
             <label className="space-y-1 text-legenda text-texto-3">
               Cliente (opcional)
-              <select className={`${campo} h-9`} value={clienteId} onChange={(e) => setClienteId(e.target.value)}>
+              <select className={campo} value={clienteId} onChange={(e) => setClienteId(e.target.value)}>
                 <option value="">Nenhum</option>
                 {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
               </select>
             </label>
           </div>
-          <input className={`${campo} h-9`} value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Descrição (ex.: Meta Ads — Padaria)" maxLength={200} />
+          <input className={campo} value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Descrição (ex.: Meta Ads — Padaria)" maxLength={200} />
           <label className="flex items-center gap-2 text-rotulo">
             <input type="checkbox" checked={pago} onChange={(e) => setPago(e.target.checked)} /> {tipo === 'entrada' ? 'Já recebido' : 'Já pago'}
           </label>
           {!lancamento && (
             <label className="flex items-center gap-2 text-rotulo text-texto-2">
               Repetir por
-              <input type="number" min={1} max={36} value={meses} onChange={(e) => setMeses(Math.min(36, Math.max(1, Number(e.target.value) || 1)))} className={`${campo} h-8 w-16 px-2`} aria-label="Meses" />
+              <input type="number" min={1} max={36} value={meses} onChange={(e) => setMeses(Math.min(36, Math.max(1, Number(e.target.value) || 1)))} className={`${campo} w-16`} aria-label="Meses" />
               {meses > 1 ? 'meses (os próximos ficam pendentes)' : 'mês (sem repetir)'}
             </label>
           )}

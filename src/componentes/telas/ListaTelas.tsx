@@ -49,13 +49,13 @@ export function ListaTelas({ tipo, telas, euId }: { tipo: TipoTela; telas: Resum
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {telas.map((tela) => (
-            <li key={tela.id} className="group relative rounded-lg border border-borda p-3 transition hover:border-borda-forte hover:shadow-sm">
+            <li key={tela.id} className="surface-card group relative p-4 transition hover:border-borda-forte">
               <Link href={`${t.base}/${tela.id}`} className="block">
                 <span className="block truncate text-corpo font-semibold text-texto">{tela.titulo}</span>
                 <span className="mt-1 block truncate text-legenda text-texto-3">{tela.donoNome ?? '—'} · atualizado em {dia.format(new Date(tela.atualizadoEm))}</span>
               </Link>
               {(tela.donoId === euId) && (
-                <button type="button" disabled={pendente} onClick={() => excluir(tela)} aria-label={`Excluir ${tela.titulo}`} title="Excluir" className="absolute right-2 top-2 rounded p-1 text-texto-3 opacity-0 hover:bg-hover hover:text-perigo focus-visible:opacity-100 group-hover:opacity-100">
+                <button type="button" disabled={pendente} onClick={() => excluir(tela)} aria-label={`Excluir ${tela.titulo}`} title="Excluir" className="botao botao-fantasma botao-icone botao-mini botao-excluir absolute right-2 top-2 opacity-0 focus-visible:opacity-100 group-hover:opacity-100">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               )}

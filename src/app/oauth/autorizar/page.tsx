@@ -10,7 +10,7 @@ export const metadata = { title: 'Conectar ao Claude · Grupo SRV' }
 
 const Cartao = ({ children }: { children: React.ReactNode }) => (
   <main className="flex min-h-dvh items-center justify-center bg-fundo p-4">
-    <div className="w-full max-w-md space-y-4 rounded-2xl border border-borda bg-white p-6 shadow-sm">{children}</div>
+    <div className="surface-card w-full max-w-md space-y-4 p-6">{children}</div>
   </main>
 )
 
@@ -43,7 +43,7 @@ export default async function Autorizar({ searchParams }: PageProps<'/oauth/auto
   return (
     <Cartao>
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e6f0fb] text-[#2a78d6]"><ShieldCheck className="h-5 w-5" /></span>
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e6f0fb] text-[#1d6fe0]"><ShieldCheck className="h-5 w-5" /></span>
         <div>
           <h1 className="text-destaque font-bold">Conectar {cliente.nome || 'o app do Claude'}</h1>
           <p className="text-legenda text-texto-3">à Plataforma Grupo SRV</p>

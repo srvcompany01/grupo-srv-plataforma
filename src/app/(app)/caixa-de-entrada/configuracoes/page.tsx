@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import Link from 'next/link'
 import { Ic } from '@/componentes/app/Ic'
 import { exigirEquipe } from '@/infra/supabase/sessao'
@@ -20,16 +21,13 @@ export default async function ConfiguracoesDaCaixa({ searchParams }: { searchPar
   const drive = driveConfigurado()
   const email = emailDaContaDoDrive()
   return (
-    <div>
-      <header className="sticky top-0 z-10 flex h-10 items-center gap-2 border-b border-borda-fraca bg-white px-3">
-        <Link href="/caixa-de-entrada" className="text-[13px] text-texto-2 hover:text-texto">Caixa de entrada</Link>
-        <span className="text-texto-3">/</span>
-        <h1 className="flex items-center gap-2 text-destaque font-semibold"><Ic n="settings" s={16} style={{ color: 'var(--text-2)' }} /> Configurações</h1>
-        <div className="ml-auto"><SeletorCliente clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={cliente?.id ?? ''} base="/caixa-de-entrada/configuracoes" /></div>
-      </header>
-      <div className="mx-auto grid max-w-[1000px] gap-4 p-3 md:grid-cols-[minmax(0,1.3fr)_minmax(260px,1fr)]">
+    <div className="page-shell">
+      <CabecalhoPagina assunto={<Link href="/caixa-de-entrada" className="hover:underline">Caixa de entrada</Link>} titulo="Configurações">
+        <SeletorCliente clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={cliente?.id ?? ''} base="/caixa-de-entrada/configuracoes" />
+      </CabecalhoPagina>
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(260px,1fr)]">
         {cliente && ficha ? <FichaDeConteudo key={cliente.id} clienteId={cliente.id} clienteNome={cliente.nome} ficha={ficha} /> : <p className="text-corpo text-texto-3">Nenhum cliente ativo cadastrado.</p>}
-        <aside className="h-fit space-y-2 rounded-lg border border-borda p-3 text-[13px]">
+        <aside className="h-fit space-y-2 surface-card p-5 text-[13px]">
           <h2 className="font-semibold">Google Drive</h2>
           {drive ? (
             <>

@@ -6,7 +6,7 @@ import { GraficoDiario } from './GraficoDiario'
 import { SeloTom } from './tom'
 
 /** Cor de cada formato (identidade fixa, a mesma em todos os clientes). */
-export const COR_FORMATO_IG: Record<string, string> = { Reels: '#e87ba4', Carrossel: '#6250d6', Foto: '#2a78d6', 'Vídeo': '#eb6834' }
+export const COR_FORMATO_IG: Record<string, string> = { Reels: '#db2777', Carrossel: '#7c3aed', Foto: '#1d6fe0', 'Vídeo': '#e0620d' }
 
 const numero = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 })
 const pct = (n: number) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
@@ -30,13 +30,13 @@ export function InstagramInsights({ ig, dias, cliquesLinkBio, seguidoresPagos }:
       {seg && <SeguidoresDoPeriodo s={seg} />}
       <Numeros
         itens={[
-          { rotulo: 'Seguidores', valor: numero.format(ig.seguidores), extra: ig.novosSeguidores ? `${ig.novosSeguidores > 0 ? '▲ +' : '▼ '}${numero.format(ig.novosSeguidores)} no período` : undefined, tom: tomVariacao(ig.novosSeguidores), rotuloTom: ig.novosSeguidores > 0 ? 'Crescendo' : 'Caindo', icone: Users, cor: '#6250d6' },
-          { rotulo: 'Alcance dos posts', valor: numero.format(organico.alcance), extra: ig.seguidores && organico.posts ? `${pct((organico.alcance / organico.posts / ig.seguidores) * 100)} da base por post` : undefined, tom: organico.posts ? tomAlcanceBase(organico.alcance / organico.posts, ig.seguidores) : undefined, icone: Radar, cor: '#2a78d6' },
-          { rotulo: 'Visualizações dos posts', valor: numero.format(organico.visualizacoes), icone: Eye, cor: '#1baf7a' },
-          { rotulo: 'Interações nos posts', valor: numero.format(organico.interacoes), extra: engajamentoOrganico(ig) === null ? 'sem posts no período' : `${pct(engajamentoOrganico(ig)!)} de engajamento`, tom: engajamentoOrganico(ig) === null ? undefined : tomEngajamento(engajamentoOrganico(ig)!), icone: Heart, cor: '#e87ba4' },
-          { rotulo: 'Posts', valor: String(ig.posts.length), extra: `${porSemana.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por semana`, tom: tomFrequencia(porSemana), icone: LayoutGrid, cor: '#eb6834' },
-          ...(cliquesLinkBio === undefined ? [] : [{ rotulo: 'Cliques no link da bio', valor: cliquesLinkBio === null ? '—' : numero.format(cliquesLinkBio), extra: cliquesLinkBio === null ? 'sem link rastreado na bio' : 'pelo link da plataforma', icone: Link2, cor: '#1baf7a' }]),
-          { rotulo: 'Toques nos botões de contato', valor: numero.format(ig.cliquesPerfil), extra: 'ligar, rota e e-mail do perfil', icone: Radar, cor: '#6250d6' },
+          { rotulo: 'Seguidores', valor: numero.format(ig.seguidores), extra: ig.novosSeguidores ? `${ig.novosSeguidores > 0 ? '▲ +' : '▼ '}${numero.format(ig.novosSeguidores)} no período` : undefined, tom: tomVariacao(ig.novosSeguidores), rotuloTom: ig.novosSeguidores > 0 ? 'Crescendo' : 'Caindo', icone: Users, cor: '#7c3aed' },
+          { rotulo: 'Alcance dos posts', valor: numero.format(organico.alcance), extra: ig.seguidores && organico.posts ? `${pct((organico.alcance / organico.posts / ig.seguidores) * 100)} da base por post` : undefined, tom: organico.posts ? tomAlcanceBase(organico.alcance / organico.posts, ig.seguidores) : undefined, icone: Radar, cor: '#1d6fe0' },
+          { rotulo: 'Visualizações dos posts', valor: numero.format(organico.visualizacoes), icone: Eye, cor: '#16a34a' },
+          { rotulo: 'Interações nos posts', valor: numero.format(organico.interacoes), extra: engajamentoOrganico(ig) === null ? 'sem posts no período' : `${pct(engajamentoOrganico(ig)!)} de engajamento`, tom: engajamentoOrganico(ig) === null ? undefined : tomEngajamento(engajamentoOrganico(ig)!), icone: Heart, cor: '#db2777' },
+          { rotulo: 'Posts', valor: String(ig.posts.length), extra: `${porSemana.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por semana`, tom: tomFrequencia(porSemana), icone: LayoutGrid, cor: '#e0620d' },
+          ...(cliquesLinkBio === undefined ? [] : [{ rotulo: 'Cliques no link da bio', valor: cliquesLinkBio === null ? '—' : numero.format(cliquesLinkBio), extra: cliquesLinkBio === null ? 'sem link rastreado na bio' : 'pelo link da plataforma', icone: Link2, cor: '#16a34a' }]),
+          { rotulo: 'Toques nos botões de contato', valor: numero.format(ig.cliquesPerfil), extra: 'ligar, rota e e-mail do perfil', icone: Radar, cor: '#7c3aed' },
         ]}
       />
       <GraficoDiario titulo="Alcance dos posts pela data de publicação" dias={dias} series={[{ nome: 'Posts orgânicos', valores: dias.map((d) => porDia.get(d) ?? 0) }]} formato={(n) => numero.format(n)} tipo="barras" />
@@ -71,7 +71,7 @@ export function InstagramInsights({ ig, dias, cliquesLinkBio, seguidoresPagos }:
           <p className="mb-2 text-legenda font-semibold text-texto-2">Melhores posts do período</p>
           <ul className="grid grid-cols-2 gap-2 @xl:grid-cols-3 @4xl:grid-cols-6">
             {melhores.map((p) => (
-              <li key={p.id} className="overflow-hidden rounded-lg border border-borda bg-white">
+              <li key={p.id} className="surface-card overflow-hidden">
                 <a href={p.link} target="_blank" rel="noreferrer" className="block">
                   <div className="relative aspect-square bg-fundo">
                     {p.imagem && (
@@ -83,7 +83,7 @@ export function InstagramInsights({ ig, dias, cliquesLinkBio, seguidoresPagos }:
                   </div>
                   <div className="space-y-0.5 p-2">
                     <p className="flex items-center justify-between text-micro text-texto-3"><span>{quando.format(new Date(p.em))}</span><ExternalLink className="h-3 w-3" /></p>
-                    <p className="flex items-center gap-1 text-rotulo font-semibold tabular-nums text-texto"><Heart className="h-3.5 w-3.5" style={{ color: '#e87ba4' }} aria-hidden />{numero.format(p.interacoes)} interações</p>
+                    <p className="flex items-center gap-1 text-rotulo font-semibold tabular-nums text-texto"><Heart className="h-3.5 w-3.5" style={{ color: '#db2777' }} aria-hidden />{numero.format(p.interacoes)} interações</p>
                     <p className="text-micro text-texto-3">{numero.format(p.alcance)} de alcance · {numero.format(p.salvamentos)} salvos</p>
                   </div>
                 </a>

@@ -90,7 +90,7 @@ export function DestinoDoVideo({ aberto, aoFechar, itemId, nome, arvore, atual }
           <p className="text-legenda text-texto-3">{modo === 'existente' ? 'Em "na tarefa que já existe" só aparecem posts (as subtarefas da lista de conteúdo). A tarefa-mãe não é um post: para ela use "Subtarefa". ' : ''}Só aparecem listas do tipo Conteúdo. A IA usa exatamente este destino quando criar o post: ela não escolhe sozinha.</p>
           <div className="flex items-center gap-2">
             <button type="button" disabled={pendente} onClick={salvar} className={botaoPrimario}>{pendente ? 'Salvando…' : 'Salvar destino'}</button>
-            {atual && <button type="button" disabled={pendente} className="b-ghost" onClick={() => iniciar(async () => { if (avisar(await definirDestinoCaixaAcao(itemId, null), true)) aoFechar() })}>Remover destino</button>}
+            {atual && <button type="button" disabled={pendente} className="botao botao-fantasma" onClick={() => iniciar(async () => { if (avisar(await definirDestinoCaixaAcao(itemId, null), true)) aoFechar() })}>Remover destino</button>}
           </div>
         </div>
       </DialogContent>

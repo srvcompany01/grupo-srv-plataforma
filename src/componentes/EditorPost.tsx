@@ -12,7 +12,7 @@ import { SeloStatus } from './SeloStatus'
 const campoLinha =
   'h-8 rounded-md border border-transparent bg-transparent px-2 text-corpo outline-none hover:border-borda focus:border-marca'
 const areaTexto =
-  'w-full resize-y rounded-lg border border-borda bg-white px-3 py-2.5 text-destaque leading-relaxed outline-none transition placeholder:text-texto-3 hover:border-borda-forte focus:border-marca focus:ring-3 focus:ring-marca/15'
+  'campo text-destaque leading-relaxed'
 
 export function EditorPost({
   postId,

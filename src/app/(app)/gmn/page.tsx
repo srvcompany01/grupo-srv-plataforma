@@ -45,9 +45,9 @@ export default async function Gmn({ searchParams }: PageProps<'/gmn'>) {
         <SeletorCliente base={aba === 'geogrid' || aba === 'prospeccao' ? `/gmn?aba=${aba}` : '/gmn'} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={escolhido?.id ?? null} consultaPeriodo="" />
       </div>
       {!places.placesConfigurado() && <p className="rounded-lg border border-aviso-fundo bg-aviso-fundo/40 px-3 py-2 text-rotulo text-aviso-forte">Falta a chave da Places API do Google na Vercel (GOOGLE_PLACES_API_KEY). Ative a &quot;Places API (New)&quot; no Google Cloud, crie a chave e coloque na Vercel.</p>}
-      <nav className="flex flex-wrap gap-1 border-b border-borda" aria-label="Abas do GMN">
+      <nav className="abas" aria-label="Abas do GMN">
         {abas.map(([a, rot, Icone]) => (
-          <Link key={a} href={a === 'panorama' ? '/gmn' : link(a)} className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-rotulo font-semibold ${aba === a ? 'border-petroleo text-texto' : 'border-transparent text-texto-2 hover:text-texto'}`}>
+          <Link key={a} href={a === 'panorama' ? '/gmn' : link(a)} className="aba" data-ativo={(aba === a) || undefined}>
             <Icone className="h-3.5 w-3.5" /> {rot}
           </Link>
         ))}
@@ -118,7 +118,7 @@ async function Perfil({ cliente, placeId }: { cliente: Cliente; placeId: string 
             <ul className="space-y-2">
               {d.avaliacoesRecentes.map((a, i) => (
                 <li key={i} className="rounded-lg border border-borda px-3 py-2 text-rotulo">
-                  <p className="flex items-center gap-2"><strong>{a.autor || 'Cliente'}</strong><span className="text-[#eda100]">{'★'.repeat(a.nota ?? 0)}</span><span className="text-legenda text-texto-3">{a.quando}</span></p>
+                  <p className="flex items-center gap-2"><strong>{a.autor || 'Cliente'}</strong><span className="text-[#e08a00]">{'★'.repeat(a.nota ?? 0)}</span><span className="text-legenda text-texto-3">{a.quando}</span></p>
                   {a.texto && <p className="mt-0.5 line-clamp-3 text-texto-2">{a.texto}</p>}
                 </li>
               ))}
@@ -132,7 +132,7 @@ async function Perfil({ cliente, placeId }: { cliente: Cliente; placeId: string 
             <div className="min-w-0 flex-1 space-y-2 text-rotulo">
               <p className="text-texto-2">Mande no WhatsApp depois do atendimento ou imprima no balcão: o cliente cai direto na tela de dar estrelas.</p>
               <div className="flex flex-wrap items-center gap-2 rounded-lg border border-borda bg-fundo px-2 py-1.5"><code className="min-w-0 flex-1 truncate text-legenda">{avaliar}</code><CopiarTexto texto={avaliar} rotulo="Copiar link" /></div>
-              <a href={`https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&margin=20&format=png&data=${encodeURIComponent(avaliar)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-[#1d6fe0] hover:underline">Baixar QR em alta <ExternalLink className="h-3 w-3" /></a>
+              <a href={`https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&margin=20&format=png&data=${encodeURIComponent(avaliar)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline font-medium text-cliente">Baixar QR em alta <ExternalLink className="h-3 w-3" /></a>
             </div>
           </div>
         </Modulo>
@@ -147,7 +147,7 @@ async function Comparativo({ cliente, placeId, saudeCliente, perfilCliente }: { 
   if (!c) {
     return (
       <Modulo icone={Users} titulo="Você contra os concorrentes" descricao="Os concorrentes vêm do geogrid">
-        <p className="text-rotulo text-texto-3">Rode um geogrid na aba <Link href={`/gmn?cliente=${cliente.id}&aba=geogrid`} className="font-semibold text-[#1d6fe0] hover:underline">Geogrid de ranking</Link> para descobrir quem disputa o top 3 com o cliente.</p>
+        <p className="text-rotulo text-texto-3">Rode um geogrid na aba <Link href={`/gmn?cliente=${cliente.id}&aba=geogrid`} className="hover:underline font-medium text-cliente">Geogrid de ranking</Link> para descobrir quem disputa o top 3 com o cliente.</p>
       </Modulo>
     )
   }
@@ -200,17 +200,17 @@ async function Geogrid({ cliente, placeId, varreduraId }: { cliente: Cliente; pl
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
               {[
-                { rotulo: 'Posição média (onde aparece)', valor: atual.metricas.posicaoMedia === null ? '—' : `${n(atual.metricas.posicaoMedia)}º`, extra: null, tom: null, icone: Trophy, cor: '#2a78d6' },
-                { rotulo: 'Posição média geral', valor: `${n(atual.metricas.posicaoMediaTotal)}º`, extra: delta === null ? 'fora do top 20 conta como 21' : delta >= 0 ? `▲ ${n(delta)} vs a anterior` : `▼ ${n(-delta)} vs a anterior`, tom: delta === null ? null : delta >= 0 ? 'bom' : 'ruim', icone: BarChart3, cor: '#6250d6' },
-                { rotulo: 'Pontos no top 3', valor: `${n(atual.metricas.top3)}%`, extra: `em 1º lugar em ${n(pctPrimeiro(atual.pontos))}%${lider ? ` · líder: ${nomes.get(lider.id)?.nome ?? 'concorrente'} (${n(lider.pct)}%)` : ''}`, tom: atual.metricas.top3 >= 50 ? 'bom' : atual.metricas.top3 >= 20 ? 'atencao' : 'ruim', icone: Target, cor: '#1baf7a' },
-                { rotulo: 'Aparece em', valor: `${n(atual.metricas.encontrado)}%`, extra: `top 10 em ${n(atual.metricas.top10)}% dos pontos`, tom: null, icone: Search, cor: '#eb6834' },
+                { rotulo: 'Posição média (onde aparece)', valor: atual.metricas.posicaoMedia === null ? '—' : `${n(atual.metricas.posicaoMedia)}º`, extra: null, tom: null, icone: Trophy, cor: '#1d6fe0' },
+                { rotulo: 'Posição média geral', valor: `${n(atual.metricas.posicaoMediaTotal)}º`, extra: delta === null ? 'fora do top 20 conta como 21' : delta >= 0 ? `▲ ${n(delta)} vs a anterior` : `▼ ${n(-delta)} vs a anterior`, tom: delta === null ? null : delta >= 0 ? 'bom' : 'ruim', icone: BarChart3, cor: '#7c3aed' },
+                { rotulo: 'Pontos no top 3', valor: `${n(atual.metricas.top3)}%`, extra: `em 1º lugar em ${n(pctPrimeiro(atual.pontos))}%${lider ? ` · líder: ${nomes.get(lider.id)?.nome ?? 'concorrente'} (${n(lider.pct)}%)` : ''}`, tom: atual.metricas.top3 >= 50 ? 'bom' : atual.metricas.top3 >= 20 ? 'atencao' : 'ruim', icone: Target, cor: '#16a34a' },
+                { rotulo: 'Aparece em', valor: `${n(atual.metricas.encontrado)}%`, extra: `top 10 em ${n(atual.metricas.top10)}% dos pontos`, tom: null, icone: Search, cor: '#e0620d' },
               ].map((m) => {
                 const Icone = m.icone
                 return (
-                  <div key={m.rotulo} className="relative overflow-hidden rounded-lg border border-borda bg-white p-3">
+                  <div key={m.rotulo} className="numero relative overflow-hidden">
                     {m.tom && <span className={`absolute inset-x-0 top-0 h-1 ${ESTILO_TOM[m.tom as 'bom'].forte}`} aria-hidden />}
                     <p className="flex items-center gap-1.5 text-legenda text-texto-3"><span className="flex h-5 w-5 items-center justify-center rounded-md" style={{ background: `${m.cor}1f`, color: m.cor }}><Icone className="h-3 w-3" /></span>{m.rotulo}</p>
-                    <p className="mt-1 text-destaque font-bold tabular-nums text-texto">{m.valor}</p>
+                    <p className="numero-valor">{m.valor}</p>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {m.tom && <SeloTom tom={m.tom as 'bom'} rotulo={m.tom === 'bom' ? 'Bom' : m.tom === 'atencao' ? 'Razoável' : 'Fraco'} />}
                       {m.extra && <span className="text-legenda text-texto-3">{m.extra}</span>}
@@ -400,7 +400,7 @@ async function Prospeccao({ busca, lugar, base }: { busca: string; lugar: string
                     <td className={`py-2 pr-3 text-right tabular-nums ${l.nota !== null && l.nota < 4 ? 'font-semibold text-perigo-forte' : ''}`}>{l.nota === null ? '—' : `★ ${n(l.nota)}`}</td>
                     <td className={`py-2 pr-3 text-right tabular-nums ${l.avaliacoes < 30 ? 'font-semibold text-aviso-forte' : ''}`}>{n(l.avaliacoes)}</td>
                     <td className="py-2 pr-3 text-legenda text-texto-2">{l.telefone ?? '—'}{!l.site && <span className="ml-1 text-aviso-forte">· sem site</span>}</td>
-                    <td className="py-2 text-right"><Link href={`${comBusca}&lugar=${encodeURIComponent(l.id)}`} className="font-semibold text-[#1d6fe0] hover:underline">Pré-análise</Link></td>
+                    <td className="py-2 text-right"><Link href={`${comBusca}&lugar=${encodeURIComponent(l.id)}`} className="hover:underline font-medium text-cliente">Pré-análise</Link></td>
                   </tr>
                 ))}
               </tbody>

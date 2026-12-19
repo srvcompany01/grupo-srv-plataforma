@@ -9,9 +9,9 @@ import type { AlertaSistema } from '@/servicos/alertas-sistema'
 export function AlertasSistema({ alertas }: { alertas: AlertaSistema[] }) {
   return (
     <Popover>
-      <PopoverTrigger aria-label={alertas.length ? `${alertas.length} alertas do sistema` : 'Alertas do sistema'} title="Alertas do sistema" className="tb flex items-center justify-center" style={{ padding: 0, color: alertas.length > 0 ? '#e08a00' : undefined }}>
+      <PopoverTrigger aria-label={alertas.length ? `${alertas.length} alertas do sistema` : 'Alertas do sistema'} title="Alertas do sistema" className="botao botao-fantasma botao-icone botao-mini relative" style={{ color: alertas.length > 0 ? '#e08a00' : undefined }}>
         <TriangleAlert size={18} strokeWidth={1.6} />
-        {alertas.length > 0 && <span className="tb-ponto" />}
+        {alertas.length > 0 && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-aviso" />}
       </PopoverTrigger>
       <PopoverContent align="start" className="painel-alerta">
         <div className="pa-topo">

@@ -12,7 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { botaoSecundario, campo } from '@/lib/ui'
 import { avisar } from './avisar'
 
-const botaoIcone = 'b-icon'
+const botaoIcone = 'botao botao-fantasma botao-icone botao-mini'
 
 /** Estrela ao lado do nome da lista: favorita da pessoa. */
 export function EstrelaLista({ listaId, favorita }: { listaId: string; favorita: boolean }) {
@@ -76,7 +76,7 @@ export function CompartilharDialog({ nome, membros }: { nome: string; membros: {
   }
   return (
     <Dialog open={aberto} onOpenChange={setAberto}>
-      <DialogTrigger className="b-out">
+      <DialogTrigger className="botao botao-mini">
         <Ic n="share" s={16} /> Compartilhar
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
@@ -85,8 +85,8 @@ export function CompartilharDialog({ nome, membros }: { nome: string; membros: {
           <DialogDescription>Quem tem acesso ao espaço desta lista abre o link. Para convidar alguém novo, use Configurações → Usuários.</DialogDescription>
         </DialogHeader>
         <div className="flex gap-2">
-          <input readOnly aria-label="Link da lista" value={typeof window === 'undefined' ? '' : window.location.href.split('?')[0]} className={`${campo} h-8 flex-1 py-0`} onFocus={(e) => e.currentTarget.select()} />
-          <button type="button" onClick={copiar} className={`${botaoSecundario} gap-1.5`}><Copy className="h-3.5 w-3.5" /> Copiar link</button>
+          <input readOnly aria-label="Link da lista" value={typeof window === 'undefined' ? '' : window.location.href.split('?')[0]} className={`${campo} flex-1`} onFocus={(e) => e.currentTarget.select()} />
+          <button type="button" onClick={copiar} className={botaoSecundario}><Copy className="h-3.5 w-3.5" /> Copiar link</button>
         </div>
         <div>
           <p className="mb-1.5 flex items-center gap-1.5 text-rotulo font-semibold text-texto-2"><Users className="h-3.5 w-3.5" /> Quem tem acesso ({membros.length})</p>

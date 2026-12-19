@@ -43,11 +43,11 @@ export async function ProjecaoCliente({ cliente, hoje, ajustesBrutos }: { client
     <>
       <Modulo icone={Calculator} titulo="De onde a projeção parte" descricao={<><NomeCliente nome={cliente.nome} href={`/clientes/${cliente.id}`} /> · média mensal de {usados.map((m) => rotuloMesCurto(m.mes)).join(', ')} (meses fechados com faturamento e vendas lançados)</>}>
         <Numeros itens={[
-          { rotulo: 'Investimento por mês', valor: reais(base.investimento), extra: `Meta ${reais(base.investidoMeta)} · Google ${reais(base.investidoGoogle)}`, icone: Wallet, cor: '#6250d6' },
-          { rotulo: 'Leads por mês', valor: n(base.leadsPagos + base.leadsOrganicos), extra: `${n(base.leadsPagos)} pagos · ${n(base.leadsOrganicos)} orgânicos${base.cpl !== null ? ` · CPL ${reais2(base.cpl)}` : ''}`, icone: Users, cor: '#eb6834' },
-          { rotulo: 'Conversão', valor: base.conversao !== null ? `${n(base.conversao)}%` : '—', extra: `${n(base.vendas)} vendas por mês`, icone: Target, cor: '#1baf7a' },
-          { rotulo: 'Custo por cliente (CPA)', valor: base.cpa !== null ? reais(base.cpa) : '—', extra: base.ticket !== null ? `ticket médio ${reais(base.ticket)}` : undefined, icone: BadgeDollarSign, cor: '#2a78d6' },
-          { rotulo: 'Faturamento e retorno', valor: reais(base.faturamento), extra: base.roas !== null ? `ROAS ${n(base.roas)}x` : undefined, icone: TrendingUp, cor: '#eda100' },
+          { rotulo: 'Investimento por mês', valor: reais(base.investimento), extra: `Meta ${reais(base.investidoMeta)} · Google ${reais(base.investidoGoogle)}`, icone: Wallet, cor: '#7c3aed' },
+          { rotulo: 'Leads por mês', valor: n(base.leadsPagos + base.leadsOrganicos), extra: `${n(base.leadsPagos)} pagos · ${n(base.leadsOrganicos)} orgânicos${base.cpl !== null ? ` · CPL ${reais2(base.cpl)}` : ''}`, icone: Users, cor: '#e0620d' },
+          { rotulo: 'Conversão', valor: base.conversao !== null ? `${n(base.conversao)}%` : '—', extra: `${n(base.vendas)} vendas por mês`, icone: Target, cor: '#16a34a' },
+          { rotulo: 'Custo por cliente (CPA)', valor: base.cpa !== null ? reais(base.cpa) : '—', extra: base.ticket !== null ? `ticket médio ${reais(base.ticket)}` : undefined, icone: BadgeDollarSign, cor: '#1d6fe0' },
+          { rotulo: 'Faturamento e retorno', valor: reais(base.faturamento), extra: base.roas !== null ? `ROAS ${n(base.roas)}x` : undefined, icone: TrendingUp, cor: '#e08a00' },
         ]} />
       </Modulo>
 

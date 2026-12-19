@@ -160,10 +160,10 @@ export function Gravador({ clientes, listas }: { clientes: Opcao[]; listas: Opca
       <div className="space-y-2 rounded-lg border border-borda bg-fundo/50 p-3">
         <p className={rotulo}>O que gravar</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setUsarMic((v) => !v)} disabled={gravando || ocupado} aria-pressed={usarMic} className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-rotulo font-medium ${usarMic ? 'border-petroleo bg-petroleo/10 text-petroleo' : 'border-borda bg-white text-texto-2'}`}>
+          <button type="button" onClick={() => setUsarMic((v) => !v)} disabled={gravando || ocupado} aria-pressed={usarMic} className="botao botao-mini">
             <Mic className="h-3.5 w-3.5" /> Microfone (reunião presencial ou você)
           </button>
-          <button type="button" onClick={() => setUsarAba((v) => !v)} disabled={gravando || ocupado} aria-pressed={usarAba} className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-rotulo font-medium ${usarAba ? 'border-petroleo bg-petroleo/10 text-petroleo' : 'border-borda bg-white text-texto-2'}`}>
+          <button type="button" onClick={() => setUsarAba((v) => !v)} disabled={gravando || ocupado} aria-pressed={usarAba} className="botao botao-mini">
             <MonitorSpeaker className="h-3.5 w-3.5" /> Áudio da reunião online (aba do Meet, Zoom, Teams)
           </button>
         </div>

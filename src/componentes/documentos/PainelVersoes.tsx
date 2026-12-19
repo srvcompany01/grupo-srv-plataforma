@@ -34,7 +34,7 @@ export function PainelVersoes({ paginaId, podeEditar, editor, titulo, aoFechar, 
     <aside className="flex w-80 shrink-0 flex-col border-l border-borda bg-white">
       <div className="flex items-center justify-between border-b border-borda px-3 py-2">
         <h3 className="text-rotulo font-bold text-texto">Histórico de versões</h3>
-        <button type="button" aria-label="Fechar" onClick={aoFechar} className="rounded p-1 text-texto-3 hover:bg-hover"><X className="h-4 w-4" /></button>
+        <button type="button" aria-label="Fechar" onClick={aoFechar} className="botao botao-fantasma botao-icone botao-mini"><X className="h-4 w-4" /></button>
       </div>
       {podeEditar && (
         <div className="border-b border-borda p-3">
@@ -49,7 +49,7 @@ export function PainelVersoes({ paginaId, podeEditar, editor, titulo, aoFechar, 
               <p className="text-rotulo font-medium text-texto">{data.format(new Date(v.criadoEm))}</p>
               <p className="truncate text-legenda text-texto-3">{v.autor}</p>
             </div>
-            {podeEditar && <button type="button" title="Restaurar" aria-label="Restaurar" onClick={() => restaurar(v)} className="rounded p-1 text-texto-3 hover:bg-white"><RotateCcw className="h-3.5 w-3.5" /></button>}
+            {podeEditar && <button type="button" title="Restaurar" aria-label="Restaurar" onClick={() => restaurar(v)} className="botao botao-fantasma botao-icone botao-mini"><RotateCcw className="h-3.5 w-3.5" /></button>}
           </div>
         ))}
       </div>

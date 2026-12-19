@@ -49,7 +49,7 @@ export function CompartilharDocumento({ documento, pessoas, equipe, clientes, eu
 
   return (
     <Dialog open={aberto} onOpenChange={setAberto}>
-      <DialogTrigger className={`${botaoFantasma} gap-1.5`}>
+      <DialogTrigger className={botaoFantasma}>
         <Share2 className="h-3.5 w-3.5" /> {resumoAcesso(documento, pessoas.length)}
       </DialogTrigger>
       <DialogContent className="max-w-lg">
@@ -60,7 +60,7 @@ export function CompartilharDocumento({ documento, pessoas, equipe, clientes, eu
         <fieldset disabled={!podeGerir} className="space-y-4">
           <div className="space-y-1.5">
             {OPCOES.map(({ valor, titulo, dica, Icone }) => (
-              <label key={valor} className={`controle flex cursor-pointer items-center gap-3 rounded-lg border p-2.5 ${visibilidade === valor ? 'border-marca bg-marca-fundo' : 'border-borda hover:bg-hover'}`}>
+              <label key={valor} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-2.5 ${visibilidade === valor ? 'border-marca bg-marca-fundo' : 'border-borda hover:bg-hover'}`}>
                 <input type="radio" name="visibilidade" className="sr-only" checked={visibilidade === valor} onChange={() => setVisibilidade(valor)} />
                 <Icone className="h-4 w-4 text-texto-2" />
                 <span>
@@ -82,7 +82,7 @@ export function CompartilharDocumento({ documento, pessoas, equipe, clientes, eu
                       <span className="truncate">{p.nome}</span>
                     </label>
                     {marcada && (
-                      <select value={escolhidas.get(p.id) ? 'editar' : 'ver'} onChange={(e) => setEscolhidas((a) => new Map(a).set(p.id, e.target.value === 'editar'))} className="rounded border border-borda bg-white px-1 py-0.5 text-legenda">
+                      <select value={escolhidas.get(p.id) ? 'editar' : 'ver'} onChange={(e) => setEscolhidas((a) => new Map(a).set(p.id, e.target.value === 'editar'))} className="campo campo-mini w-auto">
                         <option value="ver">Só ver</option>
                         <option value="editar">Pode editar</option>
                       </select>
@@ -95,7 +95,7 @@ export function CompartilharDocumento({ documento, pessoas, equipe, clientes, eu
 
           <div className="space-y-2 rounded-lg border border-borda p-3">
             <p className="text-rotulo font-semibold text-texto">Cliente</p>
-            <select className={`${campo} h-9`} value={clienteId} onChange={(e) => { setClienteId(e.target.value); if (!e.target.value) setClienteVe(false) }}>
+            <select className={campo} value={clienteId} onChange={(e) => { setClienteId(e.target.value); if (!e.target.value) setClienteVe(false) }}>
               <option value="">Sem cliente</option>
               {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
             </select>

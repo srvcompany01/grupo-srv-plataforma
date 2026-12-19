@@ -22,7 +22,7 @@ function Nome({ tabela, id, nome }: { tabela: 'folders' | 'lists'; id: string; n
       onChange={(e) => setValor(e.target.value)}
       onBlur={() => valor.trim() && valor !== nome && iniciar(async () => void avisar(await renomearAcao(tabela, id, valor)))}
       aria-label="Nome"
-      className="min-w-0 flex-1 rounded px-1 outline-none hover:bg-hover focus:bg-hover"
+      className="min-w-0 flex-1 rounded bg-transparent px-1 outline-none hover:bg-hover focus:bg-hover"
     />
   )
 }
@@ -55,7 +55,7 @@ export function Estrutura({ espacoId, dados, clientes }: { espacoId: string; dad
         {l.clienteNome && <NomeCliente nome={l.clienteNome} />}
         {l.mes && ` · ${rotuloMes(l.mes)}`}
       </span>
-      <Link href={`/listas/${l.id}`} className="text-rotulo text-marca hover:underline">
+      <Link href={`/listas/${l.id}`} className="text-rotulo hover:underline font-medium text-cliente">
         abrir
       </Link>
       <Arquivar tabela="lists" id={l.id} nome={l.nome} />
@@ -64,7 +64,7 @@ export function Estrutura({ espacoId, dados, clientes }: { espacoId: string; dad
 
   return (
     <div className="space-y-4">
-      <form action={acao} className="grid gap-3 rounded-lg border border-borda bg-white p-4 md:grid-cols-5">
+      <form action={acao} className="surface-card grid gap-3 p-4 md:grid-cols-5">
         <label className="space-y-1 md:col-span-2">
           <span className={rotulo}>Nova lista</span>
           <input name="nome" required placeholder="Ex.: Conteúdo Estratégico" className={campo} />
@@ -120,7 +120,7 @@ export function Estrutura({ espacoId, dados, clientes }: { espacoId: string; dad
         </button>
       </form>
 
-      <div className="overflow-hidden rounded-lg border border-borda bg-white">
+      <div className="surface-card overflow-hidden">
         {dados.pastas.map((p) => (
           <div key={p.id}>
             <div className="flex items-center gap-2 border-t border-borda bg-hover px-3 py-1.5 text-corpo font-medium first:border-t-0">

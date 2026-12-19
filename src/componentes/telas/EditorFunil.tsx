@@ -43,7 +43,7 @@ function Metrica({ rotulo, valor, tom }: { rotulo: string; valor: string; tom?: 
 function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return <label className="block space-y-1 text-legenda text-texto-3">{rotulo}{children}</label>
 }
-const entrada = 'h-8 w-full rounded-lg border border-borda bg-white px-2 text-rotulo text-texto outline-none focus:border-marca'
+const entrada = 'campo campo-mini'
 
 /** Funil visual: etapas ligadas por setas com a taxa de conversão; calcula visitantes, leads, vendas, receita e retorno. */
 export function EditorFunil({ id, titulo, dadosIniciais }: { id: string; titulo: string; dadosIniciais: DadosFunil }) {
@@ -195,7 +195,7 @@ export function EditorFunil({ id, titulo, dadosIniciais }: { id: string; titulo:
         aoAproximar={aproximar}
         aoEnquadrar={enquadrarTudo}
         extra={
-          <button type="button" onClick={() => (confirmar(organizarFunil(atual.current)), setTimeout(enquadrarTudo, 0))} disabled={dados.nos.length === 0} className="mr-1 inline-flex h-8 items-center gap-1.5 rounded-lg border border-borda px-2.5 text-rotulo font-semibold text-texto-2 hover:bg-hover disabled:opacity-40" title="Arruma as etapas em colunas, da esquerda para a direita">
+          <button type="button" onClick={() => (confirmar(organizarFunil(atual.current)), setTimeout(enquadrarTudo, 0))} disabled={dados.nos.length === 0} className="botao mr-1" title="Arruma as etapas em colunas, da esquerda para a direita">
             <Wand2 className="h-3.5 w-3.5" /> Organizar
           </button>
         }
@@ -212,7 +212,7 @@ export function EditorFunil({ id, titulo, dadosIniciais }: { id: string; titulo:
             <svg className="pointer-events-none absolute left-0 top-0 overflow-visible" width={1} height={1} aria-hidden="true">
               <defs>
                 <marker id="ponta" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569" /></marker>
-                <marker id="ponta-sel" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb" /></marker>
+                <marker id="ponta-sel" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d6fe0" /></marker>
               </defs>
               {dados.ligacoes.map((l) => {
                 const a = no(l.de)
@@ -225,11 +225,11 @@ export function EditorFunil({ id, titulo, dadosIniciais }: { id: string; titulo:
                 const curva = Math.max(60, Math.abs(x2 - x1) / 2)
                 const sel = selecao?.tipo === 'ligacao' && selecao.id === l.id
                 const ciclo = calculo.ciclos.includes(l.id)
-                return <path key={l.id} d={`M${x1},${y1} C${x1 + curva},${y1} ${x2 - curva},${y2} ${x2},${y2}`} fill="none" stroke={sel ? '#2563eb' : ciclo ? '#ef4444' : '#475569'} strokeWidth={2 + (6 * (calculo.fluxo[l.id] ?? 0)) / maiorFluxo} strokeOpacity={0.55} strokeDasharray={ciclo ? '6 4' : undefined} markerEnd={`url(#${sel ? 'ponta-sel' : 'ponta'})`} />
+                return <path key={l.id} d={`M${x1},${y1} C${x1 + curva},${y1} ${x2 - curva},${y2} ${x2},${y2}`} fill="none" stroke={sel ? '#1d6fe0' : ciclo ? '#d80d12' : '#475569'} strokeWidth={2 + (6 * (calculo.fluxo[l.id] ?? 0)) / maiorFluxo} strokeOpacity={0.55} strokeDasharray={ciclo ? '6 4' : undefined} markerEnd={`url(#${sel ? 'ponta-sel' : 'ponta'})`} />
               })}
               {linha && (() => {
                 const a = no(linha.de)
-                return a ? <line x1={a.x + NO_LARGURA} y1={a.y + NO_ALTURA / 2} x2={linha.x} y2={linha.y} stroke="#2563eb" strokeWidth={2} strokeDasharray="5 4" /> : null
+                return a ? <line x1={a.x + NO_LARGURA} y1={a.y + NO_ALTURA / 2} x2={linha.x} y2={linha.y} stroke="#1d6fe0" strokeWidth={2} strokeDasharray="5 4" /> : null
               })()}
             </svg>
 
@@ -239,7 +239,7 @@ export function EditorFunil({ id, titulo, dadosIniciais }: { id: string; titulo:
               if (!a || !b) return null
               const sel = selecao?.tipo === 'ligacao' && selecao.id === l.id
               return (
-                <button key={l.id} type="button" data-ui onPointerDown={(ev) => ev.stopPropagation()} onClick={() => setSelecao({ tipo: 'ligacao', id: l.id })} className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-md border bg-white px-2 py-0.5 text-legenda font-semibold shadow-sm ${sel ? 'border-[#2563eb] text-[#2563eb]' : 'border-borda text-texto-2'}`} style={{ left: (a.x + NO_LARGURA + b.x) / 2, top: (a.y + b.y + NO_ALTURA) / 2 }} title="Clique para editar a taxa de conversão">
+                <button key={l.id} type="button" data-ui onPointerDown={(ev) => ev.stopPropagation()} onClick={() => setSelecao({ tipo: 'ligacao', id: l.id })} className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-md border bg-white px-2 py-0.5 text-legenda font-semibold shadow-sm ${sel ? 'border-[#1d6fe0] text-[#1d6fe0]' : 'border-borda text-texto-2'}`} style={{ left: (a.x + NO_LARGURA + b.x) / 2, top: (a.y + b.y + NO_ALTURA) / 2 }} title="Clique para editar a taxa de conversão">
                   {numero.format(l.taxa)}% · {numero.format(calculo.fluxo[l.id] ?? 0)}
                 </button>
               )
@@ -251,14 +251,14 @@ export function EditorFunil({ id, titulo, dadosIniciais }: { id: string; titulo:
               const r = calculo.nos[n.id]
               const sel = selecao?.tipo === 'no' && selecao.id === n.id
               return (
-                <div key={n.id} data-ui onPointerDown={(ev) => moverNo(ev, n)} className={`group absolute flex cursor-grab items-stretch overflow-visible rounded-lg border bg-white shadow-sm active:cursor-grabbing ${sel ? 'border-[#2563eb] ring-2 ring-[#2563eb]/30' : 'border-borda'}`} style={{ left: n.x, top: n.y, width: NO_LARGURA, height: NO_ALTURA }}>
+                <div key={n.id} data-ui onPointerDown={(ev) => moverNo(ev, n)} className={`group absolute flex cursor-grab items-stretch overflow-visible rounded-lg border bg-white shadow-sm active:cursor-grabbing ${sel ? 'border-[#1d6fe0] ring-2 ring-[#1d6fe0]/30' : 'border-borda'}`} style={{ left: n.x, top: n.y, width: NO_LARGURA, height: NO_ALTURA }}>
                   <span className="flex w-10 shrink-0 items-center justify-center rounded-l-xl text-claro" style={{ background: info.cor }}><Icone className="h-4 w-4" /></span>
                   <span className="min-w-0 flex-1 px-2 py-1.5">
                     <span className="block truncate text-rotulo font-semibold text-texto">{n.nome || info.rotulo}</span>
                     <span className="block truncate text-legenda tabular-nums text-texto-3">{numero.format(r.visitantes)} pessoas{n.tipo === 'venda' && n.valor > 0 ? ` · ${formatarReais(r.receita * 100)}` : ''}</span>
                     {r.excesso && <span className="block truncate text-micro text-perigo">Saídas somam mais de 100%</span>}
                   </span>
-                  <span data-ui onPointerDown={(ev) => ligar(ev, n)} title="Arraste até outra etapa para ligar" aria-label={`Ligar ${n.nome} a outra etapa`} className="absolute -right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 cursor-crosshair rounded-full border-2 border-claro bg-slate-500 opacity-70 shadow transition hover:scale-125 hover:bg-[#2563eb] hover:opacity-100 group-hover:opacity-100" />
+                  <span data-ui onPointerDown={(ev) => ligar(ev, n)} title="Arraste até outra etapa para ligar" aria-label={`Ligar ${n.nome} a outra etapa`} className="absolute -right-2.5 top-1/2 h-5 w-5 -translate-y-1/2 cursor-crosshair rounded-full border-2 border-claro bg-slate-500 opacity-70 shadow transition hover:scale-125 hover:bg-[#1d6fe0] hover:opacity-100 group-hover:opacity-100" />
                 </div>
               )
             })}
@@ -268,7 +268,7 @@ export function EditorFunil({ id, titulo, dadosIniciais }: { id: string; titulo:
             {TIPOS_NO.map((tipo) => {
               const Icone = ICONE[tipo]
               return (
-                <button key={tipo} type="button" onClick={() => adicionar(tipo)} title={`Adicionar ${INFO_NO[tipo].rotulo}`} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-legenda font-semibold text-texto-2 hover:bg-hover">
+                <button key={tipo} type="button" onClick={() => adicionar(tipo)} title={`Adicionar ${INFO_NO[tipo].rotulo}`} className="botao botao-fantasma">
                   <span className="flex h-5 w-5 items-center justify-center rounded text-claro" style={{ background: INFO_NO[tipo].cor }}><Icone className="h-3 w-3" /></span>
                   <span className="hidden xl:inline">{INFO_NO[tipo].rotulo}</span>
                 </button>
@@ -302,7 +302,7 @@ export function EditorFunil({ id, titulo, dadosIniciais }: { id: string; titulo:
               {selecionadoNo.tipo === 'venda' && (
                 <Campo rotulo="Valor de cada venda (R$)"><input className={entrada} inputMode="decimal" defaultValue={selecionadoNo.valor} key={`p-${selecionadoNo.id}-${selecionadoNo.valor}`} onBlur={(e) => lerNumero(e.target.value, 1e9) !== selecionadoNo.valor && editarNo(selecionadoNo.id, { valor: lerNumero(e.target.value, 1e9) })} /></Campo>
               )}
-              <button type="button" onClick={apagar} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-rotulo font-semibold text-perigo hover:bg-perigo/10"><Trash2 className="h-3.5 w-3.5" /> Excluir etapa</button>
+              <button type="button" onClick={apagar} className="botao botao-perigo"><Trash2 className="h-3.5 w-3.5" /> Excluir etapa</button>
             </>
           ) : selecionadaLigacao ? (
             <>
@@ -313,7 +313,7 @@ export function EditorFunil({ id, titulo, dadosIniciais }: { id: string; titulo:
                 <input className={entrada} inputMode="decimal" defaultValue={selecionadaLigacao.taxa} key={`t-${selecionadaLigacao.id}-${selecionadaLigacao.taxa}`} onBlur={(e) => lerNumero(e.target.value, 100) !== selecionadaLigacao.taxa && editarLigacao(selecionadaLigacao.id, lerNumero(e.target.value, 100))} />
               </Campo>
               <p className="rounded-lg bg-fundo px-2 py-1.5 text-legenda text-texto-2">{numero.format(calculo.fluxo[selecionadaLigacao.id] ?? 0)} pessoas passam por aqui.{calculo.ciclos.includes(selecionadaLigacao.id) ? ' Esta ligação volta a uma etapa anterior e não entra na conta.' : ''}</p>
-              <button type="button" onClick={apagar} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-rotulo font-semibold text-perigo hover:bg-perigo/10"><Trash2 className="h-3.5 w-3.5" /> Excluir ligação</button>
+              <button type="button" onClick={apagar} className="botao botao-perigo"><Trash2 className="h-3.5 w-3.5" /> Excluir ligação</button>
             </>
           ) : (
             <>

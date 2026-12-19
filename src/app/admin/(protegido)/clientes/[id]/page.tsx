@@ -44,7 +44,7 @@ export default async function PostsDoCliente({ params }: PageProps<'/admin/clien
                 <Icone nome="abaixo" className="h-4 w-4 text-texto-3 transition group-[:not([open])]:-rotate-90" />
                 <SeloStatus status={g.status} contagem={g.posts.length} />
               </summary>
-              <div className="overflow-hidden rounded-xl border border-borda bg-white">
+              <div className="surface-card overflow-hidden">
                 <div className={`hidden gap-4 border-b border-borda px-4 py-2 text-xs font-medium text-texto-3 sm:grid ${COLUNAS}`}>
                   <span>Ideia</span>
                   <span>Formato</span>

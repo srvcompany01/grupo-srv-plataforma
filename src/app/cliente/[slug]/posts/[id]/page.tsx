@@ -33,9 +33,9 @@ export default async function PostDoCliente({ params }: PageProps<'/cliente/[slu
             <p className="text-legenda font-semibold uppercase tracking-wide text-texto-3">Post · versão {post.versao}</p>
             <h1 className="text-xl font-bold text-texto">{post.titulo}</h1>
           </div>
-          <div className="space-y-1 rounded-xl border border-borda bg-white p-4">
+          <div className="surface-card space-y-1 p-4">
             <p className="flex items-center gap-2 text-rotulo font-semibold text-texto"><CalendarClock className="h-4 w-4" /> Quando vai ao ar</p>
-            <p className="text-corpo capitalize text-texto">{dataHora ?? 'Data a combinar'}</p>
+            <p className="text-corpo text-texto first-letter:uppercase">{dataHora ?? 'Data a combinar'}</p>
             {post.alvos.length > 0 && <p className="text-legenda text-texto-3">Em {post.alvos.map((a) => ROTULO_ALVO[a]).join(' e ')} · {situacao}</p>}
           </div>
           {post.aprovacao === 'aguardando' ? (

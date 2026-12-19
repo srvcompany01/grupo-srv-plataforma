@@ -72,7 +72,7 @@ function LinhaMostrada({ linha, aoAlternar, aoConfigurar }: { linha: Linha; aoAl
       <span {...(linha.travada ? {} : attributes)} {...(linha.travada ? {} : listeners)} className={`flex w-4 shrink-0 justify-center text-texto-3 ${linha.travada ? 'invisible' : 'cursor-grab opacity-0 group-hover:opacity-100'}`} aria-label="Arrastar para reordenar"><Ic n="drag_indicator" s={16} /></span>
       <span className="flex w-5 shrink-0 justify-center text-texto-2">{linha.icone}</span>
       <span className={`min-w-0 flex-1 truncate text-[14px] ${linha.travada ? 'text-texto-3' : ''}`}>{linha.nome}</span>
-      {aoConfigurar && <button type="button" onClick={aoConfigurar} aria-label={`Configurar ${linha.nome}`} title="Configurar campo" className="hidden h-6 w-6 items-center justify-center rounded text-texto-2 hover:bg-[var(--bg-active)] group-hover:flex"><Ic n="edit" s={15} /></button>}
+      {aoConfigurar && <button type="button" onClick={aoConfigurar} aria-label={`Configurar ${linha.nome}`} title="Configurar campo" className="botao botao-fantasma botao-icone botao-mini hidden group-hover:flex"><Ic n="edit" s={15} /></button>}
       <Toggle ligado aoAlternar={aoAlternar} desabilitado={linha.travada} rotuloA11y={`Ocultar ${linha.nome}`} />
     </div>
   )
@@ -167,11 +167,11 @@ export function PainelCampos({ aberto, aoFechar, listaId, espacoId, camposDaList
     <aside aria-label="Campos" className="fixed bottom-2 right-2 top-10 z-40 flex w-[min(400px,calc(100vw-16px))] flex-col overflow-hidden border border-borda bg-[var(--bg)] max-md:inset-0 max-md:w-auto" style={{ borderRadius: 10, boxShadow: 'var(--shadow-panel)' }}>
       <header className="flex h-14 shrink-0 items-center gap-2 px-4">
         <h2 className="flex-1 text-[16px] font-semibold">Campos</h2>
-        <Link href="/config/campos" title="Gerenciar campos personalizados" aria-label="Gerenciar campos personalizados" className="flex h-8 w-8 items-center justify-center rounded-md text-texto-2 hover:bg-hover"><Ic n="settings" s={19} /></Link>
+        <Link href="/config/campos" title="Gerenciar campos personalizados" aria-label="Gerenciar campos personalizados" className="botao botao-fantasma botao-icone"><Ic n="settings" s={19} /></Link>
         <button type="button" onClick={aoFechar} aria-label="Fechar" className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-active)] text-texto-2 hover:bg-[var(--border)]"><Ic n="close" s={18} /></button>
       </header>
       <div className="shrink-0 px-4 pb-3">
-        <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Pesquisar campos de tarefa" aria-label="Pesquisar campos de tarefa" autoFocus className="h-10 w-full rounded-md border border-borda bg-[var(--bg)] px-3 text-[14px] outline-none focus:border-[var(--focus)] focus:ring-3 focus:ring-[var(--focus-ring)]" />
+        <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Pesquisar campos de tarefa" aria-label="Pesquisar campos de tarefa" autoFocus className="campo w-full" />
       </div>
       {podeGerir && (
         <div role="tablist" className="flex shrink-0 gap-6 border-b border-borda px-4 text-[15px]">
@@ -185,7 +185,7 @@ export function PainelCampos({ aberto, aoFechar, listaId, espacoId, camposDaList
         {podeGerir && aba === 'novo' ? (
           selecionado ? (
             <form className="space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); criar() }}>
-              <button type="button" className="text-[12px] font-semibold text-[var(--client)] hover:underline" onClick={() => setSelecionado(null)}>← Voltar aos tipos</button>
+              <button type="button" className="text-[12px] hover:underline font-medium text-cliente" onClick={() => setSelecionado(null)}>← Voltar aos tipos</button>
               <label className="block space-y-1"><span className={rotulo}>Nome do campo</span><input autoFocus required className={campo} value={nome} onChange={(e) => setNome(e.target.value)} /></label>
               <ConfiguracaoCampo item={selecionado} config={config} onChange={setConfig} campos={camposDoEspaco} />
               <AparenciaCampo cor={corNova} aoMudarCor={setCorNova} icone={iconeNovo} aoMudarIcone={setIconeNovo} iconePadrao={selecionado.icone} />

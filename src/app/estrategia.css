@@ -122,7 +122,7 @@ li:hover > .est-x, .est-x:focus-visible { opacity: 1; }
 .est-tabela td { padding: 8px; border-bottom: 1px solid var(--border-soft); color: var(--text); vertical-align: top; }
 .est-tabela td .est-ponto { margin: 0 4px 1px 0; }
 .est-tabela tr[data-ativa] td { background: var(--bg-subtle); }
-.est-kpi { display: flex; flex-direction: column; min-width: 200px; padding: 12px 14px; border-radius: 14px; background: var(--bg-subtle); }
+.est-kpi { display: flex; flex-direction: column; min-width: 200px; padding: 12px 14px; border-radius: 14px; background: var(--bg); border: 1px solid var(--border-soft); }
 .est-kpi span { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }
 .est-kpi b { font-size: 26px; font-weight: 600; letter-spacing: -.045em; font-variant-numeric: tabular-nums; color: var(--text); }
 .est-kpi small { font-size: 11.5px; color: var(--text-2); }

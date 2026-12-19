@@ -65,8 +65,8 @@ function Seta({ e, selecionado }: { e: Extract<ElementoQuadro, { tipo: 'seta' }>
       <polygon points={ponta.map((p) => p.join(',')).join(' ')} fill={e.cor} />
       {selecionado && (
         <>
-          <circle cx={e.x1} cy={e.y1} r={6} fill="#fff" stroke="#2563eb" strokeWidth={2} />
-          <circle cx={e.x2} cy={e.y2} r={6} fill="#fff" stroke="#2563eb" strokeWidth={2} />
+          <circle cx={e.x1} cy={e.y1} r={6} fill="#fff" stroke="#1d6fe0" strokeWidth={2} />
+          <circle cx={e.x2} cy={e.y2} r={6} fill="#fff" stroke="#1d6fe0" strokeWidth={2} />
         </>
       )}
     </g>
@@ -426,13 +426,13 @@ export function EditorQuadro({ id, titulo, dadosIniciais }: { id: string; titulo
             )}
             {selecionados.map((e) => {
               const c = caixaDe(e)
-              return <rect key={e.id} x={c.x - 4} y={c.y - 4} width={c.w + 8} height={c.h + 8} fill="none" stroke="#2563eb" strokeWidth={1.5 / camera.z} strokeDasharray={e.tipo === 'seta' ? '4 3' : undefined} />
+              return <rect key={e.id} x={c.x - 4} y={c.y - 4} width={c.w + 8} height={c.h + 8} fill="none" stroke="#1d6fe0" strokeWidth={1.5 / camera.z} strokeDasharray={e.tipo === 'seta' ? '4 3' : undefined} />
             })}
-            {area_ && <rect x={area_.x} y={area_.y} width={area_.w} height={area_.h} fill="#2563eb22" stroke="#2563eb" strokeWidth={1 / camera.z} />}
+            {area_ && <rect x={area_.x} y={area_.y} width={area_.w} height={area_.h} fill="#1d6fe022" stroke="#1d6fe0" strokeWidth={1 / camera.z} />}
           </svg>
           {/* Alças: elementos HTML para receber o ponteiro (o SVG acima não recebe cliques). */}
           {unico && naCaixa(unico) && !editando && ferramenta === 'selecionar' && (
-            <div data-ui onPointerDown={(ev) => redimensionar(ev, unico)} className="absolute rounded-sm border-2 border-[#2563eb] bg-white" style={{ left: unico.x + unico.w - CABO / camera.z / 2 + 4, top: unico.y + unico.h - CABO / camera.z / 2 + 4, width: CABO / camera.z, height: CABO / camera.z, cursor: 'nwse-resize' }} aria-label="Redimensionar" />
+            <div data-ui onPointerDown={(ev) => redimensionar(ev, unico)} className="absolute rounded-sm border-2 border-[#1d6fe0] bg-white" style={{ left: unico.x + unico.w - CABO / camera.z / 2 + 4, top: unico.y + unico.h - CABO / camera.z / 2 + 4, width: CABO / camera.z, height: CABO / camera.z, cursor: 'nwse-resize' }} aria-label="Redimensionar" />
           )}
           {unico?.tipo === 'seta' && ferramenta === 'selecionar' && (
             <>
@@ -444,7 +444,7 @@ export function EditorQuadro({ id, titulo, dadosIniciais }: { id: string; titulo
 
         <div data-ui className="absolute left-3 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-0.5 rounded-lg border border-borda bg-white p-1 shadow-md" role="toolbar" aria-label="Ferramentas" aria-orientation="vertical">
           {FERRAMENTAS.map(({ id: f, rotulo, tecla, Icone }) => (
-            <button key={f} type="button" onClick={() => setFerramenta(f)} aria-pressed={ferramenta === f} title={`${rotulo} (${tecla})`} aria-label={rotulo} className={`rounded-lg p-2 ${ferramenta === f ? 'bg-petroleo text-claro' : 'text-texto-2 hover:bg-hover'}`}>
+            <button key={f} type="button" onClick={() => setFerramenta(f)} aria-pressed={ferramenta === f} title={`${rotulo} (${tecla})`} aria-label={rotulo} className="botao botao-fantasma botao-icone botao-mini">
               <Icone className="h-4 w-4" />
             </button>
           ))}
@@ -462,13 +462,13 @@ export function EditorQuadro({ id, titulo, dadosIniciais }: { id: string; titulo
             </div>
             {unico?.tipo === 'texto' && (
               <div className="flex items-center gap-0.5" role="group" aria-label="Tamanho do texto">
-                {TAMANHOS_TEXTO.map((t) => <button key={t} type="button" onClick={() => tamanhoTexto(t)} aria-pressed={unico.tamanho === t} className={`rounded px-1.5 py-0.5 text-legenda ${unico.tamanho === t ? 'bg-petroleo text-claro' : 'hover:bg-hover'}`}>{t}</button>)}
+                {TAMANHOS_TEXTO.map((t) => <button key={t} type="button" onClick={() => tamanhoTexto(t)} aria-pressed={unico.tamanho === t} className="botao botao-mini botao-fantasma">{t}</button>)}
               </div>
             )}
             <span className="h-4 w-px bg-borda" />
-            <button type="button" onClick={paraFrente} title="Trazer para a frente" aria-label="Trazer para a frente" className="rounded p-1 text-texto-2 hover:bg-hover"><ArrowUpToLine className="h-4 w-4" /></button>
-            <button type="button" onClick={duplicar} title="Duplicar (Ctrl+D)" aria-label="Duplicar" className="rounded p-1 text-texto-2 hover:bg-hover"><Copy className="h-4 w-4" /></button>
-            <button type="button" onClick={apagar} title="Excluir (Delete)" aria-label="Excluir" className="rounded p-1 text-texto-2 hover:bg-hover hover:text-perigo"><Trash2 className="h-4 w-4" /></button>
+            <button type="button" onClick={paraFrente} title="Trazer para a frente" aria-label="Trazer para a frente" className="botao botao-fantasma botao-icone botao-mini"><ArrowUpToLine className="h-4 w-4" /></button>
+            <button type="button" onClick={duplicar} title="Duplicar (Ctrl+D)" aria-label="Duplicar" className="botao botao-fantasma botao-icone botao-mini"><Copy className="h-4 w-4" /></button>
+            <button type="button" onClick={apagar} title="Excluir (Delete)" aria-label="Excluir" className="botao botao-fantasma botao-icone botao-mini botao-excluir"><Trash2 className="h-4 w-4" /></button>
           </div>
         )}
 

@@ -21,13 +21,13 @@ const pct = (parte: number, total: number) => (total ? Math.round((parte / total
 
 function Metrica({ icone: Icone, rotulo, valor, detalhe, tom }: { icone: typeof ClipboardList; rotulo: string; valor: number; detalhe?: string; tom: string }) {
   return (
-    <div className="flex items-center gap-4 rounded-lg border border-borda bg-white p-4 shadow-cartao">
-      <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${tom}`}><Icone className="h-6 w-6" aria-hidden="true" /></span>
-      <div className="min-w-0 flex-1">
-        <p className="text-rotulo font-semibold text-texto-2">{rotulo}</p>
-        <p className="font-display text-[40px] font-bold tracking-tight leading-none text-texto">{valor}</p>
+    <div className="numero">
+      <div className="flex items-center justify-between gap-2">
+        <p className="numero-rotulo">{rotulo}</p>
+        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${tom}`}><Icone className="h-4 w-4" aria-hidden="true" /></span>
       </div>
-      {detalhe && <p className="shrink-0 text-right text-rotulo text-texto-3">{detalhe}</p>}
+      <p className="numero-valor">{valor}</p>
+      {detalhe && <p className="numero-detalhe">{detalhe}</p>}
     </div>
   )
 }
@@ -55,9 +55,9 @@ export default async function PainelDeGestao({ searchParams }: PageProps<'/paine
   return (
     <div className="page-shell relatorio">
       <header>
-        <p className="text-rotulo text-texto-3">Visão geral</p>
+        <p className="eyebrow">Visão geral</p>
         <h1 className="page-title mt-1">Painel de Gestão</h1>
-        <p className="mt-1 text-corpo capitalize text-texto-3">{dataExtenso}</p>
+        <p className="mt-1 text-corpo text-texto-3 first-letter:uppercase">{dataExtenso}</p>
       </header>
 
       <section aria-label="Indicadores" className="grid gap-3 md:grid-cols-3">
@@ -72,8 +72,10 @@ export default async function PainelDeGestao({ searchParams }: PageProps<'/paine
       </section>
 
       <div className="space-y-4">
-        <AlternadorVisao caminho={CAMINHO} filtros={filtros} />
-        <BarraFiltros filtros={filtros} equipe={equipe} status={[]} clientes={clientes} comMes />
+        <div className="flex flex-wrap items-center gap-2">
+          <AlternadorVisao caminho={CAMINHO} filtros={filtros} />
+          <BarraFiltros filtros={filtros} equipe={equipe} status={[]} clientes={clientes} comMes />
+        </div>
         {tarefas.length === 0 ? (
           <EstadoVazio icone={ClipboardList} titulo="Nenhuma tarefa encontrada" descricao="Crie tarefas dentro de Social & Conteúdo ou Tráfego & Performance e elas aparecem aqui." />
         ) : filtros.visao === 'lista' ? (

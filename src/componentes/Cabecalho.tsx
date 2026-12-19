@@ -18,7 +18,7 @@ export function Cabecalho({ trilha, acoes }: { trilha: Passo[]; acoes?: ReactNod
           <span key={i} className={`min-w-0 items-center gap-1 ${i === anterior || (anterior < 0 && !p.href) ? 'flex' : 'hidden sm:flex'}`}>
             {i > 0 && <Icone nome="seta" className="hidden h-3.5 w-3.5 shrink-0 text-texto-3 sm:block" />}
             {p.href ? (
-              <Link href={p.href} className="flex items-center truncate rounded px-1.5 py-1 text-texto-2 hover:bg-hover hover:text-texto">
+              <Link href={p.href} className="botao botao-fantasma botao-mini truncate">
                 {i === anterior && <Icone nome="voltar" className="-ml-1 mr-0.5 h-4 w-4 shrink-0 sm:hidden" />}
                 {p.rotulo}
               </Link>

@@ -11,7 +11,7 @@ export function FormConvite({ clientes, espacos, clienteFixo }: { clientes: Opca
   const [papel, setPapel] = useState(clienteFixo ? 'cliente' : 'membro')
 
   return (
-    <form action={acao} className="space-y-3 rounded-lg border border-borda bg-white p-4">
+    <form action={acao} className="surface-card space-y-3 p-4">
       <h2 className="text-sm font-semibold">{clienteFixo ? 'Convidar usuário do cliente' : 'Convidar pessoa'}</h2>
       <div className="grid gap-3 md:grid-cols-3">
         <label className="space-y-1">
@@ -62,7 +62,7 @@ export function FormConvite({ clientes, espacos, clienteFixo }: { clientes: Opca
           <div className="grid gap-1 md:grid-cols-2">
             {espacos.map((e) => (
               <label key={e.id} className="flex items-center gap-2 text-corpo">
-                <select name="espaco" defaultValue="" className={`${campo} h-8 w-32 py-0 text-corpo`}>
+                <select name="espaco" defaultValue="" className={`${campo} w-32`}>
                   <option value="">—</option>
                   <option value={`${e.id}:membro`}>Membro</option>
                   <option value={`${e.id}:gestor`}>Gestor</option>

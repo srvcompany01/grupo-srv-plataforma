@@ -20,7 +20,7 @@ type S = StatusLista & { posicao: string }
 export function EditorStatus({ listaId, status }: { listaId: string; status: S[] }) {
   const [pendente, iniciar] = useTransition()
   const confirmar = useConfirmar()
-  const [novo, setNovo] = useState({ nome: '', cor: '#7b68ee', categoria: 'in_progress' as Categoria })
+  const [novo, setNovo] = useState({ nome: '', cor: '#7c3aed', categoria: 'in_progress' as Categoria })
   const rodar = (fn: () => Promise<Parameters<typeof avisar>[0]>) => iniciar(async () => void avisar(await fn()))
 
   function mover(i: number, direcao: -1 | 1) {
@@ -32,7 +32,7 @@ export function EditorStatus({ listaId, status }: { listaId: string; status: S[]
 
   return (
     <Dialog>
-      <DialogTrigger className="b-ghost"><Ic n="adjust" s={16} />Editar status</DialogTrigger>
+      <DialogTrigger className="botao botao-fantasma botao-mini"><Ic n="adjust" s={16} />Editar status</DialogTrigger>
       <DialogContent className="max-w-lg">
         <DialogTitle>Status da lista</DialogTitle>
         <div className="space-y-2">
@@ -49,13 +49,13 @@ export function EditorStatus({ listaId, status }: { listaId: string; status: S[]
                 defaultValue={s.nome}
                 aria-label="Nome"
                 onBlur={(e) => e.target.value.trim() && e.target.value !== s.nome && rodar(() => atualizarStatusAcao(s.id, { nome: e.target.value.trim() }))}
-                className={`${campo} h-8 py-0`}
+                className={campo}
               />
               <select
                 defaultValue={s.categoria}
                 aria-label="Categoria"
                 onChange={(e) => rodar(() => atualizarStatusAcao(s.id, { categoria: e.target.value as Categoria }))}
-                className={`${campo} h-8 w-36 py-0 text-corpo`}
+                className={`${campo} w-36`}
               >
                 {(Object.keys(ROTULO_CATEGORIA) as Categoria[]).map((c) => (
                   <option key={c} value={c}>
@@ -97,12 +97,12 @@ export function EditorStatus({ listaId, status }: { listaId: string; status: S[]
           className="flex items-center gap-2 border-t border-borda pt-3"
         >
           <input type="color" value={novo.cor} onChange={(e) => setNovo({ ...novo, cor: e.target.value })} aria-label="Cor" className="h-8 w-9 rounded border border-borda" />
-          <input value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} placeholder="Novo status" className={`${campo} h-8 py-0`} />
+          <input value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} placeholder="Novo status" className={campo} />
           <select
             value={novo.categoria}
             onChange={(e) => setNovo({ ...novo, categoria: e.target.value as Categoria })}
             aria-label="Categoria"
-            className={`${campo} h-8 w-36 py-0 text-corpo`}
+            className={`${campo} w-36`}
           >
             {(Object.keys(ROTULO_CATEGORIA) as Categoria[]).map((c) => (
               <option key={c} value={c}>

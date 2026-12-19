@@ -25,7 +25,7 @@ export function ModoEu({ caminho, filtros, euId }: { caminho: string; filtros: F
       onClick={alternar}
       aria-pressed={ligado}
       title="Mostrar só as minhas tarefas"
-      className="b-ghost"
+      className="botao botao-fantasma botao-mini"
       style={ligado ? { background: 'var(--red-soft)', color: 'var(--red)' } : undefined}
     >
       <Ic n="person" s={16} /> Modo eu
@@ -50,7 +50,7 @@ export function PainelVisao({ caminho, filtros, euId, camposAgrupaveis }: { cami
   }
   return (
     <Sheet>
-      <SheetTrigger className="b-icon" aria-label="Personalizar visualização" title="Personalizar visualização">
+      <SheetTrigger className="botao botao-fantasma botao-icone botao-mini" aria-label="Personalizar visualização" title="Personalizar visualização">
         <Ic n="tune" s={16} />
       </SheetTrigger>
       <SheetContent side="right" className="w-80 gap-0 p-0 sm:max-w-xs">
@@ -70,7 +70,7 @@ export function PainelVisao({ caminho, filtros, euId, camposAgrupaveis }: { cami
                   aria-label="Agrupar por"
                   value={filtros.agrupamento}
                   onChange={(e) => aplicar({ agrupamento: e.target.value })}
-                  className="h-8 w-full rounded-md border border-input bg-white px-2 text-destaque text-texto"
+                  className="campo w-full"
                 >
                   {AGRUPAMENTOS_BASICOS.map((g) => <option key={g} value={g}>{ROTULO_AGRUPAMENTO[g]}</option>)}
                   {camposAgrupaveis.map((c) => <option key={c.id} value={`campo:${c.id}`}>{c.nome}</option>)}

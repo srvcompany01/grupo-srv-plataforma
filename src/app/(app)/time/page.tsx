@@ -37,7 +37,8 @@ export default async function Time({ searchParams }: PageProps<'/time'>) {
   if (!quadro) {
     return (
       <div className="page-shell relatorio">
-        <h1 className="page-title">Time</h1>
+        <p className="eyebrow">Equipe</p>
+        <h1 className="page-title mt-1">Time</h1>
         <p className="rounded-lg border border-aviso-fundo bg-aviso-fundo/40 px-3 py-2 text-rotulo text-aviso-forte">Falta rodar a migração do Time (20261022000049_time_e_collab.sql) no Supabase.</p>
       </div>
     )
@@ -74,7 +75,7 @@ export default async function Time({ searchParams }: PageProps<'/time'>) {
           {equipe.map((m) => {
             const s = situacao(m, agora)
             return (
-              <li key={m.id} className="flex items-start gap-3 rounded-lg border border-borda p-3">
+              <li key={m.id} className="flex items-start gap-3 rounded-xl border border-borda-fraca p-3">
                 <span className="relative">
                   <Avatar nome={m.nome} tamanho="h-9 w-9 text-xs" />
                   <span className={`absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full ring-2 ring-claro ${COR[s]}`} title={s} />
@@ -103,7 +104,7 @@ export default async function Time({ searchParams }: PageProps<'/time'>) {
           acoes={
             <div className="flex gap-1">
               {[7, 30].map((n) => (
-                <Link key={n} href={`/time?dias=${n}`} className={`rounded-md px-2.5 py-1 text-rotulo ${dias === n ? 'bg-petroleo text-claro' : 'text-texto-2 hover:bg-hover'}`}>{n} dias</Link>
+                <Link key={n} href={`/time?dias=${n}`} className="botao botao-mini botao-fantasma" data-ativo={(dias === n) || undefined}>{n} dias</Link>
               ))}
             </div>
           }
@@ -127,10 +128,10 @@ export default async function Time({ searchParams }: PageProps<'/time'>) {
                     <td className="py-2 pr-3 tabular-nums">{diasAtivos ? duracao(total / diasAtivos) : '—'}</td>
                     <td className="py-2 pr-3 tabular-nums">{diasAtivos}/{dias}</td>
                     <td className="py-2">
-                      <div className="flex h-8 items-end gap-px">
+                      <div className="flex h-8 max-w-64 items-end gap-1">
                         {listaDias.map((d) => {
                           const min = porDia.get(d) ?? 0
-                          return <span key={d} title={`${diaCurto.format(new Date(`${d}T00:00:00Z`))}: ${duracao(min)}`} className={`w-full min-w-1 rounded-sm ${min ? 'bg-petroleo' : 'bg-fundo'}`} style={{ height: `${Math.max(8, (min / maiorDia) * 100)}%` }} />
+                          return <span key={d} title={`${diaCurto.format(new Date(`${d}T00:00:00Z`))}: ${duracao(min)}`} className={`w-full min-w-1 rounded-sm ${min ? 'bg-azul' : 'bg-fundo'}`} style={{ height: `${Math.max(8, (min / maiorDia) * 100)}%` }} />
                         })}
                       </div>
                     </td>

@@ -41,7 +41,7 @@ export function ListaDaCaixa({ arvore, itens, mostrarCliente = false }: { arvore
   }, [importando, router])
 
   return (
-    <section className="overflow-hidden rounded-lg border border-borda">
+    <section className="surface-card overflow-hidden">
       <div className="flex h-10 items-center gap-2 border-b border-borda-fraca px-3"><h2 className="flex-1 text-[13px] font-semibold">Na caixa</h2><span className="text-[12px] text-texto-3">{itens.length}</span></div>
       {itens.length === 0 && <p className="p-3 text-[13px] text-texto-3">Nenhum vídeo ainda. Envie pelo computador, importe do Drive ou peça para a IA enviar.</p>}
       <ul>
@@ -50,11 +50,11 @@ export function ListaDaCaixa({ arvore, itens, mostrarCliente = false }: { arvore
             <Ic n={i.status === 'importando' ? 'sync' : i.status === 'erro' ? 'error' : i.status === 'usado' ? 'task_alt' : 'movie'} s={16} style={{ color: COR[i.status] }} />
             <span className="min-w-0 flex-1 basis-[calc(100%-2rem)] sm:basis-0">
               {editando?.id === i.id ? (
-                <input autoFocus value={editando.nome} maxLength={255} aria-label="Novo nome do vídeo" onChange={(e) => setEditando({ id: i.id, nome: e.target.value })} onBlur={renomear} onKeyDown={(e) => { if (e.key === 'Enter') renomear(); if (e.key === 'Escape') setEditando(null) }} className="h-7 w-full rounded border border-borda bg-transparent px-2 text-[13px] outline-none focus:border-[var(--client)]" />
+                <input autoFocus value={editando.nome} maxLength={255} aria-label="Novo nome do vídeo" onChange={(e) => setEditando({ id: i.id, nome: e.target.value })} onBlur={renomear} onKeyDown={(e) => { if (e.key === 'Enter') renomear(); if (e.key === 'Escape') setEditando(null) }} className="campo campo-mini w-full" />
               ) : (
                 <span className="flex items-center gap-1">
                   <span className="truncate">{i.nome}</span>
-                  <button type="button" title="Renomear" aria-label={`Renomear ${i.nome}`} disabled={pendente} onClick={() => setEditando({ id: i.id, nome: i.nome })} className="b-icon" style={{ width: 22, height: 22, flex: 'none' }}><Ic n="edit" s={14} /></button>
+                  <button type="button" title="Renomear" aria-label={`Renomear ${i.nome}`} disabled={pendente} onClick={() => setEditando({ id: i.id, nome: i.nome })} className="botao botao-fantasma botao-icone botao-mini"><Ic n="edit" s={14} /></button>
                 </span>
               )}
               <span className="block truncate text-[12px] text-texto-3">{mostrarCliente && <><b className="text-[var(--client)]">{i.clienteNome}</b> · </>}{i.origem === 'drive' ? 'Google Drive' : i.origem === 'ia' ? 'enviado pela IA' : 'upload'} · {formatarTamanho(i.tamanho)}{i.erro ? ` · ${i.erro}` : ''}</span>
@@ -67,17 +67,17 @@ export function ListaDaCaixa({ arvore, itens, mostrarCliente = false }: { arvore
                 </span>
               )}
             </span>
-            <select value={i.tipo} disabled={pendente} aria-label="Tag do material" onChange={(e) => iniciar(async () => void avisar(await marcarTipoCaixaAcao(i.id, e.target.value as TipoDoVideo), true))} className="h-6 rounded border border-borda bg-transparent px-1 text-[12px]" style={i.tipo === 'indefinido' ? { color: 'var(--red)' } : undefined}>
+            <select value={i.tipo} disabled={pendente} aria-label="Tag do material" onChange={(e) => iniciar(async () => void avisar(await marcarTipoCaixaAcao(i.id, e.target.value as TipoDoVideo), true))} className="campo campo-mini w-auto" style={i.tipo === 'indefinido' ? { color: 'var(--red)' } : undefined}>
               {(Object.keys(ROTULO_TIPO_VIDEO) as TipoDoVideo[]).filter((t) => t !== 'indefinido' || i.tipo === 'indefinido').map((t) => <option key={t} value={t}>{ROTULO_TIPO_VIDEO[t]}</option>)}
             </select>
             <span className="rounded px-1.5 text-[12px]" style={{ color: COR[i.status], background: `color-mix(in srgb, ${COR[i.status]} 14%, transparent)` }}>{ROTULO_STATUS_CAIXA[i.status]}</span>
-            {i.postId && <Link href={`/tarefas/${i.postId}`} title={i.status === 'usado' ? undefined : 'Já usado em um post: continua aqui para usar de novo'} className="text-[12px] text-[var(--client)] hover:underline">{i.status === 'usado' ? 'Ver post' : 'Usado em post'}</Link>}
-            {i.status === 'usado' && <button type="button" disabled={pendente} title="Trazer de volta para o banco de vídeos e usar de novo" onClick={() => iniciar(async () => void avisar(await reutilizarCaixaAcao(i.id), true))} className="b-ghost" style={{ height: 24, padding: '0 6px', fontSize: 12 }}><Ic n="replay" s={14} />Reutilizar</button>}
-            {i.status === 'pronto' && i.transcricao === 'pronta' && <button type="button" disabled={pendente} title="Ler o texto transcrito do áudio" onClick={() => iniciar(async () => { const r = await textoDaTranscricaoAcao(i.id); if ('erro' in r) avisar({ erro: r.erro }); else setLendo({ nome: i.nome, texto: r.texto }) })} className="b-ghost" style={{ height: 24, padding: '0 6px', fontSize: 12 }}><Ic n="notes" s={14} />Transcrição</button>}
-            {i.status === 'pronto' && (i.transcricao === 'nao_pedida' || i.transcricao === 'erro') && <button type="button" disabled={pendente} title="Extrair o áudio e transcrever com o Whisper" onClick={() => iniciar(async () => void avisar(await transcreverCaixaAcao(i.id, true), true))} className="b-ghost" style={{ height: 24, padding: '0 6px', fontSize: 12 }}><Ic n="graphic_eq" s={14} />{i.transcricao === 'erro' ? 'Tentar de novo' : 'Transcrever'}</button>}
-            {i.status === 'pronto' && <button type="button" disabled={pendente} title="Assistir ao vídeo" onClick={() => iniciar(async () => { const r = await urlDoVideoCaixaAcao(i.id); if ('erro' in r) avisar({ erro: r.erro }); else setPrevia({ nome: i.nome, url: r.url }) })} className="b-ghost" style={{ height: 24, padding: '0 6px', fontSize: 12 }}><Ic n="play_circle" s={14} />Prévia</button>}
-            {i.status === 'erro' && i.origem === 'drive' && <button type="button" disabled={pendente} onClick={() => iniciar(async () => void avisar(await tentarDeNovoAcao(i.id), true))} className="b-ghost" style={{ height: 24, padding: '0 6px', fontSize: 12 }}>Tentar de novo</button>}
-            {<button type="button" title="Excluir permanentemente" aria-label={`Excluir ${i.nome} permanentemente`} disabled={pendente} onClick={async () => { if (await confirmar({ titulo: `Excluir "${i.nome}" para sempre?`, descricao: 'O vídeo é apagado da caixa e do armazenamento. Não dá para desfazer.', confirmar: 'Excluir permanentemente', perigo: true })) iniciar(async () => void avisar(await excluirItemCaixaAcao(i.id), true)) }} className="b-icon" style={{ width: 24, height: 24, color: 'var(--red)' }}><Ic n="delete" s={16} /></button>}
+            {i.postId && <Link href={`/tarefas/${i.postId}`} title={i.status === 'usado' ? undefined : 'Já usado em um post: continua aqui para usar de novo'} className="text-[12px] hover:underline font-medium text-cliente">{i.status === 'usado' ? 'Ver post' : 'Usado em post'}</Link>}
+            {i.status === 'usado' && <button type="button" disabled={pendente} title="Trazer de volta para o banco de vídeos e usar de novo" onClick={() => iniciar(async () => void avisar(await reutilizarCaixaAcao(i.id), true))} className="botao botao-fantasma botao-mini"><Ic n="replay" s={14} />Reutilizar</button>}
+            {i.status === 'pronto' && i.transcricao === 'pronta' && <button type="button" disabled={pendente} title="Ler o texto transcrito do áudio" onClick={() => iniciar(async () => { const r = await textoDaTranscricaoAcao(i.id); if ('erro' in r) avisar({ erro: r.erro }); else setLendo({ nome: i.nome, texto: r.texto }) })} className="botao botao-fantasma botao-mini"><Ic n="notes" s={14} />Transcrição</button>}
+            {i.status === 'pronto' && (i.transcricao === 'nao_pedida' || i.transcricao === 'erro') && <button type="button" disabled={pendente} title="Extrair o áudio e transcrever com o Whisper" onClick={() => iniciar(async () => void avisar(await transcreverCaixaAcao(i.id, true), true))} className="botao botao-fantasma botao-mini"><Ic n="graphic_eq" s={14} />{i.transcricao === 'erro' ? 'Tentar de novo' : 'Transcrever'}</button>}
+            {i.status === 'pronto' && <button type="button" disabled={pendente} title="Assistir ao vídeo" onClick={() => iniciar(async () => { const r = await urlDoVideoCaixaAcao(i.id); if ('erro' in r) avisar({ erro: r.erro }); else setPrevia({ nome: i.nome, url: r.url }) })} className="botao botao-fantasma botao-mini"><Ic n="play_circle" s={14} />Prévia</button>}
+            {i.status === 'erro' && i.origem === 'drive' && <button type="button" disabled={pendente} onClick={() => iniciar(async () => void avisar(await tentarDeNovoAcao(i.id), true))} className="botao botao-fantasma botao-mini">Tentar de novo</button>}
+            {<button type="button" title="Excluir permanentemente" aria-label={`Excluir ${i.nome} permanentemente`} disabled={pendente} onClick={async () => { if (await confirmar({ titulo: `Excluir "${i.nome}" para sempre?`, descricao: 'O vídeo é apagado da caixa e do armazenamento. Não dá para desfazer.', confirmar: 'Excluir permanentemente', perigo: true })) iniciar(async () => void avisar(await excluirItemCaixaAcao(i.id), true)) }} className="botao botao-fantasma botao-icone botao-mini botao-excluir"><Ic n="delete" s={16} /></button>}
           </li>
         ))}
       </ul>

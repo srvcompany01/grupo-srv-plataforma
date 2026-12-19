@@ -47,9 +47,9 @@ async function Cliente({ cliente, secao, link }: { cliente: ClienteDaPlataforma;
   const [est, reais] = await Promise.all([estrategiaDoCliente(sb, clienteId), secao === 'receita' ? numerosReaisDoCliente(sb, cliente, dataDeHoje(new Date())) : null])
   return (
     <>
-      <nav className="flex gap-1 overflow-x-auto border-b border-borda [scrollbar-width:none]" aria-label="Seções da estratégia">
+      <nav className="abas" aria-label="Seções da estratégia">
         {METODOS.map((m) => (
-          <Link key={m.id} href={link(m.id)} aria-current={secao === m.id ? 'page' : undefined} className={`-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-rotulo font-semibold ${secao === m.id ? 'border-petroleo text-texto' : 'border-transparent text-texto-2 hover:text-texto'}`}>
+          <Link key={m.id} href={link(m.id)} aria-current={secao === m.id ? 'page' : undefined} className="aba">
             <Ic n={m.icone} s={16} /> {m.rotulo}
             <span className="rounded-full bg-[var(--bg-active)] px-1.5 text-legenda tabular-nums text-texto-3">{pct(preenchimento(m.id, est[m.id]))}</span>
           </Link>

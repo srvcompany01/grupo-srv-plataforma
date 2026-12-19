@@ -32,9 +32,9 @@ export function ArvorePaginas({ documentoId, paginas, atualId, podeEditar }: { d
   }
 
   return (
-    <nav className="w-56 shrink-0 overflow-y-auto border-r border-borda bg-fundo/40 p-2" aria-label="Páginas do documento">
+    <nav className="max-h-40 w-full shrink-0 overflow-y-auto border-b md:max-h-none md:w-56 md:border-b-0 md:border-r border-borda bg-fundo/40 p-2" aria-label="Páginas do documento">
       {podeEditar && (
-        <button type="button" onClick={() => criar(null)} className="mb-2 flex w-full items-center gap-1.5 rounded-md border border-borda bg-white px-2 py-1.5 text-rotulo font-medium text-texto-2 hover:bg-hover">
+        <button type="button" onClick={() => criar(null)} className="botao mb-2 w-full">
           <FilePlus2 className="h-3.5 w-3.5" /> Adicionar página
         </button>
       )}
@@ -46,8 +46,8 @@ export function ArvorePaginas({ documentoId, paginas, atualId, podeEditar }: { d
           </Link>
           {podeEditar && (
             <span className="mr-1 hidden items-center gap-0.5 group-hover:flex">
-              <button type="button" title="Adicionar subpágina" aria-label="Adicionar subpágina" onClick={() => criar(p.id)} className="rounded p-1 text-texto-3 hover:bg-fundo"><Plus className="h-3 w-3" /></button>
-              {paginas.length > 1 && <button type="button" title="Excluir página" aria-label="Excluir página" onClick={() => excluir(p)} className="rounded p-1 text-texto-3 hover:bg-fundo"><Trash2 className="h-3 w-3" /></button>}
+              <button type="button" title="Adicionar subpágina" aria-label="Adicionar subpágina" onClick={() => criar(p.id)} className="botao botao-fantasma botao-icone botao-mini"><Plus className="h-3 w-3" /></button>
+              {paginas.length > 1 && <button type="button" title="Excluir página" aria-label="Excluir página" onClick={() => excluir(p)} className="botao botao-fantasma botao-icone botao-mini"><Trash2 className="h-3 w-3" /></button>}
             </span>
           )}
         </div>

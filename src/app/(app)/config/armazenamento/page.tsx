@@ -24,9 +24,9 @@ export default async function Armazenamento() {
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
-        <Cartao icone={HardDrive} cor="#2a78d6" rotulo="Em uso (posts, anexos e criativos)" valor={tamanho(emUso)} />
-        <Cartao icone={Recycle} cor="#1baf7a" rotulo="Já liberado pelo ciclo" valor={tamanho(liberado)} />
-        <Cartao icone={CalendarClock} cor="#eda100" rotulo="Sai nos próximos 7 dias" valor={`${s.semana.arquivos} arquivo(s) · ${tamanho(s.semana.bytes)}`} />
+        <Cartao icone={HardDrive} cor="#1d6fe0" rotulo="Em uso (posts, anexos e criativos)" valor={tamanho(emUso)} />
+        <Cartao icone={Recycle} cor="#16a34a" rotulo="Já liberado pelo ciclo" valor={tamanho(liberado)} />
+        <Cartao icone={CalendarClock} cor="#e08a00" rotulo="Sai nos próximos 7 dias" valor={tamanho(s.semana.bytes)} detalhe={`${s.semana.arquivos} ${s.semana.arquivos === 1 ? 'arquivo' : 'arquivos'}`} />
       </div>
 
       <Modulo icone={Recycle} titulo="Ciclo de renovação" descricao="Todo dia de madrugada a plataforma apaga os arquivos vencidos; o registro fica, com a marca de arquivado">
@@ -70,7 +70,7 @@ export default async function Armazenamento() {
                 <span className="w-36 shrink-0 truncate text-legenda text-texto-2">{rotulo(p.tipo)}</span>
                 <span className="min-w-0 flex-1 truncate" title={p.nome}>{p.nome}</span>
                 <span className="tabular-nums text-legenda text-texto-3">{tamanho(p.bytes)}</span>
-                <a href={p.url} className="rounded p-1 text-texto-3 hover:bg-hover hover:text-texto" aria-label={`Baixar ${p.nome}`} title="Baixar"><Download className="h-3.5 w-3.5" /></a>
+                <a href={p.url} className="botao botao-fantasma botao-icone botao-mini" aria-label={`Baixar ${p.nome}`} title="Baixar"><Download className="h-3.5 w-3.5" /></a>
               </li>
             ))}
           </ul>
@@ -81,13 +81,14 @@ export default async function Armazenamento() {
   )
 }
 
-function Cartao({ icone: Icone, cor, rotulo, valor }: { icone: typeof HardDrive; cor: string; rotulo: string; valor: string }) {
+function Cartao({ icone: Icone, cor, rotulo, valor, detalhe }: { icone: typeof HardDrive; cor: string; rotulo: string; valor: string; detalhe?: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-borda bg-white p-3">
+    <div className="numero flex items-start gap-3">
       <span className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: `${cor}1f`, color: cor }}><Icone className="h-4 w-4" /></span>
       <div>
-        <p className="text-micro text-texto-3">{rotulo}</p>
-        <p className="text-destaque font-bold tabular-nums">{valor}</p>
+        <p className="numero-rotulo">{rotulo}</p>
+        <p className="numero-valor">{valor}</p>
+        {detalhe && <p className="numero-detalhe">{detalhe}</p>}
       </div>
     </div>
   )

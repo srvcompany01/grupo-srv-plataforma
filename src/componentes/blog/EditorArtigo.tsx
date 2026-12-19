@@ -47,7 +47,7 @@ async function enviar(arquivo: File): Promise<string | null> {
 }
 
 function BotaoBarra({ ativo, aoClicar, titulo, children }: { ativo?: boolean; aoClicar: () => void; titulo: string; children: React.ReactNode }) {
-  return <button type="button" title={titulo} aria-label={titulo} onClick={aoClicar} className={`rounded p-1.5 ${ativo ? 'bg-petroleo-100 text-petroleo' : 'text-texto-2 hover:bg-hover'}`}>{children}</button>
+  return <button type="button" title={titulo} aria-label={titulo} onClick={aoClicar} className="botao botao-fantasma botao-icone botao-mini" data-ativo={ativo || undefined}>{children}</button>
 }
 
 function Barra({ editor, aoImagem }: { editor: Editor; aoImagem: () => void }) {
@@ -350,11 +350,11 @@ export function EditorArtigo({ post, categorias, autores, iaPronta, situacao, ou
   const copiar = (t: string) => void navigator.clipboard.writeText(t).then(() => avisar({ ok: 'Copiado.' }, true))
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="min-w-0 space-y-3">
         {ia.aberto && (
-          <section className="space-y-3 rounded-xl border border-[#6250d6]/30 bg-[#6250d6]/5 p-4">
-            <h2 className="flex items-center gap-2 text-corpo font-semibold text-texto"><Sparkles className="h-4 w-4 text-[#6250d6]" /> Escrever com IA</h2>
+          <section className="space-y-3 rounded-xl border border-[#7c3aed]/30 bg-[#7c3aed]/5 p-4">
+            <h2 className="flex items-center gap-2 text-corpo font-semibold text-texto"><Sparkles className="h-4 w-4 text-[#7c3aed]" /> Escrever com IA</h2>
             {!iaPronta && <p className="text-rotulo text-aviso-forte">A IA da plataforma não está configurada (IA_API_KEY na Vercel).</p>}
             <p className="text-legenda text-texto-3">A IA usa o contexto da marca, o tema, a palavra-chave, o público e tudo o que estiver na aba <strong>Briefing</strong>. Quanto mais completo o briefing (problema, tese, exemplos reais), melhor o texto.</p>
             <div className="grid gap-2 md:grid-cols-2">
@@ -370,8 +370,8 @@ export function EditorArtigo({ post, categorias, autores, iaPronta, situacao, ou
         )}
 
         {colar.aberto && (
-          <section className="space-y-3 rounded-xl border border-[#2a78d6]/30 bg-[#2a78d6]/5 p-4">
-            <h2 className="flex items-center gap-2 text-corpo font-semibold text-texto"><ClipboardPaste className="h-4 w-4 text-[#2a78d6]" /> Colar artigo e metadados</h2>
+          <section className="space-y-3 rounded-xl border border-[#1d6fe0]/30 bg-[#1d6fe0]/5 p-4">
+            <h2 className="flex items-center gap-2 text-corpo font-semibold text-texto"><ClipboardPaste className="h-4 w-4 text-[#1d6fe0]" /> Colar artigo e metadados</h2>
             <p className="text-legenda text-texto-3">Cole o que outra IA entregou: linhas (<code>Meta title: …</code>, <code>Público-alvo: …</code>), o <strong>YAML do modelo mestre</strong> (briefing, search_strategy, editorial, cms, seo, cover, social) ou JSON. Briefing, SEO, CTA, capa e social são preenchidos de uma vez.</p>
             <div className="grid gap-2 md:grid-cols-2">
               <label className="space-y-1"><span className={rotulo}>Metadados</span><textarea className={`${campo} font-mono text-legenda`} rows={12} value={colar.metadados} onChange={(e) => setColar({ ...colar, metadados: e.target.value })} placeholder={'seo:\n  seo_title: …\n  meta_description: …\nbriefing:\n  target_audience: …'} /></label>
@@ -388,9 +388,9 @@ export function EditorArtigo({ post, categorias, autores, iaPronta, situacao, ou
         <input value={f.subtitulo} onChange={(e) => muda('subtitulo', e.target.value)} placeholder="Subtítulo (opcional, aparece abaixo do título)" maxLength={200} className="w-full bg-transparent text-corpo text-texto-2 outline-none placeholder:text-texto-3" />
         <div className="flex flex-wrap items-center gap-2 text-legenda text-texto-3">
           <span>www.gruposrv.com.br/blog/</span>
-          <input value={f.slug} onChange={(e) => { muda('slug', slugify(e.target.value)); setSlugManual(true) }} className="min-w-48 flex-1 rounded border border-borda bg-white px-2 py-1 font-mono text-legenda text-texto" />
-          {!ia.aberto && <button type="button" onClick={() => setIa({ aberto: true })} className="inline-flex items-center gap-1 font-semibold text-[#6250d6] hover:underline"><Sparkles className="h-3 w-3" /> Escrever com IA</button>}
-          {!colar.aberto && <button type="button" onClick={() => setColar({ ...colar, aberto: true })} className="inline-flex items-center gap-1 font-semibold text-[#2a78d6] hover:underline"><ClipboardPaste className="h-3 w-3" /> Colar metadados</button>}
+          <input value={f.slug} onChange={(e) => { muda('slug', slugify(e.target.value)); setSlugManual(true) }} className="campo min-w-48 flex-1 font-mono" />
+          {!ia.aberto && <button type="button" onClick={() => setIa({ aberto: true })} className="inline-flex items-center gap-1 hover:underline font-medium text-cliente"><Sparkles className="h-3 w-3" /> Escrever com IA</button>}
+          {!colar.aberto && <button type="button" onClick={() => setColar({ ...colar, aberto: true })} className="inline-flex items-center gap-1 hover:underline font-medium text-cliente"><ClipboardPaste className="h-3 w-3" /> Colar metadados</button>}
         </div>
         <label className="flex items-center gap-2 rounded-lg border border-borda bg-white px-3 py-2">
           <span className="w-40 shrink-0 text-rotulo font-semibold text-texto">Tema</span>
@@ -401,7 +401,7 @@ export function EditorArtigo({ post, categorias, autores, iaPronta, situacao, ou
           <input value={f.publico} onChange={(e) => muda('publico', e.target.value)} maxLength={200} placeholder="Ex.: donos de clínicas e lojas que querem mais clientes pelo Instagram" className="min-w-0 flex-1 bg-transparent text-rotulo text-texto outline-none placeholder:text-texto-3" />
         </label>
 
-        <div className="overflow-hidden rounded-xl border border-borda bg-white">
+        <div className="surface-card overflow-hidden">
           {editor && <Barra editor={editor} aoImagem={() => entradaImagem.current?.click()} />}
           <EditorContent editor={editor} />
           <p className="border-t border-borda px-4 py-2 text-legenda text-texto-3">{contarPalavras(conteudo)} palavras · {Math.max(1, Math.round(contarPalavras(conteudo) / 200))} min de leitura</p>
@@ -410,20 +410,20 @@ export function EditorArtigo({ post, categorias, autores, iaPronta, situacao, ou
       </div>
 
       <aside className="space-y-3 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:overflow-y-auto">
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-borda bg-white p-3">
+        <div className="surface-card flex items-center justify-between gap-2 p-3">
           <div className="flex flex-wrap items-center gap-2">
             <SeloTom tom={situacao === 'Publicado' ? 'bom' : situacao === 'Rascunho' ? 'neutro' : 'atencao'} rotulo={situacao} />
             <SeloTom tom={tomNota} rotulo={`Qualidade ${seo.nota}`} />
           </div>
           <button type="button" onClick={salvarClicando} disabled={pendente} className={botaoSecundario}><Save className="h-3.5 w-3.5" /> Salvar{sujo ? ' *' : ''}</button>
         </div>
-        <nav className="flex flex-wrap gap-1 rounded-lg bg-fundo p-1">
-          {ABAS.map((a) => <button key={a} type="button" onClick={() => setAba(a)} className={`rounded-md px-2.5 py-1 text-legenda font-semibold ${aba === a ? 'bg-white text-texto shadow-sm' : 'text-texto-2 hover:text-texto'}`}>{a}</button>)}
+        <nav className="segmentos">
+          {ABAS.map((a) => <button key={a} type="button" onClick={() => setAba(a)} data-ativo={(aba === a) || undefined}>{a}</button>)}
         </nav>
 
         {aba === 'Publicar' && (
           <div className="space-y-3">
-            <section className="space-y-2 rounded-xl border border-borda bg-white p-4">
+            <section className="surface-card space-y-2 p-4">
               <h2 className="flex items-center gap-1.5 text-corpo font-semibold"><ShieldCheck className="h-4 w-4 text-sucesso" /> Revisão humana</h2>
               {post?.revisadoEm ? (
                 <p className="text-rotulo text-sucesso-forte">Aprovado por {post.revisadoPor ?? 'alguém da equipe'} em {new Date(post.revisadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.</p>
@@ -436,7 +436,7 @@ export function EditorArtigo({ post, categorias, autores, iaPronta, situacao, ou
               </div>
             </section>
 
-            <section className="space-y-2 rounded-xl border border-borda bg-white p-4">
+            <section className="surface-card space-y-2 p-4">
               <h2 className="text-corpo font-semibold">Publicação</h2>
               {post?.publicadoEmBruto && (situacao === 'Publicado' || situacao === 'Agendado') && <p className="text-legenda text-texto-3">{situacao === 'Agendado' ? 'Vai ao ar em' : 'No ar desde'} {new Date(post.publicadoEmBruto).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</p>}
               {bloqueios.length > 0 && situacao !== 'Publicado' && (
@@ -452,14 +452,14 @@ export function EditorArtigo({ post, categorias, autores, iaPronta, situacao, ou
                   <button type="button" onClick={() => publicar(new Date().toISOString())} disabled={pendente || bloqueios.length > 0} className={botaoPrimario}><Send className="h-3.5 w-3.5" /> Publicar agora</button>
                 )}
               </div>
-              <div className="flex gap-2">
-                <input type="datetime-local" value={agendar} onChange={(e) => setAgendar(e.target.value)} className={`${campo} h-9 flex-1`} aria-label="Data e hora para publicar" />
+              <div className="flex flex-wrap gap-2">
+                <input type="datetime-local" value={agendar} onChange={(e) => setAgendar(e.target.value)} className={`${campo} min-w-0 flex-1`} aria-label="Data e hora para publicar" />
                 <button type="button" disabled={!agendar || pendente || bloqueios.length > 0} onClick={() => publicar(new Date(agendar).toISOString())} className={botaoSecundario}><CalendarClock className="h-3.5 w-3.5" /> Agendar</button>
               </div>
               {post && situacao === 'Publicado' && (
                 <div className="flex flex-wrap items-center gap-3">
-                  <Link href={`/blog/${post.slug}`} target="_blank" className="inline-flex items-center gap-1 text-legenda font-semibold text-petroleo hover:underline">Ver no blog <ExternalLink className="h-3 w-3" /></Link>
-                  <button type="button" onClick={validar} disabled={pendente} className="text-legenda font-semibold text-petroleo hover:underline">Validar publicação</button>
+                  <Link href={`/blog/${post.slug}`} target="_blank" className="inline-flex items-center gap-1 text-legenda hover:underline font-medium text-cliente">Ver no blog <ExternalLink className="h-3 w-3" /></Link>
+                  <button type="button" onClick={validar} disabled={pendente} className="text-legenda hover:underline font-medium text-cliente">Validar publicação</button>
                 </div>
               )}
               {validacao && (
@@ -481,12 +481,12 @@ export function EditorArtigo({ post, categorias, autores, iaPronta, situacao, ou
               <section className="space-y-2 rounded-xl border border-perigo-borda bg-perigo-fundo/20 p-4">
                 <h2 className="text-corpo font-semibold text-perigo-forte">Excluir artigo</h2>
                 <p className="text-legenda text-texto-2">{situacao === 'Publicado' || situacao === 'Agendado' ? 'Tire do ar antes de excluir: assim ninguém cai num link quebrado vindo do Google.' : 'Apaga o artigo de vez, com as métricas de leitura.'}</p>
-                <button type="button" onClick={() => void excluir()} disabled={pendente || situacao === 'Publicado' || situacao === 'Agendado'} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-perigo px-3 text-rotulo font-semibold text-claro hover:bg-perigo-forte disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" /> Excluir artigo</button>
+                <button type="button" onClick={() => void excluir()} disabled={pendente || situacao === 'Publicado' || situacao === 'Agendado'} className="botao botao-perigo"><Trash2 className="h-3.5 w-3.5" /> Excluir artigo</button>
               </section>
             )}
 
             {desempenho && (
-              <section className="space-y-2 rounded-xl border border-borda bg-white p-4">
+              <section className="surface-card space-y-2 p-4">
                 <h2 className="text-corpo font-semibold">Desempenho (90 dias)</h2>
                 <div className="grid grid-cols-3 gap-2 text-center">
                   {[['Visitas', String(desempenho.visitas)], ['Leram metade', pct(desempenho.rolagem['50'], desempenho.visitas)], ['Leram 90%', pct(desempenho.rolagem['90'], desempenho.visitas)], ['Leitura engajada', pct(desempenho.leituraEngajada, desempenho.visitas)], ['Cliques no CTA', String(desempenho.cliquesCta + desempenho.cliquesCta2)], ['Taxa do CTA', pct(desempenho.cliquesCta + desempenho.cliquesCta2, desempenho.visitas)]].map(([r, v]) => (
@@ -500,7 +500,7 @@ export function EditorArtigo({ post, categorias, autores, iaPronta, situacao, ou
         )}
 
         {aba === 'SEO' && (
-          <section className="space-y-2 rounded-xl border border-borda bg-white p-4">
+          <section className="surface-card space-y-2 p-4">
             <div className="h-2 overflow-hidden rounded-full bg-fundo"><div className={`h-full ${tomNota === 'bom' ? 'bg-sucesso' : tomNota === 'atencao' ? 'bg-aviso' : 'bg-perigo'}`} style={{ width: `${seo.nota}%` }} /></div>
             <label className="block space-y-1"><span className={rotulo}>Palavra-chave foco</span><input className={campo} value={f.palavraChave} onChange={(e) => muda('palavraChave', e.target.value)} maxLength={80} placeholder="O que a pessoa digita no Google" /></label>
             {conflito && <p className={`rounded-lg border px-2 py-1 text-legenda ${ESTILO_TOM.atencao.fundo} ${ESTILO_TOM.atencao.borda} ${ESTILO_TOM.atencao.texto}`}>“{conflito.titulo}” já mira esta palavra-chave: escolha outra variação ou ligue os dois artigos.</p>}
@@ -532,7 +532,7 @@ export function EditorArtigo({ post, categorias, autores, iaPronta, situacao, ou
         )}
 
         {aba === 'Briefing' && (
-          <section className="space-y-3 rounded-xl border border-borda bg-white p-4">
+          <section className="surface-card space-y-3 p-4">
             <p className="text-legenda text-texto-3">Estratégia do artigo (não aparece no site): orienta a IA e a revisão. A resposta direta deve abrir o texto.</p>
             {(['Briefing', 'Busca'] as const).map((g) => (
               <div key={g} className="space-y-2">
@@ -545,7 +545,7 @@ export function EditorArtigo({ post, categorias, autores, iaPronta, situacao, ou
 
         {aba === 'CTA e social' && (
           <div className="space-y-3">
-            <section className="space-y-2 rounded-xl border border-borda bg-white p-4">
+            <section className="surface-card space-y-2 p-4">
               <h2 className="text-corpo font-semibold">Chamada para ação</h2>
               <label className="block space-y-1"><span className={rotulo}>Texto do CTA principal</span><input className={campo} value={f.ctaLabel} onChange={(e) => muda('ctaLabel', e.target.value)} maxLength={80} placeholder="Ex.: Faça o pré-diagnóstico" /></label>
               <label className="block space-y-1"><span className={rotulo}>Destino (se vazio, Máquina de Vendas)</span><input className={campo} value={f.ctaUrl} onChange={(e) => muda('ctaUrl', e.target.value)} placeholder="/maquinadevendas" /></label>
@@ -558,7 +558,7 @@ export function EditorArtigo({ post, categorias, autores, iaPronta, situacao, ou
                 <label className="block space-y-1"><span className={rotulo}>Destino</span><input className={campo} value={f.cta2Url} onChange={(e) => muda('cta2Url', e.target.value)} placeholder="/blog/…" /></label>
               </div>
             </section>
-            <section className="space-y-2 rounded-xl border border-borda bg-white p-4">
+            <section className="surface-card space-y-2 p-4">
               <h2 className="text-corpo font-semibold">Leia também (2 a 4)</h2>
               <p className="text-legenda text-texto-3">Se não escolher, entram os mais recentes da mesma categoria.</p>
               <ul className="max-h-48 space-y-1 overflow-y-auto">
@@ -567,14 +567,14 @@ export function EditorArtigo({ post, categorias, autores, iaPronta, situacao, ou
                 ))}
               </ul>
             </section>
-            <section className="space-y-2 rounded-xl border border-borda bg-white p-4">
+            <section className="surface-card space-y-2 p-4">
               <h2 className="text-corpo font-semibold">Compartilhamento (WhatsApp, LinkedIn, X)</h2>
               <label className="block space-y-1"><span className={rotulo}>Título para redes</span><input className={campo} value={f.ogTitulo} onChange={(e) => muda('ogTitulo', e.target.value)} maxLength={100} placeholder={f.seoTitulo || f.titulo} /></label>
               <label className="block space-y-1"><span className={rotulo}>Descrição para redes</span><textarea className={campo} rows={2} value={f.ogDescricao} onChange={(e) => muda('ogDescricao', e.target.value)} maxLength={300} placeholder={f.resumo} /></label>
               {CAMPOS_BRIEFING.filter((c) => c.grupo === 'Distribuição').map((c) => (
                 <div key={c.chave} className="space-y-1">
                   <CampoDoBriefing c={c} valor={f.briefing[c.chave]} aoMudar={(v) => mudaBriefing(c.chave, v)} />
-                  {typeof f.briefing[c.chave] === 'string' && f.briefing[c.chave] && <button type="button" onClick={() => copiar(String(f.briefing[c.chave]))} className="inline-flex items-center gap-1 text-legenda font-semibold text-petroleo hover:underline"><Copy className="h-3 w-3" /> Copiar</button>}
+                  {typeof f.briefing[c.chave] === 'string' && f.briefing[c.chave] && <button type="button" onClick={() => copiar(String(f.briefing[c.chave]))} className="inline-flex items-center gap-1 text-legenda hover:underline font-medium text-cliente"><Copy className="h-3 w-3" /> Copiar</button>}
                 </div>
               ))}
             </section>
@@ -582,7 +582,7 @@ export function EditorArtigo({ post, categorias, autores, iaPronta, situacao, ou
         )}
 
         {aba === 'Capa' && (
-          <section className="space-y-2 rounded-xl border border-borda bg-white p-4">
+          <section className="surface-card space-y-2 p-4">
             <div className="overflow-hidden rounded-lg border border-borda bg-fundo">
               {f.capaChave ? (
                 // eslint-disable-next-line @next/next/no-img-element -- prévia da capa enviada

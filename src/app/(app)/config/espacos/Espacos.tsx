@@ -13,7 +13,7 @@ type Pessoa = { id: string; nome: string }
 export function FormNovoEspaco({ pais }: { pais: Pessoa[] }) {
   const [estado, acao, enviando] = useActionState(criarEspaco, null)
   return (
-    <form action={acao} className="flex flex-wrap items-end gap-3 rounded-lg border border-borda bg-white p-4">
+    <form action={acao} className="surface-card flex flex-wrap items-end gap-3 p-4">
       <label className="min-w-48 flex-1 space-y-1">
         <span className={rotulo}>Novo departamento</span>
         <input name="nome" required placeholder="Ex.: Design" className={campo} />
@@ -31,9 +31,9 @@ export function FormNovoEspaco({ pais }: { pais: Pessoa[] }) {
       </label>
       <label className="space-y-1">
         <span className={rotulo}>Cor</span>
-        <input name="cor" type="color" defaultValue="#7b68ee" className="block h-9 w-12 rounded border border-borda" />
+        <input name="cor" type="color" defaultValue="#7c3aed" className="block h-9 w-12 rounded border border-borda" />
       </label>
-      <button disabled={enviando} className={`${botaoPrimario} h-9`}>
+      <button disabled={enviando} className={botaoPrimario}>
         Criar
       </button>
       {estado?.erro && <p className="w-full text-sm text-perigo">{estado.erro}</p>}
@@ -49,7 +49,7 @@ export function CartaoEspaco({ espaco, equipe, fixo = false }: { espaco: EspacoC
   const rodar = (fn: () => Promise<Parameters<typeof avisar>[0]>) => iniciar(async () => avisar(await fn()))
 
   return (
-    <div className="rounded-lg border border-borda bg-white p-3">
+    <div className="surface-card p-3">
       <div className="flex items-center gap-2">
         <span className="h-3 w-3 rounded-sm" style={{ background: espaco.cor }} />
         {fixo ? (
@@ -60,7 +60,7 @@ export function CartaoEspaco({ espaco, equipe, fixo = false }: { espaco: EspacoC
             onChange={(e) => setNome(e.target.value)}
             onBlur={() => nome !== espaco.nome && rodar(() => renomearEspaco(espaco.id, nome))}
             aria-label="Nome do departamento"
-            className="flex-1 rounded px-1 py-0.5 text-sm font-semibold outline-none hover:bg-hover focus:bg-hover"
+            className="min-w-0 flex-1 rounded bg-transparent px-1 py-0.5 text-sm font-semibold outline-none hover:bg-hover focus:bg-hover"
           />
         )}
         {!fixo && <button aria-label="Subir" disabled={pendente} onClick={() => rodar(() => moverEspaco(espaco.id, -1))} className={botaoFantasma}>
@@ -113,7 +113,7 @@ export function MembrosEspaco({ espaco, equipe, podePromover }: { espaco: Espaco
       </div>
       {fora.length > 0 && (
         <div className="mt-2 flex items-center gap-2">
-          <select value={novo} onChange={(e) => setNovo(e.target.value)} aria-label="Pessoa" className={`${campo} h-8 py-0 text-corpo`}>
+          <select value={novo} onChange={(e) => setNovo(e.target.value)} aria-label="Pessoa" className={campo}>
             <option value="">Adicionar pessoa…</option>
             {fora.map((p) => (
               <option key={p.id} value={p.id}>
@@ -126,7 +126,7 @@ export function MembrosEspaco({ espaco, equipe, podePromover }: { espaco: Espaco
               value={papelNovo}
               onChange={(e) => setPapelNovo(e.target.value as 'membro' | 'gestor')}
               aria-label="Papel no departamento"
-              className={`${campo} h-8 w-28 py-0 text-corpo`}
+              className={`${campo} w-28`}
             >
               <option value="membro">Membro</option>
               <option value="gestor">Gestor</option>

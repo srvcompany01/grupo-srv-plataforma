@@ -48,7 +48,7 @@ export function VisaoTodos({ linhas, periodo }: { linhas: { c: Cliente; r: Resum
       </Modulo>
       {sem.length > 0 && (
         <Modulo icone={Sparkles} titulo="Ainda sem Biolytics" descricao="Clientes que ainda não têm página criada">
-          <ul className="flex flex-wrap gap-2">{sem.map(({ c }) => <li key={c.id}><Link href={hrefBiolytics('bio', c, periodo)} className="inline-block rounded-lg border border-borda bg-white px-3 py-1.5 hover:bg-hover"><NomeCliente nome={c.nome} /></Link></li>)}</ul>
+          <ul className="flex flex-wrap gap-2">{sem.map(({ c }) => <li key={c.id}><Link href={hrefBiolytics('bio', c, periodo)} className="botao"><NomeCliente nome={c.nome} /></Link></li>)}</ul>
         </Modulo>
       )}
     </>
@@ -74,13 +74,13 @@ export function GeralCliente({ c, periodo, r, ativos }: { c: Cliente; periodo: P
           {MODULOS.map((m) => {
             const ligado = ativos.includes(m.id)
             return (
-              <li key={m.id} className="flex flex-col gap-2 rounded-lg border border-borda bg-white p-3">
+              <li key={m.id} className="surface-card flex flex-col gap-2 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <strong className="text-texto">{m.nome}</strong>
                   <span className={`rounded-md px-2 py-0.5 text-micro font-semibold ${ligado ? 'bg-sucesso-fundo text-sucesso-forte' : 'bg-fundo text-texto-3'}`}>{ligado ? 'Ativo' : 'Não criado'}</span>
                 </div>
                 <p className="text-legenda text-texto-3">{m.descricao}</p>
-                <Link href={hrefBiolytics(m.id, c, periodo)} className="text-rotulo font-semibold text-petroleo hover:underline">{ligado ? 'Ver números e configurar' : 'Criar'}</Link>
+                <Link href={hrefBiolytics(m.id, c, periodo)} className="text-rotulo hover:underline font-medium text-cliente">{ligado ? 'Ver números e configurar' : 'Criar'}</Link>
               </li>
             )
           })}
@@ -100,10 +100,10 @@ export function RelatorioBio({ c, periodo, r }: { c: Cliente; periodo: PeriodoAn
       <Modulo icone={Link2} titulo="Link da bio" descricao={<><NomeCliente nome={c.nome} href={`/clientes/${c.id}`} /> · {rotuloPeriodo(periodo)}</>}>
         <div className="space-y-4">
           <Numeros itens={[
-            { rotulo: 'Cliques no link da bio', valor: n(r.cliques), extra: 'vezes que tocaram no link do perfil', icone: MousePointerClick, cor: '#1baf7a' },
-            { rotulo: 'Visualizações da página', valor: n(r.visualizacoes), extra: r.cliques ? `${pct((r.visualizacoes / r.cliques) * 100)} dos cliques abriram${r.pessoas ? ` · ${n(r.pessoas)} pessoas distintas por dia` : ''}` : undefined, icone: Eye, cor: '#2a78d6' },
-            { rotulo: 'Toques nos botões', valor: n(r.toques), extra: r.visualizacoes ? `${n(r.toques / r.visualizacoes)} por visualização` : undefined, icone: Target, cor: '#6250d6' },
-            { rotulo: 'Botão mais tocado', valor: r.toques ? r.botoes[0].rotulo : '—', extra: r.toques ? `${n(r.botoes[0].toques)} toques` : undefined, icone: Star, cor: '#eda100' },
+            { rotulo: 'Cliques no link da bio', valor: n(r.cliques), extra: 'vezes que tocaram no link do perfil', icone: MousePointerClick, cor: '#16a34a' },
+            { rotulo: 'Visualizações da página', valor: n(r.visualizacoes), extra: r.cliques ? `${pct((r.visualizacoes / r.cliques) * 100)} dos cliques abriram${r.pessoas ? ` · ${n(r.pessoas)} pessoas distintas por dia` : ''}` : undefined, icone: Eye, cor: '#1d6fe0' },
+            { rotulo: 'Toques nos botões', valor: n(r.toques), extra: r.visualizacoes ? `${n(r.toques / r.visualizacoes)} por visualização` : undefined, icone: Target, cor: '#7c3aed' },
+            { rotulo: 'Botão mais tocado', valor: r.toques ? r.botoes[0].rotulo : '—', extra: r.toques ? `${n(r.botoes[0].toques)} toques` : undefined, icone: Star, cor: '#e08a00' },
           ]} />
           <FunilConversao principal="toque num botão" etapas={[
             { rotulo: 'Cliques no link da bio', valor: r.cliques, extra: 'tocaram no link do perfil' },
@@ -122,7 +122,7 @@ export function RelatorioBio({ c, periodo, r }: { c: Cliente; periodo: PeriodoAn
                   <span className="font-semibold text-texto">{b.rotulo}{!b.ativo && <span className="ml-1.5 text-legenda font-normal text-texto-3">(removido)</span>}</span>
                   <span className="tabular-nums text-texto-2"><strong className="text-texto">{n(b.toques)}</strong>{r.toques ? ` · ${pct((b.toques / r.toques) * 100)} dos toques` : ''}{r.visualizacoes ? ` · ${pct((b.toques / r.visualizacoes) * 100)} das visualizações` : ''}</span>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-fundo"><div className="h-full rounded-full bg-[#6250d6]" style={{ width: `${(b.toques / maior) * 100}%` }} /></div>
+                <div className="h-2 overflow-hidden rounded-full bg-fundo"><div className="h-full rounded-full bg-[#7c3aed]" style={{ width: `${(b.toques / maior) * 100}%` }} /></div>
               </li>
             ))}
           </ul>
@@ -150,9 +150,9 @@ export function RelatorioQuiz({ c, periodo, r }: { c: Cliente; periodo: PeriodoA
       <Modulo icone={Target} titulo="Quiz do WhatsApp" descricao={<><NomeCliente nome={c.nome} href={`/clientes/${c.id}`} /> · {rotuloPeriodo(periodo)} · lead orgânico = quiz concluído (uma vez por pessoa por dia)</>}>
         <div className="space-y-4">
           <Numeros itens={[
-            { rotulo: 'Leads orgânicos', valor: n(concluiram), extra: 'responderam e abriram o WhatsApp', icone: Users, cor: '#eb6834' },
-            { rotulo: 'Abriram o quiz', valor: n(iniciaram), extra: r.visualizacoes ? `${pct((iniciaram / r.visualizacoes) * 100)} das visualizações da página` : undefined, icone: MousePointerClick, cor: '#6250d6' },
-            { rotulo: 'Conclusão', valor: iniciaram ? pct((concluiram / iniciaram) * 100) : '—', extra: iniciaram ? `${n(iniciaram - concluiram)} desistiram no meio` : undefined, icone: Target, cor: '#1baf7a' },
+            { rotulo: 'Leads orgânicos', valor: n(concluiram), extra: 'responderam e abriram o WhatsApp', icone: Users, cor: '#e0620d' },
+            { rotulo: 'Abriram o quiz', valor: n(iniciaram), extra: r.visualizacoes ? `${pct((iniciaram / r.visualizacoes) * 100)} das visualizações da página` : undefined, icone: MousePointerClick, cor: '#7c3aed' },
+            { rotulo: 'Conclusão', valor: iniciaram ? pct((concluiram / iniciaram) * 100) : '—', extra: iniciaram ? `${n(iniciaram - concluiram)} desistiram no meio` : undefined, icone: Target, cor: '#16a34a' },
           ]} />
           <FunilConversao principal="lead orgânico" etapas={[
             { rotulo: 'Visualizações da página', valor: r.visualizacoes, extra: 'a página da bio abriu' },

@@ -40,7 +40,7 @@ export function InstagramSocial({ ig, anterior, dias, rotuloPeriodo, cliquesLink
     { id: 'toques', rotulo: 'Toques no perfil', valor: inteiro.format(ig.cliquesPerfil), icone: 'account_circle', cor: '#d80d12', delta: variacao(ig.cliquesPerfil, anterior?.cliquesPerfil), extra: 'ligar, rota e e-mail' },
     { id: 'views', rotulo: 'Visualizações', valor: inteiro.format(ig.visualizacoes), icone: 'visibility', cor: '#7c3aed', delta: variacao(ig.visualizacoes, anterior?.visualizacoes), serie: serie(extras.visualizacoes) },
     { id: 'novos', rotulo: 'Novos seguidores', valor: inteiro.format(ig.novosSeguidores), icone: 'trending_up', cor: '#0d9488', delta: variacao(ig.novosSeguidores, anterior?.novosSeguidores), serie: serie(extras.novosSeguidores), extra: 'saldo no período' },
-    { id: 'posts', rotulo: 'Posts publicados', valor: String(ig.posts.length), icone: 'photo_library', cor: '#8b5cf6', delta: variacao(ig.posts.length, anterior?.posts.length), serie: seriePosts },
+    { id: 'posts', rotulo: 'Posts publicados', valor: String(ig.posts.length), icone: 'photo_library', cor: '#7c3aed', delta: variacao(ig.posts.length, anterior?.posts.length), serie: seriePosts },
     ...(cliquesLinkBio === undefined ? [] : [{ id: 'bio', rotulo: 'Cliques no link', valor: cliquesLinkBio === null ? '—' : inteiro.format(cliquesLinkBio), icone: 'link', cor: '#71717a', extra: cliquesLinkBio === null ? 'sem link rastreado na bio' : 'pelo link da plataforma' } satisfies Metrica]),
   ]
   const interacoes = [

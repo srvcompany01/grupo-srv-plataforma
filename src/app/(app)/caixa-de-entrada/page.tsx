@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import Link from 'next/link'
 import { after } from 'next/server'
 import { Ic } from '@/componentes/app/Ic'
@@ -24,12 +25,10 @@ export default async function CaixaDeEntrada() {
   // Vídeos enviados antes (ou que ficaram para trás) passam pela extração do áudio e pela transcrição aos poucos, em segundo plano.
   after(() => processarPendentes(sb).catch(() => {}))
   return (
-    <div>
-      <header className="sticky top-0 z-10 flex h-10 items-center gap-3 border-b border-borda-fraca bg-white px-3">
-        <h1 className="flex items-center gap-2 text-destaque font-semibold"><Ic n="move_to_inbox" s={16} style={{ color: 'var(--text-2)' }} /> Caixa de entrada</h1>
-        <span className="hidden text-rotulo text-texto-3 sm:inline">vídeos que chegam e viram posts</span>
-        <Link href="/caixa-de-entrada/configuracoes" className="b-ghost ml-auto"><Ic n="settings" s={16} />Configurações</Link>
-      </header>
+    <div className="page-shell">
+      <CabecalhoPagina assunto="Conteúdo" titulo="Caixa de entrada" descricao="Vídeos que chegam e viram posts">
+        <Link href="/caixa-de-entrada/configuracoes" className="botao"><Ic n="settings" s={16} />Configurações</Link>
+      </CabecalhoPagina>
       <AreaDeEntrada arvore={arvore} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} itens={itens} driveConfigurado={driveConfigurado()} emailDaConta={emailDaContaDoDrive()} />
     </div>
   )
