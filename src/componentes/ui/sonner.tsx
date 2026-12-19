@@ -7,21 +7,22 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme="light"
+      className="toaster group"
       icons={{
         success: (
-          <CircleCheckIcon />
+          <CircleCheckIcon className="size-4" />
         ),
         info: (
-          <InfoIcon />
+          <InfoIcon className="size-4" />
         ),
         warning: (
-          <TriangleAlertIcon />
+          <TriangleAlertIcon className="size-4" />
         ),
         error: (
-          <OctagonXIcon />
+          <OctagonXIcon className="size-4" />
         ),
         loading: (
-          <Loader2Icon />
+          <Loader2Icon className="size-4 animate-spin" />
         ),
       }}
       style={

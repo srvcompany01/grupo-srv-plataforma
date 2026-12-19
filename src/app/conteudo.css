@@ -1,0 +1,47 @@
+/* Texto corrido: documentos do editor e artigos do blog. */
+@layer components {
+.documento h1 { font-size: 1.75rem; font-weight: 700; margin: 1.2em 0 0.4em; line-height: 1.25; }
+.documento h2 { font-size: 1.35rem; font-weight: 700; margin: 1.1em 0 0.4em; line-height: 1.3; }
+.documento h3 { font-size: 1.1rem; font-weight: 600; margin: 1em 0 0.3em; }
+.documento p { margin: 0.4em 0; line-height: 1.65; font-size: 0.9375rem; }
+.documento ul { list-style: disc; padding-left: 1.4rem; }
+.documento ol { list-style: decimal; padding-left: 1.4rem; }
+.documento li > p { margin: 0.15em 0; }
+.documento ul[data-type='taskList'] { list-style: none; padding-left: 0.2rem; }
+.documento ul[data-type='taskList'] li { display: flex; gap: 0.5rem; align-items: flex-start; }
+.documento ul[data-type='taskList'] li > label { margin-top: 0.35rem; }
+.documento ul[data-type='taskList'] li[data-checked='true'] > div { text-decoration: line-through; opacity: 0.6; }
+.documento blockquote { border-left: 3px solid var(--color-borda-forte); margin: 0.6em 0; padding-left: 0.9rem; color: var(--color-texto-2); }
+.documento pre { background: var(--color-hover); border-radius: 8px; padding: 0.75rem 1rem; font-family: ui-monospace, monospace; font-size: 0.8125rem; overflow-x: auto; margin: 0.6em 0; }
+.documento code { background: var(--color-hover); border-radius: 4px; padding: 0.1em 0.35em; font-size: 0.85em; }
+.documento pre code { background: none; padding: 0; }
+.documento hr { border: none; border-top: 1px solid var(--color-borda); margin: 1.2em 0; }
+.documento a { color: var(--client); text-decoration: underline; }
+.documento mark { color: #202020; background: #fff3a3; border-radius: 3px; padding: 0 0.1em; }
+.documento img { max-width: 100%; border-radius: 8px; margin: 0.5em 0; }
+.documento .mencao { background: var(--client-soft); color: var(--client); border-radius: 4px; padding: 0 0.25em; font-weight: 500; }
+.documento table { border-collapse: collapse; width: 100%; margin: 0.8em 0; table-layout: fixed; }
+.documento th, .documento td { border: 1px solid var(--color-borda); padding: 0.4rem 0.6rem; vertical-align: top; text-align: left; font-size: 0.875rem; }
+.documento th { background: var(--color-hover); font-weight: 600; }
+.documento p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--text-3); float: left; height: 0; pointer-events: none; }
+
+
+/* Artigos do blog publico: leitura confortavel; cores fixas porque o blog nao tem tema escuro. */
+.artigo-blog { font-size: 17px; line-height: 1.75; color: #2a2a2a; }
+.artigo-blog > * + * { margin-top: 1.1em; }
+.artigo-blog h2 { margin-top: 2em; font-family: var(--blog-titulo); font-size: 32px; font-weight: 800; line-height: 1.05; text-transform: uppercase; color: #070707; scroll-margin-top: 90px; }
+.artigo-blog h3 { margin-top: 1.6em; font-family: var(--blog-titulo); font-size: 24px; font-weight: 700; line-height: 1.1; color: #070707; scroll-margin-top: 90px; }
+.artigo-blog a { color: #d80d12; text-decoration: underline; text-underline-offset: 3px; }
+.artigo-blog strong { color: #070707; }
+.artigo-blog ul, .artigo-blog ol { padding-left: 1.3em; }
+.artigo-blog ul { list-style: disc; }
+.artigo-blog ol { list-style: decimal; }
+.artigo-blog li + li { margin-top: 0.35em; }
+.artigo-blog li::marker { color: #d80d12; }
+.artigo-blog blockquote { border-left: 4px solid #d80d12; background: #fff; padding: 0.8em 1.2em; border-radius: 0 12px 12px 0; font-style: italic; }
+.artigo-blog img { border-radius: 14px; width: 100%; height: auto; }
+.artigo-blog table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.artigo-blog th, .artigo-blog td { border-bottom: 1px solid #e6e6e2; padding: 0.5em 0.6em; text-align: left; }
+.artigo-blog code { background: #f0f0ec; padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.9em; }
+.artigo-blog hr { border: 0; border-top: 1px solid #e6e6e2; margin: 2em 0; }
+}

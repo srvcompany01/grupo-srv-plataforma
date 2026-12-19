@@ -7,6 +7,7 @@ import { listarVersoesAcao, salvarVersaoAcao } from '@/app/(app)/documentos/acoe
 import { avisar } from '@/componentes/tarefas/avisar'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import type { Json } from '@/infra/supabase/tipos'
+import { botaoSecundario } from '@/lib/ui'
 
 type Versao = Awaited<ReturnType<typeof listarVersoesAcao>>[number]
 const data = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
@@ -30,25 +31,25 @@ export function PainelVersoes({ paginaId, podeEditar, editor, titulo, aoFechar, 
   }
 
   return (
-    <aside>
-      <div>
-        <h3>Histórico de versões</h3>
-        <button type="button" aria-label="Fechar" onClick={aoFechar}><X /></button>
+    <aside className="flex w-80 shrink-0 flex-col border-l border-borda bg-white">
+      <div className="flex items-center justify-between border-b border-borda px-3 py-2">
+        <h3 className="text-rotulo font-bold text-texto">Histórico de versões</h3>
+        <button type="button" aria-label="Fechar" onClick={aoFechar} className="rounded p-1 text-texto-3 hover:bg-hover"><X className="h-4 w-4" /></button>
       </div>
       {podeEditar && (
-        <div>
-          <button type="button" onClick={() => iniciar(async () => { avisar(await salvarVersaoAcao(paginaId, aoSalvar(), ydoc(), titulo), true); recarregar() })}>Salvar versão agora</button>
+        <div className="border-b border-borda p-3">
+          <button type="button" className={`${botaoSecundario} w-full`} onClick={() => iniciar(async () => { avisar(await salvarVersaoAcao(paginaId, aoSalvar(), ydoc(), titulo), true); recarregar() })}>Salvar versão agora</button>
         </div>
       )}
-      <div>
-        {versoes.length === 0 && <p>Nenhuma versão guardada ainda.</p>}
+      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
+        {versoes.length === 0 && <p className="p-2 text-legenda text-texto-3">Nenhuma versão guardada ainda.</p>}
         {versoes.map((v) => (
-          <div key={v.id}>
-            <div>
-              <p>{data.format(new Date(v.criadoEm))}</p>
-              <p>{v.autor}</p>
+          <div key={v.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-hover">
+            <div className="min-w-0 flex-1">
+              <p className="text-rotulo font-medium text-texto">{data.format(new Date(v.criadoEm))}</p>
+              <p className="truncate text-legenda text-texto-3">{v.autor}</p>
             </div>
-            {podeEditar && <button type="button" title="Restaurar" aria-label="Restaurar" onClick={() => restaurar(v)}><RotateCcw /></button>}
+            {podeEditar && <button type="button" title="Restaurar" aria-label="Restaurar" onClick={() => restaurar(v)} className="rounded p-1 text-texto-3 hover:bg-white"><RotateCcw className="h-3.5 w-3.5" /></button>}
           </div>
         ))}
       </div>

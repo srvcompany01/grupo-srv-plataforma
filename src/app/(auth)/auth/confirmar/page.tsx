@@ -43,16 +43,16 @@ export default function Confirmar() {
   }, [])
 
   return (
-    <main>
+    <main className="flex min-h-screen items-center justify-center p-4 text-center">
       {erro ? (
-        <div>
-          <p>{erro}</p>
-          <Link href="/login">
+        <div className="space-y-3">
+          <p className="text-sm text-perigo">{erro}</p>
+          <Link href="/login" className="text-sm text-marca hover:underline">
             Ir para o login
           </Link>
         </div>
       ) : (
-        <p>Entrando…</p>
+        <p className="text-sm text-texto-2">Entrando…</p>
       )}
     </main>
   )

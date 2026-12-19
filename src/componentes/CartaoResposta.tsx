@@ -6,17 +6,17 @@ import { Avatar } from './Avatar'
 export function CartaoResposta({ resposta }: { resposta: Resposta }) {
   const aprovado = resposta.decisao === 'aprovado'
   return (
-    <div>
+    <div className="flex gap-2.5">
       <Avatar nome={resposta.nomeRespondente} />
-      <div>
-        <p>
-          <strong>{resposta.nomeRespondente}</strong>{' '}
-          <span>
+      <div className="min-w-0 flex-1 rounded-lg border border-borda bg-white p-3">
+        <p className="text-corpo">
+          <strong className="font-semibold">{resposta.nomeRespondente}</strong>{' '}
+          <span className={aprovado ? 'font-medium text-st-aprovado' : 'font-medium text-st-ajuste'}>
             {aprovado ? 'aprovou' : 'pediu ajuste'}
           </span>
-          <span>{formatarDataHora(resposta.criadaEm)}</span>
+          <span className="ml-2 text-xs text-texto-3">{formatarDataHora(resposta.criadaEm)}</span>
         </p>
-        {resposta.comentario && <p>{resposta.comentario}</p>}
+        {resposta.comentario && <p className="mt-1.5 whitespace-pre-wrap break-words text-destaque">{resposta.comentario}</p>}
       </div>
     </div>
   )
