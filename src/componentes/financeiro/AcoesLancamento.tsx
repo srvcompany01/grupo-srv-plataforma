@@ -19,12 +19,12 @@ export function AcoesLancamento({ lancamento, clientes, hoje }: { lancamento: La
   }
   const entrada = lancamento.tipo === 'entrada'
   return (
-    <div>
-      <button type="button" disabled={pendente} onClick={alternar} title={lancamento.pago ? 'Marcar como pendente' : entrada ? 'Marcar como recebido' : 'Marcar como pago'} aria-label={lancamento.pago ? 'Marcar como pendente' : 'Marcar como pago'}>
-        {lancamento.pago ? <RotateCcw /> : <Check />}
+    <div className="flex items-center justify-end gap-0.5">
+      <button type="button" disabled={pendente} onClick={alternar} title={lancamento.pago ? 'Marcar como pendente' : entrada ? 'Marcar como recebido' : 'Marcar como pago'} aria-label={lancamento.pago ? 'Marcar como pendente' : 'Marcar como pago'} className="botao botao-fantasma botao-icone botao-mini">
+        {lancamento.pago ? <RotateCcw className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
       </button>
       <LancamentoDialog lancamento={lancamento} clientes={clientes} hoje={hoje} />
-      <button type="button" disabled={pendente} onClick={excluir} title="Excluir" aria-label="Excluir lançamento"><Trash2 /></button>
+      <button type="button" disabled={pendente} onClick={excluir} title="Excluir" aria-label="Excluir lançamento" className="botao botao-fantasma botao-icone botao-mini botao-excluir"><Trash2 className="h-3.5 w-3.5" /></button>
     </div>
   )
 }

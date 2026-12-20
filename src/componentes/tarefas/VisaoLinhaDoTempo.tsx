@@ -26,37 +26,37 @@ export function VisaoLinhaDoTempo({ tarefas, ctx }: { tarefas: TarefaResumo[]; c
   const colunas = { gridTemplateColumns: '14rem repeat(28, minmax(1.75rem, 1fr))' }
 
   return (
-    <div>
-      <div>
-        <button type="button" onClick={() => setSemanas(0)}>Hoje</button>
-        <button type="button" aria-label="Quatro semanas antes" onClick={() => setSemanas((s) => s - 4)}><ChevronLeft /></button>
-        <button type="button" aria-label="Quatro semanas depois" onClick={() => setSemanas((s) => s + 4)}><ChevronRight /></button>
-        <span>{rotuloPeriodo.format(new Date(`${dias[0]}T00:00:00Z`)).replace('.', '')} – {rotuloPeriodo.format(new Date(`${dias[DIAS - 1]}T00:00:00Z`)).replace('.', '')}</span>
-        {fora > 0 && <span>· {fora} tarefa{fora > 1 ? 's' : ''} com vencimento fora deste período</span>}
+    <div className="space-y-3">
+      <div className="flex items-center gap-1.5 text-rotulo">
+        <button type="button" onClick={() => setSemanas(0)} className="botao botao-mini">Hoje</button>
+        <button type="button" aria-label="Quatro semanas antes" onClick={() => setSemanas((s) => s - 4)} className="botao botao-fantasma botao-icone botao-mini"><ChevronLeft className="h-4 w-4" /></button>
+        <button type="button" aria-label="Quatro semanas depois" onClick={() => setSemanas((s) => s + 4)} className="botao botao-fantasma botao-icone botao-mini"><ChevronRight className="h-4 w-4" /></button>
+        <span className="font-medium text-texto-2">{rotuloPeriodo.format(new Date(`${dias[0]}T00:00:00Z`)).replace('.', '')} – {rotuloPeriodo.format(new Date(`${dias[DIAS - 1]}T00:00:00Z`)).replace('.', '')}</span>
+        {fora > 0 && <span className="text-texto-3">· {fora} tarefa{fora > 1 ? 's' : ''} com vencimento fora deste período</span>}
       </div>
-      <div>
-        <div>
-          <div style={colunas}>
-            <span>Tarefa</span>
+      <div className="surface-card overflow-x-auto">
+        <div className="min-w-[1000px]">
+          <div className="grid border-b border-borda text-center text-legenda text-texto-3" style={colunas}>
+            <span className="px-3 py-1.5 text-left text-rotulo font-medium">Tarefa</span>
             {dias.map((d) => {
               const dia = new Date(`${d}T00:00:00Z`).getUTCDay()
               return (
-                <span key={d}>
-                  <span>{SEMANA[dia]}</span>
-                  <span>{Number(d.slice(8))}</span>
+                <span key={d} className={`py-1 ${dia === 0 || dia === 6 ? 'bg-hover' : ''} ${d === ctx.hoje ? 'font-bold text-marca' : ''}`}>
+                  <span className="block">{SEMANA[dia]}</span>
+                  <span className="block tabular-nums">{Number(d.slice(8))}</span>
                 </span>
               )
             })}
           </div>
-          {visiveis.length === 0 && <p>Nenhuma tarefa com vencimento neste período.</p>}
+          {visiveis.length === 0 && <p className="px-3 py-6 text-center text-corpo text-texto-3">Nenhuma tarefa com vencimento neste período.</p>}
           {visiveis.map((t) => {
             const col = dias.indexOf(t.prazo as string)
             return (
-              <div key={t.id} style={colunas}>
-                <Link href={`/tarefas/${t.id}`}>{t.titulo}</Link>
+              <div key={t.id} className="grid h-9 items-center border-b border-borda last:border-0 hover:bg-hover" style={colunas}>
+                <Link href={`/tarefas/${t.id}`} className={`truncate px-3 text-corpo font-medium hover:underline ${t.concluidaEm ? 'text-texto-3 line-through' : 'text-texto'}`}>{t.titulo}</Link>
                 {dias.map((d, i) => (
-                  <span key={d}>
-                    {i === col && <span title={`${t.titulo} · vence ${rotuloPeriodo.format(new Date(`${d}T00:00:00Z`)).replace('.', '')}`} style={{ background: cor(t) }} />}
+                  <span key={d} className={`flex h-full items-center justify-center ${new Date(`${d}T00:00:00Z`).getUTCDay() % 6 === 0 ? 'bg-hover/60' : ''} ${d === ctx.hoje ? 'border-x border-marca/40' : ''}`}>
+                    {i === col && <span title={`${t.titulo} · vence ${rotuloPeriodo.format(new Date(`${d}T00:00:00Z`)).replace('.', '')}`} className="h-3 w-3 rotate-45 rounded-[3px]" style={{ background: cor(t) }} />}
                   </span>
                 ))}
               </div>
@@ -65,10 +65,10 @@ export function VisaoLinhaDoTempo({ tarefas, ctx }: { tarefas: TarefaResumo[]; c
         </div>
       </div>
       {semPrazo.length > 0 && (
-        <section>
-          <h3>Sem vencimento ({semPrazo.length})</h3>
-          <ul>
-            {semPrazo.map((t) => <li key={t.id}><Link href={`/tarefas/${t.id}`}><span style={{ background: cor(t) }} />{t.titulo}</Link></li>)}
+        <section className="surface-card p-3">
+          <h3 className="mb-1.5 text-rotulo font-semibold text-texto-2">Sem vencimento ({semPrazo.length})</h3>
+          <ul className="flex flex-wrap gap-1.5">
+            {semPrazo.map((t) => <li key={t.id}><Link href={`/tarefas/${t.id}`} className="botao botao-mini"><span className="h-2 w-2 rotate-45 rounded-[2px]" style={{ background: cor(t) }} />{t.titulo}</Link></li>)}
           </ul>
         </section>
       )}

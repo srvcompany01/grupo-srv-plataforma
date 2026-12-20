@@ -14,7 +14,7 @@ import {
   InputGroup,
   InputGroupAddon,
 } from "@/componentes/ui/input-group"
-import { SearchIcon, CheckIcon } from "lucide-react"
+import { SearchIcon } from "lucide-react"
 
 function Command({
   className,
@@ -135,7 +135,6 @@ function CommandItem({
       className={className} {...props}
     >
       {children}
-      <CheckIcon />
     </CommandPrimitive.Item>
   )
 }

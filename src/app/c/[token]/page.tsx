@@ -13,19 +13,19 @@ import { postsDoClienteParaVer } from '@/servicos/respostas'
 function Linha({ token, post, mostrarStatus }: { token: string; post: PostResumo; mostrarStatus?: boolean }) {
   return (
     <li>
-      <Link href={`/c/${token}/p/${post.id}`}>
-        <div>
-          <p>{post.ideia || 'Post'}</p>
-          <div>
+      <Link href={`/c/${token}/p/${post.id}`} className="flex items-center gap-3 px-4 py-3 transition active:bg-hover">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <p className="truncate text-destaque font-medium">{post.ideia || 'Post'}</p>
+          <div className="flex flex-wrap items-center gap-2 text-corpo text-texto-2">
             <EtiquetaFormato formato={post.formato} />
-            <span>
-              <Icone nome="calendario" />
+            <span className="flex items-center gap-1">
+              <Icone nome="calendario" className="h-3.5 w-3.5 text-texto-3" />
               {formatarData(post.dataPrevista)}
             </span>
             {mostrarStatus && <SeloStatus status={post.status} />}
           </div>
         </div>
-        <Icone nome="seta" />
+        <Icone nome="seta" className="h-4 w-4 shrink-0 text-texto-3" />
       </Link>
     </li>
   )
@@ -41,16 +41,16 @@ export default async function AreaDoCliente({ params }: PageProps<'/c/[token]'>)
   return (
     <>
       <CabecalhoCliente nome={cliente.nome} token={token} />
-      <main>
-        <section>
+      <main className="mx-auto max-w-[560px] space-y-6 p-4 pb-12">
+        <section className="space-y-2">
           <SeloStatus status="aguardando" contagem={pendentes.length} />
           {pendentes.length === 0 ? (
-            <div>
-              <Icone nome="check" />
+            <div className="rounded-xl border border-borda bg-white p-6 text-center text-texto-2">
+              <Icone nome="check" className="mx-auto mb-2 h-6 w-6 text-st-aprovado" />
               Tudo em dia por aqui.
             </div>
           ) : (
-            <ul>
+            <ul className="divide-y divide-borda overflow-hidden rounded-xl border border-borda bg-white">
               {pendentes.map((p) => (
                 <Linha key={p.id} token={token} post={p} />
               ))}
@@ -59,9 +59,9 @@ export default async function AreaDoCliente({ params }: PageProps<'/c/[token]'>)
         </section>
 
         {respondidos.length > 0 && (
-          <section>
-            <h2>Já respondidos · {respondidos.length}</h2>
-            <ul>
+          <section className="space-y-2">
+            <h2 className="text-corpo font-semibold text-texto-2">Já respondidos · {respondidos.length}</h2>
+            <ul className="divide-y divide-borda overflow-hidden rounded-xl border border-borda bg-white">
               {respondidos.map((p) => (
                 <Linha key={p.id} token={token} post={p} mostrarStatus />
               ))}

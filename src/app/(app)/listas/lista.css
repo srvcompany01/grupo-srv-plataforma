@@ -24,19 +24,19 @@
 
 /* abas (cápsula) */
 .ls-abas { height: 52px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
-.ls-abas-capsula { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: var(--r-pill); background: var(--bg-subtle); flex: none; }
-.ls-abas-capsula > div { display: flex; align-items: center; border-radius: var(--r-pill); }
+.ls-abas-capsula { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: var(--r-ctl); background: var(--bg-active); flex: none; }
+.ls-abas-capsula > div { display: flex; align-items: center; border-radius: 8px; }
 .ls-abas-capsula a {
-  height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 10px; border-radius: var(--r-pill);
+  height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 10px; border-radius: 8px;
   color: var(--text-2); font-size: 13px; text-decoration: none; white-space: nowrap;
 }
 .ls-abas-capsula a:hover { color: var(--text); }
 .ls-abas-capsula a svg, .ls-abas-capsula a > span[aria-hidden] { width: 15px; height: 15px; color: var(--text-3); }
-.ls-abas-capsula > div:has(a[aria-current='page']) { background: var(--bg); box-shadow: 0 1px 4px rgba(17, 17, 19, .14); }
+.ls-abas-capsula > div:has(a[aria-current='page']) { background: var(--bg); }
 .ls-abas-capsula a[aria-current='page'] { color: var(--text); font-weight: 600; }
 .ls-abas-capsula a[aria-current='page'] :is(svg, span[aria-hidden]) { color: #d80d12; }
 .ls-abas-capsula [data-slot='dropdown-menu-trigger'] { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-3); cursor: pointer; margin-right: 4px; }
-.ls-abas > [data-slot='popover-trigger'] { height: 32px; display: flex; align-items: center; gap: 4px; border: 0; border-radius: var(--r-pill); background: transparent; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.ls-abas > [data-slot='popover-trigger'] { height: 32px; display: flex; align-items: center; gap: 4px; border: 0; border-radius: var(--r-ctl); background: transparent; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .ls-abas > [data-slot='popover-trigger']:hover { background: var(--bg-hover); }
 
 /* barra de ferramentas 44 */
@@ -49,7 +49,7 @@
   background: transparent; color: var(--text-2); font-size: 13px; cursor: pointer; white-space: nowrap;
 }
 .ls-barra-in :is(button, [data-slot$='trigger']):hover { background: var(--bg-hover); color: var(--text); }
-.ls-barra-in > div:first-child > [data-slot='dropdown-menu-trigger']:first-child { height: 26px; background: var(--bg-subtle); border-radius: 13px; color: var(--text); font-weight: 500; }
+.ls-barra-in > div:first-child > [data-slot='dropdown-menu-trigger']:first-child { height: 26px; background: var(--bg-active); border-radius: 8px; color: var(--text); font-weight: 500; }
 .ls-barra-in form { position: relative; flex: none; }
 .ls-barra-in input[type='search'], .ls-barra-in input[type='text'], .ls-barra-in input[name='busca'] { height: 28px; min-height: 0; width: 176px; padding: 0 28px; border: 0; border-radius: var(--r-ctl); background: var(--bg-subtle); font-size: 13px; outline: none; }
 .ls-barra-in form > button[aria-label='Limpar pesquisa'] { position: absolute; right: 0; top: 0; width: 28px; padding: 0; justify-content: center; }

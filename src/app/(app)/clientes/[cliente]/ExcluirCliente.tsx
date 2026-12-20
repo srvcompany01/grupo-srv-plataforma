@@ -23,8 +23,8 @@ export function ExcluirCliente({ clienteId, nome }: { clienteId: string; nome: s
 
   return (
     <Modulo icone={Trash2} titulo="Zona de perigo" descricao="Exclusão definitiva. Para só pausar, mude o status no cadastro." perigo>
-      <button type="button" disabled={pendente} onClick={excluir}>
-        <Trash2 /> Excluir cliente
+      <button type="button" disabled={pendente} onClick={excluir} className="botao botao-perigo">
+        <Trash2 className="h-4 w-4" /> Excluir cliente
       </button>
     </Modulo>
   )

@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import Link from 'next/link'
 import { LogoRede } from '@/componentes/redes/LogoRede'
 import { NomeCliente } from '@/componentes/NomeCliente'
@@ -11,40 +12,39 @@ export default async function Redes() {
   const sb = await criarClienteServidor()
   const clientes = (await listarClientes(sb)).filter((c) => !c.interno && c.status !== 'encerrado')
   return (
-    <div>
-      <h1>Redes sociais</h1>
-      <p>Cada rede com suas funções e relatórios. As que ainda não estão conectadas já têm o espaço pronto.</p>
-      <div>
+    <div className="page-shell">
+      <CabecalhoPagina assunto="Canais" titulo="Redes sociais" descricao="Cada rede com suas funções e relatórios. As que ainda não estão conectadas já têm o espaço pronto." />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {REDES.map((r) => {
           const n = clientes.filter((c) => ligadaNoCliente(c, r.slug)).length
           return (
-            <Link key={r.slug} href={`/redes/${r.slug}`}>
-              <div>
+            <Link key={r.slug} href={`/redes/${r.slug}`} className="group flex flex-col gap-3 surface-card p-4 transition-colors hover:border-[var(--border)]">
+              <div className="flex items-center gap-3">
                 <LogoRede slug={r.slug} tamanho={36} />
-                <div>
-                  <p>{r.nome}</p>
-                  <p>{r.conectada ? `${n} de ${clientes.length} clientes` : 'Em breve'}</p>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{r.nome}</p>
+                  <p className="text-xs text-[var(--text-3)]">{r.conectada ? `${n} de ${clientes.length} clientes` : 'Em breve'}</p>
                 </div>
               </div>
-              <p>{r.resumo}</p>
+              <p className="text-xs leading-relaxed text-[var(--text-2)]">{r.resumo}</p>
             </Link>
           )
         })}
       </div>
-      <h2>Panorama dos clientes</h2>
-      <div>
-        <table>
+      <h2 className="text-sm font-semibold">Panorama dos clientes</h2>
+      <div className="overflow-x-auto surface-card">
+        <table className="w-full text-sm">
           <thead>
-            <tr>
-              <th>Cliente</th>
-              {REDES.map((r) => <th key={r.slug}><Link href={`/redes/${r.slug}`} title={r.nome}><LogoRede slug={r.slug} tamanho={18} /></Link></th>)}
+            <tr className="text-left text-xs text-[var(--text-3)]">
+              <th className="px-3 py-2 font-medium">Cliente</th>
+              {REDES.map((r) => <th key={r.slug} className="px-3 py-2"><Link href={`/redes/${r.slug}`} title={r.nome} className="inline-flex"><LogoRede slug={r.slug} tamanho={18} /></Link></th>)}
             </tr>
           </thead>
           <tbody>
             {clientes.map((c) => (
-              <tr key={c.id}>
-                <td><NomeCliente nome={c.nome} /></td>
-                {REDES.map((r) => <td key={r.slug}>{ligadaNoCliente(c, r.slug) ? <span>●</span> : <span>—</span>}</td>)}
+              <tr key={c.id} className="border-t border-[var(--border-soft)]">
+                <td className="px-3 py-2"><NomeCliente nome={c.nome} /></td>
+                {REDES.map((r) => <td key={r.slug} className="px-3 py-2">{ligadaNoCliente(c, r.slug) ? <span className="text-sucesso">●</span> : <span className="text-[var(--text-3)]">—</span>}</td>)}
               </tr>
             ))}
           </tbody>

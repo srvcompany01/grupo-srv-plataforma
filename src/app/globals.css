@@ -8,7 +8,110 @@
  */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+@import "./relatorios.css";
+@import "./conteudo.css";
+@import "./estrategia.css";
+
+/*
+ * Nomes que as telas usam nas classes (bg-fundo, text-texto-2, border-borda...). Todos apontam para os tokens abaixo:
+ * a tela nunca escolhe a cor, so diz o papel dela. Por isso claro, escuro e a Personalizacao valem em tudo.
+ */
+@theme inline {
+  --font-sans: var(--font-ui);
+  --font-display: var(--font-ui);
+  --font-heading: var(--font-ui);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-white: var(--bg);
+  --color-fundo: var(--bg-subtle);
+  --color-suave: var(--bg-subtle);
+  --color-suave-hover: var(--bg-hover);
+  --color-suave-ativo: var(--bg-active);
+  --color-hover: var(--bg-hover);
+  --color-areia: var(--bg-subtle);
+  --color-texto: var(--text);
+  --color-texto-2: var(--text-2);
+  --color-texto-3: var(--text-3);
+  --color-ink: #111113;
+  --color-carbon: var(--primary-hover);
+  --color-trilho: var(--primary);
+  --color-claro: var(--on-primary);
+  --color-borda: var(--border);
+  --color-borda-forte: var(--border-strong);
+  --color-borda-fraca: var(--border-soft);
+
+  --color-marca: var(--red);
+  --color-marca-escura: color-mix(in srgb, var(--red) 82%, var(--text));
+  --color-marca-clara: color-mix(in srgb, var(--red) 30%, var(--bg));
+  --color-marca-fundo: var(--red-soft);
+  --color-petroleo: var(--primary);
+  --color-petroleo-700: var(--primary-hover);
+  --color-petroleo-100: var(--bg-active);
+  --color-azul: var(--client);
+  --color-azul-fundo: var(--client-soft);
+  --color-cliente: var(--client);
+  --color-cliente-fundo: var(--client-soft);
+
+  --color-perigo: var(--perigo);
+  --color-perigo-forte: var(--perigo);
+  --color-perigo-borda: color-mix(in srgb, var(--perigo) 28%, var(--bg));
+  --color-perigo-fundo: color-mix(in srgb, var(--perigo) 9%, var(--bg));
+  --color-sucesso: var(--ok);
+  --color-sucesso-forte: color-mix(in srgb, var(--ok) 80%, var(--text));
+  --color-sucesso-fundo: var(--ok-soft);
+  --color-aviso: var(--warn);
+  --color-aviso-forte: color-mix(in srgb, var(--warn) 66%, var(--text));
+  --color-aviso-fundo: var(--warn-soft);
+  --color-st-rascunho: var(--st-pendente);
+  --color-st-aguardando: var(--st-aprovacao);
+  --color-st-ajuste: var(--warn);
+  --color-st-aprovado: var(--st-aprovado);
+
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--bg);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--bg-elev);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--on-primary);
+  --color-secondary: var(--bg-subtle);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--bg-subtle);
+  --color-muted-foreground: var(--text-3);
+  --color-accent: var(--bg-hover);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--perigo);
+  --color-border: var(--border);
+  --color-input: var(--border-strong);
+  --color-ring: var(--focus);
+
+  /* tamanhos de letra: nada abaixo de 11px */
+  --text-micro: 11px;
+  --text-legenda: 11.5px;
+  --text-rotulo: 12.5px;
+  --text-corpo: 13px;
+  --text-destaque: 14px;
+  --tracking-rotulo: .04em;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: var(--r-ctl);
+  --radius-xl: 12px;
+  --radius-2xl: 14px;
+  --radius-3xl: var(--r-cartao);
+  --radius-4xl: 20px;
+  --radius-cartao: var(--r-cartao);
+  --radius-bloco: 20px;
+  --radius-pilula: 999px;
+
+  --shadow-cartao: none;
+  --shadow-flutuante: var(--shadow-pop);
+  --shadow-vidro: var(--shadow-pop);
+}
 
 :root {
   --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -32,7 +135,7 @@
   /* texto */
   --text: #18181b;
   --text-2: #52525b;
-  --text-3: #83838c;
+  --text-3: #71717a;
 
   /* ação e destaques */
   /* cor de ação e de destaque escolhidas pelo admin em Configurações → Personalização (só no tema claro) */
@@ -46,10 +149,13 @@
   --sel: #edf4fe;
   --focus: #1d6fe0;
   --focus-ring: rgba(29, 111, 224, .22);
-  --ok: #16a34a;
-  --ok-soft: color-mix(in srgb, #16a34a 10%, transparent);
+  --ok: #15803d;
+  --ok-soft: color-mix(in srgb, #16a34a 11%, transparent);
   --warn: #e08a00;
-  --warn-soft: color-mix(in srgb, #e08a00 10%, transparent);
+  --warn-soft: color-mix(in srgb, #e08a00 12%, transparent);
+  --perigo: #d80d12;
+  /* fundo de pagina: os cartoes brancos se destacam dele */
+  --bg-pagina: color-mix(in srgb, var(--bg-subtle) 52%, var(--bg));
 
   /* efeitos */
   --hatch: #d6d3cc;
@@ -77,8 +183,9 @@
   /* raios */
   --r-check: 3px;
   --r-tag: 8px;
-  --r-ctl: 12px;
-  --r-linha: 12px;
+  --r-ctl: 10px;
+  --r-cartao: 16px;
+  --r-linha: 10px;
   --r-painel: 16px;
   --r-kpi: 20px;
   --r-secao: 24px;
@@ -92,6 +199,7 @@
   --h-barra: 44px;
   --h-linha: 36px;
   --h-ctl: 28px;
+  --h-botao: 34px;
 
   /* movimento */
   --t-rapido: 120ms;
@@ -113,7 +221,7 @@ body:has(.app-ui[data-tema='escuro']) {
   --border-strong: #3b3b41;
   --text: #ededef;
   --text-2: #a8a8b0;
-  --text-3: #7a7a83;
+  --text-3: #8e8e97;
   --primary: #f4f4f5;
   --primary-hover: #dcdce0;
   --on-primary: #111113;
@@ -129,7 +237,11 @@ body:has(.app-ui[data-tema='escuro']) {
   --ok-soft: #12291a;
   --warn: #fbbf24;
   --warn-soft: #2d2310;
+  --perigo: #ff5a5e;
+  /* repetidos aqui: no :root já saem calculados com as cores claras */
+  --bg-pagina: color-mix(in srgb, var(--bg-subtle) 52%, var(--bg-frame));
   --hatch: #34343a;
+  --hachura: var(--hatch);
   --card-sheen: linear-gradient(155deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 55%);
   --shadow-pop: 0 10px 28px rgba(0, 0, 0, .55), 0 0 0 1px #2a2a2e;
   --shadow-panel: -8px 0 24px rgba(0, 0, 0, .4);
@@ -150,8 +262,6 @@ body {
   background: var(--bg-frame);
   -webkit-font-smoothing: antialiased;
 }
-:where(button, input, textarea, select) { font: inherit; color: inherit; }
-:where(a) { color: inherit; }
 :where(button, a, [role='button'], input, textarea, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .tabular { font-variant-numeric: tabular-nums; }
 

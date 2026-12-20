@@ -1,4 +1,4 @@
-.estudio[data-slot='dialog-content'] { width: calc(100vw - 32px); max-width: 1800px; height: calc(100dvh - 32px); max-height: calc(100dvh - 32px); padding: 0; gap: 0; overflow: hidden; border-radius: 20px; }
+.estudio[data-slot='dialog-content'] { width: calc(100vw - 32px); max-width: 1800px; height: calc(100dvh - 32px); max-height: calc(100dvh - 32px); padding: 0; gap: 0; overflow: hidden; }
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .topo { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; background: var(--bg-elev); flex-shrink: 0; flex-wrap: wrap; }
 .identidade { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 360px; }
@@ -11,7 +11,7 @@
 .acoes, .botoes { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .corpo { flex: 1; min-height: 0; overflow: auto; background: var(--bg-subtle); }
 .corpo[inert] { opacity: .7; }
-.editor { display: grid; grid-template-columns: 260px minmax(240px, 1fr) 320px; min-height: 100%; }
+.editor { --coluna: 260px; display: grid; grid-template-columns: var(--coluna) minmax(240px, 1fr) 320px; min-height: 100%; background: linear-gradient(to right, var(--bg) var(--coluna), transparent var(--coluna)); }
 .perguntas, .propriedades { display: flex; flex-direction: column; align-self: start; min-width: 0; gap: 16px; padding: 20px 16px; background: var(--bg); }
 .perguntas { position: sticky; top: 0; max-height: 100%; overflow-y: auto; }
 .tituloSecao { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -72,12 +72,12 @@
 .vazio { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 60px 24px; color: var(--text-2); text-align: center; }
 .vazio > svg { width: 36px; height: 36px; color: var(--text-3); }
 .vazio p { margin: 0; color: var(--text-3); font-size: 13px; }
-@media (max-width: 1200px) { .editor { grid-template-columns: 220px minmax(200px, 1fr) 290px; } .canvas { padding: 16px; } .perguntaPrevia { padding: 28px; } .topo { gap: 12px; } .abas { order: 3; justify-content: center; width: 100%; } }
-@media (max-width: 850px) { .editor { grid-template-columns: 200px minmax(0, 1fr); } .propriedades { grid-column: 2; } .perguntas { grid-row: span 2; } .canvas { padding-bottom: 0; } .perguntaPrevia { min-height: 260px; } .opcoes { grid-template-columns: 1fr; } }
+@media (max-width: 1200px) { .editor { --coluna: 220px; grid-template-columns: var(--coluna) minmax(200px, 1fr) 290px; } .canvas { padding: 16px; } .perguntaPrevia { padding: 28px; } .topo { gap: 12px; } .abas { order: 3; justify-content: center; width: 100%; } }
+@media (max-width: 850px) { .editor { --coluna: 200px; grid-template-columns: var(--coluna) minmax(0, 1fr); } .propriedades { grid-column: 2; } .perguntas { grid-row: span 2; } .canvas { padding-bottom: 0; } .perguntaPrevia { min-height: 260px; } .opcoes { grid-template-columns: 1fr; } }
 @media (max-width: 600px) {
   .estudio[data-slot='dialog-content'] { width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
   .topo { padding: 12px; } .identidade { max-width: calc(100% - 12px); } .acoes { width: 100%; gap: 6px; } .acoes button { font-size: 11px; padding: 0 8px; } .acoes button svg { width: 13px; } .abas { gap: 0; } .abas button { flex: 1; font-size: 12px; padding: 8px; }
-  .editor { display: flex; flex-direction: column; } .perguntas { position: static; width: 100%; padding: 16px; } .perguntas ol { flex-direction: row; overflow-x: auto; max-width: 100%; } .perguntas li { flex: 0 0 175px; } .perguntas li button { height: 100%; }
+  .editor { display: flex; flex-direction: column; background: none; } .perguntas { position: static; width: 100%; padding: 16px; } .perguntas ol { flex-direction: row; overflow-x: auto; max-width: 100%; } .perguntas li { flex: 0 0 175px; } .perguntas li button { height: 100%; }
   .canvas { padding: 16px; } .perguntaPrevia { min-height: 220px; padding: 24px 16px; } .perguntaPrevia label { font-size: 19px; } .propriedades { width: 100%; padding: 20px; } .fimLista { display: none; }
   .opcoes, .respostas, .compartilhar { padding: 16px; } .bloco { padding: 20px; } .cores { gap: 8px; } .resposta dl { grid-template-columns: 1fr; } .previaCompleta { padding: 12px; }
 }
