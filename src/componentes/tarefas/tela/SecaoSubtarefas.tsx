@@ -1,35 +1,44 @@
 'use client'
 
+import { Plus } from 'lucide-react'
 import Link from 'next/link'
+import { useState, useTransition } from 'react'
+import { criarTarefaAcao } from '@/app/(app)/tarefas/acoes'
+import { Cartao } from '@/componentes/ui/blocos'
 import type { StatusLista } from '@/dominio/tarefas'
 import type { TarefaCompleta } from '@/servicos/tarefas'
-import '@/app/(app)/listas/lista.css'
-import { NovaTarefa } from '../NovaTarefa'
+import { avisar } from '../avisar'
 import { EditorVencimento } from '../EditorVencimento'
 import { SeletorStatus } from '../SeletorStatus'
 
 export function SecaoSubtarefas({ tarefa: t, status, euId, hoje }: { tarefa: TarefaCompleta; status: StatusLista[]; euId: string; hoje: string }) {
+  const [titulo, setTitulo] = useState('')
+  const [pendente, iniciar] = useTransition()
   const feitas = t.subtarefas.filter((s) => s.concluidaEm).length
-  const pct = t.subtarefas.length ? Math.round((feitas / t.subtarefas.length) * 100) : 0
   return (
-    <section className="ta-subs">
-      <div>
-        <h2>Subtarefas</h2>
-        <span>{feitas}/{t.subtarefas.length}</span>
-        <span style={{ width: 64, height: 4, borderRadius: 2, background: 'var(--bg-active)', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${pct}%`, background: '#16a34a' }} /></span>
-      </div>
-      <div className="ta-subs-lista">
+    <Cartao titulo="Subtarefas" acao={<span className="text-xs text-muted">{feitas} de {t.subtarefas.length}</span>}>
+      <ul className="flex flex-col">
         {t.subtarefas.map((s) => (
-          <div key={s.id}>
+          <li key={s.id} className="flex min-h-10 items-center gap-2 border-b border-line py-1 last:border-0">
             <SeletorStatus tarefaId={s.id} statusId={s.statusId} opcoes={status} />
-            <Link href={`/tarefas/${s.id}`}>
-              {s.titulo}
-            </Link>
+            <Link href={`/tarefas/${s.id}`} className={`min-w-0 flex-1 truncate hover:underline ${s.concluidaEm ? 'text-muted' : ''}`}>{s.titulo}</Link>
             <EditorVencimento tarefaId={s.id} prazo={s.prazo} horario={s.horario} concluida={!!s.concluidaEm} hoje={hoje} />
-          </div>
+          </li>
         ))}
-        <NovaTarefa listaId={t.lista.id} euId={euId} paiId={t.id} />
-      </div>
-    </section>
+      </ul>
+      <form
+        className={`flex gap-2 ${t.subtarefas.length ? 'mt-2' : ''}`}
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!titulo.trim()) return
+          iniciar(async () => {
+            if (avisar(await criarTarefaAcao({ listaId: t.lista.id, titulo, responsaveis: [euId], paiId: t.id }))) setTitulo('')
+          })
+        }}
+      >
+        <input value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Nova subtarefa" aria-label="Nova subtarefa" className="min-w-0 flex-1" />
+        <button className="botao" disabled={pendente || !titulo.trim()}><Plus size={15} aria-hidden="true" />Adicionar</button>
+      </form>
+    </Cartao>
   )
 }

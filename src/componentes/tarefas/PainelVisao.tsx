@@ -1,7 +1,6 @@
 'use client'
 
-import { Ic } from '@/componentes/app/Ic'
-import { Check, EyeOff, Link2, UserCheck } from 'lucide-react'
+import { Check, EyeOff, Link2, SlidersHorizontal, UserCheck } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { IconeVisao } from './IconesVisao'
@@ -13,25 +12,6 @@ import { enderecoDaVisao } from '@/dominio/visao-salva'
 
 const NOME_VISAO: Record<Filtros['visao'], string> = { lista: 'Lista', kanban: 'Quadro', calendario: 'Calendário', tabela: 'Tabela', galeria: 'Galeria', cronograma: 'Linha do tempo', carga: 'Carga de trabalho', atividade: 'Atividade', painel: 'Painel', documentos: 'Documentos' }
 const VISOES_COM_GRUPO: Filtros['visao'][] = ['lista', 'galeria']
-
-/** Atalho "Modo eu": mostra só as tarefas em que a própria pessoa é responsável (liga e desliga o filtro de responsável). */
-export function ModoEu({ caminho, filtros, euId }: { caminho: string; filtros: Filtros; euId: string }) {
-  const router = useRouter()
-  const ligado = filtros.responsaveis.length === 1 && filtros.responsaveis[0] === euId
-  const alternar = () => router.push(enderecoDaVisao(caminho, { ...filtros, responsaveis: ligado ? [] : [euId] }), { scroll: false })
-  return (
-    <button
-      type="button"
-      onClick={alternar}
-      aria-pressed={ligado}
-      title="Modo eu: mostrar só as minhas tarefas"
-      className="botao botao-fantasma botao-icone botao-mini"
-      aria-label="Modo eu"
-    >
-      <Ic n="person" s={16} />
-    </button>
-  )
-}
 
 /** Painel lateral "Personalizar visualização": liga/desliga opções da visualização atual e copia o link dela. Tudo vai para a URL (e "Salvar visualização" guarda). */
 export function PainelVisao({ caminho, filtros, euId, camposAgrupaveis }: { caminho: string; filtros: Filtros; euId: string; camposAgrupaveis: { id: string; nome: string }[] }) {
@@ -50,8 +30,8 @@ export function PainelVisao({ caminho, filtros, euId, camposAgrupaveis }: { cami
   }
   return (
     <Sheet>
-      <SheetTrigger className="botao botao-fantasma botao-icone botao-mini" aria-label="Personalizar visualização" title="Personalizar visualização">
-        <Ic n="settings" s={16} />
+      <SheetTrigger className="botao botao-icone" aria-label="Personalizar visualização" title="Personalizar visualização">
+        <SlidersHorizontal aria-hidden="true" />
       </SheetTrigger>
       <SheetContent side="right" className="w-80 gap-0 p-0 sm:max-w-xs">
         <SheetHeader className="border-b border-borda px-4 py-3">
@@ -79,7 +59,7 @@ export function PainelVisao({ caminho, filtros, euId, camposAgrupaveis }: { cami
             </GrupoCampos>
           )}
           <GrupoCampos legenda="Compartilhar">
-            <button type="button" onClick={copiar} className="flex min-h-7 w-full items-center gap-3 rounded-[7px] px-3 py-1 text-left text-destaque text-texto transition-colors hover:bg-hover">
+            <button type="button" onClick={copiar} className="flex min-h-8 w-full items-center gap-3 rounded-lg px-3 py-1 text-left text-destaque text-texto transition-colors hover:bg-hover">
               {copiado ? <Check className="h-4 w-4 text-sucesso" /> : <Link2 className="h-4 w-4 text-texto-3" />}
               {copiado ? 'Link copiado' : 'Copiar link da visualização'}
             </button>

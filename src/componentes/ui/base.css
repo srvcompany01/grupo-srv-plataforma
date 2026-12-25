@@ -74,6 +74,8 @@
 /* Caixa de seleção do navegador: mesma seta fina em todas as telas, mesmo quando a tela troca o fundo. */
 select:not([multiple]):not([size]) { appearance: none; padding-right: 28px; background-image: var(--seta-select) !important; background-repeat: no-repeat !important; background-position: right 9px center !important; background-size: 14px !important; }
 .rotulo { color: var(--text-2); font-size: 12px; font-weight: 500; line-height: 16px; }
+/* Rótulo sempre em cima do campo; em rótulo flexível (flex) não muda nada. */
+label > .rotulo:first-child { display: block; }
 
 [data-slot='checkbox'] {
   width: 16px; height: 16px; flex: none; padding: 0; display: inline-flex; align-items: center; justify-content: center;
@@ -200,45 +202,19 @@ select:not([multiple]):not([size]) { appearance: none; padding-right: 28px; back
 
 /* Avatar de pessoa (iniciais na cor de destaque suave); tamanho vem das classes de altura e largura do Tailwind. */
 .avatar {
-  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; border-radius: 50%;
-  background: var(--tint); color: var(--tint-ink); font-size: 10px; font-weight: 600; box-shadow: 0 0 0 2px var(--bg);
+  display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 50%;
+  background: var(--tint); color: var(--tint-ink); font-weight: 600; box-shadow: 0 0 0 2px var(--bg);
 }
-/* Cliente = pílula cheia na cor do cliente. */
-.chip-cliente {
-  display: inline-block; flex: none; min-width: 0; max-width: min(100%, 180px); height: 20px; padding: 0 9px; border-radius: 999px;
-  font-size: 12px; font-weight: 500; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-/* Etiqueta de grupo (status, prioridade, mês…): selo 22px, maiúsculas, aro de 10px. */
-.etiqueta-grupo {
-  height: 22px; display: inline-flex; align-items: center; gap: 5px; padding: 0 9px 0 6px; border-radius: var(--r-tag);
-  font-size: 12px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap;
-}
-.etiqueta-grupo-aro { width: 12px; height: 12px; flex: none; border-radius: 50%; border: 2px solid currentColor; }
-.etiqueta-grupo[data-claro] { background: var(--bg-active); color: var(--text-2); }
-.etiqueta-grupo-n { margin-left: 6px; font-size: 12px; color: var(--text-3); }
-
+@layer components { .avatar { width: 24px; height: 24px; font-size: 10px; } }
 /* Círculo de status (14px): aro na cor, preenchimento cônico animado conforme o status avança; último = disco com visto. */
 .circulo-status {
   position: relative; width: 14px; height: 14px; flex: none; display: inline-block; border-radius: 50%;
   border: 2px solid var(--c); background: conic-gradient(var(--c) var(--p), transparent 0); transition: --p 450ms ease;
 }
 .circulo-status-ok { position: absolute; inset: -2px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--c); color: #fff; animation: srv-pop 320ms ease-out; }
-/* Selo de status (22px, maiúsculas, aro de 10px): fundo na cor do status; Pendente em cinza. */
-.selo-status {
-  height: 22px; display: inline-flex; align-items: center; gap: 5px; padding: 0 9px 0 6px; border-radius: var(--r-tag);
-  color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap;
-}
-.selo-status[data-pendente] { background: var(--bg-active); color: var(--text-2); }
-.selo-status > span { width: 12px; height: 12px; flex: none; border-radius: 50%; border: 2px solid currentColor; }
-:is(.etiqueta-grupo[data-claro] > .etiqueta-grupo-aro, .selo-status[data-pendente] > span) { border: 1.5px dashed currentColor; }
 /* Pílula de valor de campo (Gatilho, Objetivo, Pauta, Formato…). */
 .pilula-opcao { background: var(--bg-subtle); height: 24px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: var(--r-tag); font-size: 13px; white-space: nowrap; }
 .pilula-opcao-ponto { width: 8px; height: 8px; flex: none; border-radius: 50%; }
-/* Vencimento: atrasado em vermelho. */
-.prazo { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--text-2); }
-.prazo > span[aria-hidden] { color: var(--text-3); }
-.prazo[data-atrasada], .prazo[data-atrasada] > span[aria-hidden] { color: var(--red); }
-
 /* Base dos elementos sem classe: qualquer classe de tela vence. */
 @layer base {
   h1, h2, h3, h4 { font-weight: 600; line-height: 1.35; }
@@ -259,9 +235,18 @@ select:not([multiple]):not([size]) { appearance: none; padding-right: 28px; back
   :is(input, textarea).bg-transparent:focus { border-color: transparent; box-shadow: inset 0 -1px 0 var(--focus); }
   :is(input, select, textarea):disabled { opacity: .6; cursor: not-allowed; }
   ::placeholder { color: var(--text-3); opacity: 1; }
-  input:where([type='checkbox'], [type='radio']) { accent-color: var(--primary); }
+  input:where([type='radio']) { accent-color: var(--primary); }
+  /* Caixa de marcar: 16px, igual em todas as telas. O visto e o traço são branco sobre a cor de ação. */
+  input:where([type='checkbox']:not([role='switch'])) {
+    appearance: none; width: 16px; height: 16px; flex: none; margin: 0; border: 1px solid var(--border-strong); border-radius: 4px;
+    background: var(--bg) center / 12px 12px no-repeat; cursor: pointer;
+  }
+  input:where([type='checkbox']:not([role='switch'])):is(:checked, :indeterminate) { border-color: var(--primary); background-color: var(--primary); }
+  input:where([type='checkbox']:not([role='switch'])):checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+  input:where([type='checkbox']:not([role='switch'])):indeterminate { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E"); }
   th { font-weight: 500; text-align: left; }
   th, td { padding: 8px 10px; }
+  @media (max-width: 767px) { input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden'])), select { min-height: 40px; } }
   ::selection { background: color-mix(in srgb, var(--acento) 18%, transparent); }
 }
 
@@ -271,6 +256,8 @@ select:not([multiple]):not([size]) { appearance: none; padding-right: 28px; back
   :is([data-slot='button'][data-size^='icon'], .botao-icone) { min-width: 40px; }
   :is([data-slot='input'], [data-slot='select-trigger'], .campo) { min-height: 40px; }
   :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], .campo) { font-size: 16px; }
+  /* Botão com cara de campo não abre o teclado: fica com a letra normal. */
+  button.campo { font-size: 13px; }
   :is([data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-checkbox-item'], [data-slot='dropdown-menu-radio-item'], [data-slot='dropdown-menu-sub-trigger'], [data-slot='context-menu-item'], [data-slot='select-item'], [data-slot='command-item']) { min-height: 44px; }
 }
 

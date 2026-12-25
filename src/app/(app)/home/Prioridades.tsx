@@ -1,49 +1,63 @@
 'use client'
 
-import { ArrowRight, CheckCheck, ChevronRight, CircleAlert, Flag } from 'lucide-react'
+import { ArrowRight, CircleAlert } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useId, useState, useTransition } from 'react'
+import { useState, useTransition } from 'react'
+import { Avatar } from '@/componentes/Avatar'
+import { Segmentado } from '@/componentes/ui/abas'
+import { Cartao, Etiqueta, EtiquetaCliente, Prioridade, Vazio } from '@/componentes/ui/blocos'
 import { somarDias } from '@/dominio/agenda'
-import { ROTULO_PRIORIDADE, type TarefaResumo } from '@/dominio/tarefas'
+import type { TarefaResumo } from '@/dominio/tarefas'
 
-export type TarefaHome = Pick<TarefaResumo, 'id' | 'titulo' | 'prazo' | 'horario' | 'prioridade' | 'clienteNome' | 'clienteCor' | 'listaNome'>
-const formatar = (data: string) => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', timeZone: 'UTC' }).format(new Date(`${data}T00:00:00Z`)).replace('.', '')
+export type TarefaHome = Pick<TarefaResumo, 'id' | 'titulo' | 'prazo' | 'horario' | 'prioridade' | 'clienteNome' | 'clienteCor' | 'listaNome'> & { responsavel: string | null }
+const curta = (data: string) => `${data.slice(8, 10)}/${data.slice(5, 7)}`
 
 export function RecarregarHome() {
   const router = useRouter()
   const [pendente, iniciar] = useTransition()
-  return <button type="button" disabled={pendente} onClick={() => iniciar(() => router.refresh())}>{pendente ? 'Atualizando…' : 'Tentar novamente'}</button>
+  return <button type="button" className="botao botao-mini" disabled={pendente} onClick={() => iniciar(() => router.refresh())}>{pendente ? 'Atualizando…' : 'Tentar de novo'}</button>
+}
+
+function Prazo({ t, hoje }: { t: TarefaHome; hoje: string }) {
+  if (!t.prazo) return <Etiqueta>Sem prazo</Etiqueta>
+  if (t.prazo < hoje) return <Etiqueta tom="erro">Atrasada {curta(t.prazo)}</Etiqueta>
+  if (t.prazo === hoje) return <Etiqueta tom="aviso">Hoje{t.horario ? ` ${t.horario}` : ''}</Etiqueta>
+  return <Etiqueta>{t.prazo === somarDias(hoje, 1) ? 'Amanhã' : curta(t.prazo)}</Etiqueta>
 }
 
 export function Prioridades({ tarefas, hoje, indisponivel = false }: { tarefas: TarefaHome[]; hoje: string; indisponivel?: boolean }) {
   const [aba, setAba] = useState('prioridades')
-  const id = useId()
-  const abas = [
-    { id: 'prioridades', nome: 'Prioridades', tarefas },
-    { id: 'hoje', nome: 'Hoje', tarefas: tarefas.filter((t) => t.prazo === hoje) },
-    { id: 'semana', nome: 'Próximos 7 dias', tarefas: tarefas.filter((t) => t.prazo && t.prazo > hoje && t.prazo <= somarDias(hoje, 7)) },
-  ]
-  const atual = abas.find((a) => a.id === aba)!
-  return <section className="hm-cartao hm-prioridades" aria-labelledby={`${id}-titulo`}>
-    <div className="hm-cab"><div><h2 id={`${id}-titulo`}>Seu foco agora</h2><p>Suas entregas, na ordem de atenção.</p></div><Link href="/inicio">Ver todas <ArrowRight size={14} /></Link></div>
-    <div className="hm-filtros" aria-label="Filtrar minhas tarefas">
-      {abas.map((a) => <button key={a.id} type="button" aria-pressed={aba === a.id} onClick={() => setAba(a.id)} aria-controls={`${id}-lista`}>{a.nome}<span>{indisponivel ? '—' : a.tarefas.length}</span></button>)}
-    </div>
-    <div id={`${id}-lista`} aria-live="polite">
-      {indisponivel ? <div className="hm-vazio"><CircleAlert /><h3>Não foi possível carregar suas tarefas</h3><p>Abra Minhas tarefas para tentar novamente.</p><Link href="/inicio">Abrir minhas tarefas <ArrowRight size={14} /></Link></div> : atual.tarefas.length === 0 ? <div className="hm-vazio"><CheckCheck /><h3>{aba === 'hoje' ? 'Nenhuma entrega para hoje' : aba === 'semana' ? 'A semana está livre por aqui' : 'Tudo em dia por aqui'}</h3><p>{aba === 'prioridades' ? 'Quando uma tarefa for atribuída a você, ela aparece aqui.' : 'Confira as outras prioridades ou aproveite para planejar as próximas entregas.'}</p><Link href="/inicio">Abrir minhas tarefas <ArrowRight size={14} /></Link></div> : <ul className="hm-tarefas">
-        {atual.tarefas.slice(0, 6).map((t, indice) => {
-          const atrasada = !!t.prazo && t.prazo < hoje
-          return <li key={t.id}><Link className="hm-tarefa" href={`/tarefas/${t.id}`} scroll={false}>
-            <span className="hm-tarefa-marca" data-atrasada={atrasada || undefined} aria-hidden="true">{indice + 1}</span>
-            <span className="hm-tarefa-texto"><strong title={t.titulo}>{t.titulo || 'Sem título'}</strong><span>{t.clienteNome && <span className="hm-cliente-inline"><i style={{ background: t.clienteCor }} />{t.clienteNome}</span>}<span className="hm-tarefa-lista">{t.listaNome}</span></span></span>
-            {(t.prioridade === 'urgente' || t.prioridade === 'alta') && <span className="hm-prioridade" data-urgente={t.prioridade === 'urgente' || undefined}><Flag size={12} />{ROTULO_PRIORIDADE[t.prioridade]}</span>}
-            <span className="hm-prazo" data-atrasada={atrasada || undefined} data-hoje={t.prazo === hoje || undefined}>{atrasada ? 'Em atraso' : t.prazo === hoje ? 'Hoje' : t.prazo ? formatar(t.prazo) : 'Sem prazo'}{atrasada && <small>{formatar(t.prazo!)}</small>}{t.prazo === hoje && t.horario && <small>{t.horario}</small>}</span>
-            <ChevronRight className="hm-tarefa-seta" size={15} />
-          </Link></li>
-        })}
-      </ul>}
-    </div>
-    {!indisponivel && atual.tarefas.length > 6 && <Link className="hm-rodape-link" href="/inicio">Mais {atual.tarefas.length - 6} tarefas nas suas prioridades <ArrowRight size={14} /></Link>}
-  </section>
+  const grupos: Record<string, TarefaHome[]> = {
+    prioridades: tarefas,
+    hoje: tarefas.filter((t) => t.prazo === hoje),
+    semana: tarefas.filter((t) => t.prazo && t.prazo > hoje && t.prazo <= somarDias(hoje, 7)),
+  }
+  const atual = grupos[aba]
+  const itens = [['prioridades', 'Todas'], ['hoje', 'Hoje'], ['semana', 'Próximos 7 dias']].map(([id, nome]) => ({ id, nome: indisponivel ? nome : `${nome} (${grupos[id].length})` }))
+  return (
+    <Cartao titulo="Prioridades" acao={<Link href="/inicio" className="botao botao-fantasma botao-mini">Minhas tarefas<ArrowRight aria-hidden="true" /></Link>}>
+      {indisponivel ? <Vazio icone={CircleAlert} titulo="Não foi possível carregar suas tarefas" texto="Abra Minhas tarefas para tentar de novo." acao={<Link href="/inicio" className="botao">Abrir minhas tarefas</Link>} /> : <>
+        {tarefas.length > 0 && <div className="mb-2"><Segmentado rotulo="Filtrar minhas tarefas" itens={itens} valor={aba} aoMudar={setAba} /></div>}
+        <div aria-live="polite">
+          {atual.length === 0
+            ? <Vazio titulo={aba === 'hoje' ? 'Nenhuma entrega para hoje' : aba === 'semana' ? 'Nenhuma entrega nos próximos 7 dias' : 'Tudo em dia'} texto={aba === 'prioridades' ? 'Quando uma tarefa for atribuída a você, ela aparece aqui.' : 'Veja as outras prioridades em Todas.'} />
+            : <ul className="-my-1 divide-y divide-line">
+              {atual.slice(0, 6).map((t) => (
+                <li key={t.id}>
+                  <Link href={`/tarefas/${t.id}`} scroll={false} title={t.listaNome ? `${t.titulo} · ${t.listaNome}` : t.titulo} className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-left hover:bg-hover">
+                    <span className="min-w-40 flex-1"><span className="font-medium">{t.titulo || 'Sem título'}</span></span>
+                    {t.clienteNome && <EtiquetaCliente nome={t.clienteNome} cor={t.clienteCor} />}
+                    <Prioridade nivel={t.prioridade} />
+                    <Prazo t={t} hoje={hoje} />
+                    {t.responsavel && <Avatar nome={t.responsavel} tamanho="size-[22px] text-[10px]" />}
+                  </Link>
+                </li>
+              ))}
+            </ul>}
+        </div>
+        {atual.length > 6 && <Link href="/inicio" className="mt-2 inline-flex items-center gap-1 text-xs text-link hover:underline">Mais {atual.length - 6} em Minhas tarefas<ArrowRight size={13} aria-hidden="true" /></Link>}
+      </>}
+    </Cartao>
+  )
 }

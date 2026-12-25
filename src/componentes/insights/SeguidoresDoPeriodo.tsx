@@ -15,17 +15,17 @@ export function SeguidoresDoPeriodo({ s }: { s: SeguidoresSeparados }) {
     { rotulo: 'Deixaram de seguir', valor: s.perdidos, cor: '#d64545', icone: UserMinus, ajuda: `saldo do período: ${s.saldo >= 0 ? '+' : ''}${n(s.saldo)}` },
   ]
   return (
-    <section className="surface-card p-4" aria-label="Seguidores ganhos no período">
-      <p className="text-legenda font-medium text-texto-3">Seguidores ganhos no período</p>
-      <p className="mt-0.5 text-[34px] font-bold leading-none tabular-nums text-texto">{n(s.ganhos)}</p>
+    <section className="rounded-xl border border-line bg-surface p-3" aria-label="Seguidores ganhos no período">
+      <p className="text-xs font-medium text-faint">Seguidores ganhos no período</p>
+      <p className="mt-0.5 text-2xl font-semibold tabular-nums text-ink">{n(s.ganhos)}</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
         {partes.map((p) => {
           const Icone = p.icone
           return (
-            <div key={p.rotulo} className="numero">
-              <p className="flex items-center gap-1.5 text-legenda text-texto-2"><span className="flex h-5 w-5 items-center justify-center rounded-md" style={{ background: `${p.cor}1f`, color: p.cor }}><Icone className="h-3 w-3" /></span>{p.rotulo}</p>
-              <p className="numero-valor">{p.valor === null ? '—' : n(p.valor)}</p>
-              <p className="text-micro text-texto-3">{p.valor === null ? 'sem dado dos anúncios' : p.rotulo === 'Deixaram de seguir' ? p.ajuda : `${pct(p.valor, s.ganhos)} dos ganhos · ${p.ajuda}`}</p>
+            <div key={p.rotulo} className="rounded-lg bg-subtle p-2.5">
+              <p className="flex items-center gap-1.5 text-xs text-muted"><span className="flex h-5 w-5 items-center justify-center rounded-md" style={{ background: `${p.cor}1f`, color: p.cor }}><Icone className="h-3 w-3" /></span>{p.rotulo}</p>
+              <p className="text-lg font-semibold tabular-nums">{p.valor === null ? '—' : n(p.valor)}</p>
+              <p className="text-xs text-faint">{p.valor === null ? 'sem dado dos anúncios' : p.rotulo === 'Deixaram de seguir' ? p.ajuda : `${pct(p.valor, s.ganhos)} dos ganhos · ${p.ajuda}`}</p>
             </div>
           )
         })}

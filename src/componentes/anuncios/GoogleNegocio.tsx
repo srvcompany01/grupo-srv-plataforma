@@ -1,12 +1,14 @@
 import { MapPin } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Modulo } from '@/componentes/Modulo'
+import { Cartao, Secao } from '@/componentes/ui/blocos'
+import { Numeros } from '@/componentes/insights/BlocoAnalise'
+import { GraficoDiario } from '@/componentes/insights/GraficoDiario'
 import { rotuloPeriodo, type PeriodoAnuncios } from '@/dominio/periodo-anuncios'
 import { metricasDoNegocio } from '@/servicos/google-agencia'
 import { VincularPerfilGoogle } from './VincularPerfilGoogle'
 
 const numero = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 })
-const diaCurto = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' })
 
 /** Google Meu Negócio do cliente: descoberta, ações, avaliações e termos usados para encontrar o perfil. */
 export async function GoogleNegocio({ clienteId, perfil, perfilNome, periodo, seletor, podeGerir }: { clienteId: string; perfil: string | null; perfilNome: string | null; periodo: PeriodoAnuncios; seletor: ReactNode; podeGerir: boolean }) {
@@ -20,62 +22,48 @@ export async function GoogleNegocio({ clienteId, perfil, perfilNome, periodo, se
   }
   const r = await metricasDoNegocio(perfil, periodo.de, periodo.ate)
   return (
-    <Modulo icone={MapPin} titulo="Google Meu Negócio" descricao={`${perfilNome ?? 'Perfil'} · ${rotuloPeriodo(periodo)}`} acoes={seletor}>
+    <Secao titulo="Google Meu Negócio" descricao={`${perfilNome ?? 'Perfil'} · ${rotuloPeriodo(periodo)}`} acoes={seletor}>
       <div className="@container space-y-3">
         {'erro' in r ? (
-          <p className="rounded-lg border border-perigo-borda bg-perigo-fundo/40 px-3 py-2 text-rotulo text-perigo-forte">{r.erro}</p>
+          <p className="rounded-lg border border-transparent bg-bad-bg px-3 py-2 text-bad">{r.erro}</p>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-2 @xl:grid-cols-3 @4xl:grid-cols-6">
-              {([
-                ['Visualizações', r.visualizacoes, `${numero.format(r.buscas)} na busca · ${numero.format(r.mapas)} no Maps`],
-                ['Ligações', r.ligacoes, null],
-                ['Cliques no site', r.site, null],
-                ['Pedidos de rota', r.rotas, null],
-                ['Mensagens', r.mensagens, null],
-                ['Ações no total', r.ligacoes + r.site + r.rotas + r.mensagens + r.reservas + r.pedidosComida + r.cliquesCardapio, null],
-              ] as const).map(([rot, v, extra]) => (
-                <div key={rot} className="numero">
-                  <p className="numero-rotulo">{rot}</p>
-                  <p className="numero-valor">{numero.format(v)}</p>
-                  {extra && <p className="numero-detalhe">{extra}</p>}
-                </div>
-              ))}
-            </div>
+            <Numeros
+              itens={[
+                { rotulo: 'Visualizações', valor: numero.format(r.visualizacoes), extra: `${numero.format(r.buscas)} na busca · ${numero.format(r.mapas)} no Maps` },
+                { rotulo: 'Ligações', valor: numero.format(r.ligacoes) },
+                { rotulo: 'Cliques no site', valor: numero.format(r.site) },
+                { rotulo: 'Pedidos de rota', valor: numero.format(r.rotas) },
+                { rotulo: 'Mensagens', valor: numero.format(r.mensagens) },
+                { rotulo: 'Ações no total', valor: numero.format(r.ligacoes + r.site + r.rotas + r.mensagens + r.reservas + r.pedidosComida + r.cliquesCardapio) },
+              ]}
+            />
             {r.porDia.length > 1 && (
-              <div>
-                <p className="mb-1 text-legenda text-texto-3">Visualizações por dia</p>
-                <div className="flex h-16 items-end gap-px">
-                  {r.porDia.map((d) => {
-                    const maior = Math.max(1, ...r.porDia.map((x) => x.visualizacoes))
-                    return <span key={d.dia} title={`${diaCurto.format(new Date(`${d.dia}T00:00:00Z`))}: ${d.visualizacoes} visualizações, ${d.acoes} ações`} className="w-full min-w-1 rounded-sm bg-[#1a73e8]" style={{ height: `${Math.max(4, (d.visualizacoes / maior) * 100)}%` }} />
-                  })}
-                </div>
-              </div>
+              <Cartao titulo="Visualizações por dia"><GraficoDiario titulo="Visualizações por dia" semTitulo dias={r.porDia.map((d) => d.dia)} series={[{ nome: 'Visualizações', valores: r.porDia.map((d) => d.visualizacoes) }, { nome: 'Ações', valores: r.porDia.map((d) => d.acoes) }]} formato={(n) => numero.format(n)} /></Cartao>
             )}
             {r.avaliacoes && (
-              <div className="surface-card p-3">
-                <p className="text-legenda font-semibold text-texto-2">Avaliações no período</p>
-                <p className="numero-valor">{numero.format(r.avaliacoes.novas)} novas</p>
-                <p className="text-legenda text-texto-3">{r.avaliacoes.notaMedia === null ? 'Sem nota no período' : `Média ★ ${r.avaliacoes.notaMedia.toLocaleString('pt-BR')}`} · {numero.format(r.avaliacoes.respondidas)} respondidas · {numero.format(r.avaliacoes.semResposta)} sem resposta</p>
+              <div className="rounded-xl border border-line bg-surface p-3">
+                <p className="text-xs font-semibold text-muted">Avaliações no período</p>
+                <p className="text-lg font-semibold tabular-nums">{numero.format(r.avaliacoes.novas)} novas</p>
+                <p className="text-xs text-faint">{r.avaliacoes.notaMedia === null ? 'Sem nota no período' : `Média ★ ${r.avaliacoes.notaMedia.toLocaleString('pt-BR')}`} · {numero.format(r.avaliacoes.respondidas)} respondidas · {numero.format(r.avaliacoes.semResposta)} sem resposta</p>
               </div>
             )}
             {r.palavrasChave?.length ? (
-              <div className="surface-card p-3">
-                <p className="text-legenda font-semibold text-texto-2">Termos que levaram ao perfil</p>
-                <p className="text-micro text-texto-3">Dados mensais de {r.palavrasPeriodo?.de} a {r.palavrasPeriodo?.ate}</p>
-                <ol className="mt-2 grid gap-x-5 gap-y-1 text-rotulo sm:grid-cols-2">
-                  {r.palavrasChave.map((p) => <li key={p.termo} className="flex justify-between gap-3"><span className="truncate text-texto-2">{p.termo}</span><strong className="tabular-nums">{p.abaixoDe ? '< ' : ''}{numero.format(p.visualizacoes)}</strong></li>)}
+              <div className="rounded-xl border border-line bg-surface p-3">
+                <p className="text-xs font-semibold text-muted">Termos que levaram ao perfil</p>
+                <p className="text-xs text-faint">Dados mensais de {r.palavrasPeriodo?.de} a {r.palavrasPeriodo?.ate}</p>
+                <ol className="mt-2 grid gap-x-5 gap-y-1 sm:grid-cols-2">
+                  {r.palavrasChave.map((p) => <li key={p.termo} className="flex justify-between gap-3"><span className="truncate text-muted">{p.termo}</span><strong className="tabular-nums">{p.abaixoDe ? '< ' : ''}{numero.format(p.visualizacoes)}</strong></li>)}
                 </ol>
               </div>
             ) : null}
-            {[r.reservas ? `${numero.format(r.reservas)} reservas` : '', r.pedidosComida ? `${numero.format(r.pedidosComida)} pedidos de comida` : '', r.cliquesCardapio ? `${numero.format(r.cliquesCardapio)} cliques no cardápio` : ''].filter(Boolean).length > 0 && <p className="text-legenda text-texto-2">{[r.reservas ? `${numero.format(r.reservas)} reservas` : '', r.pedidosComida ? `${numero.format(r.pedidosComida)} pedidos de comida` : '', r.cliquesCardapio ? `${numero.format(r.cliquesCardapio)} cliques no cardápio` : ''].filter(Boolean).join(' · ')}</p>}
-            {r.avisos?.map((a) => <p key={a} className="text-legenda text-aviso-forte">{a}</p>)}
-            <p className="text-legenda text-texto-3">{periodo.atalho === 'hoje' ? 'Consulta feita agora, sem cache. O Google Meu Negócio costuma fechar os números com alguns dias de atraso.' : 'Dados do Google atualizados a cada hora; o Google costuma fechar os números com alguns dias de atraso.'}</p>
+            {[r.reservas ? `${numero.format(r.reservas)} reservas` : '', r.pedidosComida ? `${numero.format(r.pedidosComida)} pedidos de comida` : '', r.cliquesCardapio ? `${numero.format(r.cliquesCardapio)} cliques no cardápio` : ''].filter(Boolean).length > 0 && <p className="text-xs text-muted">{[r.reservas ? `${numero.format(r.reservas)} reservas` : '', r.pedidosComida ? `${numero.format(r.pedidosComida)} pedidos de comida` : '', r.cliquesCardapio ? `${numero.format(r.cliquesCardapio)} cliques no cardápio` : ''].filter(Boolean).join(' · ')}</p>}
+            {r.avisos?.map((a) => <p key={a} className="text-xs text-warn">{a}</p>)}
+            <p className="text-xs text-faint">{periodo.atalho === 'hoje' ? 'Consulta feita agora, sem cache. O Google Meu Negócio costuma fechar os números com alguns dias de atraso.' : 'Dados do Google atualizados a cada hora; o Google costuma fechar os números com alguns dias de atraso.'}</p>
           </>
         )}
         {podeGerir && <VincularPerfilGoogle clienteId={clienteId} ligado />}
       </div>
-    </Modulo>
+    </Secao>
   )
 }

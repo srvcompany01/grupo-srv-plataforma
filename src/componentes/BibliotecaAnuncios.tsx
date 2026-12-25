@@ -5,17 +5,13 @@ import { urlBibliotecaAnuncios } from '@/dominio/biblioteca-anuncios'
 export function BibliotecaAnuncios({ paginaId, semPagina }: { paginaId: string | null; semPagina?: string }) {
   if (!paginaId && !semPagina) return null
   return (
-    <div className="surface-card flex flex-wrap items-center gap-3 p-4">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0866ff]/10 text-[#0866ff]"><Megaphone className="h-5 w-5" /></span>
-      <div className="min-w-0 flex-1">
-        <p className="text-corpo font-semibold text-texto">Anúncios no Meta</p>
-        <p className="text-legenda text-texto-3">{paginaId ? 'Todos os anúncios ativos no Facebook e no Instagram, na Biblioteca de Anúncios (pública).' : semPagina}</p>
+    <div className="flex flex-wrap items-center gap-3 self-start rounded-xl border border-line bg-surface p-3">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-subtle text-muted"><Megaphone size={18} aria-hidden="true" /></span>
+      <div className="min-w-0 flex-1 basis-48">
+        <p className="font-semibold">Anúncios no Meta</p>
+        <p className="text-xs text-muted">{paginaId ? 'Todos os anúncios ativos no Facebook e no Instagram, na Biblioteca de Anúncios (pública).' : semPagina}</p>
       </div>
-      {paginaId && (
-        <a href={urlBibliotecaAnuncios(paginaId)} target="_blank" rel="noreferrer" className="botao botao-primario">
-          Ver anúncios ativos <ExternalLink className="h-3.5 w-3.5" />
-        </a>
-      )}
+      {paginaId && <a href={urlBibliotecaAnuncios(paginaId)} target="_blank" rel="noreferrer" className="botao">Ver anúncios ativos <ExternalLink aria-hidden="true" /></a>}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { Ic } from '@/componentes/app/Ic'
+import { Plus } from 'lucide-react'
 import { useState, useTransition } from 'react'
 import { criarTarefaAcao } from '@/app/(app)/tarefas/acoes'
 import { avisar } from './avisar'
@@ -35,8 +35,8 @@ export function NovaTarefa({
 
   if (!aberta) {
     return (
-      <button className="ls-adicionar" onClick={() => setAberta(true)} style={{ paddingLeft: recuo ?? 50 }}>
-        <Ic n="add" s={16} /> {paiId ? 'Adicionar subtarefa' : 'Adicionar tarefa'}
+      <button className="ls-adicionar" onClick={() => setAberta(true)} style={{ paddingLeft: recuo ?? 12 }}>
+        <Plus size={14} aria-hidden="true" /> {paiId ? 'Adicionar subtarefa' : 'Adicionar tarefa'}
       </button>
     )
   }
@@ -51,7 +51,7 @@ export function NovaTarefa({
         })
       }}
       className="ls-nova"
-      style={{ paddingLeft: recuo ?? 50 }}
+      style={{ paddingLeft: recuo ?? 12 }}
     >
       <input
         autoFocus
@@ -60,9 +60,9 @@ export function NovaTarefa({
         onKeyDown={(e) => e.key === 'Escape' && fechar()}
         onBlur={() => !titulo && fechar()}
         disabled={pendente}
-        placeholder={`${paiId ? 'Nome da subtarefa' : 'Nome da tarefa'} — Enter salva, Esc cancela`}
+        placeholder={`${paiId ? 'Nome da subtarefa' : 'Nome da tarefa'} (Enter salva, Esc cancela)`}
       />
-      <button disabled={pendente || !titulo.trim()} style={{ padding: '0 12px' }}>Salvar</button>
+      <button disabled={pendente || !titulo.trim()} className="botao botao-primario botao-mini">Salvar</button>
     </form>
   )
 }

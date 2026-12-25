@@ -1,20 +1,18 @@
 import { Lightbulb, Target, type LucideIcon } from 'lucide-react'
 import type { Analise, Item, Tom } from '@/dominio/insights'
+import { Cartao } from '@/componentes/ui/blocos'
 import { ESTILO_TOM, ORDEM_TOM, SeloTom } from './tom'
 
-function Lista({ titulo, icone: Icone, cor, itens, comAcao }: { titulo: string; icone: LucideIcon; cor: string; itens: Item[]; comAcao: boolean }) {
+function Lista({ titulo, icone: Icone, itens, comAcao }: { titulo: string; icone: LucideIcon; itens: Item[]; comAcao: boolean }) {
   const ordenados = comAcao ? [...itens].sort((a, b) => ORDEM_TOM[a.tom] - ORDEM_TOM[b.tom]) : itens
   return (
-    <div className="surface-card p-3">
-      <h4 className="mb-2 flex items-center gap-2 text-rotulo font-semibold text-texto">
-        <span className={`flex h-6 w-6 items-center justify-center rounded-md ${cor}`}><Icone className="h-3.5 w-3.5" /></span> {titulo}
-      </h4>
+    <Cartao titulo={<span className="flex items-center gap-2"><Icone size={15} aria-hidden="true" className="text-muted" />{titulo}</span>}>
       <ul className="space-y-1.5">
         {ordenados.map((i) => {
           const e = ESTILO_TOM[i.tom]
           const IconeTom = e.icone
           return (
-            <li key={i.texto} className={`flex gap-2 rounded-lg border px-2.5 py-2 text-rotulo text-texto ${e.fundo} ${e.borda}`}>
+            <li key={i.texto} className={`flex gap-2 rounded-lg px-2.5 py-2 ${e.fundo}`}>
               <IconeTom className={`mt-0.5 h-4 w-4 shrink-0 ${e.texto}`} aria-label={e.rotulo} />
               <span className="min-w-0 flex-1">
                 {comAcao && <span className={`mr-1.5 font-semibold ${e.texto}`}>{e.acao}:</span>}
@@ -24,7 +22,7 @@ function Lista({ titulo, icone: Icone, cor, itens, comAcao }: { titulo: string; 
           )
         })}
       </ul>
-    </div>
+    </Cartao>
   )
 }
 
@@ -40,43 +38,32 @@ export function BlocoAnalise({ analise }: { analise: Analise }) {
         {conta('bom') > 0 && <SeloTom tom="bom" rotulo={`${conta('bom')} positivo${conta('bom') > 1 ? 's' : ''}`} />}
       </div>
       <div className="grid gap-3 md:grid-cols-2">
-        <Lista titulo="Insights" icone={Lightbulb} cor="bg-aviso-fundo text-aviso-forte" itens={analise.destaques} comAcao={false} />
-        <Lista titulo="Recomendações" icone={Target} cor="bg-[#e6f0fb] text-[#1d6fe0]" itens={analise.recomendacoes} comAcao />
+        <Lista titulo="Insights" icone={Lightbulb} itens={analise.destaques} comAcao={false} />
+        <Lista titulo="Recomendações" icone={Target} itens={analise.recomendacoes} comAcao />
       </div>
     </div>
   )
 }
 
-export type Numero = { rotulo: string; valor: string; extra?: string; tom?: Tom; rotuloTom?: string; icone?: LucideIcon; cor?: string }
+export type Numero = { rotulo: string; valor: string; extra?: string; tom?: Tom; rotuloTom?: string }
 
-/**
- * Cartões de números do topo. `cor` = cor da métrica (o ícone ganha um fundo colorido, identidade de cada número);
- * `tom` = situação (selo verde/amarelo/vermelho e faixa colorida no topo do cartão).
- */
+/** Cartões de números do topo. `tom` = situação (selo verde, amarelo ou vermelho, sempre com texto). */
 export function Numeros({ itens }: { itens: Numero[] }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]">
-      {itens.map((n, k) => {
-        const Icone = n.icone
-        return (
-          <div key={n.rotulo} data-destaque={k === 0 ? '' : undefined} className="numero relative overflow-hidden">
-            {n.tom && n.tom !== 'neutro' && <span className={`absolute inset-x-0 top-0 h-1 ${ESTILO_TOM[n.tom].forte}`} aria-hidden />}
-            <div className="flex items-center gap-1.5">
-              {Icone && (
-                <span className="numero-icone flex h-5 w-5 shrink-0 items-center justify-center rounded-md" style={{ background: `${n.cor ?? '#52514e'}1f`, color: n.cor ?? '#52514e' }}>
-                  <Icone className="h-3 w-3" />
-                </span>
-              )}
-              <p className="numero-rotulo">{n.rotulo}</p>
-            </div>
-            <p className="numero-valor">{n.valor}</p>
-            <div className="flex flex-wrap items-center gap-1">
+    <div className="grid gap-3 max-sm:grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(min(11rem,100%),1fr))]">
+      {itens.map((n) => (
+        <div key={n.rotulo} className="@container min-w-0 rounded-xl border border-line bg-surface p-3">
+          <p className="text-xs text-muted">{n.rotulo}</p>
+          {/* O número encolhe junto com o cartão: um valor longo nunca passa da borda. */}
+          <p className="font-semibold tabular-nums text-[clamp(16px,14cqi,24px)] leading-[1.35]">{n.valor}</p>
+          {(n.extra || (n.tom && n.tom !== 'neutro')) && (
+            <div className="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-muted">
               {n.tom && n.tom !== 'neutro' && <SeloTom tom={n.tom} rotulo={n.rotuloTom} />}
-              {n.extra && <span className="text-micro text-texto-3">{n.extra}</span>}
+              {n.extra && <span>{n.extra}</span>}
             </div>
-          </div>
-        )
-      })}
+          )}
+        </div>
+      ))}
     </div>
   )
 }

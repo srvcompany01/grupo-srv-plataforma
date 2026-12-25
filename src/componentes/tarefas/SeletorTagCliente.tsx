@@ -1,7 +1,7 @@
 'use client'
 
 import { ChipCliente } from '@/componentes/NomeCliente'
-import { Check, ChevronLeft, Settings2, Tag } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, Settings2, Tag } from 'lucide-react'
 import { useState, useTransition } from 'react'
 import { atualizarTagCliente, definirTagClienteDaTarefa } from '@/app/(app)/acoes-tags-clientes'
 import { Popover, PopoverContent, PopoverTrigger } from '@/componentes/ui/popover'
@@ -18,13 +18,15 @@ function Chip({ tag }: { tag: TagCliente; compacto?: boolean }) {
 }
 
 /** Tag de cliente da tarefa (opcional). Alterar em qualquer linha atualiza a mãe e todas as subtarefas. */
-export function SeletorTagCliente({ tarefaId, atual: atualOuNulo, opcoes = [], podeGerir = false, compacto = false }: {
+export function SeletorTagCliente({ tarefaId, atual: atualOuNulo, opcoes = [], podeGerir = false, compacto = false, emCampo = false }: {
   tarefaId: string
   atual: TagCliente | null
   opcoes?: TagCliente[]
   podeGerir?: boolean
   /** Aparência enxuta das linhas da Lista. */
   compacto?: boolean
+  /** Caixa com a cara dos outros campos (tela da tarefa). */
+  emCampo?: boolean
 }) {
   const atual: TagCliente = atualOuNulo ?? { id: '', nome: 'Sem cliente', cor: '#87909e' }
   const [aberto, setAberto] = useState(false)
@@ -34,7 +36,9 @@ export function SeletorTagCliente({ tarefaId, atual: atualOuNulo, opcoes = [], p
   const [pendente, iniciar] = useTransition()
   const editavel = podeGerir && opcoes.length > 0
 
-  if (!editavel) return atualOuNulo ? <Chip tag={atual} compacto={compacto} /> : <span>—</span>
+  const ponto = <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: atual.cor }} />
+  if (!editavel && emCampo) return <span className="campo flex items-center gap-2 px-2.5 text-muted">{atualOuNulo && ponto}<span className="truncate">{atual.nome}</span></span>
+  if (!editavel) return atualOuNulo ? <Chip tag={atual} compacto={compacto} /> : <span className="text-faint">—</span>
 
   const abrirConfiguracao = () => {
     setNome(atual.nome)
@@ -60,8 +64,8 @@ export function SeletorTagCliente({ tarefaId, atual: atualOuNulo, opcoes = [], p
   return (
     <Popover open={aberto} onOpenChange={(valor) => { setAberto(valor); if (!valor) setConfigurando(false) }}>
       <PopoverTrigger asChild>
-        <button type="button" className={styles.trigger} aria-label={`Tag do cliente: ${atual.nome}`} title={`${atual.nome} · Alterar tag de cliente`}>
-          {atualOuNulo ? <Chip tag={atual} compacto={compacto} /> : <span><Tag /> Cliente</span>}
+        <button type="button" className={emCampo ? 'campo flex items-center gap-2 px-2.5 text-left' : styles.trigger} aria-label={`Cliente: ${atual.nome}`} title={`${atual.nome} · Trocar o cliente`}>
+          {emCampo ? <>{atualOuNulo && ponto}<span className="min-w-0 flex-1 truncate">{atual.nome}</span><ChevronDown size={14} aria-hidden="true" className="shrink-0 text-faint" /></> : atualOuNulo ? <Chip tag={atual} compacto={compacto} /> : <span className="inline-flex items-center gap-1 text-xs text-faint"><Tag size={13} aria-hidden="true" /> Cliente</span>}
         </button>
       </PopoverTrigger>
       <PopoverContent className={styles.panel} align="start" sideOffset={7}>
@@ -97,7 +101,7 @@ export function SeletorTagCliente({ tarefaId, atual: atualOuNulo, opcoes = [], p
         ) : (
           <div>
             <div className={styles.header}>
-              <div><p>Tag do cliente</p><p>Atualiza a tarefa-mãe e todas as subtarefas</p></div>
+              <div><p>Cliente</p><p>Atualiza a tarefa-mãe e todas as subtarefas</p></div>
               {atualOuNulo && <button type="button" onClick={abrirConfiguracao} aria-label="Configurar nome e cor da tag" title="Configurar tag"><Settings2 /></button>}
             </div>
             <div className={styles.options}>

@@ -1,13 +1,14 @@
 'use client'
 
-import { ChevronsRight } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { Dialog as Janela } from 'radix-ui'
+import { BotaoIcone } from '@/componentes/app/pecas'
 import './tarefa.css'
 
 /**
- * Painel lateral flutuante (580px) para a rota interceptada da tarefa: a lista continua interativa atrás.
- * Esc ou o botão fecham e voltam para a página de origem; no celular ocupa a tela toda.
+ * Janela larga no centro para a rota interceptada da tarefa. A tela de trás continua clicável:
+ * abrir outra tarefa só troca o conteúdo. Esc ou o botão fecham e voltam para a página de origem.
  */
 export function JanelaTarefa({ children }: { children: React.ReactNode }) {
   const router = useRouter()
@@ -20,18 +21,12 @@ export function JanelaTarefa({ children }: { children: React.ReactNode }) {
           onInteractOutside={(e) => e.preventDefault()}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Janela.Title className="sr-only">Tarefa</Janela.Title>
-          <Janela.Description className="sr-only">Detalhes e atividade da tarefa</Janela.Description>
-          <button
-            type="button"
-            onClick={() => router.back()}
-            aria-label="Fechar tarefa"
-            className="ta-fechar"
-            title="Fechar (Esc)"
-          >
-            <ChevronsRight />
-          </button>
-          {children}
+          <div className="flex shrink-0 items-center gap-2 border-b border-line py-2 pl-4 pr-2">
+            <Janela.Title className="min-w-0 flex-1 truncate text-base font-semibold">Tarefa</Janela.Title>
+            <Janela.Description className="sr-only">Campos, descrição, comentários e histórico da tarefa</Janela.Description>
+            <BotaoIcone rotulo="Fechar" icone={X} onClick={() => router.back()} />
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
         </Janela.Content>
       </Janela.Portal>
     </Janela.Root>

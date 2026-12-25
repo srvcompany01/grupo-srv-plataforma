@@ -45,7 +45,11 @@ export function SeletorClienteTopo({ clientes }: { clientes: ClienteTopo[] }) {
       for (const chave of ['post', 'lugar', 'varredura']) q.delete(chave)
       const texto = q.toString()
       router.push(texto ? `${caminho}?${texto}` : caminho)
-    } else router.push(id ? `/clientes/${id}` : '/clientes')
+    } else {
+      // De um cliente para outro, a mesma aba continua aberta.
+      const aba = /^\/clientes\/[^/]+$/.test(caminho) ? params.get('aba') : null
+      router.push(id ? `/clientes/${id}${aba ? `?aba=${encodeURIComponent(aba)}` : ''}` : '/clientes')
+    }
   }
   const opcao = (id: string | null, nome: string, cor?: string) => {
     const marcado = (atual?.id ?? null) === id

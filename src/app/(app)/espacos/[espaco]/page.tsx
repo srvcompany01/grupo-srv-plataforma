@@ -69,7 +69,7 @@ async function Tarefas({ espacoId, sp, euId }: { espacoId: string; sp: Record<st
   const filtros = lerFiltros(sp)
   if (filtros.visao === 'painel') {
     return (
-      <div className="space-y-4">
+      <div className="flex flex-col gap-3">
         <AlternadorVisao caminho={`/espacos/${espacoId}`} filtros={filtros} visoes={['lista', 'kanban', 'painel']} />
         <PainelDoEscopo escopo={{ espacoId }} caminho={`/espacos/${espacoId}`} sp={sp} euId={euId} />
       </div>
@@ -90,9 +90,9 @@ async function Tarefas({ espacoId, sp, euId }: { espacoId: string; sp: Record<st
   const ctx = { equipe, hoje, statusPorLista, mostrarLista: true }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-3">
       <AlternadorVisao caminho={`/espacos/${espacoId}`} filtros={filtros} visoes={['lista', 'kanban', 'painel']} />
-      <BarraFiltros filtros={filtros} equipe={equipe} status={[]} tags={tags} clientes={clientes} comMes />
+      <div className="flex flex-wrap items-center gap-2"><BarraFiltros filtros={filtros} equipe={equipe} status={[]} tags={tags} clientes={clientes} comMes /></div>
       {tarefas.length === 0 && <p className="text-corpo text-texto-3">Nenhuma tarefa encontrada.</p>}
       {filtros.visao === 'lista' ? (
         <VisaoLista grupos={CATEGORIAS.map((c) => ({ ...c, tarefas: arvore.filter((t) => categoria(t) === c.id) }))} ctx={ctx} euId={euId} />

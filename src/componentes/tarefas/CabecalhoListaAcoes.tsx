@@ -1,7 +1,6 @@
 'use client'
 
-import { Ic } from '@/componentes/app/Ic'
-import { Copy, Trash2, Users } from 'lucide-react'
+import { ChevronDown, Copy, Share2, Star, Trash2, Users } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useOptimistic, useState, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -26,7 +25,7 @@ export function EstrelaLista({ listaId, favorita }: { listaId: string; favorita:
       onClick={() => iniciar(async () => { definir(!exibida); avisar(await favoritarListaAcao(listaId, !exibida)) })}
       className={botaoIcone}
     >
-      <Ic n="star" s={16} fill={exibida} style={{ color: exibida ? '#e0a100' : 'var(--text-3)' }} />
+      <Star aria-hidden="true" fill={exibida ? 'currentColor' : 'none'} className={exibida ? 'text-warn' : 'text-faint'} />
     </button>
   )
 }
@@ -52,7 +51,7 @@ export function MenuLista({ listaId, nome, podeGerir }: { listaId: string; nome:
   }
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label="Ações da lista" className={botaoIcone}><Ic n="keyboard_arrow_down" s={16} /></DropdownMenuTrigger>
+      <DropdownMenuTrigger aria-label="Ações da lista" className={botaoIcone}><ChevronDown aria-hidden="true" /></DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-48">
         <DropdownMenuItem onSelect={renomear}>Renomear</DropdownMenuItem>
         <DropdownMenuItem onSelect={duplicar}>Duplicar</DropdownMenuItem>
@@ -76,8 +75,8 @@ export function CompartilharDialog({ nome, membros }: { nome: string; membros: {
   }
   return (
     <Dialog open={aberto} onOpenChange={setAberto}>
-      <DialogTrigger className="botao botao-mini">
-        <Ic n="share" s={16} /> Compartilhar
+      <DialogTrigger className="botao botao-fantasma botao-mini">
+        <Share2 aria-hidden="true" /> Compartilhar
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>

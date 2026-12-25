@@ -1,8 +1,7 @@
 'use client'
 
-import { Ic } from '@/componentes/app/Ic'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, CircleDot, Trash2 } from 'lucide-react'
 import { useState, useTransition } from 'react'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/componentes/ui/dialog'
 import { ROTULO_CATEGORIA, type Categoria, type StatusLista } from '@/dominio/tarefas'
@@ -32,7 +31,7 @@ export function EditorStatus({ listaId, status }: { listaId: string; status: S[]
 
   return (
     <Dialog>
-      <DialogTrigger className="botao botao-fantasma botao-mini"><Ic n="adjust" s={16} />Editar status</DialogTrigger>
+      <DialogTrigger className="botao botao-fantasma botao-mini"><CircleDot aria-hidden="true" />Editar status</DialogTrigger>
       <DialogContent className="max-w-lg">
         <DialogTitle>Status da lista</DialogTitle>
         <div className="space-y-2">

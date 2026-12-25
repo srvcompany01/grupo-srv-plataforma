@@ -45,18 +45,14 @@ export function AlternadorVisao({
     </Link>
     )
   }
-  // O Canal é o chat da própria lista (a rota cria o canal na primeira vez). Uma barrinha separa o Canal dos tipos de visualização.
+  // O Canal é o chat da própria lista (a rota cria o canal na primeira vez).
   const listaId = caminho.startsWith('/listas/') ? caminho.split('/')[2] : null
   return (
-    <nav role="tablist" className={abas ? 'abas min-w-0 px-2.5' : 'segmentos'}>
+    <nav role="tablist" className={abas ? 'abas min-w-0' : 'segmentos'}>
       {abas && listaId && (
-        <>
-          <Link href={`/listas/${listaId}/canal`} className="aba"><IconeVisao visao="canal" />Canal</Link>
-          <div aria-hidden="true" style={{ width: 1, height: 16, background: 'var(--border)', margin: '10px 4px', flex: 'none' }} />
-        </>
+        <Link href={`/listas/${listaId}/canal`} className="aba"><IconeVisao visao="canal" />Canal</Link>
       )}
       {visoes.map(aba)}
-      {abas && <div aria-hidden="true" style={{ width: 1, height: 16, background: 'var(--border)', margin: '10px 4px', flex: 'none' }} />}
       {abas && (
         <DropdownMenu>
           <DropdownMenuTrigger className="botao botao-fantasma botao-mini self-center">

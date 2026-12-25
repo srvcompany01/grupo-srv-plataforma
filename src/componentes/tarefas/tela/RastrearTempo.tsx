@@ -5,6 +5,7 @@ import { Pencil, Play, Square, Trash2 } from 'lucide-react'
 import { useEffect, useState, useTransition } from 'react'
 import { apagarTempoAcao, editarTempoAcao, iniciarCronometroAcao, lancarTempoAcao, pararCronometroAcao } from '@/app/(app)/tarefas/acoes'
 import { Popover, PopoverContent, PopoverTrigger } from '@/componentes/ui/popover'
+import { Cartao } from '@/componentes/ui/blocos'
 import { formatarDuracao, formatarRelogio } from '@/dominio/formatar'
 import { segundosDecorridos, totalTempo } from '@/dominio/tempo'
 import { botaoFantasma, botaoPrimario, campo } from '@/lib/ui'
@@ -33,7 +34,7 @@ function LinhaRegistro({ r, agora, podeMexer }: { r: RegistroTempo; agora: numbe
 
   if (editando) {
     return (
-      <li className="space-y-1 py-2">
+      <li className="space-y-1.5 border-b border-line py-2 last:border-0">
         <div className="flex gap-1">
           <input type="number" min={1} max={1440} value={minutos} onChange={(e) => setMinutos(e.target.value)} aria-label="Minutos" className={`${campo} w-20`} />
           <input value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Nota" aria-label="Nota" className={`${campo} min-w-0 flex-1`} />
@@ -58,15 +59,15 @@ function LinhaRegistro({ r, agora, podeMexer }: { r: RegistroTempo; agora: numbe
     )
   }
   return (
-    <li className="flex items-start gap-2 py-2 text-rotulo">
+    <li className="flex min-h-10 items-center gap-2 border-b border-line py-1 last:border-0">
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{r.usuarioNome}</p>
-        <p className="text-texto-3">
+        <p className="truncate text-xs text-faint">
           {dataCurta(r.inicio)}
-          {r.nota ? ` · ${r.nota}` : ''}
+          {r.nota ? `, ${r.nota}` : ''}
         </p>
       </div>
-      <span className="shrink-0 font-mono tabular-nums">{rodando ? formatarRelogio(segundos) : formatarDuracao(segundos)}</span>
+      <span className="shrink-0 tabular-nums">{rodando ? formatarRelogio(segundos) : formatarDuracao(segundos)}</span>
       {podeMexer && !rodando && (
         <span className="flex shrink-0 gap-0.5">
           <button onClick={() => setEditando(true)} aria-label="Editar registro" className="botao botao-fantasma botao-icone botao-mini">
@@ -105,11 +106,10 @@ function FormularioLancar({ tarefaId }: { tarefaId: string }) {
           }
         })
       }}
-      className="space-y-1.5"
+      className="flex flex-col gap-2"
     >
-      <p className="text-rotulo font-semibold">Lançar tempo</p>
       <input type="date" value={data} max={hojeLocal()} onChange={(e) => setData(e.target.value)} aria-label="Data" className={campo} />
-      <div className="flex items-center gap-1 text-rotulo">
+      <div className="flex items-center gap-1.5 text-muted">
         <input type="number" min={0} max={24} value={horas} onChange={(e) => setHoras(e.target.value)} placeholder="0" aria-label="Horas" className={`${campo} w-16`} />
         <span>h</span>
         <input type="number" min={0} max={59} value={minutos} onChange={(e) => setMinutos(e.target.value)} placeholder="0" aria-label="Minutos" className={`${campo} w-16`} />
@@ -150,46 +150,27 @@ export function RastrearTempo({
 
   const total = totalTempo(registros, agora)
   return (
-    <div className="flex items-center gap-2">
-      {nestaTarefa ? (
-        <button
-          disabled={pendente}
-          onClick={() => iniciar(async () => void avisar(await pararCronometroAcao(), true))}
-          className="botao botao-perigo botao-mini"
-          aria-label="Parar cronômetro"
-        >
-          <Square className="h-3.5 w-3.5 fill-current" />
-          <span className="font-mono tabular-nums">{formatarRelogio(segundosDecorridos(cronometro.inicio, agora))}</span>
-        </button>
-      ) : (
-        <button
-          disabled={pendente}
-          onClick={() => iniciar(async () => void avisar(await iniciarCronometroAcao(tarefaId), true))}
-          className="botao botao-fantasma botao-mini"
-        >
-          <Play className="h-3.5 w-3.5 fill-current" /> Start
-        </button>
+    <Cartao titulo="Cronômetro" acao={<span className="text-xs text-muted">Total: {total > 0 ? formatarDuracao(total) : '0 min'}</span>}>
+      <div className="flex flex-wrap items-center gap-2">
+        {nestaTarefa ? (
+          <button type="button" disabled={pendente} onClick={() => iniciar(async () => void avisar(await pararCronometroAcao(), true))} className="botao botao-primario">
+            <Square size={15} aria-hidden="true" />Parar <span className="tabular-nums">({formatarRelogio(segundosDecorridos(cronometro.inicio, agora))})</span>
+          </button>
+        ) : (
+          <button type="button" disabled={pendente} onClick={() => iniciar(async () => void avisar(await iniciarCronometroAcao(tarefaId), true))} className="botao">
+            <Play size={15} aria-hidden="true" />Iniciar nesta tarefa
+          </button>
+        )}
+        <Popover>
+          <PopoverTrigger className="botao botao-fantasma">Lançar tempo</PopoverTrigger>
+          <PopoverContent align="start" className="w-72"><FormularioLancar tarefaId={tarefaId} /></PopoverContent>
+        </Popover>
+      </div>
+      {registros.length > 0 && (
+        <ul className="mt-2 max-h-60 overflow-y-auto border-t border-line">
+          {registros.map((r) => <LinhaRegistro key={r.id} r={r} agora={agora} podeMexer={r.usuarioId === euId || podeGerir} />)}
+        </ul>
       )}
-      <Popover>
-        <PopoverTrigger className="botao botao-fantasma botao-mini" aria-label="Ver registros de tempo">
-          {total > 0 ? formatarDuracao(total) : 'Sem tempo'}
-        </PopoverTrigger>
-        <PopoverContent align="start" className="w-80 gap-3">
-          <FormularioLancar tarefaId={tarefaId} />
-          <div>
-            <p className="text-rotulo font-semibold">Registros</p>
-            {registros.length === 0 ? (
-              <p className="py-2 text-rotulo text-texto-3">Nenhum registro ainda.</p>
-            ) : (
-              <ul className="max-h-60 divide-y divide-borda overflow-y-auto">
-                {registros.map((r) => (
-                  <LinhaRegistro key={r.id} r={r} agora={agora} podeMexer={r.usuarioId === euId || podeGerir} />
-                ))}
-              </ul>
-            )}
-          </div>
-        </PopoverContent>
-      </Popover>
-    </div>
+    </Cartao>
   )
 }

@@ -1,9 +1,7 @@
 'use client'
 
-import { Ic } from '@/componentes/app/Ic'
-import { Check, FileSpreadsheet, LayoutTemplate, Link2, Plus, Share2, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, LayoutTemplate, Link2, Plus, Trash2, Upload } from 'lucide-react'
 import { useRef, useState, useTransition } from 'react'
-import { toast } from 'sonner'
 import { criarDoModeloAcao, criarTarefaAcao, excluirModeloAcao, importarTarefasAcao, salvarModeloAcao } from '@/app/(app)/tarefas/acoes'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/componentes/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/componentes/ui/dropdown-menu'
@@ -15,42 +13,26 @@ import { avisar } from './avisar'
 
 type Status = { id: string; nome: string; cor: string }
 
-export function CompartilharLista({ nome }: { nome: string }) {
-  const compartilhar = async () => {
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: nome, url: window.location.href })
-        return
-      }
-      await navigator.clipboard.writeText(window.location.href)
-      toast.success('Link da lista copiado.')
-    } catch (erro) {
-      if (erro instanceof DOMException && erro.name === 'AbortError') return
-      toast.error('Não foi possível compartilhar esta lista.')
-    }
-  }
-
+/** Cria tarefas a partir de uma planilha CSV. */
+export function ImportarCsv({ listaId }: { listaId: string }) {
+  const arquivo = useRef<HTMLInputElement>(null)
+  const [pendente, iniciar] = useTransition()
+  const importar = (f: File) => iniciar(async () => void avisar(await importarTarefasAcao(listaId, lerCsvDeTarefas(await f.text())), true))
   return (
-    <button type="button" onClick={compartilhar} className="botao botao-fantasma botao-mini">
-      <Share2 className="h-3.5 w-3.5" /> Compartilhar
-    </button>
+    <>
+      <button type="button" className="botao" disabled={pendente} onClick={() => arquivo.current?.click()}><Upload aria-hidden="true" />{pendente ? 'Importando…' : 'Importar CSV'}</button>
+      <input ref={arquivo} type="file" accept=".csv,text/csv,text/plain" hidden aria-label="Arquivo CSV" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) importar(f) }} />
+    </>
   )
 }
 
 export function CriarTarefaTopo({ listaId, euId, status, modelos = [] }: { listaId: string; euId: string; status: Status[]; modelos?: ModeloTarefa[] }) {
   const [modeloAberto, setModeloAberto] = useState(false)
-  const [csvPendente, iniciarCsv] = useTransition()
   const [novoModelo, setNovoModelo] = useState(false)
   const [nomeModelo, setNomeModelo] = useState('')
   const [tituloModelo, setTituloModelo] = useState('')
   const [subsModelo, setSubsModelo] = useState('')
   const [salvandoModelo, iniciarModelo] = useTransition()
-  const arquivo = useRef<HTMLInputElement>(null)
-  const importar = (f: File) =>
-    iniciarCsv(async () => {
-      const linhas = lerCsvDeTarefas(await f.text())
-      avisar(await importarTarefasAcao(listaId, linhas), true)
-    })
   const [aberto, setAberto] = useState(false)
   const [titulo, setTitulo] = useState('')
   const [statusId, setStatusId] = useState(status[0]?.id ?? '')
@@ -61,8 +43,8 @@ export function CriarTarefaTopo({ listaId, euId, status, modelos = [] }: { lista
     <div className="inline-flex items-center">
     <Popover open={aberto} onOpenChange={setAberto}>
       <PopoverTrigger asChild>
-        <button className="botao botao-primario botao-mini" style={{ borderRadius: '7px 0 0 7px' }}>
-          <Ic n="add" s={16} />Tarefa
+        <button className="botao botao-primario" style={{ borderRadius: '8px 0 0 8px' }}>
+          <Plus aria-hidden="true" />Tarefa
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 rounded-lg p-3">
@@ -99,14 +81,12 @@ export function CriarTarefaTopo({ listaId, euId, status, modelos = [] }: { lista
       </PopoverContent>
     </Popover>
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label="Mais opções para criar" className="botao botao-primario botao-mini" style={{ width: 24, padding: 0, borderLeft: '1px solid rgba(127,127,127,.35)', borderRadius: '0 7px 7px 0' }}><Ic n="expand_more" s={16} /></DropdownMenuTrigger>
+      <DropdownMenuTrigger aria-label="Mais opções para criar" className="botao botao-primario" style={{ width: 28, padding: 0, borderLeftColor: 'rgb(255 255 255 / .35)', borderRadius: '0 8px 8px 0' }}><ChevronDown aria-hidden="true" /></DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuItem onSelect={() => setAberto(true)}><Plus className="h-4 w-4" /> Tarefa</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => setModeloAberto(true)}><LayoutTemplate className="h-4 w-4" /> A partir de modelo…</DropdownMenuItem>
-        <DropdownMenuItem disabled={csvPendente} onSelect={() => arquivo.current?.click()}><FileSpreadsheet className="h-4 w-4" /> {csvPendente ? 'Importando…' : 'Importar CSV…'}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-    <input ref={arquivo} type="file" accept=".csv,text/csv,text/plain" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) importar(f) }} />
     <Dialog open={modeloAberto} onOpenChange={setModeloAberto}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>

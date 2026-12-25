@@ -2,17 +2,19 @@
 
 import { useState, useTransition } from 'react'
 import { avisar } from '@/componentes/tarefas/avisar'
+import { Campo } from '@/componentes/tarefas/tela/Campo'
+import { Etiqueta } from '@/componentes/ui/blocos'
 import type { OpcaoCampoCliente, TipoCampoCliente } from '@/dominio/clientes-galeria'
 import { salvarCamposClienteAcao } from '../acoes-galeria'
 
-type Campo = { id: string; nome: string; tipo: TipoCampoCliente; naCapa: boolean; opcoes: OpcaoCampoCliente[] }
+type DefinicaoCampo = { id: string; nome: string; tipo: TipoCampoCliente; naCapa: boolean; opcoes: OpcaoCampoCliente[] }
 
 const TIPO_INPUT: Record<TipoCampoCliente, string> = { texto: 'text', numero: 'text', data: 'date', link: 'url', selecao: 'text' }
 
-export function CamposCliente({ clienteId, campos, valores, podeEditar }: { clienteId: string; campos: Campo[]; valores: Record<string, string>; podeEditar: boolean }) {
+export function CamposCliente({ clienteId, campos, valores, podeEditar }: { clienteId: string; campos: DefinicaoCampo[]; valores: Record<string, string>; podeEditar: boolean }) {
   const [texto, setTexto] = useState(valores)
   const [pendente, iniciar] = useTransition()
-  if (campos.length === 0) return <p className="text-rotulo text-texto-3">Nenhum campo criado ainda. O administrador cria os campos em Configurações → Campos de cliente.</p>
+  if (campos.length === 0) return <p className="text-muted">Nenhum campo criado ainda. O administrador cria os campos em Configurações → Campos de cliente.</p>
   const mudou = campos.some((c) => (texto[c.id] ?? '') !== (valores[c.id] ?? ''))
   return (
     <form
@@ -20,47 +22,31 @@ export function CamposCliente({ clienteId, campos, valores, podeEditar }: { clie
         e.preventDefault()
         iniciar(async () => void avisar(await salvarCamposClienteAcao(clienteId, Object.fromEntries(campos.map((c) => [c.id, texto[c.id] ?? '']))), true))
       }}
-      className="space-y-3"
+      className="grid gap-3 sm:grid-cols-2"
     >
-      <div className="grid gap-3 sm:grid-cols-2">
-        {campos.map((c) => (
-          <label key={c.id} className="block">
-            <span className="mb-1 flex items-center gap-2 text-legenda font-semibold text-texto-2">
-              {c.nome}
-              {c.naCapa && <span className="rounded-md bg-marca-fundo px-1.5 py-0.5 text-legenda font-semibold text-marca">Na galeria</span>}
-            </span>
-            {c.tipo === 'selecao' ? (
-              <select
-                value={texto[c.id] ?? ''}
-                onChange={(e) => setTexto({ ...texto, [c.id]: e.target.value })}
-                disabled={!podeEditar}
-                className="campo w-full"
-              >
-                <option value="">— Sem informação</option>
-                {c.opcoes.map((o) => <option key={o.nome} value={o.nome}>{o.nome}</option>)}
-                {texto[c.id] && !c.opcoes.some((o) => o.nome === texto[c.id]) && <option value={texto[c.id]}>{texto[c.id]} (opção removida)</option>}
-              </select>
-            ) : (
+      {campos.map((c) => (
+        <Campo key={c.id} rotulo={<span className="flex items-center gap-2">{c.nome}{c.naCapa && <Etiqueta tom="destaque">Na galeria</Etiqueta>}</span>}>
+          {c.tipo === 'selecao' ? (
+            <select value={texto[c.id] ?? ''} onChange={(e) => setTexto({ ...texto, [c.id]: e.target.value })} disabled={!podeEditar}>
+              <option value="">Sem informação</option>
+              {c.opcoes.map((o) => <option key={o.nome} value={o.nome}>{o.nome}</option>)}
+              {texto[c.id] && !c.opcoes.some((o) => o.nome === texto[c.id]) && <option value={texto[c.id]}>{texto[c.id]} (opção removida)</option>}
+            </select>
+          ) : (
             <input
-                type={TIPO_INPUT[c.tipo]}
-                inputMode={c.tipo === 'numero' ? 'decimal' : undefined}
-                value={texto[c.id] ?? ''}
-                onChange={(e) => setTexto({ ...texto, [c.id]: e.target.value })}
-                disabled={!podeEditar}
-                maxLength={500}
-                autoComplete="off"
-                spellCheck={false}
-                className="campo w-full"
+              type={TIPO_INPUT[c.tipo]}
+              inputMode={c.tipo === 'numero' ? 'decimal' : undefined}
+              value={texto[c.id] ?? ''}
+              onChange={(e) => setTexto({ ...texto, [c.id]: e.target.value })}
+              disabled={!podeEditar}
+              maxLength={500}
+              autoComplete="off"
+              spellCheck={false}
             />
-            )}
-          </label>
-        ))}
-      </div>
-      {podeEditar && (
-        <button disabled={!mudou || pendente} className="botao botao-primario">
-          {pendente ? 'Salvando…' : 'Salvar informações'}
-        </button>
-      )}
+          )}
+        </Campo>
+      ))}
+      {podeEditar && <button disabled={!mudou || pendente} className="botao botao-primario justify-self-start sm:col-span-2">{pendente ? 'Salvando…' : 'Salvar informações'}</button>}
     </form>
   )
 }

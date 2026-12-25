@@ -1,22 +1,16 @@
-import { textoSobreCor, type IconeStatusInfo } from '@/dominio/status-icone'
+import { PilulaStatus } from '@/componentes/ui/blocos'
+import type { IconeStatusInfo } from '@/dominio/status-icone'
 
-/**
- * Título de um grupo (status, prioridade, mês, cliente…): pílula compacta, em maiúsculas, na cor do grupo.
- * "A fazer" usa o estilo claro com aro tracejado; as demais cores são cheias, com texto branco ou escuro conforme a cor.
- */
+/** Título de um grupo: a pílula do status quando o grupo é um status; nos demais (prioridade, mês, cliente…), ponto na cor do grupo e o nome. */
 export function EtiquetaGrupo({ nome, cor, icone, contagem }: { nome: string; cor: string; icone?: IconeStatusInfo; contagem?: number }) {
-  const claro = icone?.categoria === 'todo'
   return (
-    <span>
-      <span
-        className="etiqueta-grupo"
-        data-claro={claro || undefined}
-        style={claro ? undefined : { background: cor, color: textoSobreCor(cor) }}
-      >
-        <span className="etiqueta-grupo-aro" aria-hidden="true" />
-        <span>{nome}</span>
-      </span>
-      {contagem !== undefined && <span className="etiqueta-grupo-n">{contagem}</span>}
+    <span className="inline-flex min-w-0 items-center gap-2">
+      {icone ? <PilulaStatus nome={nome} cor={cor} categoria={icone.categoria} /> : (
+        <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold">
+          <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: cor }} /><span className="truncate">{nome}</span>
+        </span>
+      )}
+      {contagem !== undefined && <span className="text-xs text-faint">{contagem}</span>}
     </span>
   )
 }

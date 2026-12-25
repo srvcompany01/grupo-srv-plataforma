@@ -32,10 +32,12 @@ type Props = {
   /** Controles extras ao lado do botão de enviar (ex.: interno / visível ao cliente). */
   extras?: ReactNode
   autoFoco?: boolean
+  /** Botão de enviar com texto, fora da caixa (comentário da tarefa). Sem isso, um botão de ícone dentro dela (chat). */
+  rotuloEnviar?: string
 }
 
 /** Caixa de mensagem com @menções, anexos (direto ao R2) e gravação de áudio/vídeo. Usada nos comentários e no chat. */
-export function CaixaMensagem({ pessoas, preparar, aoEnviar, placeholder, rotulo, enterEnvia, extras, autoFoco }: Props) {
+export function CaixaMensagem({ pessoas, preparar, aoEnviar, placeholder, rotulo, enterEnvia, extras, autoFoco, rotuloEnviar }: Props) {
   const [texto, setTexto] = useState('')
   const [anexos, setAnexos] = useState<Pendente[]>([])
   const [mencionados, setMencionados] = useState<PessoaMencao[]>([])
@@ -228,13 +230,21 @@ export function CaixaMensagem({ pessoas, preparar, aoEnviar, placeholder, rotulo
           <BotaoIcone rotulo="Gravar áudio" onClick={() => setGravando('audio')} icone={Mic} />
           <BotaoIcone rotulo="Gravar vídeo ou tela" onClick={() => setGravando('video')} icone={Video} />
           <div className="cx-direita">
-            {extras}
-            <button type="button" onClick={enviar} disabled={!podeEnviar} aria-label="Enviar">
-              <SendHorizontal />
-            </button>
+            {!rotuloEnviar && extras}
+            {!rotuloEnviar && (
+              <button type="button" onClick={enviar} disabled={!podeEnviar} aria-label="Enviar">
+                <SendHorizontal />
+              </button>
+            )}
           </div>
         </div>
       </div>
+      {rotuloEnviar && (
+        <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+          {extras}
+          <button type="button" className="botao botao-primario" onClick={enviar} disabled={!podeEnviar}>{rotuloEnviar}</button>
+        </div>
+      )}
     </div>
   )
 }

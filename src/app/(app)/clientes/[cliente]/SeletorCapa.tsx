@@ -82,7 +82,7 @@ export function SeletorCapa({ clienteId, temCapa }: { clienteId: string; temCapa
         >
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Buscar foto</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-texto-3" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" aria-hidden="true" />
             <input
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
@@ -96,8 +96,8 @@ export function SeletorCapa({ clienteId, temCapa }: { clienteId: string; temCapa
           </button>
         </form>
 
-        {erroBusca && <p role="alert" className="text-rotulo text-perigo">{erroBusca}</p>}
-        {fotos && fotos.length === 0 && !erroBusca && <p className="text-rotulo text-texto-3">Nenhuma foto encontrada. Tente outra palavra.</p>}
+        {erroBusca && <p role="alert" className="text-bad">{erroBusca}</p>}
+        {fotos && fotos.length === 0 && !erroBusca && <p className="text-faint">Nenhuma foto encontrada. Tente outra palavra.</p>}
         {fotos && fotos.length > 0 && (
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {fotos.map((foto) => (
@@ -106,18 +106,18 @@ export function SeletorCapa({ clienteId, temCapa }: { clienteId: string; temCapa
                   type="button"
                   disabled={pendente}
                   onClick={() => escolher(foto)}
-                  className="group relative block aspect-[16/10] w-full overflow-hidden rounded-lg border border-borda focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-marca/40 disabled:opacity-50"
+                  className="group relative block aspect-[16/10] w-full overflow-hidden rounded-lg border border-line disabled:opacity-50"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- miniatura externa do Unsplash */}
                   <img src={foto.miniatura} alt={foto.descricao} width={400} height={250} loading="lazy" className="h-full w-full object-cover transition-transform group-hover:scale-[1.03]" />
-                  <span className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-2 py-1 text-left text-legenda text-claro">{foto.credito}</span>
+                  <span className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-2 py-1 text-left text-xs text-[#fff]">{foto.credito}</span>
                 </button>
               </li>
             ))}
           </ul>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-borda pt-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
           <input
             ref={arquivo}
             type="file"

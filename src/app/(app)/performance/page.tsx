@@ -1,36 +1,32 @@
-import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
-import { BadgeDollarSign, CalendarRange, Camera, Download, LayoutDashboard, MapPin, Megaphone, Search, Send, Target, TrendingUp, type LucideIcon } from 'lucide-react'
+import { Download } from 'lucide-react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { SeletorPeriodo } from '@/componentes/anuncios/SeletorPeriodo'
-import { SeletorCliente } from '@/componentes/insights/SeletorCliente'
-import { Modulo } from '@/componentes/Modulo'
-import { NomeCliente } from '@/componentes/NomeCliente'
-import { EnviarRelatorio } from '@/componentes/relatorios/EnviarRelatorio'
+import { SeletorClienteTopo } from '@/componentes/app/SeletorClienteTopo'
+import { TituloTela } from '@/componentes/app/TituloTela'
+import { Cartao, LinhasCarregando, Vazio } from '@/componentes/ui/blocos'
 import { dataDeHoje } from '@/dominio/filtros'
-import { consultaPeriodo, lerPeriodo } from '@/dominio/periodo-anuncios'
-import { lerMes } from '@/dominio/performance'
+import { consultaPeriodo, lerPeriodo, rotuloPeriodo } from '@/dominio/periodo-anuncios'
+import { lerMes, rotuloMesLongo } from '@/dominio/performance'
 import { exigirEquipe } from '@/infra/supabase/sessao'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
-import { botaoSecundario } from '@/lib/ui'
 import { listarClientes } from '@/servicos/clientes-plataforma'
-import { Aviso, GmnCliente, GmnTodos, GoogleCliente, GoogleTodos, MetaCliente, MetaTodos, OrganicoCliente, OrganicoTodos, PanoramaCliente, type Aba } from './canais'
-import { ProjecaoCliente } from './projecao'
+import { BotaoEnviar } from './BotaoEnviar'
+import { GmnCliente, GmnTodos, GoogleCliente, GoogleTodos, MetaCliente, MetaTodos, OrganicoCliente, OrganicoTodos, PanoramaCliente, type Aba } from './canais'
 import { EvolucaoCliente, LancamentosCliente, PanoramaMensal, ResultadoDoMes, SeletorMes } from './mensal'
+import { ProjecaoCliente } from './projecao'
 
 export const maxDuration = 120
 
-const ABAS: [Aba, string, LucideIcon, boolean][] = [
-  ['resumo', 'Resumo', LayoutDashboard, false],
-  ['evolucao', 'Evolução', CalendarRange, true],
-  ['projecao', 'Projeção', TrendingUp, true],
-  ['meta', 'Meta Ads', Megaphone, false],
-  ['google', 'Google Ads', Search, false],
-  ['organico', 'Orgânico', Camera, false],
-  ['gmn', 'Google Meu Negócio', MapPin, false],
-  ['lancamentos', 'Lançamentos', BadgeDollarSign, true],
+const ABAS: [Aba, string][] = [
+  ['resumo', 'Resumo'], ['evolucao', 'Evolução'], ['projecao', 'Projeção'], ['meta', 'Meta Ads'],
+  ['google', 'Google Ads'], ['organico', 'Orgânico'], ['gmn', 'Google Meu Negócio'], ['lancamentos', 'Lançamentos'],
 ]
+/** Só fazem sentido com um cliente escolhido. */
+const PEDE_CLIENTE: Partial<Record<Aba, string>> = {
+  evolucao: 'A evolução mês a mês é de um cliente por vez.', projecao: 'A projeção dos próximos 3 meses é de um cliente por vez.', lancamentos: 'O faturamento é lançado por cliente.',
+}
 
 const texto = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? ''
 
@@ -50,8 +46,7 @@ export default async function Performance({ searchParams }: PageProps<'/performa
   const pedida = texto(sp.aba)
   // O link da bio e o quiz agora vivem no Biolytics.
   if (pedida === 'bio') redirect(`/biolytics?aba=bio${texto(sp.cliente) ? `&cliente=${texto(sp.cliente)}` : ''}`)
-  const abasVisiveis = ABAS.filter(([, , , soCliente]) => escolhido || !soCliente)
-  const aba: Aba = abasVisiveis.some(([a]) => a === pedida) ? (pedida as Aba) : 'resumo'
+  const aba: Aba = ABAS.some(([a]) => a === pedida) ? (pedida as Aba) : 'resumo'
 
   // Meta Ads, Google Ads, Orgânico, GMN e Link da bio usam o período livre; Evolução e Lançamentos, o mês; o Resumo usa os dois.
   const doPeriodo = aba === 'meta' || aba === 'google' || aba === 'organico' || aba === 'gmn' || (aba === 'resumo' && !!escolhido)
@@ -60,57 +55,51 @@ export default async function Performance({ searchParams }: PageProps<'/performa
   const link = (a: Aba) => `/performance?aba=${a}${escolhido ? `&cliente=${escolhido.id}` : ''}${q ? `&${q}` : ''}&mes=${mes}`
   const ocultos = { aba, ...(escolhido ? { cliente: escolhido.id } : {}), ...(sp.de ? { de: texto(sp.de) } : {}), ...(sp.ate ? { ate: texto(sp.ate) } : {}), ...(sp.dias ? { dias: texto(sp.dias) } : {}) }
   const seletorMes = <SeletorMes mes={mes} hoje={hoje} ocultos={ocultos} />
-  const periodoXlsx = `de=${periodo.de}&ate=${periodo.ate}`
+  const doMes = aba === 'evolucao' || aba === 'lancamentos' || (aba === 'resumo' && !escolhido)
+  const topo = clientes.map((c) => ({ id: c.id, nome: c.nome, cor: c.cor }))
+  const planilha = `/api/performance/exportar?${escolhido ? `cliente=${escolhido.id}&de=${periodo.de}&ate=${periodo.ate}` : `mes=${mes}`}`
 
   return (
     <div className="page-shell relatorio">
-      <CabecalhoPagina titulo="Performance">
-        <SeletorCliente base={`/performance?aba=${aba}`} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={escolhido?.id ?? null} consultaPeriodo={q} />
+      <TituloTela titulo="Performance" />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="w-64 max-sm:w-full"><SeletorClienteTopo clientes={topo} /></div>
         {doPeriodo && <SeletorPeriodo base={base} periodo={periodo} hoje={hoje} />}
-      </CabecalhoPagina>
+        {doMes && seletorMes}
+        <div className="ml-auto flex flex-wrap items-center gap-2 max-sm:ml-0">
+          {escolhido && <BotaoEnviar clienteId={escolhido.id} nome={escolhido.nome} hoje={hoje} temWhatsapp={!!escolhido.whatsapp} />}
+          {(escolhido || aba === 'resumo') && <a href={planilha} className="botao" title={escolhido ? `Planilha (.xlsx) de ${rotuloPeriodo(periodo)}` : `Planilha (.xlsx) de todos os clientes em ${rotuloMesLongo(mes)}`}><Download /> Exportar</a>}
+        </div>
+      </div>
 
       <nav className="abas" aria-label="Seções da Performance">
-        {abasVisiveis.map(([a, rotulo, Icone]) => (
-          <Link key={a} href={link(a)} className="aba" data-ativo={(aba === a) || undefined}>
-            <Icone className="h-3.5 w-3.5" /> {rotulo}
-          </Link>
-        ))}
+        {ABAS.map(([a, rotulo]) => <Link key={a} href={link(a)} className="aba" aria-current={aba === a ? 'page' : undefined}>{rotulo}</Link>)}
       </nav>
 
-      {escolhido ? (
-        <Modulo icone={Send} titulo="Enviar e exportar" descricao={<><NomeCliente nome={escolhido.nome} /> · link e texto do WhatsApp para o cliente, PDF e planilha</>}>
-          <div className="space-y-3">
-            <EnviarRelatorio clienteId={escolhido.id} hoje={hoje} temWhatsapp={!!escolhido.whatsapp} />
-            <div className="flex flex-wrap items-center gap-2 border-t border-borda pt-3">
-              <a href={`/api/performance/exportar?cliente=${escolhido.id}&${periodoXlsx}`} className={`${botaoSecundario} max-w-full`}><Download className="h-4 w-4" /> Baixar planilha (.xlsx) do período</a>
-              <span className="text-legenda text-texto-3">A planilha segue o período escolhido no topo (padrão do Resumo e dos canais). Para PDF, gere o relatório acima e use o botão de PDF.</span>
-            </div>
-          </div>
-        </Modulo>
-      ) : aba === 'resumo' && (
-        <div className="flex flex-wrap items-center gap-2">
-          <a href={`/api/performance/exportar?mes=${mes}`} className={`${botaoSecundario} max-w-full`}><Download className="h-4 w-4" /> Baixar planilha (.xlsx) de todos os clientes no mês</a>
+      {!escolhido && PEDE_CLIENTE[aba] ? (
+        <Cartao><Vazio titulo="Escolha um cliente" texto={PEDE_CLIENTE[aba]} acao={<div className="w-64 text-left"><SeletorClienteTopo clientes={topo} /></div>} /></Cartao>
+      ) : (
+        <div className="flex min-w-0 flex-col gap-3">
+          <Suspense key={`${aba}-${escolhido?.id}-${q}-${mes}`} fallback={<Cartao semRecuo><LinhasCarregando linhas={6} /></Cartao>}>
+            {escolhido ? (
+              aba === 'evolucao' ? <EvolucaoCliente cliente={escolhido} mes={mes} hoje={hoje} />
+              : aba === 'projecao' ? <ProjecaoCliente cliente={escolhido} hoje={hoje} ajustesBrutos={{ inv: texto(sp.inv) || undefined, org: texto(sp.org) || undefined, conv: texto(sp.conv) || undefined }} />
+              : aba === 'lancamentos' ? <LancamentosCliente cliente={escolhido} mes={mes} hoje={hoje} />
+              : aba === 'meta' ? <MetaCliente c={escolhido} periodo={periodo} />
+              : aba === 'google' ? <GoogleCliente c={escolhido} periodo={periodo} />
+              : aba === 'organico' ? <OrganicoCliente c={escolhido} periodo={periodo} />
+              : aba === 'gmn' ? <GmnCliente c={escolhido} periodo={periodo} />
+              : <><PanoramaCliente c={escolhido} periodo={periodo} /><ResultadoDoMes cliente={escolhido} mes={mes} hoje={hoje} acoes={seletorMes} /></>
+            ) : (
+              aba === 'meta' ? <MetaTodos clientes={clientes} periodo={periodo} />
+              : aba === 'google' ? <GoogleTodos clientes={clientes} periodo={periodo} />
+              : aba === 'organico' ? <OrganicoTodos clientes={clientes} periodo={periodo} />
+              : aba === 'gmn' ? <GmnTodos clientes={clientes} />
+              : <PanoramaMensal clientes={clientes} mes={mes} hoje={hoje} />
+            )}
+          </Suspense>
         </div>
       )}
-
-      <Suspense key={`${aba}-${escolhido?.id}-${q}-${mes}`} fallback={<Modulo icone={Target} titulo="Performance" descricao="Buscando os números…"><p className="py-8 text-center text-rotulo text-texto-3">Carregando…</p></Modulo>}>
-        {aba === 'resumo' ? (
-          escolhido ? (
-            <div className="space-y-4">
-              <PanoramaCliente c={escolhido} periodo={periodo} />
-              <ResultadoDoMes cliente={escolhido} mes={mes} hoje={hoje} acoes={seletorMes} />
-            </div>
-          ) : <PanoramaMensal clientes={clientes} mes={mes} hoje={hoje} acoes={seletorMes} />
-        )
-          : aba === 'evolucao' ? (escolhido ? <EvolucaoCliente cliente={escolhido} mes={mes} hoje={hoje} acoes={seletorMes} /> : <Aviso>Escolha um cliente para ver a evolução mês a mês.</Aviso>)
-          : aba === 'projecao' ? (escolhido ? <ProjecaoCliente cliente={escolhido} hoje={hoje} ajustesBrutos={{ inv: texto(sp.inv) || undefined, org: texto(sp.org) || undefined, conv: texto(sp.conv) || undefined }} /> : <Aviso>Escolha um cliente para ver a projeção dos próximos 3 meses.</Aviso>)
-          : aba === 'lancamentos' ? (escolhido ? <LancamentosCliente cliente={escolhido} mes={mes} hoje={hoje} acoes={seletorMes} /> : <Aviso>Escolha um cliente para lançar o faturamento.</Aviso>)
-          : aba === 'meta' ? (escolhido ? <MetaCliente c={escolhido} periodo={periodo} /> : <MetaTodos clientes={clientes} periodo={periodo} />)
-          : aba === 'google' ? (escolhido ? <GoogleCliente c={escolhido} periodo={periodo} /> : <GoogleTodos clientes={clientes} periodo={periodo} />)
-          : aba === 'organico' ? (escolhido ? <OrganicoCliente c={escolhido} periodo={periodo} /> : <OrganicoTodos clientes={clientes} periodo={periodo} />)
-          : aba === 'gmn' ? (escolhido ? <GmnCliente c={escolhido} periodo={periodo} /> : <GmnTodos clientes={clientes} />)
-          : null}
-      </Suspense>
     </div>
   )
 }

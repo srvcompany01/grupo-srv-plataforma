@@ -56,7 +56,7 @@ function SeletorOpcoes({ definicao, valor, multiplo, compacto, pendente, onChang
   }
   return (
     <Popover open={aberto} onOpenChange={setAberto}>
-      <PopoverTrigger disabled={pendente} className={compacto ? undefined : `${campo} flex items-center gap-1 py-1 text-left`}>
+      <PopoverTrigger disabled={pendente} className={compacto ? undefined : `${campo} flex items-center gap-1 px-2.5 py-1 text-left`}>
         <span className={compacto ? undefined : 'flex min-w-0 flex-1 flex-wrap gap-1'}>{atuais.length ? atuais.map((o) => <Pilula key={o} nome={o} cor={corDaOpcao(definicao.configuracao, o)} />) : <span className="text-texto-3">{compacto ? '—' : 'Sem seleção'}</span>}</span>
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-texto-3" />
       </PopoverTrigger>
@@ -85,14 +85,14 @@ function CampoEditavel({ aoSalvar, definicao, equipe, compacto = false }: { aoSa
   const somenteLeitura = definicao.tipo === 'formula' || definicao.tipo === 'progress_auto'
 
   if (somenteLeitura) {
-    return <div className={compacto ? undefined : 'flex min-h-8 items-center rounded-lg bg-hover px-3 text-rotulo font-medium'}>{formatarValorCampo(definicao, valor)}</div>
+    return <div className={compacto ? undefined : 'flex min-h-8 items-center rounded-lg bg-subtle px-2.5'}>{formatarValorCampo(definicao, valor)}</div>
   }
   if (definicao.tipo === 'button') {
     const href = definicao.configuracao.buttonUrl
     return href ? <a href={href} target="_blank" rel="noreferrer" className={`${botaoSecundario} botao-mini w-fit`}>{definicao.configuracao.buttonLabel ?? 'Abrir'} <ExternalLink className="h-3.5 w-3.5" /></a> : <span className="text-legenda text-texto-3">Configure uma URL para este botão.</span>
   }
   if (definicao.tipo === 'checkbox') {
-    return <label className="inline-flex cursor-pointer items-center gap-2 text-rotulo"><input type="checkbox" checked={valor === true} disabled={pendente} onChange={(e) => { setValor(e.target.checked); salvar(e.target.checked) }} />{valor === true ? 'Sim' : 'Não'}</label>
+    return <label className="inline-flex min-h-8 cursor-pointer items-center gap-2"><input type="checkbox" checked={valor === true} disabled={pendente} onChange={(e) => { setValor(e.target.checked); salvar(e.target.checked) }} />{valor === true ? 'Sim' : 'Não'}</label>
   }
   if (definicao.tipo === 'dropdown' || definicao.tipo === 'labels') {
     return <SeletorOpcoes definicao={definicao} valor={valor} multiplo={definicao.tipo === 'labels'} compacto={compacto} pendente={pendente} onChange={(novo) => { setValor(novo); salvar(novo) }} />
@@ -159,10 +159,10 @@ export function EditorValorCampo({ definicao, equipe, aoMudar }: { definicao: De
 export function CamposPersonalizados({ tarefaId, campos, equipe }: { tarefaId: string; campos: DefinicaoCampo[]; equipe: Pessoa[] }) {
   if (campos.length === 0) return null
   return (
-    <div className="mt-2 divide-y divide-borda rounded-xl border border-borda">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {campos.map((item) => (
-        <div key={item.id} className="grid gap-2 px-3 py-2 sm:grid-cols-[150px_1fr] sm:items-center">
-          <div className="flex min-w-0 items-center gap-2 text-rotulo font-medium"><span style={{ color: item.cor }}><IconeVisual icone={item.icone} className="h-4 w-4" /></span><span className="truncate">{item.nome}</span></div>
+        <div key={item.id} role="group" aria-label={item.nome} className="flex min-w-0 flex-col gap-1">
+          <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted"><span style={{ color: item.cor }}><IconeVisual icone={item.icone} className="h-3.5 w-3.5" /></span><span className="truncate">{item.nome}</span></span>
           <CampoEditavel aoSalvar={(valor) => salvarValorCampo(tarefaId, item.id, valor)} definicao={item} equipe={equipe} />
         </div>
       ))}

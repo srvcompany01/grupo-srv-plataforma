@@ -1,21 +1,12 @@
 import { Avatar } from '@/componentes/Avatar'
 import type { Pessoa } from '@/dominio/tarefas'
 
-/** Avatares empilhados (até 3 + contador). */
-export function Pessoas({ pessoas }: { pessoas: Pessoa[] }) {
-  const visiveis = pessoas.slice(0, 3)
+/** Avatares lado a lado (até 3 + contador). */
+export function Pessoas({ pessoas, tamanho = 'size-[22px] text-[10px]' }: { pessoas: Pessoa[]; tamanho?: string }) {
   return (
-    <span className="flex -space-x-1.5" title={pessoas.map((p) => p.nome).join(', ')}>
-      {visiveis.map((p) => (
-        <span key={p.id} className="rounded-full ring-2 ring-claro">
-          <Avatar nome={p.nome || '?'} tamanho="h-6 w-6 text-legenda" />
-        </span>
-      ))}
-      {pessoas.length > 3 && (
-        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-hover text-legenda ring-2 ring-claro">
-          +{pessoas.length - 3}
-        </span>
-      )}
+    <span className="flex shrink-0 gap-1" title={pessoas.map((p) => p.nome).join(', ')}>
+      {pessoas.slice(0, 3).map((p) => <Avatar key={p.id} nome={p.nome || '?'} tamanho={tamanho} />)}
+      {pessoas.length > 3 && <span className="self-center text-xs text-faint">+{pessoas.length - 3}</span>}
     </span>
   )
 }

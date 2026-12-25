@@ -1,7 +1,7 @@
 'use client'
 
+import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
-import { Icone } from './Icone'
 
 export function CopiarTexto({ texto, rotulo = 'Copiar' }: { texto: string; rotulo?: string }) {
   const [copiado, setCopiado] = useState(false)
@@ -18,11 +18,9 @@ export function CopiarTexto({ texto, rotulo = 'Copiar' }: { texto: string; rotul
     <button
       type="button"
       onClick={copiar}
-      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium transition ${
-        copiado ? 'text-st-aprovado' : 'text-texto-2 hover:bg-hover hover:text-marca'
-      }`}
+      className={`botao botao-mini botao-fantasma ${copiado ? 'text-ok' : ''}`}
     >
-      <Icone nome={copiado ? 'check' : 'copiar'} className="h-3 w-3" />
+      {copiado ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
       {copiado ? 'Copiado' : rotulo}
     </button>
   )

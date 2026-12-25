@@ -69,7 +69,7 @@ export function Casca({ navegacao, canais, favoritas, chatNaoLidas, fechados, or
   const ladoEmma = usaEmma ? { aberta: emma, alternar: alternarEmma } : null
 
   return (
-    <ContextoCasca value={{ painelAberto: modo === 'fixa', alternarPainel }}>
+    <ContextoCasca value={{ painelAberto: modo === 'fixa', alternarPainel, navegacao, criarTarefa: () => setCriando(true) }}>
       <a href="#conteudo" onClick={(e) => { e.preventDefault(); document.getElementById('conteudo')?.focus() }} className="sr-only z-50 rounded-lg bg-action px-3 py-2 text-white focus:not-sr-only focus:fixed focus:left-16 focus:top-2">Pular para o conteúdo</a>
       <div className="cs-moldura flex h-dvh flex-col overflow-hidden">
         <div className="flex min-h-0 flex-1">

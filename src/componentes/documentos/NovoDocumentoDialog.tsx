@@ -11,7 +11,7 @@ import type { Visibilidade } from '@/dominio/documentos'
 import { botaoPrimario, botaoSecundario, campo } from '@/lib/ui'
 
 /** Cria um documento (em branco ou de um modelo). Com `listaId`, ele já nasce vinculado à lista. */
-export function NovoDocumentoDialog({ listaId, clientes, rotulo = 'Novo documento', clienteInicial }: { listaId?: string; clientes: { id: string; nome: string }[]; rotulo?: string; clienteInicial?: string | null }) {
+export function NovoDocumentoDialog({ listaId, clientes, rotulo = 'Novo documento', clienteInicial, compacto = false }: { listaId?: string; clientes: { id: string; nome: string }[]; rotulo?: string; clienteInicial?: string | null; compacto?: boolean }) {
   const router = useRouter()
   const [aberto, setAberto] = useState(false)
   const [titulo, setTitulo] = useState('')
@@ -32,7 +32,7 @@ export function NovoDocumentoDialog({ listaId, clientes, rotulo = 'Novo document
 
   return (
     <Dialog open={aberto} onOpenChange={setAberto}>
-      <DialogTrigger className={botaoPrimario}>
+      <DialogTrigger className={compacto ? 'botao botao-mini' : botaoPrimario}>
         <FilePlus2 className="h-3.5 w-3.5" /> {rotulo}
       </DialogTrigger>
       <DialogContent className="max-w-lg">

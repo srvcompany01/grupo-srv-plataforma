@@ -1,19 +1,22 @@
 'use client'
 
-import { Ic } from '@/componentes/app/Ic'
 import { useOptimistic, useState, useTransition } from 'react'
 import { atualizarTarefaAcao } from '@/app/(app)/tarefas/acoes'
 import { Popover, PopoverContent, PopoverTrigger } from '@/componentes/ui/popover'
 import { somarDias } from '@/dominio/filtros'
-import { formatarPrazo } from '@/dominio/prazo'
+import { formatarHorario, formatarPrazo } from '@/dominio/prazo'
 import { avisar } from './avisar'
 import { botaoFantasma, botaoSecundario, campo } from '@/lib/ui'
 
-/** Vencimento só para leitura: dd/mm (dia da semana), com o horário quando existe; em vermelho quando atrasado e ainda não concluída. */
+/** Vencimento só para leitura: dd/mm e o horário quando existe (o dia da semana fica na dica); em vermelho quando atrasado e ainda não concluída. */
 export function Prazo({ prazo, horario, concluida, hoje }: { prazo: string | null; horario?: string | null; concluida: boolean; hoje: string }) {
-  if (!prazo) return <span className="text-texto-3">—</span>
+  if (!prazo) return <span className="text-faint">—</span>
   const atrasada = !concluida && prazo < hoje
-  return <span className="prazo" data-atrasada={atrasada || undefined}><Ic n="event" s={15} />{formatarPrazo(prazo, horario)}</span>
+  return (
+    <span className={`whitespace-nowrap tabular-nums ${atrasada ? 'font-semibold text-bad' : ''}`} title={`${formatarPrazo(prazo, horario)}${atrasada ? ' · atrasada' : ''}`}>
+      {prazo.slice(8, 10)}/{prazo.slice(5, 7)}{horario && ` · ${formatarHorario(horario)}`}
+    </span>
+  )
 }
 
 /**
@@ -35,7 +38,7 @@ export function EditorVencimento({ tarefaId, prazo, horario = null, concluida, h
 
   return (
     <Popover open={aberto} onOpenChange={setAberto}>
-      <PopoverTrigger aria-label={exibido.prazo ? `Vencimento ${formatarPrazo(exibido.prazo, exibido.horario, { ano: true })}. Alterar` : 'Definir vencimento'} title="Alterar vencimento" className="min-w-8 rounded px-1 py-0.5 text-left tabular-nums outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-foco">
+      <PopoverTrigger aria-label={exibido.prazo ? `Vencimento ${formatarPrazo(exibido.prazo, exibido.horario, { ano: true })}. Alterar` : 'Definir vencimento'} title="Alterar vencimento" className="min-w-8 rounded-lg px-1.5 py-1 text-left hover:bg-hover">
         <Prazo prazo={exibido.prazo} horario={exibido.horario} concluida={concluida} hoje={hoje} />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 space-y-2 p-3">

@@ -1,12 +1,13 @@
 'use client'
 
-import './bento.css'
-
-import { CalendarRange } from 'lucide-react'
-import Link from 'next/link'
+import { CalendarRange, RefreshCw } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { consultaPeriodo, rotuloPeriodo, type PeriodoAnuncios } from '@/dominio/periodo-anuncios'
+import { Popover, PopoverAnchor, PopoverContent } from '@/componentes/ui/popover'
+import { atalhoPeriodo, consultaPeriodo, rotuloPeriodo, type AtalhoPeriodo, type PeriodoAnuncios } from '@/dominio/periodo-anuncios'
+import { botaoPrimario, campo, rotulo } from '@/lib/ui'
+
+const ATALHOS: [AtalhoPeriodo, string][] = [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['semana', 'Esta semana'], [7, 'Últimos 7 dias'], [30, 'Últimos 30 dias']]
 
 /** Período dos resultados: hoje, ontem, esta semana, 7 e 30 dias ou datas escolhidas. */
 export function SeletorPeriodo({ base, periodo, hoje }: { base: string; periodo: PeriodoAnuncios; hoje: string }) {
@@ -15,32 +16,30 @@ export function SeletorPeriodo({ base, periodo, hoje }: { base: string; periodo:
   const [de, setDe] = useState(periodo.de)
   const [ate, setAte] = useState(periodo.ate)
   // `base` pode já ter outros filtros (ex.: ?cliente=…): o período entra junto.
-  const url = (p: PeriodoAnuncios) => (consultaPeriodo(p) ? `${base}${base.includes('?') ? '&' : '?'}${consultaPeriodo(p)}` : base)
-  const selecionarHoje = () => {
-    if (periodo.atalho === 'hoje') router.refresh()
-    else router.push(url({ de: hoje, ate: hoje, atalho: 'hoje' }), { scroll: false })
-  }
-  const aplicar = () => {
-    setAberto(false)
-    router.push(url({ de, ate, atalho: null }), { scroll: false })
+  const ir = (p: PeriodoAnuncios) => router.push(consultaPeriodo(p) ? `${base}${base.includes('?') ? '&' : '?'}${consultaPeriodo(p)}` : base, { scroll: false })
+  const abrirDatas = () => { setDe(periodo.de); setAte(periodo.ate); setAberto(true) }
+  const escolher = (v: string) => {
+    const atalho = ATALHOS.find(([a]) => String(a) === v)?.[0]
+    if (atalho) ir(atalhoPeriodo(atalho, hoje))
+    else abrirDatas()
   }
   return (
-    <div className="sp">
-      <nav aria-label="Período dos resultados">
-        <button type="button" onClick={selecionarHoje} aria-pressed={periodo.atalho === 'hoje'} title={periodo.atalho === 'hoje' ? 'Atualizar dados de hoje' : 'Ver dados de hoje'}>Hoje</button>
-        {([['ontem', 'Ontem'], ['semana', 'Esta semana']] as const).map(([a, r]) => <Link key={a} href={url({ de: '', ate: '', atalho: a })} scroll={false} data-on={periodo.atalho === a || undefined}>{r}</Link>)}
-        {([7, 30] as const).map((d) => <Link key={d} href={url({ de: '', ate: '', atalho: d })} scroll={false} data-on={periodo.atalho === d || undefined}>{d} dias</Link>)}
-        <button type="button" onClick={() => setAberto((v) => !v)} aria-expanded={aberto} aria-haspopup="dialog" data-on={!periodo.atalho || undefined}>
-          <CalendarRange /> {periodo.atalho ? 'Personalizado' : rotuloPeriodo(periodo)}
-        </button>
-      </nav>
-      {aberto && (
-        <div role="dialog" aria-label="Escolher período">
-          <label><span>De</span><input type="date" value={de} max={ate || hoje} onChange={(e) => setDe(e.target.value)} /></label>
-          <label><span>Até</span><input type="date" value={ate} min={de} max={hoje} onChange={(e) => setAte(e.target.value)} /></label>
-          <button type="button" onClick={aplicar} disabled={!de || !ate || de > ate}>Aplicar</button>
+    <Popover open={aberto} onOpenChange={setAberto}>
+      <PopoverAnchor asChild>
+        <div className="flex min-w-0 items-center gap-2 max-sm:w-full">
+          <select aria-label="Período dos resultados" className={`${campo} sm:w-44`} value={periodo.atalho ? String(periodo.atalho) : 'datas'} onChange={(e) => escolher(e.target.value)}>
+            {ATALHOS.map(([a, nome]) => <option key={a} value={a}>{nome}</option>)}
+            {periodo.atalho ? <option value="escolher">Personalizado…</option> : <option value="datas">{rotuloPeriodo(periodo)}</option>}
+          </select>
+          {!periodo.atalho && <button type="button" className="botao botao-icone" aria-label="Mudar as datas" title="Mudar as datas" onClick={abrirDatas}><CalendarRange /></button>}
+          {periodo.atalho === 'hoje' && <button type="button" className="botao botao-icone" aria-label="Atualizar os dados de hoje" title="Atualizar os dados de hoje" onClick={() => router.refresh()}><RefreshCw /></button>}
         </div>
-      )}
-    </div>
+      </PopoverAnchor>
+      <PopoverContent align="end" aria-label="Escolher período" className="flex w-60 flex-col gap-2.5 p-3">
+        <label className="flex flex-col gap-1"><span className={rotulo}>De</span><input type="date" className={campo} value={de} max={ate || hoje} onChange={(e) => setDe(e.target.value)} /></label>
+        <label className="flex flex-col gap-1"><span className={rotulo}>Até</span><input type="date" className={campo} value={ate} min={de} max={hoje} onChange={(e) => setAte(e.target.value)} /></label>
+        <button type="button" className={botaoPrimario} disabled={!de || !ate || de > ate} onClick={() => { setAberto(false); ir({ de, ate, atalho: null }) }}>Aplicar</button>
+      </PopoverContent>
+    </Popover>
   )
 }

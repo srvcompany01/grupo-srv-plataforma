@@ -1,16 +1,16 @@
 'use client'
 
 import '@/app/(app)/listas/lista.css'
-import { Ic } from '@/componentes/app/Ic'
 import { PainelCampos } from './PainelCampos'
 import { EVENTO_ABRIR_COLUNAS } from '@/dominio/eventos-lista'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
-import { Archive, ArrowLeftToLine, ArrowRightToLine, Copy, EyeOff, Flag, MoveHorizontal, Plus, Settings2, Trash2, UserRound, X } from 'lucide-react'
+import { Archive, ArrowLeftToLine, ArrowRightToLine, ChevronDown, ChevronRight, Copy, EyeOff, MoveHorizontal, Plus, Settings2, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, useTransition, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { arquivarCampoGestaoAcao } from '@/app/(app)/config/campos/acoes'
 import { arquivarTarefasAcao, duplicarTarefasAcao } from '@/app/(app)/tarefas/acoes'
 import { IconeVisual } from '@/componentes/IconeVisual'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/componentes/ui/dropdown-menu'
+import { Vazio } from '@/componentes/ui/blocos'
 import type { GrupoTarefas } from '@/dominio/agrupamento'
 import {
   COLUNAS_BASE, COLUNAS_PADRAO, colunasVisiveis, CONFIG_COLUNAS_VAZIA, idBruto, LIMITE_CAMPO, mostrarColuna, moverColuna, ocultarColuna, visivel,
@@ -45,10 +45,9 @@ function limiteDaColuna(id: string, campos: DefinicaoCampo[]): LimiteColuna {
   return campos.some((campo) => `campo:${campo.id}` === id) ? LIMITE_CAMPO : { ...LIMITE_CAMPO, minima: 100 }
 }
 
-function CabecalhoColuna({ children, colunaId, className = '', onPointerDown, onPointerMove, onPointerUp, onKeyDown, onReset }: {
+function CabecalhoColuna({ children, colunaId, onPointerDown, onPointerMove, onPointerUp, onKeyDown, onReset }: {
   children: ReactNode
   colunaId: string
-  className?: string
   onPointerDown: (id: string, evento: PointerEvent<HTMLButtonElement>) => void
   onPointerMove: (evento: PointerEvent<HTMLButtonElement>) => void
   onPointerUp: (evento: PointerEvent<HTMLButtonElement>) => void
@@ -78,6 +77,8 @@ function CabecalhoColuna({ children, colunaId, className = '', onPointerDown, on
 
 export function VisaoLista({ grupos, ctx, criarEm, euId, chaveLarguras }: { grupos: Grupo[]; ctx: Contexto; criarEm?: string; euId: string; chaveLarguras?: string }) {
   const [fechados, setFechados] = useState<Set<string>>(new Set())
+  /** Grupo em que o "+" abriu a criação rápida. */
+  const [criandoEm, setCriandoEm] = useState<string | null>(null)
   const [selecionadas, setSelecionadas] = useState<Set<string>>(new Set())
   const [excluindo, iniciarExclusao] = useTransition()
   const confirmar = useConfirmar()
@@ -100,9 +101,9 @@ export function VisaoLista({ grupos, ctx, criarEm, euId, chaveLarguras }: { grup
   // A visibilidade na lista é independente da tarefa: ocultar aqui não remove o campo da tarefa.
   const colunas = useMemo(() => colunasVisiveis(campos.map((campo) => campo.id), config), [campos, config])
   const camposPorColuna = useMemo(() => new Map(campos.map((campo) => [`campo:${campo.id}`, campo])), [campos])
-  /** Colunas opcionais fora da lista agora: ocultadas pelo usuário ou nativas que começam ocultas. */
+  /** Colunas que a pessoa ocultou. As nativas opcionais ficam no painel Colunas. */
   const colunasFora = [
-    ...COLUNAS_PADRAO.filter((c) => (c.padrao || ['status', 'tagcliente', 'etiquetas'].includes(c.id)) && !visivel(c.id, config)).map((c) => ({ id: c.id, nome: c.nome, campo: undefined })),
+    ...COLUNAS_PADRAO.filter((c) => c.padrao && !visivel(c.id, config)).map((c) => ({ id: c.id, nome: c.nome, campo: undefined })),
     ...campos.filter((campo) => !visivel(campo.id, config)).map((campo) => ({ id: campo.id, nome: campo.nome, campo })),
   ]
   const tarefas = useMemo(() => grupos.flatMap((grupo) => tarefasEmProfundidade(grupo.tarefas)), [grupos])
@@ -225,6 +226,12 @@ export function VisaoLista({ grupos, ctx, criarEm, euId, chaveLarguras }: { grup
     })
   }
   const alternarTodas = () => setSelecionadas(todasSelecionadas ? new Set() : new Set(idsTarefas))
+  const alternarGrupo = (ids: string[], marcar: boolean) =>
+    setSelecionadas((atuais) => {
+      const proximas = new Set(atuais)
+      for (const id of ids) if (marcar) proximas.add(id); else proximas.delete(id)
+      return proximas
+    })
   const idsRaizSelecionados = () => {
     const paiPorId = new Map(tarefas.map((tarefa) => [tarefa.id, tarefa.paiId]))
     return [...selecionadas].filter((id) => {
@@ -361,12 +368,6 @@ export function VisaoLista({ grupos, ctx, criarEm, euId, chaveLarguras }: { grup
       </DropdownMenu>
     )
   }
-  const cabecalhoNativo = (id: string) => {
-    const coluna = COLUNAS_PADRAO.find((c) => c.id === id)!
-    if (id === 'responsavel') return <><UserRound /><span>{coluna.nome}</span></>
-    if (id === 'prioridade') return <Flag aria-label={coluna.nome} />
-    return <span>{coluna.nome}</span>
-  }
   const propsRedimensionamento = {
     onPointerDown: iniciarRedimensionamento,
     onPointerMove: moverRedimensionamento,
@@ -376,7 +377,7 @@ export function VisaoLista({ grupos, ctx, criarEm, euId, chaveLarguras }: { grup
   }
   const colunasOcultas = colunasFora.length > 0 ? (
     <DropdownMenu>
-      <DropdownMenuTrigger><EyeOff />{colunasFora.length} {colunasFora.length === 1 ? 'coluna oculta' : 'colunas ocultas'}</DropdownMenuTrigger>
+      <DropdownMenuTrigger className="botao botao-fantasma botao-mini"><EyeOff aria-hidden="true" />{colunasFora.length} {colunasFora.length === 1 ? 'coluna oculta' : 'colunas ocultas'}</DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {colunasFora.map((coluna) => (
           <DropdownMenuItem key={coluna.id} onSelect={() => mostrarCampo(coluna.id)}>
@@ -388,32 +389,64 @@ export function VisaoLista({ grupos, ctx, criarEm, euId, chaveLarguras }: { grup
     </DropdownMenu>
   ) : null
 
+  const grade = gradeDaLista(colunas, larguras)
+  const larguraMinima = grade.match(/\d+(?=px)/g)!.reduce((total, parte) => total + Number(parte), 0)
+  /** Cada grupo é uma tabela com o próprio cabeçalho; larguras, ordem e visibilidade das colunas valem para todas. */
+  const cabecalho = (g: Grupo) => {
+    const ids = tarefasEmProfundidade(g.tarefas).map((t) => t.id)
+    const marcadas = ids.filter((id) => selecionadas.has(id)).length
+    return (
+      <div className="ls-cab" style={{ gridTemplateColumns: grade }}>
+        <span className="flex justify-center">
+          <input
+            type="checkbox"
+            checked={marcadas === ids.length}
+            ref={(el) => { if (el) el.indeterminate = marcadas > 0 && marcadas < ids.length }}
+            onChange={(e) => alternarGrupo(ids, e.target.checked)}
+            aria-label={g.semCabecalho ? 'Selecionar todas as tarefas' : `Selecionar as tarefas de ${g.nome}`}
+          />
+        </span>
+        <CabecalhoColuna colunaId="nome" {...propsRedimensionamento}>Tarefa</CabecalhoColuna>
+        {colunas.map((colunaId) => {
+          const definicao = camposPorColuna.get(colunaId)
+          const nome = definicao?.nome ?? COLUNAS_PADRAO.find((c) => c.id === colunaId)?.nome ?? colunaId
+          return (
+            <CabecalhoColuna key={colunaId} colunaId={colunaId} {...propsRedimensionamento}>
+              {menuDaColuna(colunaId, <span className="truncate">{nome}</span>, nome)}
+            </CabecalhoColuna>
+          )
+        })}
+      </div>
+    )
+  }
+
   return (
     <div ref={(el) => { raiz.current = el; definirRaiz(el) }} className="ls">
       {faixa && !selecionadas.size && (
-        <div role="toolbar" aria-label="Células selecionadas" data-sem-faixa className="ls-lote">
-          <span>
+        <div role="toolbar" aria-label="Células selecionadas" data-sem-faixa className="ls-faixa">
+          <strong className="px-1 text-tint-ink">
             {faixa.linhas.length * faixa.colunas.length} {faixa.linhas.length * faixa.colunas.length === 1 ? 'célula' : 'células'} · {faixa.linhas.length} {faixa.linhas.length === 1 ? 'tarefa' : 'tarefas'}
-          </span>
+          </strong>
           {uniaColuna && campoDaFaixa(uniaColuna) && (
-            <button type="button" onClick={() => setAlterandoColuna(true)}>Alterar valor…</button>
+            <button type="button" className="botao" onClick={() => setAlterandoColuna(true)}>Alterar valor…</button>
           )}
-          <button type="button" onClick={() => copiarFaixa()}>Copiar</button>
+          <button type="button" className="botao" onClick={() => copiarFaixa()}><Copy aria-hidden="true" />Copiar</button>
           {camposNaFaixa.length > 0 && (
-            <button type="button" disabled={gravandoFaixa} onClick={() => void limparFaixa()}><Trash2 /> Limpar</button>
+            <button type="button" className="botao" disabled={gravandoFaixa} onClick={() => void limparFaixa()}><Trash2 aria-hidden="true" />Limpar</button>
           )}
-          <span className="hidden md:inline">Ctrl+V cola · Delete limpa · Esc sai</span>
-          <button type="button" aria-label="Fechar seleção" onClick={() => setFaixa(null)}><X /></button>
+          <span className="hidden text-xs text-muted md:inline">Ctrl+V cola · Delete limpa · Esc sai</span>
+          <button type="button" className="botao botao-fantasma botao-icone" aria-label="Fechar seleção" onClick={() => setFaixa(null)}><X aria-hidden="true" /></button>
         </div>
       )}
       {alterandoColuna && uniaColuna && faixa && <AlterarColunaEmLote ids={faixa.linhas} campo={uniaColuna} equipe={ctx.equipe} aoFechar={() => setAlterandoColuna(false)} />}
       {selecionadas.size > 0 && (
-        <div className="ls-lote">
-          <span>{selecionadas.size} {selecionadas.size === 1 ? 'selecionada' : 'selecionadas'}</span>
+        <div role="region" aria-label="Edição em lote" className="ls-lote">
+          <strong className="px-1 text-tint-ink">{selecionadas.size} {selecionadas.size === 1 ? 'selecionada' : 'selecionadas'}</strong>
           {selecionadas.size >= 2 && <EditarCamposEmLote ids={[...selecionadas]} campos={campos} equipe={ctx.equipe} />}
-          <button type="button" disabled={excluindo} onClick={duplicarSelecionadas}><Copy />Duplicar</button>
-          <button type="button" disabled={excluindo} onClick={excluirSelecionadas}><Trash2 />{excluindo ? 'Excluindo…' : 'Excluir'}</button>
-          <button type="button" disabled={excluindo} onClick={() => setSelecionadas(new Set())}><X /> Limpar seleção</button>
+          <button type="button" className="botao" disabled={excluindo} onClick={duplicarSelecionadas}><Copy aria-hidden="true" />Duplicar</button>
+          <button type="button" className="botao botao-perigo" disabled={excluindo} onClick={excluirSelecionadas}>{excluindo ? 'Excluindo…' : 'Excluir'}</button>
+          {!todasSelecionadas && <button type="button" className="botao botao-fantasma" onClick={alternarTodas}>Selecionar todas ({idsTarefas.length})</button>}
+          <button type="button" className="botao botao-fantasma" disabled={excluindo} onClick={() => setSelecionadas(new Set())}>Limpar seleção</button>
         </div>
       )}
       <PainelCampos
@@ -430,59 +463,48 @@ export function VisaoLista({ grupos, ctx, criarEm, euId, chaveLarguras }: { grup
         aoConfigurar={(id) => setConfigurando(id)}
       />
       {configurando && <ConfigurarCampo campoId={configurando} aoFechar={() => setConfigurando(null)} />}
-      {colunasOcultas && grupos[0]?.semCabecalho && <div>{colunasOcultas}</div>}
-      <div className="ls-rolagem">
-        <div style={{ minWidth: gradeDaLista(colunas, larguras, !!ctx.gerirCampos).match(/\d+(?=px)/g)!.reduce((total, parte) => total + Number(parte), 0) }}>
-      {/* Um cabeçalho só, acima dos grupos: as colunas e a seleção valem para a lista inteira. */}
-      {grupos.length > 0 && (
-        <div className="ls-cab" style={{ gridTemplateColumns: gradeDaLista(colunas, larguras, !!ctx.gerirCampos) }}>
-          <span><input type="checkbox" checked={todasSelecionadas} onChange={alternarTodas} aria-label="Selecionar todas as tarefas" /></span><span /><span />
-          <CabecalhoColuna colunaId="nome" {...propsRedimensionamento}>Nome</CabecalhoColuna>
-          {colunas.map((colunaId) => {
-            const definicao = camposPorColuna.get(colunaId)
-            if (definicao) {
-              return (
-                <CabecalhoColuna key={colunaId} colunaId={colunaId} {...propsRedimensionamento}>
-                  {menuDaColuna(colunaId, <>{definicao.icone !== 'nenhum' && <span style={{ color: definicao.cor }}><IconeVisual icone={definicao.icone} /></span>}<span style={definicao.icone === 'nenhum' ? { color: definicao.cor } : undefined}>{definicao.nome}</span></>, definicao.nome)}
-                </CabecalhoColuna>
-              )
-            }
-            return (
-              <CabecalhoColuna key={colunaId} colunaId={colunaId} {...propsRedimensionamento}>
-                {menuDaColuna(colunaId, cabecalhoNativo(colunaId), COLUNAS_PADRAO.find((c) => c.id === colunaId)?.nome ?? colunaId)}
-              </CabecalhoColuna>
-            )
-          })}
-          {ctx.gerirCampos && (
-            <button type="button" aria-label="Adicionar campo personalizado" title="Adicionar campo personalizado" onClick={() => setNovoCampo(true)}><Plus /></button>
-          )}
-        </div>
-      )}
-      {grupos.map((g, indice) => (
-        <section key={g.id} className="ls-grupo">
-          {!g.semCabecalho && (
-            <div className="ls-grupo-cab">
-              <button onClick={() => alternar(g.id)}>
-                <span className="ls-chev"><Ic n={fechados.has(g.id) ? 'arrow_right' : 'arrow_drop_down'} s={22} /></span>
-                <EtiquetaGrupo nome={g.nome} cor={g.cor} icone={g.icone} contagem={g.tarefas.length} />
-              </button>
-              <span />
-              {/* "Colunas ocultas" mora na linha do primeiro grupo, sempre visível à direita. */}
-              {indice === 0 && colunasOcultas && <div>{colunasOcultas}</div>}
-            </div>
-          )}
-          {(g.semCabecalho || !fechados.has(g.id)) && (
-            <>
-              {g.tarefas.map((t) => (
-                <LinhaTarefa key={`${t.id}-${ctx.subtarefasAbertas ? 'a' : 'f'}`} tarefa={t} nivel={0} ctx={contexto} euId={euId} />
-              ))}
-              {criarEm && <NovaTarefa listaId={criarEm} statusId={g.statusId} euId={euId} />}
-            </>
-          )}
-        </section>
-      ))}
-        </div>
-      </div>
+      {colunasOcultas && grupos[0]?.semCabecalho && <div className="flex justify-end">{colunasOcultas}</div>}
+      {idsTarefas.length === 0 && !criarEm && <div className="rounded-xl border border-line bg-surface"><Vazio titulo="Nenhuma tarefa" texto="Mude os filtros ou crie uma tarefa." /></div>}
+      {grupos.map((g, indice) => {
+        const aberto = g.semCabecalho || !fechados.has(g.id)
+        const criando = criandoEm === g.id
+        return (
+          <section key={g.id} aria-label={g.semCabecalho ? 'Tarefas' : `Tarefas: ${g.nome}`}>
+            {!g.semCabecalho && (
+              <div className="mb-1.5 flex min-h-8 items-center gap-2">
+                <button type="button" aria-expanded={aberto} onClick={() => alternar(g.id)} className="flex min-w-0 items-center gap-1.5 rounded-lg py-1 pr-1.5">
+                  {aberto ? <ChevronDown size={14} aria-hidden="true" className="shrink-0 text-faint" /> : <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-faint" />}
+                  <EtiquetaGrupo nome={g.nome} cor={g.cor} icone={g.icone} contagem={g.tarefas.length} />
+                </button>
+                {criarEm && (
+                  <button
+                    type="button"
+                    className="botao botao-fantasma botao-icone botao-mini"
+                    aria-label={`Adicionar tarefa em ${g.nome}`}
+                    title="Adicionar tarefa"
+                    onClick={() => { if (!aberto) alternar(g.id); setCriandoEm(g.id) }}
+                  >
+                    <Plus aria-hidden="true" />
+                  </button>
+                )}
+                {/* "Colunas ocultas" mora na linha do primeiro grupo, sempre visível à direita. */}
+                {indice === 0 && colunasOcultas && <div className="ml-auto">{colunasOcultas}</div>}
+              </div>
+            )}
+            {aberto && (g.tarefas.length > 0 || criando || (g.semCabecalho && criarEm)) && (
+              <div className="ls-caixa">
+                <div style={{ minWidth: larguraMinima }}>
+                  {g.tarefas.length > 0 && cabecalho(g)}
+                  {g.tarefas.map((t) => (
+                    <LinhaTarefa key={`${t.id}-${ctx.subtarefasAbertas ? 'a' : 'f'}`} tarefa={t} nivel={0} ctx={contexto} euId={euId} />
+                  ))}
+                  {criarEm && (criando ? <NovaTarefa listaId={criarEm} statusId={g.statusId} euId={euId} abertaInicial onFechar={() => setCriandoEm(null)} /> : g.semCabecalho && <NovaTarefa listaId={criarEm} statusId={g.statusId} euId={euId} />)}
+                </div>
+              </div>
+            )}
+          </section>
+        )
+      })}
     </div>
   )
 }

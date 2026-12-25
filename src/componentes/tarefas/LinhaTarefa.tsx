@@ -1,13 +1,13 @@
 'use client'
 
-import { CornerDownRight } from 'lucide-react'
-import { Ic } from '@/componentes/app/Ic'
+import { ChevronDown, ChevronRight, CornerDownRight, ListTree } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { formatarDuracao } from '@/dominio/formatar'
 import { COLUNAS_BASE, COLUNAS_PADRAO, LIMITE_CAMPO } from '@/dominio/colunas-lista'
 import type { DefinicaoCampo } from '@/dominio/personalizacao'
 import { type No, type Pessoa, type StatusLista, type TarefaResumo } from '@/dominio/tarefas'
+import { EtiquetaCliente } from '@/componentes/ui/blocos'
 import { CelulaCampoPersonalizado } from './CamposPersonalizados'
 import { EditorVencimento, Prazo } from './EditorVencimento'
 import type { PropsGerenciarCampos } from './GerenciarCampos'
@@ -33,7 +33,7 @@ export type Contexto = {
   podeGerirTagCliente?: boolean
   /** Admin: libera configurar e arquivar campos a partir do cabeçalho da lista. */
   podeEditarCampos?: boolean
-  /** Habilita o "+" do cabeçalho para criar ou adicionar campos à lista. */
+  /** Habilita criar ou adicionar campos à lista no painel de colunas. */
   gerirCampos?: PropsGerenciarCampos
   largurasColunas?: Record<string, number>
   selecionadas?: ReadonlySet<string>
@@ -48,19 +48,16 @@ export function larguraDaColuna(id: string, larguras: Record<string, number> = {
   return larguras[id] ?? base?.largura ?? LIMITE_CAMPO.largura
 }
 
-export const LARGURA_NOVO_CAMPO = 40
-
 /** Colunas exibidas quando o contexto não define `colunas` (nativas padrão + todos os campos). */
 export const colunasDoContexto = (ctx: Pick<Contexto, 'colunas' | 'camposPersonalizados'>) =>
   ctx.colunas ?? [...COLUNAS_PADRAO.filter((c) => c.padrao).map((c) => c.id), ...(ctx.camposPersonalizados ?? []).map((c) => `campo:${c.id}`)]
 
-/** `colunas` = ids após Nome. Cabeçalho e linhas reservam o mesmo espaço para o "+". */
-export function gradeDaLista(colunas: string[], larguras: Record<string, number> = {}, comMais = false) {
+/** Colunas da grade: seleção, nome e as demais. Cabeçalho e linhas usam a mesma medida. */
+export function gradeDaLista(colunas: string[], larguras: Record<string, number> = {}) {
   // A coluna de nome ocupa o espaço que sobra, até o usuário arrastar a borda: aí a largura escolhida vale
   // (encolher a coluna só funciona se ela deixar de ser flexível).
   const nome = larguras.nome ? `${larguras.nome}px` : `minmax(${larguraDaColuna('nome', larguras)}px, 1fr)`
-  // Três colunas fixas antes do nome (seleção, subtarefas, status), como no protótipo do redesign.
-  return ['28px', '20px', '24px', nome, ...colunas.map((id) => `${larguraDaColuna(id, larguras)}px`), ...(comMais ? [`${LARGURA_NOVO_CAMPO}px`] : [])].join(' ')
+  return ['36px', nome, ...colunas.map((id) => `${larguraDaColuna(id, larguras)}px`)].join(' ')
 }
 
 const dia = (iso?: string | null) => (iso ? iso.slice(0, 10).split('-').reverse().slice(0, 2).join('/') : '—')
@@ -125,7 +122,7 @@ export function LinhaTarefa({ tarefa, nivel, ctx, euId }: { tarefa: No<TarefaRes
       case 'linha_tempo':
       case 'lista':
       case 'tempo_rastreado':
-        return <span key={colunaId} {...marca(colunaId)}>{valorDaColunaNativa(colunaId, tarefa)}</span>
+        return <span key={colunaId} {...marca(colunaId)}><span className="truncate px-1.5">{valorDaColunaNativa(colunaId, tarefa)}</span></span>
       case 'tagcliente':
         return (
           <span key={colunaId} {...marca(colunaId)}>
@@ -135,7 +132,9 @@ export function LinhaTarefa({ tarefa, nivel, ctx, euId }: { tarefa: No<TarefaRes
       case 'etiquetas':
         return (
           <span key={colunaId} {...marca(colunaId)}>
-            {tarefa.tags.length === 0 ? <span>—</span> : tarefa.tags.map((t) => <span key={t.id} style={{ background: t.cor }}>{t.nome}</span>)}
+            <span className="flex min-w-0 gap-1 overflow-hidden px-1.5">
+              {tarefa.tags.length === 0 ? <span className="text-faint">—</span> : tarefa.tags.map((t) => <EtiquetaCliente key={t.id} nome={t.nome} cor={t.cor} />)}
+            </span>
           </span>
         )
       default:
@@ -144,7 +143,7 @@ export function LinhaTarefa({ tarefa, nivel, ctx, euId }: { tarefa: No<TarefaRes
   }
   return (
     <>
-      <div data-linha={tarefa.id} className="ls-linha" data-nivel={nivel} data-sel={selecionada || undefined} style={{ gridTemplateColumns: gradeDaLista(colunas, ctx.largurasColunas, !!ctx.gerirCampos) }}>
+      <div data-linha={tarefa.id} className="ls-linha" data-nivel={nivel} data-sel={selecionada || undefined} style={{ gridTemplateColumns: gradeDaLista(colunas, ctx.largurasColunas) }}>
         <div>
           <input
             type="checkbox"
@@ -154,21 +153,18 @@ export function LinhaTarefa({ tarefa, nivel, ctx, euId }: { tarefa: No<TarefaRes
             aria-label={`Selecionar ${tarefa.titulo}`}
           />
         </div>
-        <div>
+        <div {...marca('nome')} className="ls-nome" style={{ paddingLeft: 12 + nivel * 22 }}>
           {tarefa.filhos.length > 0 && (
-            <button aria-label={aberta ? 'Recolher subtarefas' : 'Mostrar subtarefas'} onClick={() => setAberta(!aberta)} style={{ width: 20, height: 20, borderRadius: 4, color: 'var(--text-3)' }}>
-              <Ic n={aberta ? 'arrow_drop_down' : 'arrow_right'} s={20} fill />
+            <button type="button" className="ls-chev" aria-expanded={aberta} aria-label={aberta ? 'Recolher subtarefas' : 'Mostrar subtarefas'} onClick={() => setAberta(!aberta)}>
+              {aberta ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
             </button>
           )}
-        </div>
-        <div><SeletorStatus tarefaId={tarefa.id} statusId={tarefa.statusId} opcoes={status} /></div>
-        <div {...marca('nome')} className="ls-nome" style={{ paddingLeft: 2 + nivel * 22 }}>
+          {!colunas.includes('status') && <SeletorStatus tarefaId={tarefa.id} statusId={tarefa.statusId} opcoes={status} />}
           <Link href={`/tarefas/${tarefa.id}`} scroll={false} draggable={false} className="ls-titulo" title={tarefa.titulo}>
             {tarefa.titulo.trim() || <span>Sem título</span>}
           </Link>
-          {nivel > 0 && <Ic n="arrow_forward" s={14} className="ls-seta" />}
           {tarefa.filhos.length > 0 && (
-            <span className="ls-subs"><Ic n="account_tree" s={13} />{tarefa.filhos.filter((f) => f.concluidaEm).length}/{tarefa.filhos.length}</span>
+            <span className="ls-subs" title="Subtarefas concluídas"><ListTree size={13} aria-hidden="true" />{tarefa.filhos.filter((f) => f.concluidaEm).length}/{tarefa.filhos.length}</span>
           )}
           {!colunas.includes('tagcliente') && (
             <SeletorTagCliente
@@ -191,7 +187,7 @@ export function LinhaTarefa({ tarefa, nivel, ctx, euId }: { tarefa: No<TarefaRes
             title="Adicionar subtarefa"
             className="ls-add-sub"
           >
-            <Ic n="subdirectory_arrow_right" s={14} />
+            <CornerDownRight size={14} aria-hidden="true" />
           </button>
         </div>
         {colunas.map(celula)}
@@ -202,9 +198,9 @@ export function LinhaTarefa({ tarefa, nivel, ctx, euId }: { tarefa: No<TarefaRes
           type="button"
           className="ls-adicionar"
           onClick={() => setCriandoSubtarefa(true)}
-          style={{ paddingLeft: 50 + nivel * 18 }}
+          style={{ paddingLeft: 70 }}
         >
-          <CornerDownRight /> Adicionar subtarefa
+          <CornerDownRight size={14} aria-hidden="true" /> Adicionar subtarefa
         </button>
       )}
       {criandoSubtarefa && (
@@ -214,7 +210,7 @@ export function LinhaTarefa({ tarefa, nivel, ctx, euId }: { tarefa: No<TarefaRes
           euId={euId}
           paiId={tarefa.id}
           abertaInicial
-          recuo={50 + nivel * 18}
+          recuo={70 + nivel * 22}
           onFechar={() => setCriandoSubtarefa(false)}
           onCriada={() => setCriandoSubtarefa(false)}
         />

@@ -3,9 +3,10 @@
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { ChevronDown, Copy, LayoutTemplate, Lock, Pencil, Pin, Plus, Search, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useId, useRef, useState, useTransition } from 'react'
+import { useEffect, useId, useRef, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { criarVisaoAcao, duplicarVisaoAcao, excluirVisaoAcao, fixarVisaoAcao, renomearVisaoAcao, reordenarVisoesAcao } from '@/app/(app)/listas/acoes-visao'
 import { Ic } from '@/componentes/app/Ic'
@@ -44,6 +45,16 @@ export function AbasDaLista({ listaId, caminho, visoes, atualId, euId, podeGerir
   const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
   const idDnd = useId()
   const acabouDeArrastar = useRef(false)
+  // Com muitas visualizações a faixa rola para o lado: a aba aberta precisa aparecer inteira.
+  const faixa = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const ativa = faixa.current?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!faixa.current || !ativa) return
+    const f = faixa.current.getBoundingClientRect()
+    const a = ativa.getBoundingClientRect()
+    if (a.right > f.right) faixa.current.scrollLeft += a.right - f.right + 40
+    else if (a.left < f.left) faixa.current.scrollLeft -= f.left - a.left + 16
+  }, [atualId])
   const soltar = ({ active, over }: DragEndEvent) => {
     acabouDeArrastar.current = true
     setTimeout(() => { acabouDeArrastar.current = false }, 250)
@@ -78,12 +89,12 @@ export function AbasDaLista({ listaId, caminho, visoes, atualId, euId, podeGerir
     if (!lista.length) return null
     return (
       <div className="px-2 pb-1 pt-2">
-        <p className="px-3 pb-1 text-[13px] text-texto-3">{titulo}</p>
+        <p className="px-3 pb-1 text-xs text-faint">{titulo}</p>
         <div className="grid gap-x-2 sm:grid-cols-2">
           {lista.map((c) => (
-            <button key={c.chave} type="button" disabled={pendente} onClick={() => adicionar(c)} title={c.disponivel ? undefined : 'Ainda não disponível na plataforma'} className="flex items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-[var(--bg-hover)] disabled:opacity-60">
-              <span className="flex shrink-0 items-center justify-center rounded-[10px]" style={{ width: 36, height: 36, background: c.estilo === 'claro' ? 'var(--bg-active)' : c.cor, color: c.estilo === 'claro' ? c.cor : c.cor === '#ffc53d' ? '#1c1c1e' : '#fff' }}><Ic n={c.glifo} s={22} fill /></span>
-              <span className="min-w-0"><span className="block truncate text-[15px] font-medium text-texto">{c.titulo}</span><span className="block truncate text-[13px] text-texto-3">{c.descricao}</span></span>
+            <button key={c.chave} type="button" disabled={pendente} onClick={() => adicionar(c)} title={c.disponivel ? undefined : 'Ainda não disponível na plataforma'} className="flex items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-hover disabled:opacity-60">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-subtle text-muted">{c.tipo ? <IconeVisao visao={c.tipo} tamanho={17} /> : <Ic n={c.glifo} s={18} />}</span>
+              <span className="min-w-0"><span className="block truncate font-medium">{c.titulo}</span><span className="block truncate text-xs text-faint">{c.descricao}</span></span>
             </button>
           ))}
         </div>
@@ -99,37 +110,35 @@ export function AbasDaLista({ listaId, caminho, visoes, atualId, euId, podeGerir
 
   return (
     <>
-      <nav role="tablist" aria-label="Visualizações da lista" className="ls-abas">
-        <div className="ls-abas-capsula">
-        <Link href={`/listas/${listaId}/canal`}><IconeVisao visao="canal" />Canal</Link>
+      <nav ref={faixa} role="tablist" aria-label="Visualizações da lista" className="abas min-w-0">
+        <Link href={`/listas/${listaId}/canal`} className="aba"><IconeVisao visao="canal" />Canal</Link>
         {fixadas.map((v) => tab(v, false))}
         <DndContext id={idDnd} sensors={sensores} collisionDetection={closestCenter} onDragEnd={soltar}>
           <SortableContext items={naoFixadas.map((v) => v.id)} strategy={horizontalListSortingStrategy}>
             {naoFixadas.map((v) => tab(v, true))}
           </SortableContext>
         </DndContext>
-        </div>
         <Popover open={catalogo} onOpenChange={setCatalogo}>
-          <PopoverTrigger><Ic n="add" s={16} /> Visualização</PopoverTrigger>
+          <PopoverTrigger className="aba"><Plus size={15} aria-hidden="true" /> Visualização</PopoverTrigger>
           <PopoverContent align="start" className="w-[min(640px,calc(100vw-24px))] gap-0 overflow-hidden p-0">
             <div className="p-3 pb-2">
               <div className="relative">
-                <Ic n="search" s={18} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-3)' }} />
+                <Search size={15} aria-hidden="true" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
                 <input autoFocus value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar visualizações" aria-label="Buscar visualizações" className={`${campo} pl-9`} />
               </div>
             </div>
             <div className="max-h-[min(50vh,480px)] overflow-y-auto pb-2">
               {secao('popular', 'Popular')}
-              {itens('popular').length > 0 && itens('mais').length > 0 && <div className="mx-5 my-1 border-t border-borda" />}
+              {itens('popular').length > 0 && itens('mais').length > 0 && <div className="mx-5 my-1 border-t border-line" />}
               {secao('mais', 'Mais visualizações')}
-              {itens('mais').length > 0 && itens('incorporacoes').length > 0 && <div className="mx-5 my-1 border-t border-borda" />}
+              {itens('mais').length > 0 && itens('incorporacoes').length > 0 && <div className="mx-5 my-1 border-t border-line" />}
               {secao('incorporacoes', 'Incorporações')}
-              {!algumItem && <p className="px-5 py-6 text-center text-[13px] text-texto-3">Nenhuma visualização encontrada.</p>}
+              {!algumItem && <p className="px-5 py-6 text-center text-muted">Nenhuma visualização encontrada.</p>}
             </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-borda px-5 py-3">
-              <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={privada} onChange={(e) => setPrivada(e.target.checked)} /><Ic n="lock" s={16} style={{ color: 'var(--text-3)' }} /> Visualização privada</label>
-              <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={fixar} onChange={(e) => setFixar(e.target.checked)} /><Ic n="push_pin" s={16} style={{ color: 'var(--text-3)' }} /> Fixar visualização</label>
-              <button type="button" onClick={() => toast('Modelos de visualização ainda não estão disponíveis.')} className={`${botaoFantasma} botao-mini ml-auto`}><Ic n="auto_fix_high" s={16} /> Modelos</button>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line px-5 py-3">
+              <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={privada} onChange={(e) => setPrivada(e.target.checked)} /><Lock size={14} aria-hidden="true" className="text-faint" /> Visualização privada</label>
+              <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={fixar} onChange={(e) => setFixar(e.target.checked)} /><Pin size={14} aria-hidden="true" className="text-faint" /> Fixar visualização</label>
+              <button type="button" onClick={() => toast('Modelos de visualização ainda não estão disponíveis.')} className={`${botaoFantasma} botao-mini ml-auto`}><LayoutTemplate aria-hidden="true" /> Modelos</button>
             </div>
           </PopoverContent>
         </Popover>
@@ -153,24 +162,24 @@ function AbaItem({ v, arrastavel, ativa, href, pode, total, acabouDeArrastar, ao
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: v.id, disabled: !arrastavel })
   return (
-    <div ref={setNodeRef} {...(arrastavel ? attributes : {})} {...(arrastavel ? listeners : {})} tabIndex={-1} style={{ transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.6 : 1, cursor: arrastavel ? 'grab' : 'default' }} data-ativa={ativa || undefined}>
-      <Link href={href} scroll={false} role="tab" aria-selected={ativa} aria-current={ativa ? 'page' : undefined} draggable={false} onClickCapture={(e) => { if (acabouDeArrastar.current) { e.preventDefault(); e.stopPropagation() } }} style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'inherit', fontWeight: 'inherit' }}>
+    <div ref={setNodeRef} {...(arrastavel ? attributes : {})} {...(arrastavel ? listeners : {})} tabIndex={-1} style={{ transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.6 : 1, cursor: arrastavel ? 'grab' : 'default' }} className="aba" data-ativo={ativa || undefined}>
+      <Link href={href} scroll={false} role="tab" aria-selected={ativa} aria-current={ativa ? 'page' : undefined} draggable={false} onClickCapture={(e) => { if (acabouDeArrastar.current) { e.preventDefault(); e.stopPropagation() } }} className="flex h-full items-center gap-1.5">
         <IconeVisao visao={v.tipo} />{v.nome}
-        {v.fixada && <Ic n="push_pin" s={12} style={{ color: 'var(--text-3)' }} />}
-        {v.privada && <Ic n="lock" s={12} style={{ color: 'var(--text-3)' }} />}
+        {v.fixada && <Pin size={12} aria-label="Fixada" className="text-faint" />}
+        {v.privada && <Lock size={12} aria-label="Privada" className="text-faint" />}
       </Link>
       {ativa && pode ? (
         <DropdownMenu>
-          <DropdownMenuTrigger aria-label={`Ações de ${v.nome}`}><Ic n="expand_more" s={14} /></DropdownMenuTrigger>
+          <DropdownMenuTrigger aria-label={`Ações de ${v.nome}`} className="-mr-1 flex size-5 items-center justify-center rounded text-faint hover:bg-hover hover:text-ink"><ChevronDown size={13} aria-hidden="true" /></DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-52">
-            <DropdownMenuItem onSelect={aoRenomear}><Ic n="edit" s={16} /> Renomear</DropdownMenuItem>
-            <DropdownMenuItem onSelect={aoDuplicar}><Ic n="content_copy" s={16} /> Duplicar</DropdownMenuItem>
-            <DropdownMenuItem onSelect={aoFixar}><Ic n="push_pin" s={16} /> {v.fixada ? 'Desafixar' : 'Fixar na frente'}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={aoRenomear}><Pencil /> Renomear</DropdownMenuItem>
+            <DropdownMenuItem onSelect={aoDuplicar}><Copy /> Duplicar</DropdownMenuItem>
+            <DropdownMenuItem onSelect={aoFixar}><Pin /> {v.fixada ? 'Desafixar' : 'Fixar na frente'}</DropdownMenuItem>
             {total > 1 && <DropdownMenuSeparator />}
-            {total > 1 && <DropdownMenuItem variant="destructive" onSelect={aoExcluir}><Ic n="delete" s={16} /> Excluir</DropdownMenuItem>}
+            {total > 1 && <DropdownMenuItem variant="destructive" onSelect={aoExcluir}><Trash2 /> Excluir</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
-      ) : <span style={{ width: 4 }} />}
+      ) : null}
     </div>
   )
 }

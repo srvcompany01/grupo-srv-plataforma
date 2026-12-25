@@ -13,7 +13,7 @@ import { avisar } from './avisar'
 import { Pessoas } from './Pessoas'
 
 /** Escolhe responsáveis; salva ao fechar. O banco recusa ficar sem nenhum. */
-export function SeletorResponsaveis({ tarefaId, atuais, equipe }: { tarefaId: string; atuais: Pessoa[]; equipe: Pessoa[] }) {
+export function SeletorResponsaveis({ tarefaId, atuais, equipe, emCampo }: { tarefaId: string; atuais: Pessoa[]; equipe: Pessoa[]; /** Caixa com a cara dos outros campos (tela da tarefa). */ emCampo?: boolean }) {
   const [aberto, setAberto] = useState(false)
   const [marcados, setMarcados] = useState(() => new Set(atuais.map((p) => p.id)))
   const [pendente, iniciar] = useTransition()
@@ -35,8 +35,8 @@ export function SeletorResponsaveis({ tarefaId, atuais, equipe }: { tarefaId: st
 
   return (
     <Popover open={aberto} onOpenChange={mudarAberto}>
-      <PopoverTrigger disabled={pendente} aria-label="Responsáveis" className="rounded-full hover:opacity-80">
-        {atuais.length ? <Pessoas pessoas={atuais} /> : <UserPlus className="h-5 w-5 text-texto-3" />}
+      <PopoverTrigger disabled={pendente} aria-label="Responsáveis" className={emCampo ? 'campo flex items-center gap-1 px-2 text-left' : 'rounded-lg px-1 py-0.5 hover:bg-hover'}>
+        {emCampo ? <>{atuais.slice(0, 5).map((p) => <Avatar key={p.id} nome={p.nome || '?'} tamanho="h-5 w-5 text-legenda" />)}<span className="min-w-0 truncate">{atuais.length === 1 ? atuais[0].nome : atuais.length ? `${atuais.length} pessoas` : 'Sem responsável'}</span></> : atuais.length ? <Pessoas pessoas={atuais} /> : <UserPlus size={16} aria-hidden="true" className="text-faint" />}
       </PopoverTrigger>
       <PopoverContent className="w-64 gap-0 p-0 pt-1" align="start">
         <TituloMenu>Responsáveis</TituloMenu>

@@ -1,17 +1,17 @@
 import Link from 'next/link'
-import './lista.css'
 import { notFound } from 'next/navigation'
 import { ListaConteudoToggle } from '@/componentes/conteudo/ListaConteudoToggle'
 import { NovoPostDialog } from '@/componentes/conteudo/NovoPostDialog'
-import { CriarTarefaTopo } from '@/componentes/tarefas/AcoesLista'
-import { Ic } from '@/componentes/app/Ic'
+import { CriarTarefaTopo, ImportarCsv } from '@/componentes/tarefas/AcoesLista'
+import { BotaoPainel } from '@/componentes/app/TituloTela'
 import { AlternadorVisao } from '@/componentes/tarefas/AlternadorVisao'
 import { BarraFiltros } from '@/componentes/tarefas/BarraFiltros'
 import { EditorStatus } from '@/componentes/tarefas/EditorStatus'
 import { GerenciarCampos } from '@/componentes/tarefas/GerenciarCampos'
 import { VisaoDocumentos } from '@/componentes/documentos/VisaoDocumentos'
 import { PainelDoEscopo } from '@/componentes/projetos/PainelDoEscopo'
-import { ModoEu, PainelVisao } from '@/componentes/tarefas/PainelVisao'
+import { PainelVisao } from '@/componentes/tarefas/PainelVisao'
+import { Pessoas } from '@/componentes/tarefas/Pessoas'
 import { VisaoCalendario } from '@/componentes/tarefas/VisaoCalendario'
 import { VisaoAtividade } from '@/componentes/tarefas/VisaoAtividade'
 import { VisaoCarga } from '@/componentes/tarefas/VisaoCarga'
@@ -21,6 +21,7 @@ import { VisaoTabela } from '@/componentes/tarefas/VisaoTabela'
 import { VisaoKanban } from '@/componentes/tarefas/VisaoKanban'
 import { VisaoLista } from '@/componentes/tarefas/VisaoLista'
 import { SalvarVisao } from '@/componentes/tarefas/SalvarVisao'
+import { SeletorLista } from '@/componentes/tarefas/SeletorLista'
 import { agruparTarefas, TIPOS_AGRUPAVEIS } from '@/dominio/agrupamento'
 import { dataDeHoje, escreverFiltros, lerFiltros } from '@/dominio/filtros'
 import { iconeDoStatus } from '@/dominio/status-icone'
@@ -124,55 +125,41 @@ export async function PaginaLista({ id, caminho, sp, rotuloPainel }: { id: strin
   const coresStatus = Object.fromEntries(lista.status.map((item) => [item.id, item.cor]))
 
   return (
-    <div className="ls-pagina">
-      <div className="ls-topo">
-        <nav aria-label="Localização da lista" className="ls-caminho">
-          {lista.espaco.id ? (
-            <Link href={`/espacos/${lista.espaco.id}`} className="hidden md:inline-flex" style={{ height: 24, padding: '0 6px', borderRadius: 4 }}>
-              <span style={{ width: 16, height: 16, borderRadius: 4, background: lista.espaco.cor, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Ic n="check_circle" s={12} fill w={500} /></span>
-              {lista.espaco.nome}
-            </Link>
-          ) : (
-            <span className="hidden md:inline-flex" style={{ height: 24, padding: '0 6px' }}>Itens soltos</span>
-          )}
-          {lista.pasta && <><span className="hidden md:inline">/</span><span className="hidden md:inline-flex" style={{ height: 24, padding: '0 6px', borderRadius: 4 }}><Ic n="folder" s={16} style={{ color: '#1d6fe0' }} />{lista.pasta.nome}</span></>}
-          <span className="hidden md:inline">/</span>
-          <span style={{ width: 16, height: 16, flex: 'none', marginLeft: 6, borderRadius: '50%', background: 'var(--text)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--bg)' }} /></span>
-          <h1 style={{ fontWeight: 600, fontSize: 14, padding: '0 4px 0 6px', whiteSpace: 'nowrap' }}>{lista.nome}</h1>
-          <EstrelaLista listaId={id} favorita={favorita} />
-          <MenuLista listaId={id} nome={lista.nome} podeGerir={lista.podeGerir} />
+    <div className="page-shell">
+      <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
+        <BotaoPainel />
+        <h1 className="text-xl font-semibold leading-tight">Lista</h1>
+        <nav aria-label="Localização da lista" className="flex min-w-0 items-center gap-1.5 truncate text-xs text-faint max-sm:hidden">
+          {lista.espaco.id ? <Link href={`/espacos/${lista.espaco.id}`} className="truncate hover:text-link hover:underline">{lista.espaco.nome}</Link> : <span>Itens soltos</span>}
+          {lista.pasta && <><span aria-hidden="true">/</span><span className="truncate">{lista.pasta.nome}</span></>}
         </nav>
-        <div className="ls-topo-acoes">
-          <div className="hidden xl:flex">
-            {membrosDoEspaco.slice(0, 2).map((m, i) => (
-              <span key={m.id} title={m.nome} style={{ width: 22, height: 22, marginLeft: i ? -6 : 0, borderRadius: '50%', background: i ? '#0d9488' : 'var(--acento)', color: '#fff', fontSize: 9, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px var(--bg)' }}>{m.nome.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()}</span>
-            ))}
-            {membrosDoEspaco.length > 2 && <span style={{ width: 22, height: 22, marginLeft: -6, borderRadius: '50%', background: 'var(--bg-active)', color: 'var(--text-2)', fontSize: 9, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px var(--bg)' }}>+{membrosDoEspaco.length - 2}</span>}
-          </div>
+        <div className="ml-auto flex flex-wrap items-center gap-1 max-md:hidden">
+          {membrosDoEspaco.length > 0 && <span className="mr-1 max-xl:hidden"><Pessoas pessoas={membrosDoEspaco.map((m) => ({ id: m.id, nome: m.nome, avatar: null }))} /></span>}
           <CompartilharDialog nome={lista.nome} membros={membrosDoEspaco} />
-          <div className="hidden xl:flex">
-            {lista.podeGerir && <GerenciarCampos listaId={id} espacoId={lista.espaco.id} camposDaLista={camposDaLista} camposDoEspaco={camposDoEspaco} />}
-            {lista.podeGerir && <EditorStatus listaId={id} status={lista.status} />}
-            
-            {lista.podeGerir && <ListaConteudoToggle listaId={id} ligado={tipo === 'conteudo'} />}
-          </div>
+          {lista.podeGerir && <GerenciarCampos listaId={id} espacoId={lista.espaco.id} camposDaLista={camposDaLista} camposDoEspaco={camposDoEspaco} />}
+          {lista.podeGerir && <EditorStatus listaId={id} status={lista.status} />}
+          {lista.podeGerir && <span className="ml-1"><ListaConteudoToggle listaId={id} ligado={tipo === 'conteudo'} /></span>}
         </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <SeletorLista listaId={id} nome={lista.nome} />
+        <span className="-mx-1 flex"><EstrelaLista listaId={id} favorita={favorita} /><MenuLista listaId={id} nome={lista.nome} podeGerir={lista.podeGerir} /></span>
+        <FiltrosSalvos listaId={id} filtros={filtros} salvos={filtrosSalvos} />
+        <span className="ml-auto flex flex-wrap gap-2">
+          <ImportarCsv listaId={id} />
+          {tipo === 'conteudo' && <NovoPostDialog listaId={id} clientes={tagsCliente.map((c) => ({ id: c.id, nome: c.nome }))} maes={maes} />}
+          <CriarTarefaTopo listaId={id} euId={eu.id} status={lista.status} modelos={modelosDeTarefa} />
+        </span>
       </div>
       {abas && vistaAtual ? <AbasDaLista listaId={id} caminho={caminho} visoes={abas} atualId={vistaAtual.id} euId={eu.id} podeGerir={lista.podeGerir} /> : <AlternadorVisao caminho={caminho} filtros={filtros} visoes={['lista', 'calendario', 'kanban', 'tabela', 'galeria', 'cronograma', 'carga', 'atividade', 'painel', 'documentos']} abas />}
       {filtros.visao !== 'documentos' && filtros.visao !== 'painel' && (
-      <div className="ls-barra">
-        <div className="ls-barra-in">
-          <BarraFiltros filtros={filtros} equipe={equipe} status={lista.status} tags={tags} comAgrupamento={filtros.visao === 'lista'} camposAgrupaveis={camposAgrupaveis.map((campo) => ({ id: campo.id, nome: campo.nome }))} />
-          <FiltrosSalvos listaId={id} filtros={filtros} salvos={filtrosSalvos} />
-          <ModoEu caminho={caminho} filtros={filtros} euId={eu.id} />
+        <div className="flex flex-wrap items-center gap-2">
+          <BarraFiltros filtros={filtros} equipe={equipe} status={lista.status} tags={tags} comAgrupamento={filtros.visao === 'lista'} camposAgrupaveis={camposAgrupaveis.map((campo) => ({ id: campo.id, nome: campo.nome }))} euId={eu.id} />
           <PainelVisao caminho={caminho} filtros={filtros} euId={eu.id} camposAgrupaveis={camposAgrupaveis.map((c) => ({ id: c.id, nome: c.nome }))} />
           <SalvarVisao listaId={id} caminho={caminho} params={atual} alterada={alterada} temSalva={vistaAtual ? vistaAtual.params !== '' : salva !== null} vistaId={vistaAtual?.id} />
-          {tipo === 'conteudo' && (<><div style={{ width: 1, height: 16, background: 'var(--border)', margin: '0 4px', flex: 'none' }} /><NovoPostDialog listaId={id} clientes={tagsCliente.map((c) => ({ id: c.id, nome: c.nome }))} maes={maes} /></>)}
         </div>
-        <div className="ls-criar"><CriarTarefaTopo listaId={id} euId={eu.id} status={lista.status} modelos={modelosDeTarefa} /></div>
-      </div>
       )}
-      <main className="ls-corpo">
+      <div className="min-w-0">
         {filtros.visao === 'lista' && <VisaoLista grupos={grupos} ctx={ctx} criarEm={agrupamento === 'status' || agrupamento === 'nenhum' ? id : undefined} euId={eu.id} chaveLarguras={`lista:${id}`} />}
         {filtros.visao === 'calendario' && <VisaoCalendario tarefas={tarefas} hoje={hoje} mesInicial={lista.mes} coresStatus={coresStatus} caminho={caminho} filtros={filtros} campos={camposDaLista} equipe={equipe} />}
         {filtros.visao === 'tabela' && <VisaoTabela tarefas={arvore} ctx={ctx} />}
@@ -192,6 +179,8 @@ export async function PaginaLista({ id, caminho, sp, rotuloPainel }: { id: strin
         )}
         {filtros.visao === 'kanban' && (
           <VisaoKanban
+            criarEm={id}
+            euId={eu.id}
             modo="status"
             colunas={lista.status.map((s) => ({ id: s.id, nome: s.nome, cor: s.cor, icone: iconeDoStatus(lista.status, s.id) }))}
             tarefas={Object.fromEntries(lista.status.map((s) => [s.id, arvore.filter((t) => t.statusId === s.id)]))}
@@ -199,7 +188,7 @@ export async function PaginaLista({ id, caminho, sp, rotuloPainel }: { id: strin
             ctx={ctx}
           />
         )}
-      </main>
+      </div>
     </div>
   )
 }

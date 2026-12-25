@@ -1,35 +1,36 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { CopiarTexto } from '@/componentes/CopiarTexto'
 import { avisar } from '@/componentes/tarefas/avisar'
+import { Cartao, Etiqueta } from '@/componentes/ui/blocos'
 import { lerHashtags, PLATAFORMAS_HASHTAGS, type PlataformaHashtags } from '@/dominio/hashtags'
-import { botaoPrimario, campo } from '@/lib/ui'
 import { salvarHashtagsClienteAcao } from '../acoes'
 
-/** Hashtags fixas do cliente, uma aba por plataforma. Todo post do cliente publicado nela recebe essas hashtags sozinho. */
+/** Hashtags fixas do cliente, um cartão por rede. Todo post do cliente publicado nela recebe essas hashtags sozinho. */
 export function HashtagsCliente({ clienteId, iniciais }: { clienteId: string; iniciais: Record<PlataformaHashtags, string> }) {
-  const [plataforma, setPlataforma] = useState<PlataformaHashtags>(PLATAFORMAS_HASHTAGS[0].id)
-  const [textos, setTextos] = useState(iniciais)
-  const [pendente, iniciar] = useTransition()
-  const atual = PLATAFORMAS_HASHTAGS.find((p) => p.id === plataforma)!
-  const lista = lerHashtags(textos[plataforma], atual.limite)
   return (
-    <div className="max-w-[720px] space-y-3">
-      <div role="tablist" className="flex gap-1">
-        {PLATAFORMAS_HASHTAGS.map((p) => (
-          <button key={p.id} type="button" role="tab" aria-selected={plataforma === p.id} onClick={() => setPlataforma(p.id)} className="botao botao-mini">{p.rotulo}</button>
-        ))}
-        <span className="flex items-center px-2 text-legenda text-texto-3">TikTok, YouTube e outras entram aqui quando forem conectadas</span>
+    <>
+      <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(min(22rem,100%),1fr))]">
+        {PLATAFORMAS_HASHTAGS.map((p) => <CartaoRede key={p.id} clienteId={clienteId} rede={p} inicial={iniciais[p.id]} />)}
       </div>
-      <form className="space-y-2 rounded-lg border border-borda p-3" onSubmit={(e) => { e.preventDefault(); iniciar(async () => void avisar(await salvarHashtagsClienteAcao(clienteId, plataforma, textos[plataforma]), true)) }}>
-        <label className="block space-y-1">
-          <span className="text-rotulo font-semibold">Hashtags fixas do {atual.rotulo}</span>
-          <textarea className={`${campo} min-h-24`} value={textos[plataforma]} onChange={(e) => setTextos((t) => ({ ...t, [plataforma]: e.target.value }))} maxLength={2000} placeholder="#marca #cidade #nicho (separe por espaço, vírgula ou linha)" />
-        </label>
-        <p className="text-legenda text-texto-3">{lista.length} de {atual.limite} hashtags. Ao publicar no {atual.rotulo}, as que ainda não estão na legenda são acrescentadas no fim, depois de uma linha em branco. As que você já escreveu na legenda não se repetem.</p>
-        {lista.length > 0 && <p className="flex flex-wrap gap-1">{lista.map((h) => <span key={h} className="rounded bg-[var(--bg-active)] px-1.5 text-legenda">{h}</span>)}</p>}
-        <button disabled={pendente} className={botaoPrimario}>{pendente ? 'Salvando…' : 'Salvar hashtags'}</button>
+      <p className="text-xs text-faint">TikTok, YouTube e outras redes entram aqui quando forem conectadas.</p>
+    </>
+  )
+}
+
+function CartaoRede({ clienteId, rede, inicial }: { clienteId: string; rede: (typeof PLATAFORMAS_HASHTAGS)[number]; inicial: string }) {
+  const [texto, setTexto] = useState(inicial)
+  const [pendente, iniciar] = useTransition()
+  const lista = lerHashtags(texto, rede.limite)
+  return (
+    <Cartao titulo={rede.rotulo} acao={lista.length > 0 && <CopiarTexto texto={lista.join(' ')} rotulo="Copiar" />}>
+      <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); iniciar(async () => void avisar(await salvarHashtagsClienteAcao(clienteId, rede.id, texto), true)) }}>
+        <textarea aria-label={`Hashtags fixas do ${rede.rotulo}`} rows={4} value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={2000} placeholder="#marca #cidade #nicho (separe por espaço, vírgula ou linha)" />
+        {lista.length > 0 && <p className="flex flex-wrap gap-1">{lista.map((h) => <Etiqueta key={h}>{h}</Etiqueta>)}</p>}
+        <p className="text-xs text-faint">{lista.length} de {rede.limite} hashtags. Ao publicar no {rede.rotulo}, as que ainda não estão na legenda entram no fim, depois de uma linha em branco.</p>
+        <button disabled={pendente} className="botao botao-primario self-start">{pendente ? 'Salvando…' : 'Salvar hashtags'}</button>
       </form>
-    </div>
+    </Cartao>
   )
 }

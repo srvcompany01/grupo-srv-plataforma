@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Cartao } from '@/componentes/ui/blocos'
 import { separarCamposVazios, type DefinicaoCampo } from '@/dominio/personalizacao'
 import type { Pessoa } from '@/dominio/tarefas'
 import { CamposPersonalizados } from '../CamposPersonalizados'
@@ -39,19 +40,18 @@ export function SecaoCampos({ tarefaId, campos, equipe }: { tarefaId: string; ca
   }
 
   return (
-    <section className="space-y-2">
-      <div className="flex items-center gap-3">
-        <button onClick={() => setAberta(!aberta)} className="flex items-center gap-1 text-corpo font-semibold hover:text-marca" aria-expanded={aberta}>
-          {aberta ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-          Campos
-        </button>
-        {aberta && vazios.length > 0 && (
-          <button onClick={alternar} className="text-rotulo text-texto-3 hover:text-texto">
-            {ocultar ? `Mostrar ${vazios.length} campos vazios` : `Ocultar ${vazios.length} campos vazios`}
-          </button>
-        )}
-      </div>
-      {aberta && <CamposPersonalizados tarefaId={tarefaId} campos={visiveis} equipe={equipe} />}
-    </section>
+    <Cartao
+      titulo="Campos personalizados"
+      acao={
+        <span className="flex items-center gap-1">
+          {aberta && vazios.length > 0 && <button type="button" onClick={alternar} className="botao botao-fantasma botao-mini">{ocultar ? `Mostrar ${vazios.length} vazios` : `Ocultar ${vazios.length} vazios`}</button>}
+          <button type="button" onClick={() => setAberta(!aberta)} className="botao botao-fantasma botao-mini botao-icone" aria-expanded={aberta} aria-label={aberta ? 'Recolher campos' : 'Mostrar campos'}>{aberta ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</button>
+        </span>
+      }
+    >
+      {!aberta ? <p className="text-xs text-muted">{campos.length} {campos.length === 1 ? 'campo' : 'campos'}, {preenchidos.length} {preenchidos.length === 1 ? 'preenchido' : 'preenchidos'}.</p>
+        : visiveis.length ? <CamposPersonalizados tarefaId={tarefaId} campos={visiveis} equipe={equipe} />
+        : <p className="text-xs text-muted">Nenhum campo preenchido.</p>}
+    </Cartao>
   )
 }

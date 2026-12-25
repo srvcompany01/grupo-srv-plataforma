@@ -1,7 +1,7 @@
 'use client'
 
 import { DndContext, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
-import { CalendarDays, ChevronLeft, ChevronRight, PackageCheck, SlidersHorizontal } from 'lucide-react'
+import { ChevronLeft, ChevronRight, PackageCheck, SlidersHorizontal } from 'lucide-react'
 import Link from 'next/link'
 import { Fragment, useMemo, useState, useTransition } from 'react'
 import { atualizarTarefaAcao } from '@/app/(app)/tarefas/acoes'
@@ -67,7 +67,7 @@ function Arrastavel({ id, children }: { id: string; children: (a: { arrastando: 
 
 function Dia({ iso, className, children }: { iso: string; className: string; children: React.ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: iso })
-  return <div ref={setNodeRef} className={`${className} ${isOver ? 'bg-[var(--sel)]' : ''}`}>{children}</div>
+  return <div ref={setNodeRef} className={`${className} ${isOver ? 'ring-2 ring-inset ring-action' : ''}`}>{children}</div>
 }
 
 export function VisaoCalendario({
@@ -131,16 +131,14 @@ export function VisaoCalendario({
   const [ano, mes] = anoMes.split('-').map(Number)
 
   return (
-    <section className="area-lista overflow-hidden bg-white">
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-3  bg-white px-3 py-1">
-        <div className="flex items-center gap-2">
-          <CalendarDays className="h-4 w-4 text-texto-3" />
-          <div>
-            <h2 className="text-destaque font-semibold text-texto first-letter:uppercase">{formatadorMes.format(new Date(Date.UTC(ano, mes - 1, 1)))}</h2>
-            <p className="text-legenda text-texto-3">{tarefas.length} {niveis === 'subtarefas' ? 'subtarefas' : niveis === 'maes' ? 'tarefas-mãe' : 'itens'} nesta visualização</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <section aria-label="Calendário" className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="flex flex-wrap items-center gap-1 border-b border-line p-2">
+        <button type="button" aria-label="Mês anterior" onClick={() => setAnoMes(moverMes(anoMes, -1))} className="botao botao-fantasma botao-icone botao-mini"><ChevronLeft aria-hidden="true" /></button>
+        <button type="button" aria-label="Próximo mês" onClick={() => setAnoMes(moverMes(anoMes, 1))} className="botao botao-fantasma botao-icone botao-mini"><ChevronRight aria-hidden="true" /></button>
+        <button type="button" onClick={() => setAnoMes(hoje.slice(0, 7))} className="botao botao-mini">Hoje</button>
+        <h2 className="ml-1 font-semibold first-letter:uppercase">{formatadorMes.format(new Date(Date.UTC(ano, mes - 1, 1)))}</h2>
+        <span className="ml-1 text-xs text-faint">{tarefas.length} {niveis === 'subtarefas' ? 'subtarefas' : niveis === 'maes' ? 'tarefas-mãe' : 'itens'}</span>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
         <div role="group" aria-label="O que mostrar no calendário" className="segmentos">
           {NIVEIS.map((n) => (
             <Link
@@ -157,17 +155,17 @@ export function VisaoCalendario({
         </div>
         {campos.length > 0 && (
           <Popover>
-            <PopoverTrigger className="botao botao-fantasma botao-mini">
-              <SlidersHorizontal className="h-3.5 w-3.5" /> Campos{camposVisiveis.length > 0 && <span className="rounded-xl bg-petroleo px-1.5 text-micro text-claro">{camposVisiveis.length}</span>}
+            <PopoverTrigger className="botao botao-mini">
+              <SlidersHorizontal aria-hidden="true" />Campos{camposVisiveis.length > 0 && ` (${camposVisiveis.length})`}
             </PopoverTrigger>
             <PopoverContent align="end" className="w-64 space-y-0.5 p-2">
-              <p className="px-2 pb-1 text-legenda font-medium text-texto-3">Mostrar nos itens</p>
+              <p className="px-2 pb-1 text-xs font-medium text-muted">Mostrar nos itens</p>
               {campos.map((c) => {
                 const marcado = filtros.campos.includes(c.id)
                 const novos = marcado ? filtros.campos.filter((id) => id !== c.id) : [...filtros.campos, c.id]
                 return (
-                  <Link key={c.id} href={enderecoDaVisao(caminho, { ...filtros, campos: novos })} replace scroll={false} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-rotulo hover:bg-hover">
-                    <span className={`flex h-4 w-4 items-center justify-center rounded border text-micro ${marcado ? 'border-petroleo bg-petroleo text-claro' : 'border-borda'}`}>{marcado && '✓'}</span>
+                  <Link key={c.id} href={enderecoDaVisao(caminho, { ...filtros, campos: novos })} replace scroll={false} className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-hover">
+                    <span className={`flex h-4 w-4 items-center justify-center rounded border text-xs ${marcado ? 'border-action bg-action text-[#fff]' : 'border-line-strong'}`}>{marcado && '✓'}</span>
                     <span className="truncate">{c.nome}</span>
                   </Link>
                 )
@@ -175,41 +173,36 @@ export function VisaoCalendario({
             </PopoverContent>
           </Popover>
         )}
-        <div className="flex items-center gap-1">
-          <button type="button" aria-label="Mês anterior" onClick={() => setAnoMes(moverMes(anoMes, -1))} className="botao botao-fantasma botao-icone botao-mini"><ChevronLeft className="h-4 w-4" /></button>
-          <button type="button" onClick={() => setAnoMes(hoje.slice(0, 7))} className="botao botao-fantasma botao-mini">Hoje</button>
-          <button type="button" aria-label="Próximo mês" onClick={() => setAnoMes(moverMes(anoMes, 1))} className="botao botao-fantasma botao-icone botao-mini"><ChevronRight className="h-4 w-4" /></button>
-        </div>
         </div>
       </div>
 
       {niveis === 'ambas' && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1  bg-fundo/40 px-4 py-1.5 text-legenda text-texto-2">
-          <span className="inline-flex items-center gap-1.5"><PackageCheck className="h-3.5 w-3.5 text-petroleo" /> Tarefa-mãe (entrega)</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-texto-3" /> Subtarefa</span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-3 py-1.5 text-xs text-muted">
+          <span className="inline-flex items-center gap-1.5"><PackageCheck size={13} aria-hidden="true" /> Tarefa-mãe (entrega)</span>
+          <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="size-1.5 rounded-full bg-faint" /> Subtarefa</span>
         </div>
       )}
       <DndContext sensors={sensores} onDragEnd={soltar}>
       <div className="overflow-x-auto">
-        <div className="min-w-[820px]">
-          <div className="grid grid-cols-[2.25rem_repeat(7,minmax(0,1fr))]  bg-[var(--bg-subtle)]">
-            <div className="px-1 py-2 text-center text-legenda font-medium text-texto-3" title="Semana do ano">Sem</div>
-            {DIAS.map((dia) => <div key={dia} className="px-2 py-2 text-center text-legenda font-medium text-texto-3">{dia}</div>)}
+        <div className="min-w-[46rem]">
+          <div className="grid grid-cols-[2rem_repeat(7,minmax(0,1fr))] border-b border-line text-xs text-faint">
+            <div className="py-1 text-center" title="Semana do ano">Nº</div>
+            {DIAS.map((dia) => <div key={dia} className="px-2 py-1">{dia}</div>)}
           </div>
-          <div className="grid auto-rows-fr grid-cols-[2.25rem_repeat(7,minmax(0,1fr))]">
+          <div className="grid grid-cols-[2rem_repeat(7,minmax(0,1fr))]">
             {dias.map((dia, indice) => {
               const itens = porData.get(dia.iso) ?? []
               return (
                 <Fragment key={dia.iso}>
                 {indice % 7 === 0 && (
-                  <div className="flex items-start justify-center border-b  bg-fundo/70 pt-2" title={`Semana ${numeroDaSemana(dia.iso)} do ano`}>
-                    <span className="rounded-xl bg-white px-1 py-0.5 text-legenda font-bold text-texto-2 ring-1 ring-borda">S{numeroDaSemana(dia.iso)}</span>
+                  <div className="border-b border-r border-line pt-1.5 text-center text-xs tabular-nums text-faint" title={`Semana ${numeroDaSemana(dia.iso)} do ano`}>
+                    {numeroDaSemana(dia.iso)}
                   </div>
                 )}
-                <Dia key={dia.iso} iso={dia.iso} className={`min-h-[104px] border-b  p-1 ${dia.atual ? 'bg-white' : 'bg-[var(--bg-subtle)]'}`}>
-                  <span className={`flex h-6 w-6 items-center justify-center rounded-full text-legenda font-semibold ${dia.iso === hoje ? 'bg-petroleo text-white' : dia.atual ? 'text-texto-2' : 'text-texto-3/60'}`}>{dia.dia}</span>
-                  <div className="mt-1 space-y-1">
-                    {(diasAbertos.has(dia.iso) ? itens : itens.slice(0, 4)).map((tarefa) => {
+                <Dia key={dia.iso} iso={dia.iso} className={`min-h-24 border-b border-line p-1 ${indice % 7 === 6 ? '' : 'border-r'} ${dia.atual ? '' : 'bg-fundo'}`}>
+                  <span className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs tabular-nums ${dia.iso === hoje ? 'bg-action font-semibold text-[#fff]' : dia.atual ? 'text-muted' : 'text-faint'}`}>{dia.dia}</span>
+                  <div className="mt-0.5 flex flex-col gap-0.5">
+                    {(diasAbertos.has(dia.iso) ? itens : itens.slice(0, 3)).map((tarefa) => {
                       const sub = ehSubtarefa(tarefa)
                       // Cada campo escolhido vira um bloquinho; pequenos ficam lado a lado, grandes ocupam a linha.
                       const blocos = camposVisiveis.flatMap((c) => {
@@ -218,8 +211,8 @@ export function VisaoCalendario({
                         const texto = c.tipo === 'people' && Array.isArray(valor) ? valor.map((id) => equipe.find((p) => p.id === id)?.nome ?? '—').join(', ') : formatarValorCampo(c, valor)
                         const cor = c.tipo === 'dropdown' || c.tipo === 'labels' ? corDaOpcao(c.configuracao, String(Array.isArray(valor) ? valor[0] : valor)) : null
                         return [
-                          <span key={c.id} title={`${c.nome}: ${texto}`} className="max-w-full rounded bg-fundo px-1.5 py-0.5 text-micro font-medium text-texto-2 ring-1 ring-borda" style={cor ? { background: `${cor}22` } : undefined}>
-                            <span className="text-texto-3">{c.nome}:</span> <span className="break-words">{texto}</span>
+                          <span key={c.id} title={`${c.nome}: ${texto}`} className="max-w-full rounded border border-line bg-surface px-1 text-xs text-muted" style={cor ? { background: `${cor}22` } : undefined}>
+                            <span className="text-faint">{c.nome}:</span> <span className="break-words">{texto}</span>
                           </span>,
                         ]
                       })
@@ -230,13 +223,10 @@ export function VisaoCalendario({
                           href={`/tarefas/${tarefa.id}`}
                           scroll={false}
                           title={sub ? `${tarefa.titulo} · subtarefa de ${tituloPai.get(tarefa.paiId ?? '') ?? 'tarefa-mãe'}` : `${tarefa.titulo} · tarefa-mãe (entrega)`}
-                          className={`flex min-h-[22px] flex-col gap-1 rounded  border-l-[3px] bg-[var(--bg)] px-1.5 py-0.5 text-[12px] transition hover:bg-hover ${
-                            sub ? 'font-normal' : 'font-semibold'
-                          } ${tarefa.concluidaEm ? 'text-texto-3 line-through' : 'text-texto'}`}
-                          style={{ borderLeftColor: coresStatus[tarefa.statusId] ?? '#87909e' }}
+                          className={`flex w-full flex-col gap-1 rounded bg-subtle px-1 py-0.5 text-xs hover:bg-hover ${tarefa.concluidaEm ? 'text-faint line-through' : ''}`}
                         >
                           <span className="flex min-w-0 items-center gap-1">
-                            {sub ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-texto-3" aria-hidden="true" /> : <PackageCheck className="h-3 w-3 shrink-0 text-petroleo" aria-hidden="true" />}
+                            {niveis === 'ambas' && !sub ? <PackageCheck size={12} aria-hidden="true" className="shrink-0" style={{ color: coresStatus[tarefa.statusId] ?? 'var(--text-3)' }} /> : <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ background: coresStatus[tarefa.statusId] ?? 'var(--text-3)' }} />}
                             <span className="truncate">{tarefa.titulo}</span>
                           </span>
                           {blocos.length > 0 && <span className="flex flex-wrap gap-1">{blocos}</span>}
@@ -244,9 +234,9 @@ export function VisaoCalendario({
                         )}</Arrastavel>
                       )
                     })}
-                    {itens.length > 4 && (
-                      <button type="button" onClick={() => alternarDia(dia.iso)} className="block w-full px-1 text-left text-legenda font-medium text-texto-3 hover:text-marca">
-                        {diasAbertos.has(dia.iso) ? 'Mostrar menos' : `+${itens.length - 4} itens`}
+                    {itens.length > 3 && (
+                      <button type="button" onClick={() => alternarDia(dia.iso)} className="block w-full px-1 text-left text-xs text-faint hover:text-link">
+                        {diasAbertos.has(dia.iso) ? 'Mostrar menos' : `+${itens.length - 3}`}
                       </button>
                     )}
                   </div>
@@ -258,32 +248,20 @@ export function VisaoCalendario({
         </div>
       </div>
 
-      {(semData.length > 0 || emAtraso.length > 0) && (
-        <div className=" bg-fundo/50 px-4 py-3">
-          {emAtraso.length > 0 && (
-            <div className="mb-3">
-              <p className="mb-2 text-legenda font-medium text-perigo">Em atraso · {emAtraso.length} <span className="font-medium text-texto-3">(arraste para um dia)</span></p>
-              <div className="flex flex-wrap gap-2">
-                {emAtraso.slice(0, 12).map((tarefa) => (
-                  <Arrastavel key={tarefa.id} id={tarefa.id}>{() => (
-                <Link draggable={false} href={`/tarefas/${tarefa.id}`} scroll={false} className="block rounded-xl border border-perigo/40 bg-white px-2.5 py-1 text-legenda font-medium text-texto-2 hover:border-marca-clara hover:text-marca-escura">{tarefa.titulo}</Link>
-                  )}</Arrastavel>
-                ))}
-                {emAtraso.length > 12 && <span className="px-2 py-1 text-legenda text-texto-3">+{emAtraso.length - 12}</span>}
-              </div>
-            </div>
-          )}
-          {semData.length > 0 && <><p className="mb-2 text-legenda font-medium text-texto-3">Sem vencimento · {semData.length} <span className="font-medium">(arraste para um dia)</span></p>
-          <div className="flex flex-wrap gap-2">
-            {semData.slice(0, 12).map((tarefa) => (
-              <Arrastavel key={tarefa.id} id={tarefa.id}>{() => (
-                <Link draggable={false} href={`/tarefas/${tarefa.id}`} scroll={false} className="block rounded-xl  bg-white px-2.5 py-1 text-legenda font-medium text-texto-2 hover:border-marca-clara hover:text-marca-escura">{tarefa.titulo}</Link>
-              )}</Arrastavel>
+      {([
+        { chave: 'atraso', titulo: 'Em atraso', itens: emAtraso, tom: 'text-bad' },
+        { chave: 'semdata', titulo: 'Sem vencimento', itens: semData, tom: '' },
+      ]).filter((g) => g.itens.length > 0).map((g) => (
+        <div key={g.chave} className="flex flex-col gap-1.5 border-t border-line p-3">
+          <p className="text-xs text-faint"><span className={`font-medium ${g.tom || 'text-muted'}`}>{g.titulo} ({g.itens.length})</span> arraste para um dia</p>
+          <div className="flex flex-wrap gap-1.5">
+            {g.itens.slice(0, 12).map((tarefa) => (
+              <Arrastavel key={tarefa.id} id={tarefa.id}>{() => <Link draggable={false} href={`/tarefas/${tarefa.id}`} scroll={false} className="botao botao-mini">{tarefa.titulo}</Link>}</Arrastavel>
             ))}
-            {semData.length > 12 && <span className="px-2 py-1 text-legenda text-texto-3">+{semData.length - 12}</span>}
-          </div></>}
+            {g.itens.length > 12 && <span className="self-center px-1 text-xs text-faint">+{g.itens.length - 12}</span>}
+          </div>
         </div>
-      )}
+      ))}
       </DndContext>
     </section>
   )

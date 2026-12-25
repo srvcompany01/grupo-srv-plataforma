@@ -28,12 +28,10 @@ export function LinkDoCliente({ clienteId, url, podeGerir }: { clienteId: string
     iniciar(async () => { if (avisar(await novoLinkAcao(clienteId), true)) router.refresh() })
   }
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2 rounded-lg border border-borda bg-fundo/60 px-3 py-2">
-        <span className="min-w-0 flex-1 truncate font-mono text-rotulo text-texto" title={url}>{url}</span>
-      </div>
+    <div className="flex flex-col gap-2">
+      <input readOnly value={url} aria-label="Link do cliente" onFocus={(e) => e.target.select()} />
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={copiar} className={botaoSecundario}>{copiado ? <><Check className="h-3.5 w-3.5 text-sucesso" /> Copiado</> : <><Copy className="h-3.5 w-3.5" /> Copiar link</>}</button>
+        <button type="button" onClick={copiar} className={botaoSecundario}>{copiado ? <><Check className="h-3.5 w-3.5 text-ok" /> Copiado</> : <><Copy className="h-3.5 w-3.5" /> Copiar link</>}</button>
         <a href={url} target="_blank" rel="noreferrer" className={botaoFantasma}><ExternalLink className="h-3.5 w-3.5" /> Abrir</a>
         {podeGerir && <button type="button" onClick={novo} disabled={pendente} className={botaoFantasma}><RefreshCw className="h-3.5 w-3.5" /> Gerar link novo</button>}
       </div>

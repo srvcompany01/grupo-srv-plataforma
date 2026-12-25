@@ -1,10 +1,9 @@
-import { BadgeDollarSign, Camera, Heart, LayoutDashboard, Link2, MapPin, Megaphone, MessageCircle, MousePointerClick, Radar, Search, Star, Target, Users, Wallet } from 'lucide-react'
+import { CircleCheck, LayoutDashboard, MessageCircle, Radar, Star, TriangleAlert, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { Suspense, type ReactNode } from 'react'
 import { GaleriaAnuncios } from '@/componentes/anuncios/GaleriaAnuncios'
 import { GoogleAds } from '@/componentes/anuncios/GoogleAds'
 import { GoogleNegocio } from '@/componentes/anuncios/GoogleNegocio'
-import { SeletorPeriodo } from '@/componentes/anuncios/SeletorPeriodo'
 import { MapaGrade } from '@/componentes/gmn/MapaGrade'
 import { CartaoLugar, ItensSaude, Placar, tomNota } from '@/componentes/gmn/PerfilGmn'
 import { BlocoAnalise, Numeros } from '@/componentes/insights/BlocoAnalise'
@@ -14,6 +13,7 @@ import { InstagramInsights } from '@/componentes/insights/InstagramInsights'
 import { SeloTom } from '@/componentes/insights/tom'
 import { Modulo } from '@/componentes/Modulo'
 import { NomeCliente } from '@/componentes/NomeCliente'
+import { Cartao, Secao, Tabela } from '@/componentes/ui/blocos'
 import { analisarSaude } from '@/dominio/gmn'
 import { avisosGoogle, totaisCampanhas } from '@/dominio/google'
 import { dataDeHoje } from '@/dominio/filtros'
@@ -29,6 +29,7 @@ import { cliquesLinkBioNoPeriodo } from '@/servicos/performance'
 import { FunilConversao, FunilOrganico } from '@/componentes/FunilConversao'
 import { calcularRelatorio } from '@/servicos/relatorio-compartilhado'
 import { dadosDoCliente } from '@/servicos/relatorio-cliente'
+import { CartoesDeContatos } from './contatos'
 
 export type Aba = 'resumo' | 'projecao' | 'meta' | 'google' | 'organico' | 'gmn' | 'evolucao' | 'lancamentos'
 
@@ -38,30 +39,16 @@ const n = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
 const compacto = (v: number) => v.toLocaleString('pt-BR', { notation: 'compact', maximumFractionDigits: 1 })
 const pct = (v: number) => `${n(v)}%`
 
-export const Aviso = ({ children }: { children: ReactNode }) => <p className="rounded-lg border border-dashed border-borda py-8 text-center text-rotulo text-texto-3">{children}</p>
-const Erro = ({ texto: t }: { texto: string }) => <p className="rounded-lg border border-perigo-borda bg-perigo-fundo/40 px-3 py-2 text-rotulo text-perigo-forte">{t}</p>
+export const Aviso = ({ children }: { children: ReactNode }) => <p className="rounded-xl border border-line bg-surface px-4 py-8 text-center text-muted">{children}</p>
+const Erro = ({ texto: t }: { texto: string }) => <p role="alert" className="rounded-xl bg-bad-bg px-3 py-2 text-bad">{t}</p>
 
 /** Tabela comparando os clientes no canal. */
-function Tabela({ cabecalho, linhas }: { cabecalho: string[]; linhas: { c: Cliente; href: string; celulas: ReactNode[] }[] }) {
+function TabelaClientes({ rotulo, cabecalho, linhas }: { rotulo: string; cabecalho: string[]; linhas: { c: Cliente; href: string; celulas: ReactNode[] }[] }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[44rem] text-rotulo">
-        <thead>
-          <tr className="border-b border-borda text-left text-legenda text-texto-3">
-            <th className="py-2 pr-3 font-medium">Cliente</th>
-            {cabecalho.map((h) => <th key={h} className="py-2 pr-3 text-right font-medium last:pr-0">{h}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {linhas.map((l) => (
-            <tr key={l.c.id} className="border-b border-borda/60 last:border-0">
-              <td className="py-2 pr-3"><NomeCliente nome={l.c.nome} href={l.href} /></td>
-              {l.celulas.map((x, i) => <td key={i} className="py-2 pr-3 text-right tabular-nums last:pr-0">{x}</td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Tabela
+      rotulo={rotulo} colunas={['Cliente', ...cabecalho.map((nome) => ({ nome, direita: true as const }))]}
+      linhas={linhas.map((l) => ({ id: l.c.id, celulas: [<NomeCliente key="c" nome={l.c.nome} href={l.href} />, ...l.celulas] }))}
+    />
   )
 }
 
@@ -77,25 +64,23 @@ export async function MetaTodos({ clientes, periodo }: { clientes: Cliente[]; pe
   const captacao = ok.reduce((s, t) => ({ gasto: s.gasto + t.captacao.gasto, leads: s.leads + t.captacao.leads }), { gasto: 0, leads: 0 })
   const reconhecimento = ok.reduce((s, t) => ({ gasto: s.gasto + t.reconhecimento.gasto, cliques: s.cliques + t.reconhecimento.cliquesLink }), { gasto: 0, cliques: 0 })
   return (
-    <Modulo icone={Megaphone} titulo="Meta Ads · todos os clientes" descricao={rotuloPeriodo(periodo)}>
-      <div className="space-y-4">
+    <Secao titulo="Meta Ads" descricao={`Todos os clientes, ${rotuloPeriodo(periodo)}`}>
         <Numeros itens={[
-          { rotulo: 'Investido', valor: reais(gasto), icone: Wallet, cor: '#0866ff' },
-          { rotulo: 'Captação', valor: reais(captacao.gasto), extra: `${n(captacao.leads)} leads`, icone: Users, cor: '#16a34a' },
-          { rotulo: 'CPL de captação', valor: captacao.leads ? reais(captacao.gasto / captacao.leads) : '—', icone: Target, cor: '#e0620d' },
-          { rotulo: 'Reconhecimento', valor: reais(reconhecimento.gasto), extra: `${compacto(reconhecimento.cliques)} cliques no link`, icone: MousePointerClick, cor: '#7c3aed' },
-          { rotulo: 'Clientes com Meta', valor: String(comConta.length), icone: Megaphone, cor: '#1d6fe0' },
+          { rotulo: 'Investido', valor: reais(gasto) },
+          { rotulo: 'Captação', valor: reais(captacao.gasto), extra: `${n(captacao.leads)} leads` },
+          { rotulo: 'CPL de captação', valor: captacao.leads ? reais(captacao.gasto / captacao.leads) : '—' },
+          { rotulo: 'Reconhecimento', valor: reais(reconhecimento.gasto), extra: `${compacto(reconhecimento.cliques)} cliques no link` },
+          { rotulo: 'Clientes com Meta', valor: String(comConta.length) },
         ]} />
         {linhas.length === 0 ? <Aviso>Nenhum cliente com conta de anúncios da Meta no cadastro.</Aviso> : (
-          <Tabela cabecalho={['Captação', 'Leads', 'CPL', 'Reconhecimento', 'Cliques', 'CPC']} linhas={linhas.map(({ c, t }) => ({
+          <TabelaClientes rotulo="Meta Ads por cliente" cabecalho={['Captação', 'Leads', 'CPL', 'Reconhecimento', 'Cliques', 'CPC']} linhas={linhas.map(({ c, t }) => ({
             c, href: hrefCliente('meta', c, periodo),
             celulas: 'erro' in t ? [<span key="e" className="text-perigo" title={t.erro}>erro</span>, '', '', '', '', ''] : [
               reais(t.captacao.gasto), n(t.captacao.leads), t.captacao.custoPorLead === null ? '—' : reais(t.captacao.custoPorLead), reais(t.reconhecimento.gasto), compacto(t.reconhecimento.cliquesLink), t.reconhecimento.custoPorClique === null ? '—' : reais(t.reconhecimento.custoPorClique),
             ],
           }))} />
         )}
-      </div>
-    </Modulo>
+    </Secao>
   )
 }
 
@@ -106,49 +91,42 @@ export async function MetaCliente({ c, periodo }: { c: Cliente; periodo: Periodo
   const m = d.pago.meta
   const tot = 'erro' in t ? null : t
   const diaMap = 'erro' in porDia ? new Map() : porDia
-  const seletor = <SeletorPeriodo base={`/performance?aba=meta&cliente=${c.id}`} periodo={periodo} hoje={dataDeHoje(new Date())} />
   return (
     <>
-      <Modulo icone={Megaphone} titulo="Meta Ads" descricao={<><NomeCliente nome={c.nome} href={`/clientes/${c.id}`} /> · Facebook e Instagram · {rotuloPeriodo(periodo)}</>}>
-        <div className="space-y-4">
-          {'erro' in t && <Erro texto={t.erro} />}
-          <Numeros itens={[
-            { rotulo: 'Investido', valor: reais(tot?.total.gasto ?? m?.gasto ?? 0), icone: Wallet, cor: '#0866ff' },
-            { rotulo: 'Captação', valor: reais(tot?.captacao.gasto ?? 0), extra: tot ? [tot.captacao.conversas ? `${n(tot.captacao.conversas)} conversas` : '', tot.captacao.formularios ? `${n(tot.captacao.formularios)} formulários` : '', tot.captacao.site ? `${n(tot.captacao.site)} do site` : ''].filter(Boolean).join(' · ') || `${n(tot.captacao.leads)} leads` : undefined, icone: Users, cor: '#16a34a' },
-            { rotulo: 'CPL de captação', valor: tot?.captacao.custoPorLead === null || !tot ? '—' : reais(tot.captacao.custoPorLead), icone: Target, cor: '#e0620d' },
-            { rotulo: 'Reconhecimento', valor: reais(tot?.reconhecimento.gasto ?? 0), extra: tot ? `${compacto(tot.reconhecimento.visitasPerfil || tot.reconhecimento.cliquesLink)} ${tot.reconhecimento.visitasPerfil ? 'visitas ao perfil' : 'cliques no link'}` : undefined, icone: MousePointerClick, cor: '#7c3aed' },
-            tot?.reconhecimento.visitasPerfil
-              ? { rotulo: 'Custo por visita ao perfil', valor: tot.reconhecimento.custoPorVisitaPerfil === null ? '—' : reais(tot.reconhecimento.custoPorVisitaPerfil), extra: `${compacto(tot.reconhecimento.visitasPerfil)} visitas`, icone: MousePointerClick, cor: '#db2777' }
-              : { rotulo: 'CPC de reconhecimento', valor: tot?.reconhecimento.custoPorClique === null || !tot ? '—' : reais(tot.reconhecimento.custoPorClique), icone: MousePointerClick, cor: '#b45309' },
-            ...(tot?.total.seguidoresAnuncio ? [{ rotulo: 'Seguidores pelos anúncios', valor: n(tot.total.seguidoresAnuncio), extra: [tot.reconhecimento.custoPorSeguidor === null ? '' : `${reais(tot.reconhecimento.custoPorSeguidor)} por seguidor (campanhas de perfil)`, tot.reconhecimento.seguidoresAnuncio ? `${n(tot.reconhecimento.seguidoresAnuncio)} em campanhas de perfil` : '', tot.captacao.seguidoresAnuncio ? `${n(tot.captacao.seguidoresAnuncio)} em campanhas de captação` : '', tot.reconhecimento.taxaSeguidor === null ? '' : `${pct(tot.reconhecimento.taxaSeguidor)} das visitas ao perfil`].filter(Boolean).join(' · ') || undefined, icone: Users, cor: '#7c3aed' }] : []),
-            { rotulo: 'CTR', valor: m ? pct(m.ctr) : '—', tom: m ? tomCtrMeta(m.ctr) : undefined, icone: Target, cor: '#e08a00' },
-          ]} />
-          {tot && (
-            <div className="grid gap-6 lg:grid-cols-2">
-              <div>
-                <h3 className="mb-2 text-rotulo font-semibold text-texto">Funil de captação</h3>
-                <FunilConversao principal="lead" etapas={[
-                  { rotulo: 'Impressões', valor: tot.captacao.impressoes, extra: 'campanhas de captação' },
-                  { rotulo: 'Cliques', valor: tot.captacao.cliques, extra: 'todos os cliques' },
-                  { rotulo: 'Leads', valor: tot.captacao.leads, extra: 'conversas, formulários e site' },
-                ]} />
-              </div>
-              <div>
-                <h3 className="mb-2 text-rotulo font-semibold text-texto">Funil de reconhecimento</h3>
-                <FunilConversao principal="seguidor" etapas={[
-                  { rotulo: 'Impressões', valor: tot.reconhecimento.impressoes, extra: 'campanhas de perfil e tráfego' },
-                  { rotulo: 'Cliques no link', valor: tot.reconhecimento.cliquesLink },
-                  ...(tot.reconhecimento.visitasPerfil ? [{ rotulo: 'Visitas ao perfil', valor: tot.reconhecimento.visitasPerfil }] : []),
-                  { rotulo: 'Seguidores', valor: tot.reconhecimento.seguidoresAnuncio, extra: 'atribuídos aos anúncios' },
-                ]} />
-              </div>
-            </div>
-          )}
-          <GraficoDiario titulo="Investimento diário por tipo de campanha" dias={dias} series={[{ nome: 'Captação', valores: dias.map((x) => diaMap.get(x)?.captacao.gasto ?? 0) }, { nome: 'Reconhecimento', valores: dias.map((x) => diaMap.get(x)?.reconhecimento.gasto ?? 0) }]} formato={reaisCurto} />
-          <BlocoAnalise analise={analisarPago({ meta: m, google: null })} />
+      {'erro' in t && <Erro texto={t.erro} />}
+      <Numeros itens={[
+        { rotulo: 'Investido', valor: reais(tot?.total.gasto ?? m?.gasto ?? 0) },
+        { rotulo: 'Captação', valor: reais(tot?.captacao.gasto ?? 0), extra: tot ? [tot.captacao.conversas ? `${n(tot.captacao.conversas)} conversas` : '', tot.captacao.formularios ? `${n(tot.captacao.formularios)} formulários` : '', tot.captacao.site ? `${n(tot.captacao.site)} do site` : ''].filter(Boolean).join(' · ') || `${n(tot.captacao.leads)} leads` : undefined },
+        { rotulo: 'CPL de captação', valor: tot?.captacao.custoPorLead === null || !tot ? '—' : reais(tot.captacao.custoPorLead) },
+        { rotulo: 'Reconhecimento', valor: reais(tot?.reconhecimento.gasto ?? 0), extra: tot ? `${compacto(tot.reconhecimento.visitasPerfil || tot.reconhecimento.cliquesLink)} ${tot.reconhecimento.visitasPerfil ? 'visitas ao perfil' : 'cliques no link'}` : undefined },
+        tot?.reconhecimento.visitasPerfil
+          ? { rotulo: 'Custo por visita ao perfil', valor: tot.reconhecimento.custoPorVisitaPerfil === null ? '—' : reais(tot.reconhecimento.custoPorVisitaPerfil), extra: `${compacto(tot.reconhecimento.visitasPerfil)} visitas` }
+          : { rotulo: 'CPC de reconhecimento', valor: tot?.reconhecimento.custoPorClique === null || !tot ? '—' : reais(tot.reconhecimento.custoPorClique) },
+        ...(tot?.total.seguidoresAnuncio ? [{ rotulo: 'Seguidores pelos anúncios', valor: n(tot.total.seguidoresAnuncio), extra: [tot.reconhecimento.custoPorSeguidor === null ? '' : `${reais(tot.reconhecimento.custoPorSeguidor)} por seguidor (campanhas de perfil)`, tot.reconhecimento.seguidoresAnuncio ? `${n(tot.reconhecimento.seguidoresAnuncio)} em campanhas de perfil` : '', tot.captacao.seguidoresAnuncio ? `${n(tot.captacao.seguidoresAnuncio)} em campanhas de captação` : '', tot.reconhecimento.taxaSeguidor === null ? '' : `${pct(tot.reconhecimento.taxaSeguidor)} das visitas ao perfil`].filter(Boolean).join(' · ') || undefined }] : []),
+        { rotulo: 'CTR', valor: m ? pct(m.ctr) : '—', tom: m ? tomCtrMeta(m.ctr) : undefined },
+      ]} />
+      {tot && (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <Cartao titulo="Funil de captação">
+            <FunilConversao principal="lead" etapas={[
+              { rotulo: 'Impressões', valor: tot.captacao.impressoes, extra: 'campanhas de captação' },
+              { rotulo: 'Cliques', valor: tot.captacao.cliques, extra: 'todos os cliques' },
+              { rotulo: 'Leads', valor: tot.captacao.leads, extra: 'conversas, formulários e site' },
+            ]} />
+          </Cartao>
+          <Cartao titulo="Funil de reconhecimento">
+            <FunilConversao principal="seguidor" etapas={[
+              { rotulo: 'Impressões', valor: tot.reconhecimento.impressoes, extra: 'campanhas de perfil e tráfego' },
+              { rotulo: 'Cliques no link', valor: tot.reconhecimento.cliquesLink },
+              ...(tot.reconhecimento.visitasPerfil ? [{ rotulo: 'Visitas ao perfil', valor: tot.reconhecimento.visitasPerfil }] : []),
+              { rotulo: 'Seguidores', valor: tot.reconhecimento.seguidoresAnuncio, extra: 'atribuídos aos anúncios' },
+            ]} />
+          </Cartao>
         </div>
-      </Modulo>
-      <GaleriaAnuncios contaId={c.metaContaId} periodo={periodo} mostrarGasto seletor={seletor} />
+      )}
+      <Cartao titulo="Investimento diário por tipo de campanha"><GraficoDiario titulo="Investimento diário por tipo de campanha" semTitulo altura={200} dias={dias} series={[{ nome: 'Captação', valores: dias.map((x) => diaMap.get(x)?.captacao.gasto ?? 0) }, { nome: 'Reconhecimento', valores: dias.map((x) => diaMap.get(x)?.reconhecimento.gasto ?? 0) }]} formato={reaisCurto} /></Cartao>
+      <BlocoAnalise analise={analisarPago({ meta: m, google: null })} />
+      <GaleriaAnuncios contaId={c.metaContaId} periodo={periodo} mostrarGasto seletor={null} />
     </>
   )
 }
@@ -164,23 +142,21 @@ export async function GoogleTodos({ clientes, periodo }: { clientes: Cliente[]; 
   const custo = ok.reduce((s, t) => s + t.custo, 0)
   const conv = ok.reduce((s, t) => s + t.conversoes, 0)
   return (
-    <Modulo icone={Search} titulo="Google Ads · todos os clientes" descricao={rotuloPeriodo(periodo)}>
-      <div className="space-y-4">
+    <Secao titulo="Google Ads" descricao={`Todos os clientes, ${rotuloPeriodo(periodo)}`}>
         <Numeros itens={[
-          { rotulo: 'Investido', valor: reais(custo), icone: Wallet, cor: '#e0620d' },
-          { rotulo: 'Conversões', valor: n(conv), icone: Target, cor: '#16a34a' },
-          { rotulo: 'Custo por conversão', valor: conv ? reais(custo / conv) : '—', icone: BadgeDollarSign, cor: '#7c3aed' },
-          { rotulo: 'Clientes com Google Ads', valor: String(comConta.length), icone: Search, cor: '#1d6fe0' },
+          { rotulo: 'Investido', valor: reais(custo) },
+          { rotulo: 'Conversões', valor: n(conv) },
+          { rotulo: 'Custo por conversão', valor: conv ? reais(custo / conv) : '—' },
+          { rotulo: 'Clientes com Google Ads', valor: String(comConta.length) },
         ]} />
         {linhas.length === 0 ? <Aviso>Nenhum cliente com conta do Google Ads no cadastro.</Aviso> : (
-          <Tabela cabecalho={['Investido', 'Cliques', 'CTR', 'Conversões', 'Custo por conversão']} linhas={linhas.map(({ c, r }) => {
+          <TabelaClientes rotulo="Google Ads por cliente" cabecalho={['Investido', 'Cliques', 'CTR', 'Conversões', 'Custo por conversão']} linhas={linhas.map(({ c, r }) => {
             if ('erro' in r) return { c, href: hrefCliente('google', c, periodo), celulas: [<span key="e" className="text-perigo" title={r.erro}>erro</span>, '', '', '', ''] }
             const t = totaisCampanhas(r.campanhas)
             return { c, href: hrefCliente('google', c, periodo), celulas: [reais(t.custo), compacto(t.cliques), t.impressoes ? pct((t.cliques / t.impressoes) * 100) : '—', <span key="v" className={t.conversoes > 0 ? 'font-semibold text-sucesso-forte' : t.custo > 0 ? 'font-semibold text-perigo-forte' : ''}>{n(t.conversoes)}</span>, t.conversoes ? reais(t.custo / t.conversoes) : '—'] }
           })} />
         )}
-      </div>
-    </Modulo>
+    </Secao>
   )
 }
 
@@ -192,21 +168,18 @@ export async function GoogleCliente({ c, periodo }: { c: Cliente; periodo: Perio
   const dias = diasDoPeriodo(periodo)
   const diaMap = new Map(('erro' in porDia ? [] : porDia).map((x) => [x.dia, x.gasto]))
   const avisos = 'erro' in r ? [] : avisosGoogle(totaisCampanhas(r.campanhas))
-  const seletor = <SeletorPeriodo base={`/performance?aba=google&cliente=${c.id}`} periodo={periodo} hoje={dataDeHoje(new Date())} />
   return (
     <>
-      <Modulo icone={Search} titulo="Análise do Google Ads" descricao={<><NomeCliente nome={c.nome} href={`/clientes/${c.id}`} /> · {rotuloPeriodo(periodo)}</>}>
-        <div className="space-y-4">
-          {avisos.map((a) => <p key={a} className="rounded-lg border border-aviso-fundo bg-aviso-fundo/40 px-3 py-2 text-rotulo text-aviso-forte">{a}</p>)}
-          <GraficoDiario titulo="Investimento por dia" dias={dias} series={[{ nome: 'Investido', valores: dias.map((x) => diaMap.get(x) ?? 0) }]} formato={reaisCurto} tipo="barras" />
-          {!('erro' in r) && (() => {
-            const t = totaisCampanhas(r.campanhas)
-            return <FunilConversao principal="conversão" etapas={[{ rotulo: 'Impressões', valor: t.impressoes, extra: 'anúncios exibidos' }, { rotulo: 'Cliques', valor: t.cliques, extra: 'entraram no site' }, { rotulo: 'Conversões', valor: t.conversoes, extra: 'ligações, formulários, WhatsApp' }]} />
-          })()}
-          <BlocoAnalise analise={analisarPago({ meta: null, google: d.pago.google })} />
-        </div>
-      </Modulo>
-      <GoogleAds contaId={c.googleAdsId} periodo={periodo} seletor={seletor} />
+      {avisos.map((a) => <p key={a} className="rounded-xl bg-warn-bg px-3 py-2 text-warn">{a}</p>)}
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Cartao titulo="Investimento por dia"><GraficoDiario titulo="Investimento por dia" semTitulo altura={200} dias={dias} series={[{ nome: 'Investido', valores: dias.map((x) => diaMap.get(x) ?? 0) }]} formato={reaisCurto} tipo="barras" /></Cartao>
+      {!('erro' in r) && (() => {
+        const t = totaisCampanhas(r.campanhas)
+        return <Cartao titulo="Funil do Google Ads"><FunilConversao principal="conversão" etapas={[{ rotulo: 'Impressões', valor: t.impressoes, extra: 'anúncios exibidos' }, { rotulo: 'Cliques', valor: t.cliques, extra: 'entraram no site' }, { rotulo: 'Conversões', valor: t.conversoes, extra: 'ligações, formulários, WhatsApp' }]} /></Cartao>
+      })()}
+      </div>
+      <BlocoAnalise analise={analisarPago({ meta: null, google: d.pago.google })} />
+      <GoogleAds contaId={c.googleAdsId} periodo={periodo} seletor={null} />
     </>
   )
 }
@@ -221,16 +194,16 @@ export async function OrganicoTodos({ clientes, periodo }: { clientes: Cliente[]
   const linhas = (await Promise.all(comPagina.map(async (c) => ({ c, ig: await instagramDoCliente(c.metaPaginaId!, periodo, false), bio: await cliquesLinkBioNoPeriodo(sb, c.id, periodo.de, periodo.ate) })))).sort((a, b) => ('erro' in b.ig ? -1 : b.ig.posts.length) - ('erro' in a.ig ? -1 : a.ig.posts.length))
   return (
     <>
-      <Modulo icone={Camera} titulo="Instagram · todos os clientes" descricao={`${rotuloPeriodo(periodo)} · somente publicações orgânicas`}>
+      <Secao titulo="Instagram" descricao={`Todos os clientes, ${rotuloPeriodo(periodo)}, somente publicações orgânicas`}>
         {linhas.length === 0 ? <Aviso>Nenhum cliente com a Página do Facebook (Instagram) no cadastro.</Aviso> : (
-          <Tabela cabecalho={['Seguidores', 'Novos', 'Posts orgânicos', 'Cliques no link da bio']} linhas={linhas.map(({ c, ig, bio }) => ({
+          <TabelaClientes rotulo="Instagram por cliente" cabecalho={['Seguidores', 'Novos', 'Posts orgânicos', 'Cliques no link da bio']} linhas={linhas.map(({ c, ig, bio }) => ({
             c, href: hrefCliente('organico', c, periodo),
             celulas: 'erro' in ig ? [<span key="e" className="text-perigo" title={ig.erro}>erro</span>, '', '', ''] : [
               compacto(ig.seguidores), <span key="n" className={ig.novosSeguidores > 0 ? 'font-semibold text-sucesso-forte' : ig.novosSeguidores < 0 ? 'font-semibold text-perigo-forte' : ''}>{ig.novosSeguidores > 0 ? '+' : ''}{n(ig.novosSeguidores)}</span>, String(ig.posts.length), bio === null ? '—' : n(bio),
             ],
           }))} />
         )}
-      </Modulo>
+      </Secao>
       <EmBreve itens={OUTRAS_REDES} />
     </>
   )
@@ -242,19 +215,15 @@ export async function OrganicoCliente({ c, periodo }: { c: Cliente; periodo: Per
   const dias = diasDoPeriodo(periodo)
   return (
     <>
-      <Modulo icone={Camera} titulo={'erro' in ig ? 'Instagram' : `Instagram @${ig.usuario}`} descricao={<><NomeCliente nome={c.nome} href={`/clientes/${c.id}`} /> · {rotuloPeriodo(periodo)}</>}>
-        {'erro' in ig ? <Erro texto={ig.erro} /> : (
-          <div className="space-y-4">
+      {'erro' in ig ? <Erro texto={ig.erro} /> : (
+        <>
+          <Secao titulo={`Instagram @${ig.usuario}`} descricao={rotuloPeriodo(periodo)}>
             <InstagramInsights ig={ig} dias={dias} cliquesLinkBio={cliquesLinkBio} seguidoresPagos={seguidoresPagos} />
-            <FunilOrganico ig={ig} cliquesLinkBio={cliquesLinkBio} />
-            <p className="text-legenda text-texto-3">Engajamento orgânico nos posts: {engajamentoOrganico(ig) === null ? '—' : pct(engajamentoOrganico(ig)!)}. Os totais da conta que incluem anúncios não entram nesta aba.</p>
-          </div>
-        )}
-      </Modulo>
-      {!('erro' in ig) && (
-        <Modulo icone={Heart} titulo="Insights e recomendações do orgânico" descricao="O que os números mostram e o que fazer">
+            <Cartao titulo="Funil do orgânico"><FunilOrganico ig={ig} cliquesLinkBio={cliquesLinkBio} /></Cartao>
+            <p className="text-xs text-faint">Engajamento orgânico nos posts: {engajamentoOrganico(ig) === null ? '—' : pct(engajamentoOrganico(ig)!)}. Os totais da conta que incluem anúncios não entram nesta aba.</p>
+          </Secao>
           <BlocoAnalise analise={analisarOrganico(ig, dias.length)} />
-        </Modulo>
+        </>
       )}
       <EmBreve itens={OUTRAS_REDES} />
     </>
@@ -277,24 +246,23 @@ export async function GmnTodos({ clientes }: { clientes: Cliente[] }) {
     }
   }))
   return (
-    <Modulo icone={MapPin} titulo="Google Meu Negócio · todos os clientes" descricao="Nota, avaliações, saúde do perfil e a última varredura do geogrid">
+    <Secao titulo="Google Meu Negócio" descricao="Todos os clientes: nota, avaliações, saúde do perfil e a última varredura do geogrid">
       {linhas.length === 0 ? <Aviso>Nenhum cliente com o perfil do Google ligado. Ligue na aba GMN.</Aviso> : (
-        <Tabela cabecalho={['Nota', 'Avaliações', 'Saúde', 'Top 3 no Maps']} linhas={linhas.map((l) => ({
+        <TabelaClientes rotulo="Google Meu Negócio por cliente" cabecalho={['Nota', 'Avaliações', 'Saúde', 'Top 3 no Maps']} linhas={linhas.map((l) => ({
           c: l.c, href: `/performance?aba=gmn&cliente=${l.c.id}`,
           celulas: 'erro' in l ? [<span key="e" className="text-perigo" title={l.erro}>erro</span>, '', '', ''] : [
             l.d.nota === null ? '—' : `★ ${n(l.d.nota)}`, n(l.d.avaliacoes), <SeloTom key="s" tom={tomNota(l.saude)} rotulo={`${l.saude}/100`} />, l.ultima ? `${n(l.ultima.metricas.top3)}% ("${l.ultima.palavra}")` : '—',
           ],
         }))} />
       )}
-    </Modulo>
+    </Secao>
   )
 }
 
 export async function GmnCliente({ c, periodo }: { c: Cliente; periodo: PeriodoAnuncios }) {
-  const seletor = <SeletorPeriodo base={`/performance?aba=gmn&cliente=${c.id}`} periodo={periodo} hoje={dataDeHoje(new Date())} />
   const metricas = (
     <Suspense fallback={null}>
-      <GoogleNegocio clienteId={c.id} perfil={c.googlePerfil} perfilNome={c.googlePerfilNome} periodo={periodo} seletor={seletor} podeGerir={false} />
+      <GoogleNegocio clienteId={c.id} perfil={c.googlePerfil} perfilNome={c.googlePerfilNome} periodo={periodo} seletor={null} podeGerir={false} />
     </Suspense>
   )
   if (!c.googlePlaceId) return <><Aviso>Ligue o perfil do Google da <strong>{c.nome}</strong> na aba <Link href={`/gmn?cliente=${c.id}`} className="hover:underline font-medium text-cliente">GMN</Link> para ver a saúde e o geogrid.</Aviso>{metricas}</>
@@ -308,7 +276,7 @@ export async function GmnCliente({ c, periodo }: { c: Cliente; periodo: PeriodoA
   const ultima = (await places.varreduras(sb, c.id, 1))[0]
   return (
     <>
-      <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Modulo icone={Star} titulo="Saúde do perfil no Google" descricao={<><NomeCliente nome={c.nome} href={`/gmn?cliente=${c.id}`} /> · dados públicos do Google</>}>
           <div className="space-y-4">
             <Placar nota={s.nota} itens={s.itens} />
@@ -361,25 +329,21 @@ export function PanoramaEscolha({ clientes, periodo }: { clientes: Cliente[]; pe
 
 type LinhaCanal = [rotulo: string, valor: ReactNode]
 
-function CartaoCanal({ titulo, icone: Icone, cor, href, linhas, vazio }: { titulo: string; icone: typeof Camera; cor: string; href: string; linhas: LinhaCanal[]; vazio?: string }) {
+function CartaoCanal({ titulo, href, linhas, vazio }: { titulo: string; href: string; linhas: LinhaCanal[]; vazio?: string }) {
   return (
-    <section className="surface-card flex flex-col gap-2 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-corpo font-bold text-texto"><span className="flex h-7 w-7 items-center justify-center rounded-lg" style={{ background: `${cor}1f`, color: cor }}><Icone className="h-4 w-4" /></span>{titulo}</h3>
-        <Link href={href} className="text-legenda hover:underline font-medium text-cliente">Ver detalhes</Link>
-      </div>
-      {vazio ? <p className="py-3 text-rotulo text-texto-3">{vazio}</p> : (
-        <dl className="space-y-1.5 text-rotulo">
-          {linhas.map(([r, v]) => <div key={r} className="flex items-baseline justify-between gap-3 border-b border-borda/50 pb-1 last:border-0"><dt className="text-texto-2">{r}</dt><dd className="text-right font-semibold tabular-nums text-texto">{v}</dd></div>)}
+    <Cartao titulo={titulo} acao={<Link href={href} className="text-xs text-link hover:underline">Ver detalhes</Link>}>
+      {vazio ? <p className="py-3 text-muted">{vazio}</p> : (
+        <dl>
+          {linhas.map(([r, v]) => <div key={r} className="flex min-h-8 items-center justify-between gap-3 border-b border-line py-1 last:border-0"><dt className="min-w-0 truncate text-muted">{r}</dt><dd className="shrink-0 text-right font-medium tabular-nums">{v}</dd></div>)}
         </dl>
       )}
-    </section>
+    </Cartao>
   )
 }
 
 /** Panorama de um cliente: os mesmos números do relatório que vai para ele, todos os canais numa tela. */
 export async function PanoramaCliente({ c, periodo }: { c: Cliente; periodo: PeriodoAnuncios }) {
-  const { dados: d, avisos } = await calcularRelatorio(await criarClienteServidor(), c, periodo, { mostrarInvestimento: true })
+  const [{ dados: d, avisos }, conexao] = await Promise.all([calcularRelatorio(await criarClienteServidor(), c, periodo, { mostrarInvestimento: true }), situacaoGoogle()])
   const meta = d.anuncios?.meta ?? null
   const google = d.anuncios?.google ?? null
   const ig = d.instagram
@@ -391,20 +355,25 @@ export async function PanoramaCliente({ c, periodo }: { c: Cliente; periodo: Per
   const semGmn = !c.googlePlaceId ? 'Perfil do Google ainda não ligado (aba GMN).' : !d.gmn ? 'Sem dados do Google neste período.' : undefined
   const geo = d.gmn?.geogrid
   return (
-    <div className="space-y-4">
-      <Modulo icone={LayoutDashboard} titulo="Panorama" descricao={<><NomeCliente nome={c.nome} href={`/clientes/${c.id}`} /> · {rotuloPeriodo(periodo)} · todos os canais</>}>
-        <Numeros itens={[
-          { rotulo: 'Investido (Meta + Google)', valor: reais(investido), extra: [meta?.investido ? `Meta ${reais(meta.investido)}` : '', google?.investido ? `Google ${reais(google.investido)}` : ''].filter(Boolean).join(' · ') || undefined, icone: BadgeDollarSign, cor: '#1d6fe0' },
-          { rotulo: 'Leads Meta (captação)', valor: meta ? n(meta.captacao?.leads ?? meta.leads) : '—', extra: meta?.captacao?.custoPorLead != null ? `CPL ${reais(meta.captacao.custoPorLead)}` : undefined, icone: Users, cor: '#16a34a' },
-          { rotulo: 'Conversões Google', valor: google ? n(google.leads) : '—', extra: google?.custoPorLead != null ? `${reais(google.custoPorLead)} por conversão` : undefined, icone: Target, cor: '#e0620d' },
-          { rotulo: 'Seguidores ganhos', valor: ig?.seguidoresGanhos !== undefined ? n(ig.seguidoresGanhos) : '—', extra: ig?.seguidoresGanhos === undefined ? undefined : [ig.seguidoresPagos != null ? `${n(ig.seguidoresPagos)} anúncios` : '', ig.seguidoresOrganicos != null ? `${n(ig.seguidoresOrganicos)} orgânicos` : '', `${n(ig.seguidoresPerdidos ?? 0)} saíram`].filter(Boolean).join(' · '), icone: Camera, cor: '#7c3aed' },
-          { rotulo: 'Leads orgânicos', valor: d.bio?.leadsOrganicos != null ? n(d.bio.leadsOrganicos) : '—', extra: d.bio ? `${n(d.bio.cliques ?? d.bio.visitas ?? 0)} cliques no link da bio · ${n(d.bio.visualizacoes ?? 0)} visualizações` : 'sem cliques ou sem página da bio', icone: Users, cor: '#e0620d' },
-          { rotulo: 'Nota no Google', valor: d.gmn?.nota != null ? `★ ${n(d.gmn.nota)}` : '—', extra: d.gmn ? `${n(d.gmn.avaliacoes)} avaliações` : undefined, icone: Star, cor: '#e08a00' },
-        ]} />
-      </Modulo>
+    <>
+      <Numeros itens={[
+        { rotulo: 'Investido (Meta + Google)', valor: reais(investido), extra: [meta?.investido ? `Meta ${reais(meta.investido)}` : '', google?.investido ? `Google ${reais(google.investido)}` : ''].filter(Boolean).join(' · ') || undefined },
+        { rotulo: 'Leads Meta (captação)', valor: meta ? n(meta.captacao?.leads ?? meta.leads) : '—', extra: meta?.captacao?.custoPorLead != null ? `CPL ${reais(meta.captacao.custoPorLead)}` : undefined },
+        { rotulo: 'Conversões Google', valor: google ? n(google.leads) : '—', extra: google?.custoPorLead != null ? `${reais(google.custoPorLead)} por conversão` : undefined },
+        { rotulo: 'Seguidores ganhos', valor: ig?.seguidoresGanhos !== undefined ? n(ig.seguidoresGanhos) : '—', extra: ig?.seguidoresGanhos === undefined ? undefined : [ig.seguidoresPagos != null ? `${n(ig.seguidoresPagos)} anúncios` : '', ig.seguidoresOrganicos != null ? `${n(ig.seguidoresOrganicos)} orgânicos` : '', `${n(ig.seguidoresPerdidos ?? 0)} saíram`].filter(Boolean).join(' · ') },
+        { rotulo: 'Leads orgânicos', valor: d.bio?.leadsOrganicos != null ? n(d.bio.leadsOrganicos) : '—', extra: d.bio ? `${n(d.bio.cliques ?? d.bio.visitas ?? 0)} cliques no link da bio · ${n(d.bio.visualizacoes ?? 0)} visualizações` : 'sem cliques ou sem página da bio' },
+        { rotulo: 'Nota no Google', valor: d.gmn?.nota != null ? `★ ${n(d.gmn.nota)}` : '—', extra: d.gmn ? `${n(d.gmn.avaliacoes)} avaliações` : undefined },
+      ]} />
+      <CartoesDeContatos
+        clientes={[c]} de={periodo.de} ate={periodo.ate} hoje={dataDeHoje(new Date())} googleConectado={conexao.conectado}
+        origens={[
+          { rotulo: 'Meta Ads', valor: meta?.captacao?.leads ?? meta?.leads ?? 0 }, { rotulo: 'Google Ads', valor: Math.round(google?.leads ?? 0) },
+          { rotulo: 'Orgânico (link da bio)', valor: d.bio?.leadsOrganicos ?? 0 }, ...(d.meuNegocio ? [{ rotulo: 'Google Meu Negócio', valor: d.meuNegocio.ligacoes, nota: 'ligações' }] : []),
+        ]}
+      />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <CartaoCanal titulo="Meta Ads" icone={Megaphone} cor="#0866ff" href={h('meta')} vazio={semMeta} linhas={meta ? [
+      <div className="grid gap-3 lg:grid-cols-2">
+        <CartaoCanal titulo="Meta Ads" href={h('meta')} vazio={semMeta} linhas={meta ? [
           ['Investido', meta.investido === null ? '—' : reais(meta.investido)],
           ['Leads (captação)', `${n(meta.captacao?.leads ?? meta.leads)}${meta.captacao?.custoPorLead != null ? ` · CPL ${reais(meta.captacao.custoPorLead)}` : ''}`],
           ...(meta.reconhecimento ? [
@@ -413,13 +382,13 @@ export async function PanoramaCliente({ c, periodo }: { c: Cliente; periodo: Per
           ] : []),
           ['Seguidores pelos anúncios', `${n(meta.seguidoresAnuncio ?? 0)}${meta.reconhecimento?.custoPorSeguidor != null ? ` · ${reais(meta.reconhecimento.custoPorSeguidor)} cada (perfil)` : ''}`],
         ] : []} />
-        <CartaoCanal titulo="Google Ads" icone={Search} cor="#e0620d" href={h('google')} vazio={semGoogle} linhas={google ? [
+        <CartaoCanal titulo="Google Ads" href={h('google')} vazio={semGoogle} linhas={google ? [
           ['Investido', google.investido === null ? '—' : reais(google.investido)],
           ['Conversões', n(google.leads)],
           ['Custo por conversão', google.custoPorLead === null ? '—' : reais(google.custoPorLead)],
           ['Cliques · impressões', `${n(google.cliques)} · ${compacto(google.impressoes)}`],
         ] : []} />
-        <CartaoCanal titulo="Orgânico (Instagram)" icone={Camera} cor="#db2777" href={h('organico')} vazio={semIg} linhas={ig ? [
+        <CartaoCanal titulo="Orgânico (Instagram)" href={h('organico')} vazio={semIg} linhas={ig ? [
           ['Seguidores', n(ig.seguidores)],
           ...(ig.seguidoresGanhos !== undefined ? [
             ['Seguidores ganhos', n(ig.seguidoresGanhos)] as LinhaCanal,
@@ -432,7 +401,7 @@ export async function PanoramaCliente({ c, periodo }: { c: Cliente; periodo: Per
           ['Posts · interações', `${n(ig.posts)} · ${n(ig.interacoes)}${ig.engajamentoPosts !== null ? ` (${pct(ig.engajamentoPosts)})` : ''}`],
           ['Cliques no link da bio', ig.cliquesLinkBio == null ? 'não medido' : n(ig.cliquesLinkBio)],
         ] : []} />
-        <CartaoCanal titulo="Google Meu Negócio" icone={MapPin} cor="#16a34a" href={h('gmn')} vazio={semGmn} linhas={d.gmn ? [
+        <CartaoCanal titulo="Google Meu Negócio" href={h('gmn')} vazio={semGmn} linhas={d.gmn ? [
           ['Nota · avaliações', `${d.gmn.nota != null ? `★ ${n(d.gmn.nota)}` : '—'} · ${n(d.gmn.avaliacoes)}`],
           ['Saúde do perfil', `${d.gmn.saude}/100`],
           ...(geo ? [['Geogrid', `top 3 em ${pct(geo.metricas.top3)}${geo.primeiro !== undefined ? ` · 1º em ${pct(geo.primeiro)}` : ''}`] as LinhaCanal] : []),
@@ -442,30 +411,30 @@ export async function PanoramaCliente({ c, periodo }: { c: Cliente; periodo: Per
             ...(d.meuNegocio.avaliacoes ? [['Avaliações novas', n(d.meuNegocio.avaliacoes.novas)] as LinhaCanal] : []),
           ] : []),
         ] : []} />
-        <CartaoCanal titulo="Biolytics · link da bio" icone={Link2} cor="#7c3aed" href={`/biolytics?aba=bio&cliente=${c.id}${consultaPeriodo(periodo) ? `&${consultaPeriodo(periodo)}` : ''}`} vazio={d.bio ? undefined : 'Sem cliques na página da bio neste período (ou a página ainda não foi criada).'} linhas={d.bio ? [
+        <CartaoCanal titulo="Biolytics · link da bio" href={`/biolytics?aba=bio&cliente=${c.id}${consultaPeriodo(periodo) ? `&${consultaPeriodo(periodo)}` : ''}`} vazio={d.bio ? undefined : 'Sem cliques na página da bio neste período (ou a página ainda não foi criada).'} linhas={d.bio ? [
           ['Cliques no link da bio', n(d.bio.cliques ?? d.bio.visitas ?? 0)],
           ['Visualizações da página', d.bio.visualizacoes != null ? n(d.bio.visualizacoes) : '—'],
           ['Leads orgânicos', d.bio.leadsOrganicos != null ? n(d.bio.leadsOrganicos) : '—'],
           ['Toques nos botões', `${n(d.bio.toques)}${d.bio.visualizacoes ? ` · ${n(d.bio.toques / d.bio.visualizacoes)} por visualização` : ''}`],
           ...(d.bio.botoes[0] ? [['Botão mais tocado', `${d.bio.botoes[0].rotulo} (${n(d.bio.botoes[0].toques)})`] as LinhaCanal] : []),
         ] : []} />
-        <CartaoCanal titulo="Campanhas do período" icone={Target} cor="#1d6fe0" href={h('meta')} vazio={d.campanhas?.length ? undefined : 'Nenhuma campanha gastou neste período.'} linhas={(d.campanhas ?? []).slice(0, 6).map((x): LinhaCanal => [`${x.plataforma === 'meta' ? 'Meta' : 'Google'} · ${x.nome}`.slice(0, 48), `${x.gasto === null ? '' : `${reais(x.gasto)} · `}${n(x.resultado)} ${x.rotuloResultado}${x.custoPorResultado != null ? ` · ${reais(x.custoPorResultado)}` : ''}`])} />
+        <CartaoCanal titulo="Campanhas do período" href={h('meta')} vazio={d.campanhas?.length ? undefined : 'Nenhuma campanha gastou neste período.'} linhas={(d.campanhas ?? []).slice(0, 6).map((x): LinhaCanal => [`${x.plataforma === 'meta' ? 'Meta' : 'Google'} · ${x.nome}`.slice(0, 48), `${x.gasto === null ? '' : `${reais(x.gasto)} · `}${n(x.resultado)} ${x.rotuloResultado}${x.custoPorResultado != null ? ` · ${reais(x.custoPorResultado)}` : ''}`])} />
       </div>
 
       {(d.destaques.length > 0 || avisos.length > 0) && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {d.destaques.length > 0 && (
-            <Modulo icone={Star} titulo="Destaques do período" descricao="O que foi bem">
-              <ul className="space-y-1.5 text-rotulo">{d.destaques.map((t) => <li key={t} className="rounded-lg border border-sucesso/30 bg-sucesso-fundo/50 px-3 py-2">{t}</li>)}</ul>
-            </Modulo>
-          )}
-          {avisos.length > 0 && (
-            <Modulo icone={Target} titulo="Pontos de atenção" descricao="Só para a equipe">
-              <ul className="space-y-1.5 text-rotulo">{avisos.map((t) => <li key={t} className="rounded-lg border border-aviso/40 bg-aviso-fundo/50 px-3 py-2">{t}</li>)}</ul>
-            </Modulo>
-          )}
+        <div className="grid gap-3 lg:grid-cols-2">
+          {d.destaques.length > 0 && <CartaoFrases titulo="Destaques do período" icone={CircleCheck} cor="text-ok" frases={d.destaques} />}
+          {avisos.length > 0 && <CartaoFrases titulo="Pontos de atenção" acao={<span className="text-xs text-faint">Só para a equipe</span>} icone={TriangleAlert} cor="text-warn" frases={avisos} />}
         </div>
       )}
-    </div>
+    </>
+  )
+}
+
+function CartaoFrases({ titulo, acao, icone: Icone, cor, frases }: { titulo: string; acao?: ReactNode; icone: LucideIcon; cor: string; frases: string[] }) {
+  return (
+    <Cartao titulo={titulo} acao={acao}>
+      <ul className="flex flex-col gap-2">{frases.map((t) => <li key={t} className="flex gap-2"><Icone size={15} aria-hidden="true" className={`mt-0.5 shrink-0 ${cor}`} />{t}</li>)}</ul>
+    </Cartao>
   )
 }

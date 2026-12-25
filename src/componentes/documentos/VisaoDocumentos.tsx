@@ -3,46 +3,31 @@ import Link from 'next/link'
 import { ROTULO_VISIBILIDADE, type ResumoDocumento } from '@/dominio/documentos'
 import { DesvincularDocumento, VincularExistente } from './VincularExistente'
 import { NovoDocumentoDialog } from './NovoDocumentoDialog'
-import { NomeCliente } from '@/componentes/NomeCliente'
+import { Cartao, Etiqueta, EtiquetaCliente, Vazio } from '@/componentes/ui/blocos'
 
 const dia = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
 
 /** Visualização "Documentos" de uma lista: os documentos ligados a ela (criados aqui ou vinculados). */
 export function VisaoDocumentos({ listaId, docs, candidatos, clientes, clienteDaLista }: { listaId: string; docs: ResumoDocumento[]; candidatos: { id: string; titulo: string; donoNome: string }[]; clientes: { id: string; nome: string }[]; clienteDaLista: string | null }) {
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-rotulo text-texto-3">{docs.length} {docs.length === 1 ? 'documento' : 'documentos'} nesta lista · todos aparecem também na aba Documentos</p>
-        <div className="flex items-center gap-2">
-          <VincularExistente listaId={listaId} candidatos={candidatos} />
-          <NovoDocumentoDialog listaId={listaId} clientes={clientes} clienteInicial={clienteDaLista} />
-        </div>
-      </div>
-      {docs.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-borda py-14 text-center text-corpo text-texto-3">Nenhum documento nesta lista. Crie um novo ou vincule um que já existe.</p>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <Cartao titulo="Documentos da lista" acao={<span className="flex items-center gap-1.5"><VincularExistente listaId={listaId} candidatos={candidatos} /><NovoDocumentoDialog listaId={listaId} clientes={clientes} clienteInicial={clienteDaLista} compacto /></span>}>
+      {docs.length === 0 ? <Vazio icone={FileText} titulo="Nenhum documento nesta lista" texto="Crie um documento novo ou vincule um que já existe. Todos aparecem também em Documentos." /> : (
+        <ul className="-my-3 divide-y divide-line">
           {docs.map((d) => {
             const Icone = d.visibilidade === 'team' ? Users : Lock
             return (
-              <div key={d.id} className="surface-card group relative p-3 transition hover:border-borda-forte">
-                <Link href={`/documentos/${d.id}`} className="flex items-start gap-2">
-                  <FileText className="mt-0.5 h-4 w-4 shrink-0 text-texto-3" />
-                  <span className="min-w-0">
-                    <span className="block truncate text-corpo font-semibold text-texto group-hover:text-marca">{d.titulo}</span>
-                    <span className="block text-legenda text-texto-3">{d.donoNome} · atualizado {dia.format(new Date(d.atualizadoEm))}</span>
-                  </span>
-                </Link>
-                <div className="mt-2 flex items-center gap-2 text-legenda text-texto-3">
-                  <span className="inline-flex items-center gap-1" title={ROTULO_VISIBILIDADE[d.visibilidade]}><Icone className="h-3 w-3" /> {ROTULO_VISIBILIDADE[d.visibilidade]}</span>
-                  {d.clienteNome && <span>· <NomeCliente nome={d.clienteNome} />{d.clienteVisivel ? ' (vê)' : ''}</span>}
-                  <span className="ml-auto"><DesvincularDocumento listaId={listaId} documentoId={d.id} /></span>
-                </div>
-              </div>
+              <li key={d.id} className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 py-1.5">
+                <FileText size={15} aria-hidden="true" className="shrink-0 text-muted" />
+                <Link href={`/documentos/${d.id}`} className="min-w-0 flex-1 basis-40 truncate hover:text-link hover:underline">{d.titulo}</Link>
+                {d.clienteNome && <EtiquetaCliente nome={d.clienteVisivel ? `${d.clienteNome} (vê)` : d.clienteNome} />}
+                <Etiqueta icone={Icone}>{ROTULO_VISIBILIDADE[d.visibilidade]}</Etiqueta>
+                <span className="text-xs text-faint">{d.donoNome} · {dia.format(new Date(d.atualizadoEm))}</span>
+                <DesvincularDocumento listaId={listaId} documentoId={d.id} />
+              </li>
             )
           })}
-        </div>
+        </ul>
       )}
-    </section>
+    </Cartao>
   )
 }
