@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import Link from 'next/link'
 import { Ic } from '@/componentes/app/Ic'
 import { QuadroEstrategia } from '@/componentes/estrategia/Quadros'
@@ -27,13 +28,9 @@ export default async function Estrategia({ searchParams }: PageProps<'/estrategi
 
   return (
     <div className="page-shell relatorio">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="eyebrow">Estratégia do cliente</p>
-          <h1 className="page-title mt-1">{escolhido ? <>Estratégia · <NomeCliente nome={escolhido.nome} /></> : 'Estratégia'}</h1>
-        </div>
+      <CabecalhoPagina titulo={escolhido ? <>Estratégia · <NomeCliente nome={escolhido.nome} /></> : 'Estratégia'}>
         <SeletorCliente base={`/estrategia?secao=${secao}`} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={escolhido?.id ?? null} consultaPeriodo="" />
-      </div>
+      </CabecalhoPagina>
 
       {escolhido ? <Cliente cliente={escolhido} secao={secao} link={link} /> : <Panorama clientes={clientes} link={link} />}
     </div>

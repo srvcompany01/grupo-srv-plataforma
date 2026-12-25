@@ -27,7 +27,7 @@ export default async function Clientes() {
   const camposNaCapa = campos.filter((c) => c.naCapa)
   return (
     <div className="cl page-shell">
-      <CabecalhoPagina assunto="Relacionamento" titulo="Clientes">
+      <CabecalhoPagina titulo="Clientes">
         <Link href="/clientes/relatorio" className="botao">
           <BarChart3 /> Relatório de trabalho
         </Link>

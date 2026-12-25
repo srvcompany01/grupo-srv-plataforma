@@ -22,7 +22,7 @@ export default async function ConfiguracoesDaCaixa({ searchParams }: { searchPar
   const email = emailDaContaDoDrive()
   return (
     <div className="page-shell">
-      <CabecalhoPagina assunto={<Link href="/caixa-de-entrada" className="hover:underline">Caixa de entrada</Link>} titulo="Configurações">
+      <CabecalhoPagina trilha={<Link href="/caixa-de-entrada" className="hover:underline">Caixa de entrada</Link>} titulo="Configurações">
         <SeletorCliente clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={cliente?.id ?? ''} base="/caixa-de-entrada/configuracoes" />
       </CabecalhoPagina>
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(260px,1fr)]">

@@ -40,7 +40,7 @@ export default async function MinhasTarefas({ searchParams }: PageProps<'/inicio
 
   return (
     <div className="mt page-shell">
-      <CabecalhoPagina assunto="Seu trabalho" titulo="Minhas tarefas" descricao={<span className="mt-resumo">{abertas} abertas · <b data-atraso={emAtraso > 0 ? '' : undefined}>{emAtraso} em atraso</b></span>}>
+      <CabecalhoPagina titulo="Minhas tarefas" descricao={<span className="mt-resumo">{abertas} abertas · <b data-atraso={emAtraso > 0 ? '' : undefined}>{emAtraso} em atraso</b></span>}>
         <Link href={comConcluidas ? '/inicio' : '/inicio?concluidas=1'} className="mt-publicadas">
           Mostrar publicadas
           <span role="switch" aria-checked={comConcluidas}><span /></span>

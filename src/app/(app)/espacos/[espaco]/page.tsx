@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { PainelDoEscopo } from '@/componentes/projetos/PainelDoEscopo'
@@ -39,14 +40,11 @@ export default async function PaginaEspaco({ params, searchParams }: PageProps<'
 
   return (
     <div className="page-shell">
-      <header className="flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-lg text-claro ring-4 ring-fundo" style={{ background: espaco.color }}><IconeVisual icone={espaco.icon} emoji={espaco.emoji} className="h-5 w-5" /></span>
-        <div>
-          <p className="eyebrow">Espaço</p>
-          <h1 className="page-title mt-1">{espaco.name}</h1>
-          {espaco.description && <p className="mt-1 text-corpo text-texto-2">{espaco.description}</p>}
-        </div>
-      </header>
+      <CabecalhoPagina
+        titulo={espaco.name}
+        descricao={espaco.description}
+        antes={<span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-lg text-white" style={{ background: espaco.color }}><IconeVisual icone={espaco.icon} emoji={espaco.emoji} className="size-4" /></span>}
+      />
       {abas.length > 1 && (
         <nav className="abas">
           {abas.map(([a, rotulo]) => (

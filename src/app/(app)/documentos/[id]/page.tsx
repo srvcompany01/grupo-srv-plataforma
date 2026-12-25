@@ -41,7 +41,7 @@ export default async function RotaDocumento({ params, searchParams }: PageProps<
   const podeGerir = podeGerirR.data === true
 
   return (
-    <div className="flex h-[calc(100vh-var(--altura-topo,0px))] min-h-[32rem] flex-col bg-white">
+    <div className="flex h-full min-h-[32rem] flex-col bg-white">
       <CabecalhoDocumento
         documento={doc.resumo}
         pessoas={doc.pessoas}

@@ -17,7 +17,7 @@ export default async function PaginaRede({ params }: { params: Promise<{ rede: s
   const clientes = (await listarClientes(sb)).filter((c) => !c.interno && c.status !== 'encerrado')
   return (
     <div className="page-shell">
-      <CabecalhoPagina assunto="Redes sociais" titulo={rede.nome} descricao={rede.resumo} antes={<LogoRede slug={rede.slug} tamanho={40} />}>
+      <CabecalhoPagina titulo={rede.nome} descricao={rede.resumo} antes={<LogoRede slug={rede.slug} tamanho={40} />}>
         {!rede.conectada && <span className="ins-selo" data-tom="neutro">Conexão em breve</span>}
       </CabecalhoPagina>
       <h2 className="text-sm font-semibold">Funções e relatórios</h2>

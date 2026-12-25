@@ -26,7 +26,7 @@ export default async function CaixaDeEntrada() {
   after(() => processarPendentes(sb).catch(() => {}))
   return (
     <div className="page-shell">
-      <CabecalhoPagina assunto="Conteúdo" titulo="Caixa de entrada" descricao="Vídeos que chegam e viram posts">
+      <CabecalhoPagina titulo="Caixa de entrada de vídeos" descricao="Vídeos que chegam e viram posts">
         <Link href="/caixa-de-entrada/configuracoes" className="botao"><Ic n="settings" s={16} />Configurações</Link>
       </CabecalhoPagina>
       <AreaDeEntrada arvore={arvore} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} itens={itens} driveConfigurado={driveConfigurado()} emailDaConta={emailDaContaDoDrive()} />

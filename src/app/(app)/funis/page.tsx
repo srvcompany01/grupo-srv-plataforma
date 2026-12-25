@@ -11,7 +11,7 @@ export default async function PaginaFunis() {
   const telas = await listarTelas(sb, 'funil')
   return (
     <div className="page-shell">
-      <CabecalhoPagina assunto="Estratégia" titulo="Funis" />
+      <CabecalhoPagina titulo="Funis" />
       <main className="space-y-4">
         <ListaTelas tipo="funil" telas={telas} euId={eu.id} />
       </main>

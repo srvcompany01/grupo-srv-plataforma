@@ -1,16 +1,19 @@
 import type { ReactNode } from 'react'
+import { BotaoPainel } from './app/TituloTela'
 
-/** Topo de toda página da área logada: assunto em cima, título grande e, à direita, filtros e o botão principal. */
-export function CabecalhoPagina({ assunto, titulo, descricao, antes, children }: { assunto: ReactNode; titulo: ReactNode; descricao?: ReactNode; antes?: ReactNode; children?: ReactNode }) {
+/**
+ * Topo de toda página da área logada, numa linha só: botão do painel lateral, título e, à direita, filtros e o botão principal.
+ * `trilha` é o link de volta das páginas de detalhe.
+ */
+export function CabecalhoPagina({ trilha, titulo, descricao, antes, children }: { trilha?: ReactNode; titulo: ReactNode; descricao?: ReactNode; antes?: ReactNode; children?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-3">
-        {antes}
-        <div className="min-w-0">
-          <p className="eyebrow">{assunto}</p>
-          <h1 className="page-title mt-1">{titulo}</h1>
-          {descricao && <p className="mt-1 text-corpo text-texto-2">{descricao}</p>}
-        </div>
+    <header className="flex flex-wrap items-center gap-2">
+      <BotaoPainel />
+      {antes}
+      <div className="min-w-0 flex-1">
+        {trilha && <p className="text-xs text-muted">{trilha}</p>}
+        <h1 className="page-title">{titulo}</h1>
+        {descricao && <p className="text-xs text-muted">{descricao}</p>}
       </div>
       {children && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{children}</div>}
     </header>

@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { BarChart3, ExternalLink, MapPin, MessageSquareText, QrCode, Radar, Search, Target, Trophy, Users } from 'lucide-react'
 import Link from 'next/link'
 import { Suspense } from 'react'
@@ -37,13 +38,9 @@ export default async function Gmn({ searchParams }: PageProps<'/gmn'>) {
 
   return (
     <div className="page-shell relatorio">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="eyebrow">Google Meu Negócio</p>
-          <h1 className="page-title mt-1">GMN</h1>
-        </div>
+      <CabecalhoPagina titulo="Google Meu Negócio">
         <SeletorCliente base={aba === 'geogrid' || aba === 'prospeccao' ? `/gmn?aba=${aba}` : '/gmn'} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={escolhido?.id ?? null} consultaPeriodo="" />
-      </div>
+      </CabecalhoPagina>
       {!places.placesConfigurado() && <p className="rounded-lg border border-aviso-fundo bg-aviso-fundo/40 px-3 py-2 text-rotulo text-aviso-forte">Falta a chave da Places API do Google na Vercel (GOOGLE_PLACES_API_KEY). Ative a &quot;Places API (New)&quot; no Google Cloud, crie a chave e coloque na Vercel.</p>}
       <nav className="abas" aria-label="Abas do GMN">
         {abas.map(([a, rot, Icone]) => (

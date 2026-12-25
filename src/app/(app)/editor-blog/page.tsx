@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { Building2, Eye, FileText, Mail, Plus, UserPen } from 'lucide-react'
 import Link from 'next/link'
 import { ContextoMarca } from '@/componentes/blog/ContextoMarca'
@@ -26,17 +27,11 @@ export default async function EditorBlog() {
   const publicados = posts.filter((p) => situacao(p) === 'Publicado')
   return (
     <div className="page-shell">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="eyebrow">Site · SEO</p>
-          <h1 className="page-title mt-1">Blog</h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <a href="/blog" target="_blank" rel="noreferrer" className="botao"><Eye className="h-3.5 w-3.5" /> Ver o blog</a>
-          <ImportarArtigo />
-          <Link href="/editor-blog/novo" className={botaoPrimario}><Plus className="h-3.5 w-3.5" /> Novo artigo</Link>
-        </div>
-      </div>
+      <CabecalhoPagina titulo="Blog">
+        <a href="/blog" target="_blank" rel="noreferrer" className="botao"><Eye className="h-3.5 w-3.5" /> Ver o blog</a>
+        <ImportarArtigo />
+        <Link href="/editor-blog/novo" className={botaoPrimario}><Plus className="h-3.5 w-3.5" /> Novo artigo</Link>
+      </CabecalhoPagina>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {[

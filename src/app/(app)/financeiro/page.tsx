@@ -66,7 +66,7 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps<'/fin
 
   return (
     <div className="page-shell relatorio">
-      <CabecalhoPagina assunto="Administração" titulo="Financeiro">
+      <CabecalhoPagina titulo="Financeiro">
           <nav className="flex items-center gap-1" aria-label="Mês">
             <Link href={href(mesVizinho(mes, -1))} aria-label="Mês anterior" className="botao botao-fantasma botao-icone botao-mini"><ChevronLeft className="h-4 w-4" /></Link>
             <span className="inline-block min-w-32 text-center text-rotulo font-semibold text-texto first-letter:uppercase">{nomeMes(mes)}</span>

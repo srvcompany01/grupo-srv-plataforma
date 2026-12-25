@@ -30,7 +30,7 @@ export default async function PaginaDocumentos({ searchParams }: PageProps<'/doc
 
   return (
     <div className="page-shell">
-      <CabecalhoPagina assunto="Conhecimento" titulo="Documentos">
+      <CabecalhoPagina titulo="Documentos">
           <form className="flex" action="/documentos">
             {aba !== 'todos' && <input type="hidden" name="aba" value={aba} />}
             <input name="busca" defaultValue={busca} placeholder="Buscar documento, lista ou cliente…" className="campo w-64" />

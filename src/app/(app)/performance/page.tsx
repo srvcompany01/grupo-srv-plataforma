@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { BadgeDollarSign, CalendarRange, Camera, Download, LayoutDashboard, MapPin, Megaphone, Search, Send, Target, TrendingUp, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -63,16 +64,10 @@ export default async function Performance({ searchParams }: PageProps<'/performa
 
   return (
     <div className="page-shell relatorio">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="eyebrow">Resultados e análise por canal</p>
-          <h1 className="page-title mt-1">Performance</h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <SeletorCliente base={`/performance?aba=${aba}`} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={escolhido?.id ?? null} consultaPeriodo={q} />
-          {doPeriodo && <SeletorPeriodo base={base} periodo={periodo} hoje={hoje} />}
-        </div>
-      </div>
+      <CabecalhoPagina titulo="Performance">
+        <SeletorCliente base={`/performance?aba=${aba}`} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={escolhido?.id ?? null} consultaPeriodo={q} />
+        {doPeriodo && <SeletorPeriodo base={base} periodo={periodo} hoje={hoje} />}
+      </CabecalhoPagina>
 
       <nav className="abas" aria-label="Seções da Performance">
         {abasVisiveis.map(([a, rotulo, Icone]) => (

@@ -55,7 +55,7 @@ export default async function RelatorioClientes({ searchParams }: PageProps<'/cl
 
   return (
     <div className="page-shell">
-      <CabecalhoPagina assunto="Clientes" titulo="Clientes trabalhados" antes={<Link href="/clientes" aria-label="Voltar para clientes" className="botao botao-fantasma botao-icone botao-mini"><ArrowLeft className="h-4 w-4" /></Link>}>
+      <CabecalhoPagina titulo="Clientes trabalhados" antes={<Link href="/clientes" aria-label="Voltar para clientes" className="botao botao-fantasma botao-icone botao-mini"><ArrowLeft className="h-4 w-4" /></Link>}>
         <nav className="segmentos" aria-label="Período">
           {PERIODOS.map((p) => (
             <Link key={p} href={`/clientes/relatorio?dias=${p}`} data-ativo={(p === periodo) || undefined}>{p} dias</Link>

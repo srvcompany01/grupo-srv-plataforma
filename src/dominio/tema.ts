@@ -87,7 +87,7 @@ export function lerTema(valor: unknown): Tema {
 }
 
 /** Fundo dos cartões no tema escuro (--bg em globals.css). */
-const FUNDO_ESCURO = '#161618'
+export const FUNDO_ESCURO = '#17181d'
 
 /** Mistura branco na cor, de 5 em 5%, até atingir o contraste pedido sobre o fundo. */
 function clarearAte(hex: string, fundo: string, minimo: number): string {
@@ -96,6 +96,29 @@ function clarearAte(hex: string, fundo: string, minimo: number): string {
     if (contraste(cor, fundo) >= minimo) return cor
   }
   return TEXTO_CLARO
+}
+
+/**
+ * Tons que o design aprovado define à mão para a cor padrão (globals.css). Só quem escolhe outra cor na Personalização
+ * precisa deles calculados; no padrão ficam de fora e valem os tons exatos do design.
+ */
+function derivadas(tema: Tema): Record<string, string> {
+  const v: Record<string, string> = {}
+  if (tema.acao !== TEMA_PADRAO.acao) {
+    v['--tema-acao-hover'] = `color-mix(in srgb, ${tema.acao}, #fff 14%)`
+    v['--tema-acao-escuro-hover'] = `color-mix(in srgb, ${tema.acao}, #fff 12%)`
+  }
+  if (tema.acento !== TEMA_PADRAO.acento) {
+    v['--tema-link'] = `color-mix(in srgb, ${tema.acento} 88%, #000)`
+    v['--tema-tint'] = `color-mix(in srgb, ${tema.acento} 10%, #fff)`
+    v['--tema-tint-ink'] = `color-mix(in srgb, ${tema.acento} 80%, #000)`
+    // Valores fixos: um var() aqui seria resolvido no :root, com as cores do tema claro.
+    const claro = clarearAte(tema.acento, FUNDO_ESCURO, 6)
+    v['--tema-link-escuro'] = claro
+    v['--tema-tint-escuro'] = `color-mix(in srgb, ${claro} 16%, ${FUNDO_ESCURO})`
+    v['--tema-tint-ink-escuro'] = `color-mix(in srgb, ${claro} 80%, #fff)`
+  }
+  return v
 }
 
 /** Variáveis CSS do tema. Só recebe cores já validadas (#rrggbb), então não há como injetar CSS. */
@@ -109,7 +132,8 @@ export function variaveisTema(tema: Tema): Record<string, string> {
     '--tema-superficie': tema.superficie,
     '--tema-acao-escuro': acaoVisivel ? tema.acao : '#f4f4f5',
     '--tema-acao-escuro-texto': acaoVisivel ? TEXTO_CLARO : TEXTO,
-    '--tema-acento-escuro': clarearAte(tema.acento, FUNDO_ESCURO, 6),
+    '--tema-acento-escuro': tema.acento === TEMA_PADRAO.acento ? '#f583b1' : clarearAte(tema.acento, FUNDO_ESCURO, 6),
+    ...derivadas(tema),
   }
 }
 

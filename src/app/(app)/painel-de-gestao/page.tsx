@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { CircleCheck, ClipboardList, Loader } from 'lucide-react'
 import { AlternadorVisao } from '@/componentes/tarefas/AlternadorVisao'
 import { BarraFiltros } from '@/componentes/tarefas/BarraFiltros'
@@ -54,11 +55,7 @@ export default async function PainelDeGestao({ searchParams }: PageProps<'/paine
 
   return (
     <div className="page-shell relatorio">
-      <header>
-        <p className="eyebrow">Visão geral</p>
-        <h1 className="page-title mt-1">Painel de Gestão</h1>
-        <p className="mt-1 text-corpo text-texto-3 first-letter:uppercase">{dataExtenso}</p>
-      </header>
+      <CabecalhoPagina titulo="Painel de Gestão" descricao={<span className="inline-block first-letter:uppercase">{dataExtenso}</span>} />
 
       <section aria-label="Indicadores" className="grid gap-3 md:grid-cols-3">
         <Metrica icone={ClipboardList} rotulo="Tarefas no quadro" valor={arvore.length} tom="bg-marca-fundo text-marca" />

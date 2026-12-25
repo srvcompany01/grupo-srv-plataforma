@@ -1,47 +1,48 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect } from 'react'
-import { ehCampoDeTexto, rotaDoAtalho } from '@/dominio/paleta'
+import { useEffect, useRef } from 'react'
+import { ehCampoDeTexto, ESPERA_DO_G, rotaDoAtalho } from '@/dominio/paleta'
+import { alternarTemaGlobal } from './tema-cliente'
 
-export const EVENTO_ALTERNAR_BARRA = 'srv:alternar-barra'
-export const EVENTO_ABRIR_ATALHOS = 'srv:abrir-atalhos'
-export const EVENTO_ABRIR_PALETA = 'srv:abrir-paleta'
+type Acoes = { aoBuscar: () => void; aoAbrirAjuda: () => void; aoCriarTarefa: () => void; aoAlternarPainel: () => void; /** null = a pessoa não usa a Emma. */ aoAlternarEmma: (() => void) | null }
 
-/** Teclado global: ⌘/Ctrl+K paleta, ⌘/Ctrl+\ barra de espaços, "?" lista de atalhos e H/I/A/C/D para navegar (só fora de campos de texto). */
-export function AtalhosGlobais({ aoAbrirPaleta, aoAbrirAjuda }: { aoAbrirPaleta: () => void; aoAbrirAjuda: () => void }) {
+/**
+ * Teclado global. Com Ctrl/⌘: K busca, \ painel lateral, J Emma. Teclas soltas (só fora de campos, janelas e menus):
+ * C cria tarefa, E Emma, [ painel, Shift+D tema, ? ajuda e G + letra para navegar.
+ */
+export function AtalhosGlobais(acoes: Acoes) {
   const router = useRouter()
+  const atuais = useRef(acoes)
+  useEffect(() => { atuais.current = acoes })
   useEffect(() => {
+    let limiteDoG = 0
     const aoTeclar = (e: KeyboardEvent) => {
-      const comando = e.metaKey || e.ctrlKey
-      if (comando && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        aoAbrirPaleta()
+      const a = atuais.current
+      const tecla = e.key.toLowerCase()
+      const usar = (acao: () => void) => { e.preventDefault(); acao() }
+      if (e.metaKey || e.ctrlKey) {
+        if (tecla === 'k') usar(a.aoBuscar)
+        else if (tecla === '\\') usar(a.aoAlternarPainel)
+        else if (tecla === 'j' && a.aoAlternarEmma) usar(a.aoAlternarEmma)
         return
       }
-      if (comando && e.key === '\\') {
-        e.preventDefault()
-        window.dispatchEvent(new Event(EVENTO_ALTERNAR_BARRA))
-        return
+      if (e.altKey || e.repeat || e.defaultPrevented || ehCampoDeTexto(e.target as HTMLElement | null) || document.querySelector('[role="dialog"], [role="menu"], dialog[open]')) return
+      if (Date.now() < limiteDoG) {
+        limiteDoG = 0
+        const rota = rotaDoAtalho(tecla)
+        if (rota) return usar(() => router.push(rota))
       }
-      if (comando || e.altKey || ehCampoDeTexto(e.target as HTMLElement | null) || document.querySelector('[role="dialog"]')) return
-      if (e.key === '?') {
-        e.preventDefault()
-        aoAbrirAjuda()
-        return
-      }
-      const rota = rotaDoAtalho(e.key)
-      if (rota) {
-        e.preventDefault()
-        router.push(rota)
-      }
+      if (e.key === '?') usar(a.aoAbrirAjuda)
+      else if (tecla === '[') usar(a.aoAlternarPainel)
+      else if (tecla === 'd' && e.shiftKey) usar(alternarTemaGlobal)
+      else if (e.shiftKey) return
+      else if (tecla === 'g') limiteDoG = Date.now() + ESPERA_DO_G
+      else if (tecla === 'c') usar(a.aoCriarTarefa)
+      else if (tecla === 'e' && a.aoAlternarEmma) usar(a.aoAlternarEmma)
     }
-    const abrirAjuda = () => aoAbrirAjuda()
-    const abrirPaleta = () => aoAbrirPaleta()
-    window.addEventListener(EVENTO_ABRIR_PALETA, abrirPaleta)
     window.addEventListener('keydown', aoTeclar)
-    window.addEventListener(EVENTO_ABRIR_ATALHOS, abrirAjuda)
-    return () => { window.removeEventListener(EVENTO_ABRIR_PALETA, abrirPaleta); window.removeEventListener('keydown', aoTeclar); window.removeEventListener(EVENTO_ABRIR_ATALHOS, abrirAjuda) }
-  }, [aoAbrirPaleta, aoAbrirAjuda, router])
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [router])
   return null
 }

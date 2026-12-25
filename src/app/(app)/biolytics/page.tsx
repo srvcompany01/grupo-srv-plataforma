@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { LayoutDashboard, Link2, Radar, Target, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { Suspense } from 'react'
@@ -86,16 +87,10 @@ function Casca({ children, periodo, hoje, q, clientes, escolhido, aba, base, aba
 }) {
   return (
     <div className="page-shell relatorio">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="eyebrow">Captação e medição por cliente</p>
-          <h1 className="page-title mt-1">Biolytics</h1>
-        </div>
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          <SeletorCliente base={`/biolytics?aba=${escolhido ? aba : 'geral'}`} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={escolhido?.id ?? null} consultaPeriodo={q} />
-          <SeletorPeriodo base={base} periodo={periodo} hoje={hoje} />
-        </div>
-      </div>
+      <CabecalhoPagina titulo="Biolytics">
+        <SeletorCliente base={`/biolytics?aba=${escolhido ? aba : 'geral'}`} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={escolhido?.id ?? null} consultaPeriodo={q} />
+        <SeletorPeriodo base={base} periodo={periodo} hoje={hoje} />
+      </CabecalhoPagina>
       {abas && (
         <nav className="abas" aria-label="Módulos do Biolytics">
           {abas.map(({ a, rotulo, Icone, href }) => (

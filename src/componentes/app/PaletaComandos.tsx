@@ -1,65 +1,70 @@
 'use client'
 
-import { Folder, Layers, ListTodo, Moon, Search } from 'lucide-react'
+import { Keyboard, Layers, List, Moon, Search } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from '@/componentes/ui/command'
-import { itensDaNavegacao } from '@/dominio/paleta'
 import type { Navegacao } from '@/dominio/arvore-espacos'
-import { atalhosDoInicio } from './atalhos'
+import type { Modulo } from '@/dominio/modulos'
+import { itensDaNavegacao } from '@/dominio/paleta'
+import { ICONE_TELA } from './icones-modulos'
+import { PontoCliente, Tecla } from './pecas'
+import type { ClienteTopo } from './SeletorClienteTopo'
 import { alternarTemaGlobal } from './tema-cliente'
 
-/**
- * Paleta de comandos (⌘K / Ctrl+K): abre qualquer módulo, espaço ou lista digitando parte do nome, troca o tema,
- * mostra os atalhos e, com texto digitado, pesquisa tarefas (mesma busca do Painel de Gestão).
- */
-export function PaletaComandos({ aberta, aoMudar, navegacao, papel, chatNaoLidas, aoAbrirAjuda }: { aberta: boolean; aoMudar: (aberta: boolean) => void; navegacao: Navegacao; papel: string; chatNaoLidas: number; aoAbrirAjuda: () => void }) {
+/** Busca rápida (Ctrl/⌘ K): telas, clientes, espaços e listas; com texto digitado, também procura tarefas (busca do Painel de Gestão). */
+export function PaletaComandos({ aberta, aoMudar, modulos, navegacao, clientes, aoAbrirAjuda }: { aberta: boolean; aoMudar: (aberta: boolean) => void; modulos: Modulo[]; navegacao: Navegacao; clientes: ClienteTopo[]; aoAbrirAjuda: () => void }) {
   const router = useRouter()
   const [texto, setTexto] = useState('')
-  const modulos = useMemo(() => atalhosDoInicio(papel, chatNaoLidas), [papel, chatNaoLidas])
   const destinos = useMemo(() => itensDaNavegacao(navegacao), [navegacao])
-  const ir = (href: string) => {
-    aoMudar(false)
-    router.push(href)
-  }
-  const fechando = (valor: boolean) => {
+  const mudar = (valor: boolean) => {
     if (!valor) setTexto('')
     aoMudar(valor)
   }
+  const ir = (href: string) => { mudar(false); router.push(href) }
   return (
-    <CommandDialog open={aberta} onOpenChange={fechando} title="Pesquisar" description="Abra um módulo, espaço ou lista, ou pesquise tarefas." className="sm:max-w-xl">
+    <CommandDialog open={aberta} onOpenChange={mudar} title="Busca rápida" description="Abra uma tela, cliente, espaço ou lista, ou procure tarefas." className="paleta">
       <Command>
-        <CommandInput value={texto} onValueChange={setTexto} placeholder="Pesquisar módulos, espaços, listas e tarefas…" />
-        <CommandList className="max-h-96">
-          <CommandEmpty>Nada encontrado. Pressione Enter para pesquisar tarefas.</CommandEmpty>
+        <CommandInput value={texto} onValueChange={setTexto} placeholder="Buscar telas, tarefas e clientes" />
+        <CommandList>
+          <CommandEmpty>Nada encontrado. Pressione Enter para procurar nas tarefas.</CommandEmpty>
           {texto.trim() && (
-            <CommandGroup heading="Tarefas">
-              <CommandItem forceMount value={`pesquisar tarefas ${texto}`} onSelect={() => ir(`/painel-de-gestao?busca=${encodeURIComponent(texto.trim())}`)}>
-                <Search /> Pesquisar tarefas por “{texto.trim()}”
-              </CommandItem>
+            <CommandGroup heading="Tarefas" forceMount>
+              <CommandItem forceMount value={`procurar tarefas ${texto}`} onSelect={() => ir(`/painel-de-gestao?busca=${encodeURIComponent(texto.trim())}`)}><Search /> Procurar tarefas com “{texto.trim()}”</CommandItem>
             </CommandGroup>
           )}
-          <CommandGroup heading="Ir para">
-            {modulos.map(({ id, href, rotulo, Icone }) => (
-              <CommandItem key={id} value={`ir ${rotulo}`} onSelect={() => ir(href)}><Icone /> {rotulo}</CommandItem>
-            ))}
+          <CommandGroup heading="Telas">
+            {modulos.flatMap((m) => m.telas.map((t) => {
+              const Icone = ICONE_TELA[t.id]
+              return <CommandItem key={t.id} value={`${t.rotulo} ${m.nome}`} onSelect={() => ir(t.href)}><Icone /> <span className="min-w-0 flex-1 truncate">{t.rotulo}</span><span className="truncate text-xs text-faint">{m.nome}</span></CommandItem>
+            }))}
           </CommandGroup>
+          {clientes.length > 0 && (
+            <CommandGroup heading="Clientes">
+              {clientes.map((c) => <CommandItem key={c.id} value={`${c.nome} cliente ${c.id}`} onSelect={() => ir(`/clientes/${c.id}`)}><PontoCliente cor={c.cor} /> <span className="truncate">{c.nome}</span></CommandItem>)}
+            </CommandGroup>
+          )}
           {destinos.length > 0 && (
             <CommandGroup heading="Espaços e listas">
               {destinos.map((d) => (
-                <CommandItem key={`${d.tipo}:${d.id}`} value={`${d.rotulo} ${d.contexto}`} onSelect={() => ir(d.href)}>
-                  {d.tipo === 'espaco' ? <Layers /> : d.contexto.includes('/') ? <ListTodo /> : <Folder />}
-                  <span className="truncate">{d.rotulo}</span>
-                  {d.contexto && <span className="ml-auto truncate pl-3 text-legenda text-texto-3">{d.contexto}</span>}
+                <CommandItem key={`${d.tipo}:${d.id}`} value={`${d.rotulo} ${d.contexto} ${d.id}`} onSelect={() => ir(d.href)}>
+                  {d.tipo === 'espaco' ? <Layers /> : <List />}
+                  <span className="min-w-0 flex-1 truncate">{d.rotulo}</span>
+                  {d.contexto && <span className="truncate text-xs text-faint">{d.contexto}</span>}
                 </CommandItem>
               ))}
             </CommandGroup>
           )}
           <CommandGroup heading="Ações">
-            <CommandItem value="alternar tema claro escuro noturno" onSelect={() => { alternarTemaGlobal(); aoMudar(false) }}><Moon /> Alternar tema claro/escuro</CommandItem>
-            <CommandItem value="atalhos de teclado ajuda" onSelect={() => { aoMudar(false); aoAbrirAjuda() }}>Atalhos de teclado <CommandShortcut>?</CommandShortcut></CommandItem>
+            <CommandItem value="alternar tema claro escuro noturno" onSelect={() => { alternarTemaGlobal(); mudar(false) }}><Moon /> Alternar tema claro e escuro</CommandItem>
+            <CommandItem value="atalhos de teclado ajuda" onSelect={() => { mudar(false); aoAbrirAjuda() }}><Keyboard /> Atalhos de teclado <CommandShortcut>?</CommandShortcut></CommandItem>
           </CommandGroup>
         </CommandList>
+        <div className="flex gap-3 border-t border-line px-4 py-2 text-xs text-faint max-md:hidden">
+          <span className="flex items-center gap-1"><Tecla>↑</Tecla><Tecla>↓</Tecla> navegar</span>
+          <span className="flex items-center gap-1"><Tecla>Enter</Tecla> abrir</span>
+          <span className="flex items-center gap-1"><Tecla>Esc</Tecla> fechar</span>
+        </div>
       </Command>
     </CommandDialog>
   )

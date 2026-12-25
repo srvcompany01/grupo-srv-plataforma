@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { FileText, Mic, NotebookPen } from 'lucide-react'
 import Link from 'next/link'
 import { Modulo } from '@/componentes/Modulo'
@@ -27,10 +28,7 @@ export default async function Reunioes() {
 
   return (
     <div className="page-shell">
-      <div>
-        <p className="eyebrow">Notetaker</p>
-        <h1 className="page-title mt-1">Reuniões</h1>
-      </div>
+      <CabecalhoPagina titulo="Reuniões" />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Modulo icone={Mic} titulo="Nova reunião" descricao="Grave a reunião (presencial ou online) ou envie a gravação; a IA escreve a ata com resumo, decisões e próximos passos">
           {notetakerConfigurado() ? (

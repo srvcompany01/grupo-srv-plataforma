@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { AlertTriangle, BarChart3, CalendarClock, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock, Columns3, ExternalLink, Hourglass, List, Video } from 'lucide-react'
 import Link from 'next/link'
 import { Suspense } from 'react'
@@ -228,20 +229,14 @@ export default async function Agendamentos({ searchParams }: PageProps<'/agendam
 
   return (
     <div className="page-shell">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="eyebrow">Conteúdo</p>
-          <h1 className="page-title mt-1">Posts</h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <nav className="segmentos" aria-label="Visão">
-            <Link href={url({ visao: 'lista' })} data-ativo={(visao === 'lista') || undefined}><List className="h-3.5 w-3.5" /> Lista</Link>
-            <Link href={url({ visao: 'kanban' })} data-ativo={(visao === 'kanban') || undefined}><Columns3 className="h-3.5 w-3.5" /> Kanban</Link>
-            <Link href={url({ visao: 'calendario' })} data-ativo={(visao === 'calendario') || undefined}><CalendarDays className="h-3.5 w-3.5" /> Calendário</Link>
-          </nav>
-          {listaConteudo[0] && <NovoPostDialog listaId={listaConteudo[0].id} maes={maes} clientes={todosClientes.filter((c) => !c.interno && c.status !== 'encerrado').map((c) => ({ id: c.id, nome: c.nome }))} />}
-        </div>
-      </div>
+      <CabecalhoPagina titulo="Agendamentos">
+        <nav className="segmentos" aria-label="Visão">
+          <Link href={url({ visao: 'lista' })} data-ativo={(visao === 'lista') || undefined}><List className="h-3.5 w-3.5" /> Lista</Link>
+          <Link href={url({ visao: 'kanban' })} data-ativo={(visao === 'kanban') || undefined}><Columns3 className="h-3.5 w-3.5" /> Kanban</Link>
+          <Link href={url({ visao: 'calendario' })} data-ativo={(visao === 'calendario') || undefined}><CalendarDays className="h-3.5 w-3.5" /> Calendário</Link>
+        </nav>
+        {listaConteudo[0] && <NovoPostDialog listaId={listaConteudo[0].id} maes={maes} clientes={todosClientes.filter((c) => !c.interno && c.status !== 'encerrado').map((c) => ({ id: c.id, nome: c.nome }))} />}
+      </CabecalhoPagina>
       <p className="text-rotulo text-texto-3">{proximos.length} para sair · {esperandoCliente.length} com o cliente · {atencao.length} pedindo atenção</p>
       {clientes.length > 1 && (
         <nav className="flex flex-wrap gap-1.5" aria-label="Filtrar por cliente">

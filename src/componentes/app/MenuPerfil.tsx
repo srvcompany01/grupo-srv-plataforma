@@ -1,35 +1,45 @@
 'use client'
 
-import { Keyboard, LogOut } from 'lucide-react'
+import { Check, ChevronDown, Keyboard, LogOut, Monitor, Moon, Sun, UserCog } from 'lucide-react'
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
 import { sair } from '@/app/(auth)/login/acoes'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/componentes/ui/dropdown-menu'
-import { EVENTO_ABRIR_ATALHOS } from './AtalhosGlobais'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from '@/componentes/ui/dropdown-menu'
+import type { ModoTema } from '@/dominio/tema-lateral'
+import { iniciais } from './pecas'
+import { definirTema, EVENTO_TEMA } from './tema-cliente'
 
-/** Perfil de quem está logado: avatar (e nome, quando cabe) que abre o menu com o cargo e o botão Sair. */
-export function MenuPerfil({ nome, papel, lado = 'right', comNome = false, className = '', estilo }: { nome: string; papel: string; lado?: 'right' | 'top'; comNome?: boolean; className?: string; estilo?: React.CSSProperties }) {
+const TEMAS = [{ modo: 'claro', rotulo: 'Claro', Icone: Sun }, { modo: 'escuro', rotulo: 'Escuro', Icone: Moon }, { modo: 'sistema', rotulo: 'Igual ao aparelho', Icone: Monitor }] as const
+const CARGO: Record<string, string> = { admin: 'Administrador', gestor: 'Gestor', membro: 'Membro' }
+
+/** Perfil de quem está logado: nome e cargo, tema (claro, escuro ou igual ao aparelho), atalhos e Sair. */
+export function MenuPerfil({ nome, papel, tema, aoAbrirAjuda }: { nome: string; papel: string; tema: ModoTema; aoAbrirAjuda: () => void }) {
+  const [modo, setModo] = useState(tema)
+  useEffect(() => {
+    const ouvir = (e: Event) => setModo((e as CustomEvent<ModoTema>).detail)
+    window.addEventListener(EVENTO_TEMA, ouvir)
+    return () => window.removeEventListener(EVENTO_TEMA, ouvir)
+  }, [])
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label={`Conta de ${nome}`} className={className} style={estilo}>
-        <span style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--acento)', color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{(nome || '?').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()}</span>
-        {comNome && (
-          <span className="min-w-0 flex-1 text-left">
-            <span className="block truncate text-rotulo font-semibold text-lat-fg">{nome}</span>
-            <span className="block truncate text-legenda capitalize text-lat-3">{papel}</span>
-          </span>
-        )}
+      <DropdownMenuTrigger aria-label={`Conta de ${nome}`} className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-1 hover:bg-hover max-md:h-10">
+        <span aria-hidden="true" className="relative flex size-[26px] items-center justify-center rounded-full bg-tint text-[10px] font-semibold text-tint-ink">{iniciais(nome)}<span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-surface bg-ok" /></span>
+        <ChevronDown size={13} aria-hidden="true" className="text-faint max-md:hidden" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent side={lado} align="end" className="w-56">
-        <DropdownMenuLabel className="space-y-0.5">
-          <p className="truncate text-corpo font-semibold text-texto">{nome}</p>
-          <p className="truncate text-legenda font-normal capitalize text-texto-3">{papel}</p>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel>
+          <p className="truncate text-sm font-semibold text-ink">{nome}</p>
+          <p className="truncate text-xs text-muted">{CARGO[papel] ?? papel}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => window.dispatchEvent(new Event(EVENTO_ABRIR_ATALHOS))}><Keyboard className="h-4 w-4" aria-hidden="true" /> Atalhos de teclado</DropdownMenuItem>
-        <form action={sair}>
-          <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-corpo text-texto-2 outline-none transition hover:bg-hover hover:text-texto focus-visible:bg-hover">
-            <LogOut className="h-4 w-4" aria-hidden="true" /> Sair
-          </button>
-        </form>
+        <DropdownMenuLabel>Tema</DropdownMenuLabel>
+        {TEMAS.map(({ modo: m, rotulo, Icone }) => (
+          <DropdownMenuItem key={m} role="menuitemradio" aria-checked={modo === m} onSelect={() => definirTema(m)}><Icone aria-hidden="true" /> {rotulo}{modo === m && <Check aria-hidden="true" className="ml-auto" />}</DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        {papel === 'admin' && <DropdownMenuItem asChild><Link href="/config/usuarios"><UserCog aria-hidden="true" /> Gerenciar membros</Link></DropdownMenuItem>}
+        <DropdownMenuItem onSelect={aoAbrirAjuda}><Keyboard aria-hidden="true" /> Atalhos de teclado <DropdownMenuShortcut>?</DropdownMenuShortcut></DropdownMenuItem>
+        <form action={sair}><button><LogOut aria-hidden="true" /> Sair</button></form>
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -1,5 +1,5 @@
-.pagina { display: flex; flex-direction: column; gap: 18px; min-width: 0; min-height: 100%; padding: 28px max(32px, calc((100% - 1416px) / 2)) 48px; background: var(--bg-pagina); }
+.pagina { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 100%; padding: 12px 20px 24px; background: var(--bg-pagina); }
 .conteudo { min-width: 0; }
 @media (max-width: 600px) {
-  .pagina { padding: 18px 16px 88px; gap: 16px; }
+  .pagina { padding: 12px 12px 24px; }
       }

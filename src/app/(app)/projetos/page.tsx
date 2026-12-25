@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { Briefcase } from 'lucide-react'
 import { EstadoVazio } from '@/componentes/EstadoVazio'
 import { exigirEquipe } from '@/infra/supabase/sessao'
@@ -17,10 +18,7 @@ export default async function Projetos({ searchParams }: PageProps<'/projetos'>)
 
   return (
     <div className="page-shell relatorio">
-      <div>
-        <p className="eyebrow">Acompanhamento</p>
-        <h1 className="page-title mt-1">Projetos</h1>
-      </div>
+      <CabecalhoPagina titulo="Projetos" />
       <EstadoVazio
         icone={Briefcase}
         titulo="Os projetos ainda não foram configurados"

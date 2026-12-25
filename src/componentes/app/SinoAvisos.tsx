@@ -9,10 +9,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/componentes/ui/popove
 import { rotuloContagem, tempoRelativo } from '@/dominio/formatar'
 import { criarClienteNavegador } from '@/infra/supabase/navegador'
 import type { Aviso } from '@/servicos/avisos'
-import { AtSign, TriangleAlert } from 'lucide-react'
-import { Ic } from './Ic'
+import { Bell, TriangleAlert } from 'lucide-react'
+import { Contagem } from './pecas'
 
-export function SinoAvisos({ avisos, naoLidos, euId, variante = 'topo', ouvir = true }: { /** false = só mostra a lista (a outra cópia do sino já escuta e avisa em tempo real). */ ouvir?: boolean; avisos: Aviso[]; naoLidos: number; euId: string; /** `dock` = botão da barra de navegação (painel abre ao lado). */ variante?: 'topo' | 'dock' }) {
+export function SinoAvisos({ avisos, naoLidos, euId }: { avisos: Aviso[]; naoLidos: number; euId: string }) {
   const router = useRouter()
   const [aberto, setAberto] = useState(false)
   const [agora, setAgora] = useState(() => Date.now())
@@ -24,7 +24,6 @@ export function SinoAvisos({ avisos, naoLidos, euId, variante = 'topo', ouvir = 
 
   // Novo aviso para esta pessoa: atualiza o layout e avisa na hora.
   useEffect(() => {
-    if (!ouvir) return
     const sb = criarClienteNavegador()
     const canal = sb
       .channel(`avisos-${euId}-${idCanal}`)
@@ -42,7 +41,7 @@ export function SinoAvisos({ avisos, naoLidos, euId, variante = 'topo', ouvir = 
     return () => {
       void sb.removeChannel(canal)
     }
-  }, [euId, idCanal, router, ouvir])
+  }, [euId, idCanal, router])
 
   function abrir(a: Aviso) {
     setAberto(false)
@@ -60,34 +59,35 @@ export function SinoAvisos({ avisos, naoLidos, euId, variante = 'topo', ouvir = 
         if (v) setAgora(Date.now())
       }}
     >
-      <PopoverTrigger className="cs-sino" aria-label={selo ? `Avisos (${naoLidos} não lidos)` : 'Avisos'} style={variante === 'dock' ? undefined : { padding: 0 }}>
-        <Ic n="notifications" s={variante === 'dock' ? 22 : 18} />
-        {selo && <span />}
+      <PopoverTrigger title="Avisos" aria-label={selo ? `Avisos (${naoLidos} não lidos)` : 'Avisos'} className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-ink max-md:size-10">
+        <Bell size={17} aria-hidden="true" />
+        <Contagem n={naoLidos} />
       </PopoverTrigger>
-      <PopoverContent side={variante === 'dock' ? 'right' : 'bottom'} align="end" className="cs-avisos">
-        <div>
-          <p>Alertas</p>
-          <div role="tablist">
-            <button type="button" role="tab" aria-selected={!soNovos} data-on={!soNovos || undefined} onClick={() => setSoNovos(false)}>Todos</button>
-            <button type="button" role="tab" aria-selected={soNovos} data-on={soNovos || undefined} onClick={() => setSoNovos(true)}>Não lidos</button>
+      <PopoverContent align="end" className="w-80 p-1.5">
+        <div className="flex items-center gap-2 p-1.5">
+          <div role="group" aria-label="Quais avisos" className="segmentos">
+            <button type="button" aria-pressed={!soNovos} onClick={() => setSoNovos(false)}>Todos</button>
+            <button type="button" aria-pressed={soNovos} onClick={() => setSoNovos(true)}>Não lidos</button>
           </div>
+          <button type="button" disabled={pendente || naoLidos === 0} onClick={() => iniciar(async () => void avisar(await marcarTodosAvisosLidosAcao()))} className="botao botao-fantasma botao-mini ml-auto">Marcar como lidos</button>
         </div>
         {lista.length === 0 ? (
-          <p>{soNovos ? 'Nenhum aviso novo.' : 'Nenhum aviso por enquanto.'}</p>
+          <div className="px-3 py-6 text-center"><p className="font-semibold">Tudo em dia</p><p className="mt-0.5 text-muted">{soNovos ? 'Você não tem avisos sem ler.' : 'Nenhum aviso por enquanto.'}</p></div>
         ) : (
-          <div>
+          <div className="max-h-96 overflow-y-auto">
             {lista.map((a) => (
-              <button key={a.id} type="button" disabled={pendente} onClick={() => abrir(a)} data-nova={!a.lido || undefined}>
-                <span data-erro={a.mensagem ? true : undefined}>{a.mensagem ? <TriangleAlert size={18} strokeWidth={1.6} /> : <AtSign size={18} strokeWidth={1.6} />}</span>
-                <span>
-                  <span>{a.mensagem ?? `${a.atorNome || 'Alguém'} mencionou você em ${a.onde}`}</span>
+              <button key={a.id} type="button" disabled={pendente} onClick={() => abrir(a)} className="flex w-full gap-2 rounded-lg p-2 text-left hover:bg-hover">
+                <span aria-hidden="true" className={`mt-1.5 size-2 shrink-0 rounded-full ${a.lido ? '' : 'bg-action'}`} />
+                <span className="min-w-0 flex-1">
+                  <span className={`block break-words ${a.lido ? '' : 'font-semibold'}`}>{a.mensagem ?? `${a.atorNome || 'Alguém'} mencionou você`}</span>
+                  {!a.mensagem && a.onde && <span className="block truncate text-muted">{a.onde}</span>}
+                  <span suppressHydrationWarning className="block text-xs text-faint">{tempoRelativo(a.criadoEm, agora)}{a.lido ? '' : ' · não lido'}</span>
                 </span>
-                <span>{!a.lido && <span />}{tempoRelativo(a.criadoEm, agora)}</span>
+                {a.mensagem && <TriangleAlert size={15} aria-label="Alerta do sistema" className="mt-0.5 shrink-0 text-warn" />}
               </button>
             ))}
           </div>
         )}
-        <button type="button" disabled={pendente || naoLidos === 0} onClick={() => iniciar(async () => void avisar(await marcarTodosAvisosLidosAcao()))}>Marcar todos como lidos</button>
       </PopoverContent>
     </Popover>
   )

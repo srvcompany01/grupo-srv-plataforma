@@ -13,7 +13,7 @@ export default async function Redes() {
   const clientes = (await listarClientes(sb)).filter((c) => !c.interno && c.status !== 'encerrado')
   return (
     <div className="page-shell">
-      <CabecalhoPagina assunto="Canais" titulo="Redes sociais" descricao="Cada rede com suas funções e relatórios. As que ainda não estão conectadas já têm o espaço pronto." />
+      <CabecalhoPagina titulo="Redes sociais" descricao="Cada rede com suas funções e relatórios. As que ainda não estão conectadas já têm o espaço pronto." />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {REDES.map((r) => {
           const n = clientes.filter((c) => ligadaNoCliente(c, r.slug)).length

@@ -11,7 +11,7 @@ export default async function PaginaQuadros() {
   const telas = await listarTelas(sb, 'quadro')
   return (
     <div className="page-shell">
-      <CabecalhoPagina assunto="Estratégia" titulo="Quadros" />
+      <CabecalhoPagina titulo="Quadros brancos" />
       <main className="space-y-4">
         <ListaTelas tipo="quadro" telas={telas} euId={eu.id} />
       </main>

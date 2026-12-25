@@ -30,6 +30,7 @@ export const lerCorBarra = (valor: string | undefined): string => (valor ? norma
 /**
  * Variáveis da faixa a partir da cor de fundo. Os ícones ficam vermelhos quando enxergam bem sobre a cor
  * (contraste ≥ 3); senão trocam para branco ou preto, o que der mais contraste. O item ativo inverte: ladrilho na cor do ícone.
+ * No degradê padrão o item ativo é um ladrilho branco translúcido com contorno, como no design aprovado.
  */
 export function variaveisBarra(fundo: string): Record<string, string> {
   if (fundo === COR_BARRA_PADRAO)
@@ -37,9 +38,10 @@ export function variaveisBarra(fundo: string): Record<string, string> {
       '--faixa-fundo': DEGRADE_PADRAO,
       '--faixa-solida': fundo,
       '--faixa-icone': BRANCO,
-      '--faixa-hover': 'rgba(255, 255, 255, .16)',
-      '--faixa-ativo': BRANCO,
-      '--faixa-ativo-icone': fundo,
+      '--faixa-hover': 'rgba(255, 255, 255, .14)',
+      '--faixa-ativo': 'rgba(255, 255, 255, .22)',
+      '--faixa-ativo-icone': BRANCO,
+      '--faixa-anel': 'rgba(255, 255, 255, .35)',
       '--faixa-aviso': BRANCO,
     }
   const icone = contraste(fundo, VERMELHO) >= 3 ? VERMELHO : melhor(fundo, [BRANCO, PRETO])
@@ -51,6 +53,7 @@ export function variaveisBarra(fundo: string): Record<string, string> {
     '--faixa-hover': `color-mix(in srgb, ${icone} 16%, ${fundo})`,
     '--faixa-ativo': ativo,
     '--faixa-ativo-icone': melhor(ativo, [BRANCO, PRETO]),
+    '--faixa-anel': 'transparent',
     '--faixa-aviso': melhor(fundo, [BRANCO, PRETO]),
   }
 }

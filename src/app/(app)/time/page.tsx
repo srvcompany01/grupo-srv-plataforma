@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { BarChart3, Smile, UsersRound } from 'lucide-react'
 import Link from 'next/link'
 import { Avatar } from '@/componentes/Avatar'
@@ -37,8 +38,7 @@ export default async function Time({ searchParams }: PageProps<'/time'>) {
   if (!quadro) {
     return (
       <div className="page-shell relatorio">
-        <p className="eyebrow">Equipe</p>
-        <h1 className="page-title mt-1">Time</h1>
+        <CabecalhoPagina titulo="Time" />
         <p className="rounded-lg border border-aviso-fundo bg-aviso-fundo/40 px-3 py-2 text-rotulo text-aviso-forte">Falta rodar a migração do Time (20261022000049_time_e_collab.sql) no Supabase.</p>
       </div>
     )
@@ -61,10 +61,7 @@ export default async function Time({ searchParams }: PageProps<'/time'>) {
   return (
     <div className="page-shell relatorio">
       <AtualizarSozinho />
-      <div>
-        <p className="eyebrow">Equipe</p>
-        <h1 className="page-title mt-1">Time</h1>
-      </div>
+      <CabecalhoPagina titulo="Time" />
 
       <Modulo icone={Smile} titulo="Meu status" descricao="Avise o time quando estiver em reunião, no intervalo ou fora; com prazo, volta sozinho para Disponível">
         <MeuStatus status={meu?.status ?? 'disponivel'} texto={meu?.statusTexto ?? ''} />

@@ -49,7 +49,7 @@ export default async function Insights({ searchParams }: PageProps<'/insights'>)
   return (
     <div className="ins">
       <div className="ins-topo">
-      <CabecalhoPagina assunto="Redes sociais" titulo="Insights">
+      <CabecalhoPagina titulo="Insights">
         <SeletorCliente social base={aba === 'geral' ? '/insights' : `/insights?aba=${aba}`} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={escolhido?.id ?? null} consultaPeriodo={consultaPeriodo(periodo)} />
         <span className="hidden whitespace-nowrap text-[12px] xl:inline" style={{ color: 'var(--ins-suave)' }}>{periodo.atalho === 'hoje' ? 'dados de hoje, ao vivo' : 'atualiza a cada hora'}</span>
         {aba === 'geral' && <SeletorPeriodo base={escolhido ? `/insights?cliente=${escolhido.id}` : '/insights'} periodo={periodo} hoje={hoje} />}

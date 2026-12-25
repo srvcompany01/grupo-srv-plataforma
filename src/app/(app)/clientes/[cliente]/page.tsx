@@ -109,7 +109,7 @@ export default async function Cliente({ params, searchParams }: PageProps<'/clie
 
   return (
     <div className="cd page-shell">
-      <CabecalhoPagina assunto={<Link href="/clientes" className="hover:underline">Clientes</Link>} titulo={cliente.nome}>
+      <CabecalhoPagina trilha={<Link href="/clientes" className="hover:underline">Clientes</Link>} titulo={cliente.nome}>
         <span className="ins-selo" data-tom="neutro">{ROTULO_STATUS_CLIENTE[cliente.status]}</span>
       </CabecalhoPagina>
       <div className="cd-corpo">

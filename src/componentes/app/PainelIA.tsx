@@ -3,6 +3,10 @@
 import { ArrowUp, Brain, Maximize2, Mic, Minimize2, Sparkles, X } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
+import { BotaoIcone } from './pecas'
+
+const BALAO = 'max-w-[85%] break-words rounded-xl px-3 py-2'
+const FICHA = 'min-h-7 rounded-full border border-line px-2.5 text-left text-xs text-muted hover:bg-hover hover:text-ink'
 
 type Mensagem = { role: 'user' | 'assistant'; content: string }
 
@@ -24,11 +28,17 @@ function criarReconhecimento(): ReconhecimentoVoz | null {
   return Classe ? new Classe() : null
 }
 
-/** As escolhas do painel (Pensar e tamanho) ficam no navegador e são lidas quando ele abre. */
-function lerPreferencias(definirPensar: (v: boolean) => void, definirGrande: (v: boolean) => void) {
+/** As escolhas do painel (Pensar e tamanho) ficam no navegador. */
+function lerPreferencia(chave: string): boolean {
   try {
-    definirPensar(localStorage.getItem('srv-ia-pensar') === '1')
-    definirGrande(localStorage.getItem('srv-ia-grande') === '1')
+    return typeof window !== 'undefined' && localStorage.getItem(chave) === '1'
+  } catch {
+    return false
+  }
+}
+function guardarPreferencia(chave: string, valor: boolean) {
+  try {
+    localStorage.setItem(chave, valor ? '1' : '0')
   } catch {}
 }
 type Proposta = { id: string; nome: string; argumentos: Record<string, unknown>; resumo: string }
@@ -63,7 +73,7 @@ function TextoFormatado({ texto }: { texto: string }) {
 }
 
 /** Se o painel falhar ao desenhar, só ele cai: a plataforma continua de pé e o motivo aparece na tela. */
-class ProtegePainel extends Component<{ children: ReactNode }, { erro: Error | null }> {
+class ProtegePainel extends Component<{ children: ReactNode; aberto: boolean; aoFechar: () => void }, { erro: Error | null }> {
   state = { erro: null as Error | null }
   static getDerivedStateFromError(erro: Error) {
     return { erro }
@@ -72,64 +82,48 @@ class ProtegePainel extends Component<{ children: ReactNode }, { erro: Error | n
     console.error('Painel da IA', erro)
   }
   render() {
-    if (!this.state.erro) return this.props.children
+    if (!this.state.erro || !this.props.aberto) return this.props.children
     return (
-      <section className="fixed bottom-4 right-4 z-40 w-[22rem] max-w-[calc(100vw-2rem)] space-y-2 rounded-2xl bg-white p-4 shadow-flutuante ring-1 ring-black/10">
-        <p className="text-corpo font-semibold text-perigo">A Emma encontrou um problema</p>
-        <p className="break-words text-legenda text-texto-2">{this.state.erro.message}</p>
-        <button type="button" onClick={() => this.setState({ erro: null })} className="botao botao-primario">Tentar de novo</button>
-      </section>
+      <aside role="alert" className="flex w-[21rem] shrink-0 flex-col items-start gap-2 border-l border-line bg-surface p-3 max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:shadow-pop max-md:w-full">
+        <p className="font-semibold text-bad">A Emma encontrou um problema</p>
+        <p className="break-words text-xs text-muted">{this.state.erro.message}</p>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => this.setState({ erro: null })} className="botao botao-primario">Tentar de novo</button>
+          <button type="button" onClick={() => { this.setState({ erro: null }); this.props.aoFechar() }} className="botao">Fechar</button>
+        </div>
+      </aside>
     )
   }
 }
 
-export function PainelIA() {
+type Props = { aberto: boolean; aoFechar: () => void }
+
+/** Emma, a assistente da plataforma, ao lado do conteúdo. Consulta e, com confirmação, cria tarefas e documentos. */
+export function PainelIA(props: Props) {
   return (
-    <ProtegePainel>
-      <PainelIAInterno />
+    <ProtegePainel {...props}>
+      <PainelIAInterno {...props} />
     </ProtegePainel>
   )
 }
 
-export const EVENTO_ABRIR_IA = 'srv:abrir-ia'
-
-/** Emma, a assistente da plataforma: botão flutuante (ou Ctrl/Cmd+J). Consulta e, com confirmação, cria tarefas e documentos. */
-function PainelIAInterno() {
+/** Fica montado mesmo fechado (sem desenhar nada), para a conversa não se perder ao fechar e abrir. */
+function PainelIAInterno({ aberto, aoFechar }: Props) {
   const caminho = usePathname()
   const router = useRouter()
-  const [aberto, setAberto] = useState(false)
   const [mensagens, setMensagens] = useState<Mensagem[]>([])
   const [texto, setTexto] = useState('')
   const [carregando, setCarregando] = useState(false)
   const [propostas, setPropostas] = useState<Proposta[] | null>(null)
   const [andamento, setAndamento] = useState<string | null>(null)
-  const [pensar, setPensar] = useState(false)
-  const [grande, setGrande] = useState(false)
+  const [pensar, setPensar] = useState(() => lerPreferencia('srv-ia-pensar'))
+  const [grande, setGrande] = useState(() => lerPreferencia('srv-ia-grande'))
   const [ouvindo, setOuvindo] = useState(false)
   const [avisoVoz, setAvisoVoz] = useState<string | null>(null)
   const voz = useRef<ReconhecimentoVoz | null>(null)
   const campoRef = useRef<HTMLTextAreaElement>(null)
   const fim = useRef<HTMLDivElement>(null)
 
-  const abrir = () => {
-    lerPreferencias(setPensar, setGrande)
-    setAberto(true)
-  }
-  useEffect(() => {
-    const atalho = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
-        e.preventDefault()
-        setAberto((a) => {
-          if (!a) lerPreferencias(setPensar, setGrande)
-          return !a
-        })
-      }
-    }
-    const abrir = () => setAberto((a) => { if (!a) lerPreferencias(setPensar, setGrande); return true })
-    document.addEventListener('keydown', atalho)
-    window.addEventListener(EVENTO_ABRIR_IA, abrir)
-    return () => { document.removeEventListener('keydown', atalho); window.removeEventListener(EVENTO_ABRIR_IA, abrir) }
-  }, [])
   // Chaves de propósito: o efeito não pode devolver nada (se o navegador devolver uma Promise, o React tenta chamá-la e a página cai).
   useEffect(() => {
     fim.current?.scrollIntoView({ block: 'end' })
@@ -224,116 +218,76 @@ function PainelIAInterno() {
     }
   }
 
-  if (!aberto) {
-    return (
-      <button type="button" onClick={abrir} title="Emma, a assistente da Grupo SRV (Ctrl+J)" aria-label="Abrir a Emma, assistente da Grupo SRV" className="fixed bottom-4 right-4 z-40 flex h-11 w-11 max-md:hidden items-center justify-center rounded-full bg-petroleo text-claro shadow-flutuante transition hover:bg-petroleo-700">
-        <Sparkles className="h-5 w-5" />
-      </button>
-    )
-  }
+  const fechar = () => { voz.current?.stop(); aoFechar() }
+  const vazio = mensagens.length === 0
+  if (!aberto) return null
   return (
-    <section
+    <aside
       aria-label="Emma, assistente da Grupo SRV"
-      className={`fixed bottom-4 right-4 z-[60] flex max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl bg-white shadow-flutuante ring-1 ring-black/10 transition-[width,height] ${grande ? 'h-[calc(100dvh-2rem)] w-[56rem]' : 'h-[42rem] w-[30rem]'}`}
+      onKeyDown={(e) => { if (e.key === 'Escape' && !e.nativeEvent.isComposing) { e.stopPropagation(); fechar() } }}
+      className={`no-print flex min-h-0 shrink-0 flex-col border-l border-line bg-surface max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:shadow-pop ${grande ? 'w-[min(56rem,60vw)] max-lg:w-full' : 'w-[21rem] max-md:w-full'}`}
     >
-      <header className="flex items-center gap-2 px-4 py-3">
-        <Sparkles className="h-4 w-4 text-marca" />
-        <h2 className="flex-1 text-destaque font-semibold">Emma <span className="font-normal text-texto-3">· assistente da Grupo SRV</span></h2>
-        <button
-          type="button"
-          aria-label={grande ? 'Diminuir o painel' : 'Ampliar o painel'}
-          title={grande ? 'Diminuir' : 'Ampliar'}
-          onClick={() => {
-            setGrande(!grande)
-            try {
-              localStorage.setItem('srv-ia-grande', grande ? '0' : '1')
-            } catch {}
-          }}
-          className="botao botao-fantasma botao-icone botao-mini"
-        >
-          {grande ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-        </button>
-        <button type="button" aria-label="Fechar" onClick={() => { voz.current?.stop(); setAberto(false) }} className="botao botao-fantasma botao-icone botao-mini"><X className="h-4 w-4" /></button>
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line pl-3 pr-2">
+        <span aria-hidden="true" className="rail-gradient flex size-7 items-center justify-center rounded-lg text-white"><Sparkles size={15} /></span>
+        <h2 className="min-w-0 flex-1 font-semibold">Emma</h2>
+        <BotaoIcone rotulo={grande ? 'Diminuir o painel' : 'Ampliar o painel'} icone={grande ? Minimize2 : Maximize2} tamanho={15} onClick={() => { setGrande(!grande); guardarPreferencia('srv-ia-grande', !grande) }} className="max-md:hidden" />
+        <BotaoIcone rotulo="Fechar a Emma" icone={X} onClick={fechar} />
       </header>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-2">
-        {mensagens.length === 0 && (
-          <div className="space-y-2">
-            <p className="text-corpo text-texto-2">Oi, eu sou a Emma! Posso consultar tarefas, listas, clientes e documentos, e criar tarefas e documentos para você. Antes de gravar qualquer coisa, eu mostro o que vou fazer e espero a sua confirmação.</p>
-            {SUGESTOES.map((s) => (
-              <button key={s} type="button" onClick={() => void enviar(s)} className="block w-full rounded-lg bg-fundo px-3 py-2 text-left text-rotulo text-texto-2 hover:bg-hover">{s}</button>
-            ))}
-          </div>
-        )}
+      <div role="log" aria-label="Conversa com a Emma" className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3">
+        {vazio && <div className={`${BALAO} self-start bg-subtle`}>Oi, eu sou a Emma! Posso consultar tarefas, listas, clientes e documentos, e criar tarefas e documentos para você. Antes de gravar qualquer coisa, eu mostro o que vou fazer e espero a sua confirmação.</div>}
         {mensagens.map((m, i) => (
-          <div key={i} className={m.role === 'user' ? 'flex justify-end' : 'flex'}>
-            <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-corpo ${m.role === 'user' ? 'whitespace-pre-wrap bg-petroleo text-claro' : 'bg-fundo text-texto'}`}>
-              {m.role === 'user' ? comoTexto(m.content) : <TextoFormatado texto={comoTexto(m.content)} />}
-            </div>
+          <div key={i} className={`${BALAO} ${m.role === 'user' ? 'self-end whitespace-pre-wrap bg-action text-white' : 'self-start bg-subtle'}`}>
+            <span className="sr-only">{m.role === 'user' ? 'Você: ' : 'Emma: '}</span>
+            {m.role === 'user' ? comoTexto(m.content) : <TextoFormatado texto={comoTexto(m.content)} />}
           </div>
         ))}
         {propostas && (
-          <div className="space-y-2 rounded-xl bg-aviso-fundo p-3 text-corpo">
-            <p className="font-semibold text-texto">Confirma estas ações?</p>
-            <ul className="list-disc space-y-1 pl-5 text-rotulo text-texto-2">{propostas.map((p) => <li key={p.id}>{p.resumo}</li>)}</ul>
-            <div className="flex gap-2">
+          <div className="flex flex-col gap-2 rounded-xl border border-line-strong p-3">
+            <p className="font-semibold">Confirma estas ações?</p>
+            <ul className="list-disc space-y-1 pl-5 text-muted">{propostas.map((p) => <li key={p.id}>{p.resumo}</li>)}</ul>
+            <div className="flex flex-wrap gap-2">
               <button type="button" disabled={!!andamento} onClick={() => void confirmar()} className="botao botao-primario">{andamento ?? 'Confirmar e executar'}</button>
-              <button type="button" disabled={!!andamento} onClick={() => { setPropostas(null); setMensagens((m) => [...m, { role: 'assistant', content: 'Cancelado. Nada foi alterado.' }]) }} className="botao botao-fantasma">Cancelar</button>
+              <button type="button" disabled={!!andamento} onClick={() => { setPropostas(null); setMensagens((m) => [...m, { role: 'assistant', content: 'Cancelado. Nada foi alterado.' }]) }} className="botao">Cancelar</button>
             </div>
           </div>
         )}
-        {carregando && <p className="text-legenda text-texto-3">Consultando a plataforma…</p>}
+        {carregando && <p role="status" className="text-xs text-faint">Emma está escrevendo…</p>}
         <div ref={fim} />
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); void enviar(texto) }} className="px-3 pb-3 pt-2">
-        <div className={`rounded-2xl border bg-white shadow-sm transition ${ouvindo ? 'border-perigo ring-2 ring-perigo/20' : 'border-borda focus-within:border-petroleo focus-within:ring-2 focus-within:ring-petroleo/15'}`}>
-          <textarea
-            ref={campoRef}
-            rows={1}
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault()
-                void enviar(texto)
-              }
-            }}
-            placeholder={ouvindo ? 'Estou ouvindo… pode falar' : 'Pergunte à Emma ou peça uma tarefa…'}
-            maxLength={2000}
-            autoFocus
-            className="block max-h-44 w-full resize-none bg-transparent px-4 pb-1 pt-3 text-corpo outline-none"
-          />
-          <div className="flex items-center gap-1.5 px-2.5 pb-2.5 pt-1">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={pensar}
-              title="Pensar: respostas melhores em pedidos difíceis, porém mais lentas e mais caras. Só funciona com o DeepSeek."
-              onClick={() => {
-                setPensar(!pensar)
-                try {
-                  localStorage.setItem('srv-ia-pensar', pensar ? '0' : '1')
-                } catch {}
-              }}
-              className="botao botao-mini botao-fantasma"
-            >
-              <Brain className="h-3.5 w-3.5" /> Pensar {pensar ? 'ligado' : 'desligado'}
-            </button>
-            <span className="min-w-0 flex-1 truncate px-1 text-legenda text-perigo">{avisoVoz}</span>
-            <button
-              type="button"
-              aria-pressed={ouvindo}
-              aria-label={ouvindo ? 'Parar de ouvir' : 'Falar em vez de digitar'}
-              title={ouvindo ? 'Parar de ouvir' : 'Falar em vez de digitar (o navegador transcreve a sua voz)'}
-              onClick={alternarMicrofone}
-              className={`flex h-9 w-9 items-center justify-center rounded-full transition ${ouvindo ? 'animate-pulse bg-perigo text-claro' : 'text-texto-2 hover:bg-hover'}`}
-            >
-              <Mic className="h-4 w-4" />
-            </button>
-            <button type="submit" disabled={carregando || !texto.trim()} aria-label="Enviar" className="flex h-9 w-9 items-center justify-center rounded-full bg-petroleo text-claro transition disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
-          </div>
-        </div>
-        <p className="mt-1.5 hidden px-2 text-legenda text-texto-3 sm:block">Enter envia · Shift+Enter nova linha</p>
+      <div className="flex flex-wrap gap-1.5 px-3 pb-2">
+        {vazio && SUGESTOES.map((s) => <button key={s} type="button" onClick={() => void enviar(s)} className={FICHA}>{s}</button>)}
+        <button
+          type="button"
+          aria-pressed={pensar}
+          title="Pensar: respostas melhores em pedidos difíceis, porém mais lentas e mais caras. Só funciona com o DeepSeek."
+          onClick={() => { setPensar(!pensar); guardarPreferencia('srv-ia-pensar', !pensar) }}
+          className={`${FICHA} inline-flex items-center gap-1 ${pensar ? 'border-transparent bg-tint font-semibold text-tint-ink' : ''}`}
+        >
+          <Brain size={13} aria-hidden="true" /> Pensar {pensar ? 'ligado' : 'desligado'}
+        </button>
+      </div>
+      {avisoVoz && <p role="status" className="px-3 pb-2 text-xs text-bad">{avisoVoz}</p>}
+      <form onSubmit={(e) => { e.preventDefault(); void enviar(texto) }} className={`m-3 mt-0 flex items-end gap-1 rounded-xl border p-1 ${ouvindo ? 'border-bad' : 'border-line-strong focus-within:border-action'}`}>
+        <textarea
+          ref={campoRef}
+          rows={2}
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              void enviar(texto)
+            }
+          }}
+          aria-label="Mensagem para a Emma"
+          placeholder={ouvindo ? 'Estou ouvindo… pode falar' : 'Peça algo à Emma'}
+          maxLength={2000}
+          autoFocus
+          className="min-w-0 flex-1 resize-none bg-transparent px-2 py-1 leading-[18px] outline-none focus:shadow-none placeholder:text-faint max-md:text-[16px]"
+        />
+        <button type="button" aria-pressed={ouvindo} aria-label={ouvindo ? 'Parar de ouvir' : 'Falar em vez de digitar'} title={ouvindo ? 'Parar de ouvir' : 'Falar em vez de digitar (o navegador transcreve a sua voz)'} onClick={alternarMicrofone} className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${ouvindo ? 'animate-pulse bg-bad text-white' : 'text-muted hover:bg-hover hover:text-ink'}`}><Mic size={16} aria-hidden="true" /></button>
+        <button type="submit" disabled={carregando || !texto.trim()} aria-label="Enviar" className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-action text-white disabled:opacity-45"><ArrowUp size={16} aria-hidden="true" /></button>
       </form>
-    </section>
+    </aside>
   )
 }
