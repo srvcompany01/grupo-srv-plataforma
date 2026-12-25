@@ -145,7 +145,7 @@ export async function PaginaLista({ id, caminho, sp, rotuloPainel }: { id: strin
         <div className="ls-topo-acoes">
           <div className="hidden xl:flex">
             {membrosDoEspaco.slice(0, 2).map((m, i) => (
-              <span key={m.id} title={m.nome} style={{ width: 22, height: 22, marginLeft: i ? -6 : 0, borderRadius: '50%', background: i ? '#0d9488' : '#d80d12', color: '#fff', fontSize: 9, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px var(--bg)' }}>{m.nome.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()}</span>
+              <span key={m.id} title={m.nome} style={{ width: 22, height: 22, marginLeft: i ? -6 : 0, borderRadius: '50%', background: i ? '#0d9488' : 'var(--acento)', color: '#fff', fontSize: 9, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px var(--bg)' }}>{m.nome.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()}</span>
             ))}
             {membrosDoEspaco.length > 2 && <span style={{ width: 22, height: 22, marginLeft: -6, borderRadius: '50%', background: 'var(--bg-active)', color: 'var(--text-2)', fontSize: 9, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px var(--bg)' }}>+{membrosDoEspaco.length - 2}</span>}
           </div>

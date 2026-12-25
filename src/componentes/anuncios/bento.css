@@ -65,7 +65,7 @@ body:has(.app-ui[data-tema='escuro']) {
 .bn-colunas > div > div > div:first-child > span:first-child { border-radius: 8px 8px 0 0; }
 .bn-colunas > div > div > div:first-child::before { content: ''; position: absolute; left: 50%; top: -5px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 2px var(--anu-hach); z-index: 1; }
 .bn-colunas > div[data-pico] > div > div:first-child > span, .bn-colunas > div:hover > div > div:first-child > span, .bn-colunas > div:focus > div > div:first-child > span { background: var(--c); }
-.bn-colunas > div[data-pico] > div > div:first-child::before { box-shadow: 0 0 0 2px var(--red); }
+.bn-colunas > div[data-pico] > div > div:first-child::before { box-shadow: 0 0 0 2px var(--acento); }
 .bn-colunas small { height: 22px; display: flex; align-items: flex-end; justify-content: center; font-size: 10px; color: var(--text-3); white-space: nowrap; }
 .bn-colunas [role='tooltip'] {
   display: none; position: absolute; z-index: 6; top: 0; left: calc(100% + 6px); min-width: 150px; padding: 8px 10px; border-radius: 12px;

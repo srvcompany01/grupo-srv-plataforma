@@ -14,7 +14,6 @@ export type TagCliente = { id: string; nome: string; cor: string }
 const COR_HEX = /^#[0-9a-f]{6}$/i
 
 function Chip({ tag }: { tag: TagCliente; compacto?: boolean }) {
-  // Redesign 2026: cliente = bolinha (iniciais sobre a cor da tag) + pílula com o nome em negrito azul.
   return <ChipCliente nome={tag.nome} cor={COR_HEX.test(tag.cor) ? tag.cor : undefined} />
 }
 

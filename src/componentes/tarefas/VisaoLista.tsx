@@ -433,12 +433,37 @@ export function VisaoLista({ grupos, ctx, criarEm, euId, chaveLarguras }: { grup
       {colunasOcultas && grupos[0]?.semCabecalho && <div>{colunasOcultas}</div>}
       <div className="ls-rolagem">
         <div style={{ minWidth: gradeDaLista(colunas, larguras, !!ctx.gerirCampos).match(/\d+(?=px)/g)!.reduce((total, parte) => total + Number(parte), 0) }}>
+      {/* Um cabeçalho só, acima dos grupos: as colunas e a seleção valem para a lista inteira. */}
+      {grupos.length > 0 && (
+        <div className="ls-cab" style={{ gridTemplateColumns: gradeDaLista(colunas, larguras, !!ctx.gerirCampos) }}>
+          <span><input type="checkbox" checked={todasSelecionadas} onChange={alternarTodas} aria-label="Selecionar todas as tarefas" /></span><span /><span />
+          <CabecalhoColuna colunaId="nome" {...propsRedimensionamento}>Nome</CabecalhoColuna>
+          {colunas.map((colunaId) => {
+            const definicao = camposPorColuna.get(colunaId)
+            if (definicao) {
+              return (
+                <CabecalhoColuna key={colunaId} colunaId={colunaId} {...propsRedimensionamento}>
+                  {menuDaColuna(colunaId, <>{definicao.icone !== 'nenhum' && <span style={{ color: definicao.cor }}><IconeVisual icone={definicao.icone} /></span>}<span style={definicao.icone === 'nenhum' ? { color: definicao.cor } : undefined}>{definicao.nome}</span></>, definicao.nome)}
+                </CabecalhoColuna>
+              )
+            }
+            return (
+              <CabecalhoColuna key={colunaId} colunaId={colunaId} {...propsRedimensionamento}>
+                {menuDaColuna(colunaId, cabecalhoNativo(colunaId), COLUNAS_PADRAO.find((c) => c.id === colunaId)?.nome ?? colunaId)}
+              </CabecalhoColuna>
+            )
+          })}
+          {ctx.gerirCampos && (
+            <button type="button" aria-label="Adicionar campo personalizado" title="Adicionar campo personalizado" onClick={() => setNovoCampo(true)}><Plus /></button>
+          )}
+        </div>
+      )}
       {grupos.map((g, indice) => (
         <section key={g.id} className="ls-grupo">
           {!g.semCabecalho && (
             <div className="ls-grupo-cab">
               <button onClick={() => alternar(g.id)}>
-                <span className="ls-chev"><Ic n={fechados.has(g.id) ? 'chevron_right' : 'expand_more'} s={16} /></span>
+                <span className="ls-chev"><Ic n={fechados.has(g.id) ? 'arrow_right' : 'arrow_drop_down'} s={22} /></span>
                 <EtiquetaGrupo nome={g.nome} cor={g.cor} icone={g.icone} contagem={g.tarefas.length} />
               </button>
               <span />
@@ -448,28 +473,6 @@ export function VisaoLista({ grupos, ctx, criarEm, euId, chaveLarguras }: { grup
           )}
           {(g.semCabecalho || !fechados.has(g.id)) && (
             <>
-              <div className="ls-cab" style={{ gridTemplateColumns: gradeDaLista(colunas, larguras, !!ctx.gerirCampos) }}>
-                <span><input type="checkbox" checked={todasSelecionadas} onChange={alternarTodas} aria-label="Selecionar todas as tarefas" /></span><span /><span />
-                <CabecalhoColuna colunaId="nome" {...propsRedimensionamento}>Nome</CabecalhoColuna>
-                {colunas.map((colunaId) => {
-                  const definicao = camposPorColuna.get(colunaId)
-                  if (definicao) {
-                    return (
-                      <CabecalhoColuna key={colunaId} colunaId={colunaId} {...propsRedimensionamento}>
-                        {menuDaColuna(colunaId, <>{definicao.icone !== 'nenhum' && <span style={{ color: definicao.cor }}><IconeVisual icone={definicao.icone} /></span>}<span style={definicao.icone === 'nenhum' ? { color: definicao.cor } : undefined}>{definicao.nome}</span></>, definicao.nome)}
-                      </CabecalhoColuna>
-                    )
-                  }
-                  return (
-                    <CabecalhoColuna key={colunaId} colunaId={colunaId} {...propsRedimensionamento}>
-                      {menuDaColuna(colunaId, cabecalhoNativo(colunaId), COLUNAS_PADRAO.find((c) => c.id === colunaId)?.nome ?? colunaId)}
-                    </CabecalhoColuna>
-                  )
-                })}
-                {ctx.gerirCampos && (
-                  <button type="button" aria-label="Adicionar campo personalizado" title="Adicionar campo personalizado" onClick={() => setNovoCampo(true)}><Plus /></button>
-                )}
-              </div>
               {g.tarefas.map((t) => (
                 <LinhaTarefa key={`${t.id}-${ctx.subtarefasAbertas ? 'a' : 'f'}`} tarefa={t} nivel={0} ctx={contexto} euId={euId} />
               ))}

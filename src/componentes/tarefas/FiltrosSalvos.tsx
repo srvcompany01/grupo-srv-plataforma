@@ -42,9 +42,9 @@ export function FiltrosSalvos({ listaId, filtros, salvos }: { listaId: string; f
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="botao botao-fantasma botao-mini">
+      <DropdownMenuTrigger title="Filtros salvos" className={`botao botao-fantasma botao-icone botao-mini ${filtros.logica === 'ou' ? 'ativo' : ''}`}>
         <Ic n="bookmark" s={16} />
-        {filtros.logica === 'ou' ? 'Salvos · OU' : 'Salvos'}
+        <span className="sr-only">{filtros.logica === 'ou' ? 'Filtros salvos (combinação OU)' : 'Filtros salvos'}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuLabel>Combinar filtros</DropdownMenuLabel>

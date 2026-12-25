@@ -237,7 +237,7 @@ function PainelIAInterno() {
       className={`fixed bottom-4 right-4 z-[60] flex max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl bg-white shadow-flutuante ring-1 ring-black/10 transition-[width,height] ${grande ? 'h-[calc(100dvh-2rem)] w-[56rem]' : 'h-[42rem] w-[30rem]'}`}
     >
       <header className="flex items-center gap-2 px-4 py-3">
-        <Sparkles className="h-4 w-4 text-petroleo" />
+        <Sparkles className="h-4 w-4 text-marca" />
         <h2 className="flex-1 text-destaque font-semibold">Emma <span className="font-normal text-texto-3">· assistente da Grupo SRV</span></h2>
         <button
           type="button"

@@ -61,7 +61,7 @@ function Cartao({ c }: { c: Comentario }) {
       {c.respostas.length > 0 && (
         <ul className="space-y-1 border-l-2 border-borda pl-3">
           {c.respostas.map((r, i) => (
-            <li key={i} className="text-rotulo"><span className={`font-semibold ${r.daMarca ? 'text-petroleo' : 'text-texto'}`}>{r.daMarca ? 'Marca' : r.autor}:</span> <span className="text-texto-2">{r.texto}</span></li>
+            <li key={i} className="text-rotulo"><span className={`font-semibold ${r.daMarca ? 'text-marca' : 'text-texto'}`}>{r.daMarca ? 'Marca' : r.autor}:</span> <span className="text-texto-2">{r.texto}</span></li>
           ))}
         </ul>
       )}

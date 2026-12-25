@@ -34,7 +34,7 @@ export function CorDaBarra({ inicial }: { inicial: string }) {
       <p>Os ícones se ajustam sozinhos para continuar legíveis. A escolha vale para este navegador.</p>
       <div className="cb-cores" role="radiogroup" aria-label="Cor da barra lateral">
         {CORES_BARRA.map((c) => (
-          <button key={c.hex} type="button" role="radio" aria-checked={cor === c.hex} title={c.nome} aria-label={c.nome} onClick={() => aplicar(c.hex)} style={{ background: c.hex }}>
+          <button key={c.hex} type="button" role="radio" aria-checked={cor === c.hex} title={c.nome} aria-label={c.nome} onClick={() => aplicar(c.hex)} style={{ background: variaveisBarra(c.hex)['--faixa-fundo'] }}>
             {cor === c.hex && <Check style={{ color: variaveisBarra(c.hex)['--faixa-icone'] }} />}
           </button>
         ))}
@@ -42,8 +42,8 @@ export function CorDaBarra({ inicial }: { inicial: string }) {
       <label className="cb-hex">
         Outra cor (HEX)
         <span>
-          <i style={{ background: cor }} />
-          <input value={texto} onChange={(e) => digitar(e.target.value)} placeholder="#0b0b0c" maxLength={7} spellCheck={false} aria-invalid={invalido || undefined} />
+          <i style={{ background: variaveisBarra(cor)['--faixa-fundo'] }} />
+          <input value={texto} onChange={(e) => digitar(e.target.value)} placeholder={COR_BARRA_PADRAO} maxLength={7} spellCheck={false} aria-invalid={invalido || undefined} />
         </span>
         {invalido && <small>Use o formato #RRGGBB.</small>}
       </label>

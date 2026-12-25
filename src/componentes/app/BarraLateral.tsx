@@ -101,7 +101,11 @@ function Pasta({ pasta, nivel, contexto, pastas, podeGerir, podeArrastar }: { pa
         {podeGerir && <CriarEstruturaDialog espaco={contexto} pastas={pastas} pastaInicial={pasta.id} modoInicial="lista" />}
 
       </LinhaNavegacao>
-      {aberta && pasta.listas.map((lista) => <LinkLista key={lista.id} lista={lista} nivel={nivel + 1} podeGerir={podeGerir} podeArrastar={podeArrastar} />)}
+      {aberta && pasta.listas.length > 0 && (
+        <div className="cs-filhos" style={{ '--nivel': nivel } as CSSProperties}>
+          {pasta.listas.map((lista) => <LinkLista key={lista.id} lista={lista} nivel={nivel + 1} podeGerir={podeGerir} podeArrastar={podeArrastar} />)}
+        </div>
+      )}
     </div>
   )
 }
@@ -132,7 +136,7 @@ function Espaco({ espaco, nivel, podeGerir, podeEditarEspaco, podeArrastar }: { 
 
       </LinhaNavegacao>
       {aberto && (
-        <div>
+        <div className="cs-filhos" style={{ '--nivel': nivel } as CSSProperties}>
           {espaco.listas.map((lista) => <LinkLista key={lista.id} lista={lista} nivel={nivel + 1} podeGerir={podeGerir} podeArrastar={podeArrastar} />)}
           {espaco.pastas.map((pasta) => <Pasta key={pasta.id} pasta={pasta} nivel={nivel + 1} contexto={{ id: espaco.id, nome: espaco.nome }} pastas={espaco.pastas} podeGerir={podeGerir} podeArrastar={podeArrastar} />)}
           {espaco.filhos.map((filho) => <Espaco key={filho.id} espaco={filho} nivel={nivel + 1} podeGerir={podeGerir} podeEditarEspaco={podeEditarEspaco} podeArrastar={podeArrastar} />)}

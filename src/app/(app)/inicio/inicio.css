@@ -15,7 +15,7 @@
 .mt-rolagem { overflow-x: auto; }
 
 .mt-linha {
-  min-width: 760px; height: 36px; display: grid; grid-template-columns: 28px minmax(240px, 1fr) 200px 136px 90px 96px; align-items: center;
+  min-width: 782px; height: 36px; display: grid; grid-template-columns: 28px minmax(240px, 1fr) 200px 136px 112px 96px; align-items: center;
   border-radius: var(--r-linha); transition: background var(--t-rapido);
 }
 .mt-linha:hover { background: var(--bg-hover); }
@@ -23,7 +23,7 @@
 .mt-c-status :is(button, [data-slot$='trigger']) { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
 .mt-titulo { min-width: 0; display: flex; align-items: center; gap: 8px; padding-right: 12px; text-decoration: none; color: var(--text); }
 .mt-titulo > span:first-child { min-width: 0; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mt-titulo:hover > span:first-child { color: #d80d12; }
+.mt-titulo:hover > span:first-child { color: var(--acento); }
 .mt-lista { padding-right: 8px; font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mt-c-selo, .mt-c-prazo { min-width: 0; height: 100%; display: flex; align-items: center; padding: 0 3px; font-size: 13px; }
 .mt-c-selo > *, .mt-c-prazo > * { max-width: 100%; }

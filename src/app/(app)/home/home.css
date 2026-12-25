@@ -8,7 +8,7 @@
 .hm-eyebrow { display: flex; align-items: center; gap: 7px; margin: 0 0 6px; color: var(--text-3); font-size: 12px; font-weight: 500; }
 .hm-eyebrow > span { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
 .hm-boas { margin: 0; font-size: clamp(25px, 2.5vw, 34px); font-weight: 650; line-height: 1.18; letter-spacing: -.045em; color: var(--text); }
-.hm-boas > span { color: var(--red); }
+.hm-boas > span { color: var(--acento); }
 .hm-contexto { margin: 10px 0 0; color: var(--text-2); font-size: 13px; line-height: 1.6; }
 .hm-hero-acoes { display: flex; align-items: center; gap: 8px; flex: none; }
 .hm-botao { min-height: var(--h-botao); display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 13px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--bg); color: var(--text); font-size: 13px; font-weight: 500; white-space: nowrap; transition: background 150ms; }

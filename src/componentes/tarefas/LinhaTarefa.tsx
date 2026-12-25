@@ -157,7 +157,7 @@ export function LinhaTarefa({ tarefa, nivel, ctx, euId }: { tarefa: No<TarefaRes
         <div>
           {tarefa.filhos.length > 0 && (
             <button aria-label={aberta ? 'Recolher subtarefas' : 'Mostrar subtarefas'} onClick={() => setAberta(!aberta)} style={{ width: 20, height: 20, borderRadius: 4, color: 'var(--text-3)' }}>
-              <Ic n={aberta ? 'expand_more' : 'chevron_right'} s={16} />
+              <Ic n={aberta ? 'arrow_drop_down' : 'arrow_right'} s={20} fill />
             </button>
           )}
         </div>
@@ -167,6 +167,9 @@ export function LinhaTarefa({ tarefa, nivel, ctx, euId }: { tarefa: No<TarefaRes
             {tarefa.titulo.trim() || <span>Sem título</span>}
           </Link>
           {nivel > 0 && <Ic n="arrow_forward" s={14} className="ls-seta" />}
+          {tarefa.filhos.length > 0 && (
+            <span className="ls-subs"><Ic n="account_tree" s={13} />{tarefa.filhos.filter((f) => f.concluidaEm).length}/{tarefa.filhos.length}</span>
+          )}
           {!colunas.includes('tagcliente') && (
             <SeletorTagCliente
               compacto
@@ -175,9 +178,6 @@ export function LinhaTarefa({ tarefa, nivel, ctx, euId }: { tarefa: No<TarefaRes
               opcoes={ctx.tagsCliente}
               podeGerir={ctx.podeGerirTagCliente}
             />
-          )}
-          {tarefa.filhos.length > 0 && (
-            <span className="ls-subs"><Ic n="account_tree" s={13} />{tarefa.filhos.filter((f) => f.concluidaEm).length}/{tarefa.filhos.length}</span>
           )}
           {tarefa.paiTitulo && <span className="hidden lg:inline" title={`Subtarefa de ${tarefa.paiTitulo}`}>↳ {tarefa.paiTitulo}</span>}
           {ctx.mostrarLista && <span className="hidden xl:inline" title={tarefa.listaNome}>{tarefa.listaNome}</span>}

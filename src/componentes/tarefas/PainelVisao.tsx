@@ -24,11 +24,11 @@ export function ModoEu({ caminho, filtros, euId }: { caminho: string; filtros: F
       type="button"
       onClick={alternar}
       aria-pressed={ligado}
-      title="Mostrar só as minhas tarefas"
-      className="botao botao-fantasma botao-mini"
-      style={ligado ? { background: 'var(--red-soft)', color: 'var(--red)' } : undefined}
+      title="Modo eu: mostrar só as minhas tarefas"
+      className="botao botao-fantasma botao-icone botao-mini"
+      aria-label="Modo eu"
     >
-      <Ic n="person" s={16} /> Modo eu
+      <Ic n="person" s={16} />
     </button>
   )
 }
@@ -51,7 +51,7 @@ export function PainelVisao({ caminho, filtros, euId, camposAgrupaveis }: { cami
   return (
     <Sheet>
       <SheetTrigger className="botao botao-fantasma botao-icone botao-mini" aria-label="Personalizar visualização" title="Personalizar visualização">
-        <Ic n="tune" s={16} />
+        <Ic n="settings" s={16} />
       </SheetTrigger>
       <SheetContent side="right" className="w-80 gap-0 p-0 sm:max-w-xs">
         <SheetHeader className="border-b border-borda px-4 py-3">

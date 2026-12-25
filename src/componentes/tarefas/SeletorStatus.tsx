@@ -6,6 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import type { StatusLista } from '@/dominio/tarefas'
 import { atualizarTarefaAcao } from '@/app/(app)/tarefas/acoes'
 import { avisar } from './avisar'
+import { IconeStatus } from './IconeStatus'
 
 export function SeletorStatus({
   tarefaId,
@@ -47,11 +48,12 @@ export function SeletorStatus({
   )
 }
 
-/** Círculo de 14px: aro na cor do status, preenchido por dentro conforme o status avança; no último, disco com visto. */
+/** Círculo de 14px: tracejado em "a fazer"; nos demais, aro na cor do status, preenchido por dentro conforme o status avança; no último, disco com visto. */
 function CirculoStatus({ opcoes, statusId, cor }: { opcoes: StatusLista[]; statusId: string; cor: string }) {
   const i = Math.max(0, opcoes.findIndex((s) => s.id === statusId))
   const ultimo = opcoes.length > 1 && i === opcoes.length - 1
   const p = opcoes.length > 1 ? (i / (opcoes.length - 1)) * 100 : 0
+  if (opcoes[i]?.categoria === 'todo') return <IconeStatus info={{ categoria: 'todo', fracao: 0 }} cor={cor} />
   return (
     <span className="circulo-status" style={{ '--c': cor, '--p': `${p}%` } as React.CSSProperties}>
       {ultimo && <span className="circulo-status-ok"><Ic n="check" s={11} w={700} /></span>}

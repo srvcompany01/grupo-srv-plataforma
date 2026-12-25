@@ -110,7 +110,7 @@ export function AbasDaLista({ listaId, caminho, visoes, atualId, euId, podeGerir
         </DndContext>
         </div>
         <Popover open={catalogo} onOpenChange={setCatalogo}>
-          <PopoverTrigger style={{ color: 'var(--text-3)', padding: '0 12px' }}><Ic n="add" s={15} /> Visualização</PopoverTrigger>
+          <PopoverTrigger><Ic n="add" s={16} /> Visualização</PopoverTrigger>
           <PopoverContent align="start" className="w-[min(640px,calc(100vw-24px))] gap-0 overflow-hidden p-0">
             <div className="p-3 pb-2">
               <div className="relative">

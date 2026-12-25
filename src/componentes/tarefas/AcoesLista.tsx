@@ -32,7 +32,7 @@ export function CompartilharLista({ nome }: { nome: string }) {
 
   return (
     <button type="button" onClick={compartilhar} className="botao botao-fantasma botao-mini">
-      <Share2 className="h-3.5 w-3.5 text-marca" /> Compartilhar
+      <Share2 className="h-3.5 w-3.5" /> Compartilhar
     </button>
   )
 }
@@ -61,7 +61,7 @@ export function CriarTarefaTopo({ listaId, euId, status, modelos = [] }: { lista
     <div className="inline-flex items-center">
     <Popover open={aberto} onOpenChange={setAberto}>
       <PopoverTrigger asChild>
-        <button className="botao botao-primario botao-mini" style={{ borderRadius: '8px 0 0 8px' }}>
+        <button className="botao botao-primario botao-mini" style={{ borderRadius: '7px 0 0 7px' }}>
           <Ic n="add" s={16} />Tarefa
         </button>
       </PopoverTrigger>
@@ -99,7 +99,7 @@ export function CriarTarefaTopo({ listaId, euId, status, modelos = [] }: { lista
       </PopoverContent>
     </Popover>
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label="Mais opções para criar" className="botao botao-primario botao-mini" style={{ width: 24, padding: 0, borderLeft: '1px solid rgba(127,127,127,.35)', borderRadius: '0 8px 8px 0' }}><Ic n="expand_more" s={16} /></DropdownMenuTrigger>
+      <DropdownMenuTrigger aria-label="Mais opções para criar" className="botao botao-primario botao-mini" style={{ width: 24, padding: 0, borderLeft: '1px solid rgba(127,127,127,.35)', borderRadius: '0 7px 7px 0' }}><Ic n="expand_more" s={16} /></DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuItem onSelect={() => setAberto(true)}><Plus className="h-4 w-4" /> Tarefa</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => setModeloAberto(true)}><LayoutTemplate className="h-4 w-4" /> A partir de modelo…</DropdownMenuItem>

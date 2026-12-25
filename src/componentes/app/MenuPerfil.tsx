@@ -10,7 +10,7 @@ export function MenuPerfil({ nome, papel, lado = 'right', comNome = false, class
   return (
     <DropdownMenu>
       <DropdownMenuTrigger aria-label={`Conta de ${nome}`} className={className} style={estilo}>
-        <span style={{ width: 22, height: 22, borderRadius: '50%', background: '#d80d12', color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{(nome || '?').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()}</span>
+        <span style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--acento)', color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{(nome || '?').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()}</span>
         {comNome && (
           <span className="min-w-0 flex-1 text-left">
             <span className="block truncate text-rotulo font-semibold text-lat-fg">{nome}</span>

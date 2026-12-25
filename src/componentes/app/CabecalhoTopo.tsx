@@ -23,7 +23,7 @@ const ATALHOS = [
 ]
 
 /**
- * Topo de 40px: empresa à esquerda, busca ⌘K no centro, Emma + atalhos + perfil à direita.
+ * Topo de 44px: empresa e agenda à esquerda, busca ⌘K no centro, Emma + atalhos + perfil à direita.
  * No celular fica só a busca (a navegação vai para a barra de baixo).
  */
 export function CabecalhoTopo({ painel }: Props) {
@@ -34,6 +34,7 @@ export function CabecalhoTopo({ painel }: Props) {
 
   return (
     <header className="cs-topo">
+      <div className="cs-topo-esq">
       <DropdownMenu>
         <DropdownMenuTrigger className="cs-empresa" title="Grupo SRV">
           <span className="cs-empresa-s" aria-hidden="true">S</span>
@@ -49,10 +50,12 @@ export function CabecalhoTopo({ painel }: Props) {
           <DropdownMenuItem onSelect={abrirAjuda}><Ic n="keyboard" s={16} /> Atalhos de teclado</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <Link href="/agenda" className="cs-ico cs-so-desk" title="Agenda" aria-label="Agenda"><Ic n="calendar_today" s={18} w={300} /></Link>
+      </div>
 
       <button type="button" onClick={abrirPaleta} aria-label="Buscar (⌘K)" className="cs-busca">
         <Ic n="search" s={16} />
-        <span>Buscar tarefas, clientes, documentos…</span>
+        <span>Pesquisar</span>
         <kbd>⌘K</kbd>
       </button>
 
