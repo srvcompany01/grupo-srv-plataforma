@@ -125,7 +125,7 @@ export function BarraFiltros({
             title="Agrupar por"
             className="botao botao-mini"
           >
-            <Ic n="layers" s={15} style={{ color: 'var(--text-2)' }} />
+            <Ic n="layers" s={15} />
             {rotuloAgrupamento}
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="max-h-80 overflow-y-auto">
@@ -162,8 +162,8 @@ export function BarraFiltros({
         </>
       )}
       <Popover>
-        <PopoverTrigger className={`botao botao-fantasma botao-mini ml-auto ${nFiltros ? 'ativo' : ''}`}>
-          <Ic n="filter_list" s={16} /> Filtro{nFiltros > 0 && <span style={{ minWidth: 16, height: 16, padding: '0 4px', borderRadius: 4, background: 'var(--primary)', color: 'var(--on-primary)', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{nFiltros}</span>}
+        <PopoverTrigger title="Filtro" className={`botao botao-fantasma botao-mini ml-auto ${nFiltros ? 'ativo' : ''}`}>
+          <Ic n="filter_list" s={18} /><span className="sr-only">Filtro</span>{nFiltros > 0 && <span style={{ minWidth: 16, height: 16, padding: '0 4px', borderRadius: 4, background: 'var(--primary)', color: 'var(--on-primary)', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{nFiltros}</span>}
         </PopoverTrigger>
         <PopoverContent align="start" className="flex w-[22rem] flex-wrap gap-2 p-3">
       <Multi filtros={filtros} aplicar={aplicar} rotulo="Responsável" chave="responsaveis" opcoes={equipe} Icone={Users} tom="azul" />
@@ -203,7 +203,7 @@ export function BarraFiltros({
           e.preventDefault()
           aplicar({ busca: String(new FormData(e.currentTarget).get('busca') ?? '').trim() })
         }}
-        className="relative hidden w-44 shrink-0 lg:block"
+        className="ls-busca relative hidden shrink-0 lg:block"
       >
         <Ic n="search" s={15} style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-3)', pointerEvents: 'none' }} />
         <input

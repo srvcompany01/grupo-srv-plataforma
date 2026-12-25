@@ -1,6 +1,6 @@
 /*
- * Casca da área logada (Leva 1, item 2): topo de 40px, faixa de ícones vermelha, painel lateral fixável e redimensionável
- * e o conteúdo num cartão branco de canto 28. Peça comum: vale para todas as telas internas.
+ * Casca da área logada: topo de 44px, faixa de ícones em degradê, painel lateral cinza fixável e redimensionável
+ * emendado no conteúdo branco (uma moldura só, com uma linha entre os dois). Peça comum: vale para todas as telas internas.
  * Celular (<768px): a faixa vira a barra de baixo; tablet (<1024px): o painel lateral abre numa gaveta pelo botão Espaços.
  */
 
@@ -9,40 +9,41 @@
 /* ── Topo ── */
 .cs-topo {
   height: var(--h-topo); flex: none; position: relative; z-index: 5;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 360px) minmax(0, 1fr); align-items: center; gap: 8px; padding: 0 8px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 340px) minmax(0, 1fr); align-items: center; gap: 8px; padding: 0 8px;
 }
+.cs-topo-esq { justify-self: start; min-width: 0; display: flex; align-items: center; gap: 6px; }
 .cs-empresa {
-  justify-self: start; min-width: 0; height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 4px;
-  border: 0; border-radius: 10px; background: var(--bg-subtle); cursor: pointer; transition: background var(--t-rapido);
+  min-width: 0; height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 5px;
+  border: 0; border-radius: var(--r-ctl); background: var(--bg-hover); cursor: pointer; transition: background var(--t-rapido);
 }
-.cs-empresa:hover { background: var(--bg-hover); }
+.cs-empresa:hover { background: var(--bg-active); }
 .cs-empresa > span:last-child { color: var(--text-3); }
 .cs-empresa-s {
-  width: 22px; height: 22px; flex: none; display: flex; align-items: center; justify-content: center;
-  border-radius: 7px; background: #d80d12; color: #fff; font-size: 13px; font-weight: 800;
+  width: 20px; height: 20px; flex: none; display: flex; align-items: center; justify-content: center;
+  border-radius: 5px; background: #0f7fe0; color: #fff; font-size: 12px; font-weight: 800;
 }
 .cs-empresa-nome { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cs-busca {
-  grid-column: 2; width: 100%; min-width: 0; height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 5px 0 10px;
-  border: 1px solid transparent; border-radius: 14px; background: var(--bg-subtle); color: var(--text-3); cursor: text;
+  grid-column: 2; width: 100%; min-width: 0; height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 15px; background: var(--bg); color: var(--text-3); cursor: text;
   transition: border-color var(--t-rapido);
 }
 .cs-busca:hover { border-color: var(--border-strong); }
-.cs-busca > span:nth-child(2) { flex: 1; text-align: left; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cs-busca kbd { font: 11px/1 var(--font-ui); padding: 3px 5px; border-radius: 8px; background: var(--bg); color: var(--text-2); }
+.cs-busca > span:nth-child(2) { text-align: left; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-busca kbd { font: 11px/1 var(--font-ui); letter-spacing: .06em; color: var(--text-3); }
 .cs-topo-dir { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 2px; min-width: 0; }
 .cs-emma {
-  height: 30px; margin-right: 6px; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 3px; border: 0; border-radius: 15px;
-  background: var(--bg-subtle); color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  height: 30px; margin-right: 6px; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 3px; border: 1px solid var(--border); border-radius: 15px;
+  background: var(--bg); color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer;
   transition: background 150ms, color 150ms, box-shadow 150ms;
 }
-.cs-emma:hover { box-shadow: 0 0 0 3px rgba(216, 13, 18, .12); }
+.cs-emma:hover { border-color: var(--primary-borda); box-shadow: 0 0 0 3px var(--acento-soft); }
 .cs-emma-av {
-  width: 24px; height: 24px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, #ff5a5f, #d80d12 60%, #8a0609); color: #fff; box-shadow: 0 0 0 2px rgba(216, 13, 18, .15);
+  width: 22px; height: 22px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #ff8dbb, #d9246d 55%, #5c1238); color: #fff;
 }
 .cs-ico {
-  width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px;
+  width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--r-ctl);
   background: transparent; color: var(--text-2); text-decoration: none; cursor: pointer; transition: background var(--t-rapido), color var(--t-rapido);
 }
 .cs-ico:hover { background: var(--bg-hover); color: var(--text); }
@@ -51,18 +52,19 @@
 .cs-perfil [data-slot='dropdown-menu-trigger'] > span:first-child { width: 28px !important; height: 28px !important; font-size: 11px !important; }
 
 /* ── Corpo: faixa + painel + conteúdo ── */
-.cs-corpo { flex: 1; min-height: 0; display: flex; gap: 8px; padding: 0 8px 8px; }
+.cs-corpo { flex: 1; min-height: 0; display: flex; padding: 0 8px 8px; }
 .cs-lateral { display: flex; gap: 8px; min-height: 0; flex: none; }
 .cs-conteudo {
-  flex: 1; min-width: 0; min-height: 0; position: relative; overflow: auto;
-  border-radius: var(--r-conteudo); background: var(--bg);
+  flex: 1; min-width: 0; min-height: 0; position: relative; overflow: auto; margin-left: 8px;
+  border: 1px solid var(--border); border-radius: var(--r-conteudo); background: var(--bg);
 }
 
-/* ── Faixa de ícones: preta, ícones vermelhos, sem efeitos ── */
+/* ── Faixa de ícones: a cor vem de dominio/barra.ts (estes são os valores do padrão) ── */
 .cs-faixa {
-  --faixa-fundo: #0b0b0c; --faixa-icone: #e5232a; --faixa-hover: #1c1c1f; --faixa-ativo: #d80d12; --faixa-ativo-icone: #fff; --faixa-aviso: #fff;
-  width: 52px; flex: none; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 10px;
-  border-radius: 18px; background: var(--faixa-fundo); color: var(--faixa-icone); overflow: hidden;
+  --faixa-fundo: linear-gradient(180deg, #cb1a60 0%, #a3174f 48%, #5a1136 100%); --faixa-solida: #c2185b; --faixa-icone: #fff;
+  --faixa-hover: rgba(255, 255, 255, .16); --faixa-ativo: #fff; --faixa-ativo-icone: #c2185b; --faixa-aviso: #fff;
+  width: 48px; flex: none; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 0 8px;
+  border-radius: 12px; background: var(--faixa-fundo); color: var(--faixa-icone); overflow: hidden;
 }
 .cs-faixa-modulos {
   flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px;
@@ -72,8 +74,8 @@
 .cs-faixa-modulos > div, .cs-faixa-modulos > div > div { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; }
 .cs-faixa-pe { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 8px; }
 .cs-faixa :is(.cs-faixa-modulos, .cs-faixa-pe) :is(a, button) {
-  position: relative; width: 36px; height: 36px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0;
-  border: 0; border-radius: 12px; background: transparent; color: var(--faixa-icone); text-decoration: none; cursor: pointer;
+  position: relative; width: 34px; height: 34px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0;
+  border: 0; border-radius: 9px; background: transparent; color: var(--faixa-icone); text-decoration: none; cursor: pointer;
   transition: background var(--t-rapido);
 }
 .cs-faixa :is(.cs-faixa-modulos, .cs-faixa-pe) :is(a, button):hover { background: var(--faixa-hover); }
@@ -82,13 +84,13 @@
 .cs-faixa :is(a, button):is([data-ativo], [aria-current='page']) { background: var(--faixa-ativo); color: var(--faixa-ativo-icone); }
 /* contador (chat, avisos): ponto branco no canto */
 .cs-faixa :is(a, button) > span:not([aria-hidden]):empty, .cs-faixa :is(a, button) > span[aria-label] {
-  position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--faixa-aviso); box-shadow: 0 0 0 2px var(--faixa-fundo);
+  position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--faixa-aviso); box-shadow: 0 0 0 2px var(--faixa-solida);
 }
-.cs-faixa :is(a, button):is([data-ativo], [aria-current='page']) > span[aria-label] { box-shadow: 0 0 0 2px var(--faixa-ativo); }
+.cs-faixa :is(a, button):is([data-ativo], [aria-current='page']) > span[aria-label] { background: var(--faixa-ativo-icone); box-shadow: 0 0 0 2px var(--faixa-ativo); }
 
 /* menus que abrem ao lado da faixa (Redes, Mais) */
 .cs-pop {
-  position: fixed; left: 76px; z-index: 60; width: 260px; max-height: 72vh; overflow: auto; padding: 6px;
+  position: fixed; left: 64px; z-index: 60; width: 260px; max-height: 72vh; overflow: auto; padding: 6px;
   border-radius: var(--r-painel); background: var(--bg-elev); color: var(--text); box-shadow: var(--shadow-pop);
   animation: srv-entra var(--t-medio) ease-out;
 }
@@ -97,28 +99,31 @@
 .cs-pop svg { width: 16px; height: 16px; color: var(--text-2); flex: none; }
 
 /* ── Painel lateral ── */
-.cs-painel { width: var(--lat-w, 256px); flex: none; position: relative; display: flex; min-height: 0; }
+.cs-painel {
+  width: var(--lat-w, 256px); flex: none; position: relative; display: flex; min-height: 0; background: var(--bg-subtle);
+  border: 1px solid var(--border); border-right: 0; border-radius: var(--r-conteudo) 0 0 var(--r-conteudo);
+}
 .cs-painel[data-solto]:not([data-aberta]) { display: none; }
 .cs-painel[data-solto][data-aberta] {
-  position: fixed; top: 48px; bottom: 8px; left: 76px; z-index: 45; border-radius: var(--r-conteudo);
-  background: var(--bg-elev); box-shadow: var(--shadow-pop); overflow: hidden;
+  position: fixed; top: var(--h-topo); bottom: 8px; left: 64px; z-index: 45; border: 1px solid var(--border); border-radius: var(--r-conteudo);
+  background: var(--bg-subtle); box-shadow: var(--shadow-pop); overflow: hidden;
 }
 .cs-alca {
-  position: absolute; top: 0; bottom: 0; right: -10px; z-index: 2; width: 12px; padding: 0; border: 0; border-radius: 6px;
+  position: absolute; top: 0; bottom: 0; right: -6px; z-index: 2; width: 12px; padding: 0; border: 0; border-radius: 6px;
   background: transparent; cursor: col-resize; transition: background var(--t-rapido);
 }
 .cs-alca:hover, .cs-alca:active { background: rgba(127, 127, 127, .16); }
 
 .cs-espacos { width: 100%; min-height: 0; display: flex; flex-direction: column; color: var(--text); }
-.cs-esp-topo { height: 40px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 14px; }
-.cs-esp-titulo { flex: 1; font-size: 14px; font-weight: 600; }
+.cs-esp-topo { height: 44px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 14px; }
+.cs-esp-titulo { flex: 1; font-size: 15px; font-weight: 600; }
 .cs-criar {
-  height: 26px; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 8px; margin-right: 2px; border: 0; border-radius: 12px;
-  background: var(--bg-subtle); color: var(--text); cursor: pointer;
+  height: 26px; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 8px; margin-right: 2px; border: 1px solid var(--border); border-radius: var(--r-ctl);
+  background: var(--bg); color: var(--text); cursor: pointer;
 }
 .cs-criar:hover { background: var(--bg-hover); }
 .cs-mini {
-  width: 24px; height: 24px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 8px;
+  width: 24px; height: 24px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 6px;
   background: transparent; color: var(--text-3); cursor: pointer;
 }
 .cs-mini:hover { background: var(--bg-hover); color: var(--text); }
@@ -129,14 +134,14 @@
 
 /* linhas simples (atalhos de Início, favoritos, canais, rodapé) */
 :is(.cs-esp-corpo, .cs-esp-pe) > a, :is(.cs-esp-corpo, .cs-esp-pe) > div:not([class]) > a, .cs-grupo > a, .cs-esp-corpo > button.cs-mais {
-  height: 28px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px; border: 0; border-radius: 8px;
-  background: transparent; color: var(--text); font-size: 13px; text-align: left; text-decoration: none; cursor: pointer;
+  height: 28px; flex: none; display: flex; align-items: center; gap: 9px; padding: 0 8px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--text-2); font-size: 13px; text-align: left; text-decoration: none; cursor: pointer;
   transition: background var(--t-rapido);
 }
 :is(.cs-esp-corpo, .cs-esp-pe) a:hover, .cs-esp-corpo > button.cs-mais:hover { background: var(--bg-hover); }
 .cs-grupo { display: flex; flex-direction: column; gap: 1px; }
 .cs-grupo > a { height: 32px; }
-:is(.cs-esp-corpo, .cs-esp-pe) a[aria-current='page'] { background: var(--bg-active); font-weight: 600; }
+:is(.cs-esp-corpo, .cs-esp-pe) a[aria-current='page'] { background: var(--bg-active); color: var(--text); font-weight: 500; }
 :is(.cs-esp-corpo, .cs-esp-pe) a > span[aria-hidden] { color: var(--text-2); }
 :is(.cs-esp-corpo, .cs-esp-pe) a > span[aria-hidden] + span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(.cs-esp-corpo, .cs-esp-pe) a > span[aria-hidden] + span + span:not(.cs-selo) { font-size: 12px; color: var(--text-3); }
@@ -145,32 +150,38 @@
 
 .cs-secao {
   height: 28px; flex: none; width: 100%; margin-top: 10px; display: flex; align-items: center; gap: 4px; padding: 0 4px 0 8px;
-  border: 0; background: transparent; color: var(--text-3); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
-  text-align: left;
+  border: 0; background: transparent; color: var(--text-3); font-size: 12px; font-weight: 500; text-align: left;
 }
-button.cs-secao { padding-left: 4px; cursor: pointer; }
+button.cs-secao { gap: 2px; cursor: pointer; }
+button.cs-secao > span[aria-hidden] { order: 1; }
+/* o "+" de Novo espaço, no fim do título da seção */
+.cs-secao > .cs-mini:last-child:not(:nth-child(2)) { border: 1px solid var(--border); background: var(--bg); color: var(--text-2); }
 button.cs-secao:hover { color: var(--text-2); }
 .cs-secao > span:not([aria-hidden]) { flex: 1; }
 .cs-vazio { margin: 0; padding: 4px 8px; font-size: 12px; color: var(--text-3); }
 .cs-selo {
   min-width: 16px; height: 16px; margin-left: auto; padding: 0 4px; display: flex; align-items: center; justify-content: center;
-  border-radius: 16px; background: #d80d12; color: #fff; font-size: 10px; font-weight: 700;
+  border-radius: 16px; background: var(--primary); color: var(--on-primary); font-size: 10px; font-weight: 700;
 }
 
 /* árvore de espaços, pastas e listas (LinhaNavegacao) */
 .cs-arvore { display: flex; flex-direction: column; gap: 1px; }
 .cs-linha {
-  height: 28px; display: flex; align-items: center; gap: 6px; padding-right: 4px; border-radius: 8px; font-size: 13px; cursor: pointer;
+  height: 28px; display: flex; align-items: center; gap: 6px; padding-right: 4px; border-radius: 6px; font-size: 13px; cursor: pointer;
   transition: background var(--t-rapido);
 }
 .cs-linha:hover { background: var(--bg-hover); }
-.cs-linha:has(> a[aria-current='page']) { background: var(--bg-active); font-weight: 600; }
+.cs-linha:has(> a[aria-current='page']) { background: var(--bg-active); font-weight: 500; }
+.cs-linha:has(> a[aria-current='page']) > a { color: var(--text); }
+/* linha-guia ao lado do que está dentro de um espaço ou pasta (alinhada à seta do item de cima) */
+.cs-filhos { position: relative; display: flex; flex-direction: column; gap: 1px; }
+.cs-filhos::before { content: ''; position: absolute; top: 0; bottom: 0; left: calc(14px + var(--nivel, 0) * 14px); width: 1px; background: var(--border); pointer-events: none; }
 .cs-linha > button:first-child {
   width: 16px; height: 16px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0; border: 0;
   background: transparent; color: var(--text-3); cursor: pointer;
 }
 .cs-linha > a, .cs-linha > span:not([aria-hidden]):not(.cs-esp-ladrilho) {
-  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; color: var(--text); text-decoration: none;
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; color: var(--text-2); text-decoration: none;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .cs-linha > a > span:first-child:has(> span) { width: 16px; flex: none; display: flex; justify-content: center; }
@@ -180,7 +191,7 @@ button.cs-secao:hover { color: var(--text-2); }
 .cs-linha > .cs-esp-ladrilho[aria-hidden] { color: #fff; }
 .cs-esp-ladrilho {
   width: 18px; height: 18px; flex: none; display: flex; align-items: center; justify-content: center;
-  border-radius: 6px; color: #fff; font-size: 10px; font-weight: 700;
+  border-radius: 5px; color: #fff; font-size: 10px; font-weight: 700;
 }
 /* ações da linha (criar, personalizar, ⋯): só ao passar o mouse */
 .cs-linha > :is(button, [data-slot$='trigger']):not(:first-child) {
@@ -193,7 +204,7 @@ button.cs-secao:hover { color: var(--text-2); }
 .cs-linha svg { width: 15px; height: 15px; }
 
 /* cronômetro no pé do painel */
-.cs-crono { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 8px; margin-bottom: 2px; border-radius: 12px; background: var(--red-soft); color: var(--red); }
+.cs-crono { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 8px; margin-bottom: 2px; border-radius: 8px; background: var(--red-soft); color: var(--red); }
 .cs-crono > span:first-child { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--red); animation: srv-pulso 1.2s infinite; }
 .cs-crono > a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; font-size: 12px; }
 .cs-crono > a > span:first-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -203,7 +214,7 @@ button.cs-secao:hover { color: var(--text-2); }
 
 /* ── Avisos (sino) ── */
 .cs-sino { position: relative; }
-.cs-sino > span:not([aria-hidden]) { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--faixa-aviso); box-shadow: 0 0 0 2px #0b0b0c; }
+.cs-sino > span:not([aria-hidden]) { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--faixa-aviso); box-shadow: 0 0 0 2px var(--faixa-solida); }
 .cs-avisos { width: 360px; padding: 0 !important; overflow: hidden; display: flex; flex-direction: column; }
 .cs-avisos > div:first-child { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
 .cs-avisos > div:first-child > p { flex: 1; margin: 0; font-size: 14px; font-weight: 600; }
@@ -213,7 +224,7 @@ button.cs-secao:hover { color: var(--text-2); }
 .cs-avisos > p { margin: 0; padding: 24px 12px; text-align: center; color: var(--text-3); }
 .cs-avisos > div:nth-child(2) { max-height: 380px; overflow: auto; padding: 0 4px; }
 .cs-avisos > div:nth-child(2) > button {
-  width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 10px 8px; border: 0; border-radius: 12px; background: transparent;
+  width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 10px 8px; border: 0; border-radius: 8px; background: transparent;
   color: var(--text-2); text-align: left; cursor: pointer;
 }
 .cs-avisos > div:nth-child(2) > button:hover { background: var(--bg-hover); }
@@ -222,7 +233,7 @@ button.cs-secao:hover { color: var(--text-2); }
 .cs-avisos > div:nth-child(2) > button > span:first-child[data-erro] { background: var(--warn-soft); color: var(--warn); }
 .cs-avisos > div:nth-child(2) > button > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; }
 .cs-avisos > div:nth-child(2) > button > span:last-child { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-3); white-space: nowrap; }
-.cs-avisos > div:nth-child(2) > button > span:last-child > span { width: 7px; height: 7px; border-radius: 50%; background: #d80d12; }
+.cs-avisos > div:nth-child(2) > button > span:last-child > span { width: 7px; height: 7px; border-radius: 50%; background: var(--acento); }
 .cs-avisos > button:last-child { margin: 6px; height: 30px; border: 0; border-radius: 10px; background: var(--bg-subtle); font-size: 12px; cursor: pointer; }
 .cs-avisos > button:last-child:disabled { opacity: .5; cursor: default; }
 
@@ -241,7 +252,7 @@ button.cs-secao:hover { color: var(--text-2); }
   .cs-emma { padding: 0 3px; margin-right: 2px; }
   .cs-corpo { padding: 0; }
   .cs-lateral .cs-faixa { display: none; }
-  .cs-conteudo { border-radius: 0; padding-bottom: 72px; }
+  .cs-conteudo { margin: 0; border: 0; border-radius: 0; padding-bottom: 72px; }
   .cs-dock-cel {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; height: calc(64px + env(safe-area-inset-bottom));
     padding: 0 8px env(safe-area-inset-bottom); display: flex; align-items: center; justify-content: space-around;
@@ -253,19 +264,19 @@ button.cs-secao:hover { color: var(--text-2); }
   }
   .cs-dock-cel > :is(a, button) > span { position: relative; display: flex; }
   .cs-dock-cel > :is(a, button) svg { width: 22px; height: 22px; }
-  .cs-dock-cel > [data-ativo] { color: #d80d12; font-weight: 600; }
+  .cs-dock-cel > [data-ativo] { color: var(--acento); font-weight: 600; }
   .cs-dock-cel > button[title^='Emma'] {
     flex: none; width: 52px; height: 52px; margin-top: -18px; border-radius: 50%; color: #fff;
-    background: radial-gradient(circle at 30% 30%, #ff5a5f, #d80d12 60%, #8a0609); box-shadow: 0 6px 18px rgba(216, 13, 18, .35);
+    background: radial-gradient(circle at 30% 30%, #ff8dbb, #d9246d 55%, #5c1238); box-shadow: 0 6px 18px rgba(217, 36, 109, .3);
   }
-  .cs-dock-cel span[aria-label] { position: absolute; top: -2px; right: -4px; width: 8px; height: 8px; border-radius: 50%; background: #d80d12; }
+  .cs-dock-cel span[aria-label] { position: absolute; top: -2px; right: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--acento); }
 }
 .cs-cel-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .cs-cel-grade > :is(a, button) {
   min-height: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px;
-  border: 0; border-radius: 16px; background: var(--bg-subtle); color: var(--text); font-size: 12px; text-align: center; text-decoration: none; cursor: pointer;
+  border: 0; border-radius: 10px; background: var(--bg-subtle); color: var(--text); font-size: 12px; text-align: center; text-decoration: none; cursor: pointer;
 }
-.cs-cel-grade > [data-ativo] { background: var(--red-soft); color: var(--red); font-weight: 600; }
+.cs-cel-grade > [data-ativo] { background: var(--acento-soft); color: var(--acento); font-weight: 600; }
 .cs-cel-grade svg { width: 22px; height: 22px; }
 .cs-cel-pe { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; }
 
@@ -274,29 +285,33 @@ button.cs-secao:hover { color: var(--text-2); }
 .cb h2 { margin: 0; font-size: 14px; font-weight: 600; }
 .cb > p { margin: 0; font-size: 12px; color: var(--text-3); }
 .cb-cores { display: flex; flex-wrap: wrap; gap: 8px; }
-.cb-cores > button { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--border-strong); border-radius: 10px; cursor: pointer; }
+.cb-cores > button { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--border-strong); border-radius: 8px; cursor: pointer; }
 .cb-cores > button[aria-checked='true'] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text-2); }
 .cb-cores svg { width: 16px; height: 16px; }
 .cb-hex { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
 .cb-hex > span { width: 160px; display: flex; align-items: center; gap: 8px; }
-.cb-hex i { width: 24px; height: 24px; flex: none; border: 1px solid var(--border-strong); border-radius: 8px; }
+.cb-hex i { width: 24px; height: 24px; flex: none; border: 1px solid var(--border-strong); border-radius: 6px; }
 .cb-hex input { flex: 1; min-width: 0; height: 28px; padding: 0 8px; font-weight: 400; text-transform: lowercase; }
 .cb-hex small { font-weight: 400; color: var(--red); }
-.cb-padrao { align-self: flex-start; height: 28px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); font-size: 12px; cursor: pointer; }
+.cb-padrao { align-self: flex-start; height: 28px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-ctl); background: var(--bg); color: var(--text); font-size: 12px; cursor: pointer; }
 .cb-padrao:hover { background: var(--bg-hover); }
 
 /* No Chat a própria página já traz a coluna de conversas (canais e mensagens diretas): o painel lateral some no desktop para não duplicar. */
 @media (min-width: 1024px) {
   .cs-painel:has(.cs-espacos[data-painel='chat']) { display: none !important; }
+  /* painel fixo: o conteúdo encosta nele e a borda esquerda do conteúdo vira a linha divisória */
+  .cs-corpo:has(.cs-painel:not([data-solto]) .cs-espacos:not([data-painel='chat'])) > .cs-conteudo {
+    margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0;
+  }
 }
 
 /* Configurações: títulos de seção em texto corrido e "Sair" no pé, como na referência */
-.cs-espacos[data-painel='config'] .cs-secao { margin-top: 14px; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.cs-espacos[data-painel='config'] .cs-secao { margin-top: 14px; }
 .cs-conta { display: flex; flex-direction: column; gap: 1px; padding-top: 4px; border-top: 1px solid var(--border-soft); }
 .cs-conta button, .cs-conta form { width: 100%; }
 .cs-conta button {
-  height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent;
-  color: var(--text); font-size: 13px; text-align: left; cursor: pointer; transition: background var(--t-rapido);
+  height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--text-2); font-size: 13px; text-align: left; cursor: pointer; transition: background var(--t-rapido);
 }
 .cs-conta button:hover { background: var(--bg-hover); }
 .cs-conta button > span[aria-hidden] { color: var(--text-2); }

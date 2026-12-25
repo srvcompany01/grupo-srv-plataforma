@@ -31,19 +31,19 @@
 [data-slot='button'][data-variant='link']:hover { background: transparent; text-decoration: underline; }
 :is([data-slot='button'][data-variant='destructive'], .botao-perigo) { border-color: transparent; background: color-mix(in srgb, var(--perigo) 9%, var(--bg)); color: var(--perigo); font-weight: 600; }
 :is([data-slot='button'][data-variant='destructive'], .botao-perigo):hover { background: color-mix(in srgb, var(--perigo) 16%, var(--bg)); }
-:is([data-slot='button'][data-size='sm'], [data-slot='button'][data-size='xs'], .botao-mini) { height: var(--h-ctl); padding: 0 9px; border-radius: 8px; font-size: 12px; }
+:is([data-slot='button'][data-size='sm'], [data-slot='button'][data-size='xs'], .botao-mini) { height: var(--h-ctl); padding: 0 9px; border-radius: 6px; font-size: 12px; }
 :is([data-slot='button'][data-size='lg'], .botao-grande) { height: 40px; padding: 0 18px; font-size: 14px; }
 :is([data-slot='button'][data-size^='icon'], .botao-icone) { width: var(--h-botao); padding: 0; }
-:is([data-slot='button'][data-size='icon-sm'], [data-slot='button'][data-size='icon-xs'], .botao-icone.botao-mini) { width: var(--h-ctl); height: var(--h-ctl); border-radius: 8px; }
+:is([data-slot='button'][data-size='icon-sm'], [data-slot='button'][data-size='icon-xs'], .botao-icone.botao-mini) { width: var(--h-ctl); height: var(--h-ctl); border-radius: 6px; }
 /* Excluir: discreto até passar o mouse. */
 .botao-excluir:hover { background: color-mix(in srgb, var(--perigo) 9%, var(--bg)); color: var(--perigo); }
 /* Botão de ligar e desligar (filtro, período, modo): o ligado fica em destaque. */
-.botao:is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true'], [aria-current='page'], [data-ativo], .ativo) { border-color: transparent; background: var(--primary); color: var(--on-primary); font-weight: 600; }
-.botao-fantasma:is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true'], [aria-current='page'], [data-ativo], .ativo) { background: var(--bg-active); color: var(--text); }
+.botao:is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true'], [aria-current='page'], [data-ativo], .ativo) { border-color: var(--primary-borda); background: var(--primary-soft); color: var(--primary-texto); font-weight: 600; }
+.botao-fantasma:is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true'], [aria-current='page'], [data-ativo], .ativo) { border-color: transparent; }
 
 /* Escolha em bloco (duas a cinco opções lado a lado). */
 .segmentos { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-ctl); background: var(--bg-active); }
-.segmentos > * { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 11px; border-radius: 8px; color: var(--text-2); font-size: 12px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; }
+.segmentos > * { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 11px; border-radius: 6px; color: var(--text-2); font-size: 12px; font-weight: 500; white-space: nowrap; text-decoration: none; cursor: pointer; }
 .segmentos > *:hover { color: var(--text); }
 .segmentos > :is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true'], [aria-current='page'], [data-ativo]) { background: var(--bg); color: var(--text); font-weight: 600; }
 
@@ -65,7 +65,7 @@
   border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-ring); outline: none;
 }
 :is([data-slot='input'], [data-slot='textarea'], .campo)::placeholder { color: var(--text-3); }
-.campo-mini { min-height: var(--h-ctl); height: var(--h-ctl); border-radius: 8px; font-size: 12px; }
+.campo-mini { min-height: var(--h-ctl); height: var(--h-ctl); border-radius: 6px; font-size: 12px; }
 [data-slot='select-trigger'] { cursor: pointer; }
 [data-slot='select-trigger'] svg { width: 14px; height: 14px; color: var(--text-3); }
 .rotulo { color: var(--text-2); font-size: 12px; font-weight: 500; }
@@ -101,13 +101,13 @@
 [data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content'], [data-slot='context-menu-content'],
 [data-slot='select-content'], [data-slot='popover-content'], [data-slot='command'] {
   z-index: 50; max-height: var(--radix-dropdown-menu-content-available-height, 70vh); overflow: auto;
-  border-radius: var(--r-painel); background: var(--bg-elev); color: var(--text); box-shadow: var(--shadow-pop);
+  border: 1px solid var(--border); border-radius: var(--r-painel); background: var(--bg-elev); color: var(--text); box-shadow: var(--shadow-pop);
   font-size: 13px; animation: srv-entra var(--t-medio) ease-out;
 }
 [data-slot='popover-content'] { max-width: calc(100vw - 16px); }
 [data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-checkbox-item'], [data-slot='dropdown-menu-radio-item'],
 [data-slot='dropdown-menu-sub-trigger'], [data-slot='context-menu-item'], [data-slot='select-item'], [data-slot='command-item'] {
-  position: relative; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px; border-radius: 8px;
+  position: relative; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px; border-radius: 6px;
   color: var(--text); text-decoration: none; cursor: pointer; outline: none; user-select: none;
 }
 :is([data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-checkbox-item'], [data-slot='dropdown-menu-radio-item'], [data-slot='dropdown-menu-sub-trigger'], [data-slot='context-menu-item'], [data-slot='select-item'], [data-slot='command-item']):is([data-highlighted], [data-selected='true'], :hover) { background: var(--bg-hover); }
@@ -117,7 +117,7 @@
 :is([data-slot='dropdown-menu-checkbox-item'], [data-slot='dropdown-menu-radio-item'], [data-slot='select-item']) { padding-right: 28px; }
 :is([data-slot='dropdown-menu-checkbox-item-indicator'], [data-slot='dropdown-menu-radio-item-indicator']) { position: absolute; right: 8px; display: flex; }
 [data-slot='dropdown-menu-label'], [data-slot='select-label'], [data-slot='command-group'] [cmdk-group-heading] {
-  padding: 6px 8px 4px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3);
+  padding: 6px 8px 4px; font-size: 12px; font-weight: 500; color: var(--text-3);
 }
 [data-slot='dropdown-menu-separator'], [data-slot='context-menu-separator'], [data-slot='select-separator'], [data-slot='command-separator'] {
   height: 1px; margin: 4px -4px; background: var(--border-soft);
@@ -132,11 +132,11 @@
 [data-slot='input-group-addon'] { display: flex; align-items: center; color: var(--text-3); }
 [data-slot='input-group-addon'][data-align='inline-start'] { order: -1; }
 [data-slot='input-group-addon'] svg { width: 15px; height: 15px; }
-:is([data-slot='popover-content'], [data-slot='dialog-content']) [data-slot='command'] { padding: 0; box-shadow: none; background: transparent; animation: none; }
+:is([data-slot='popover-content'], [data-slot='dialog-content']) [data-slot='command'] { padding: 0; border: 0; box-shadow: none; background: transparent; animation: none; }
 [data-slot='command-empty'] { padding: 16px 8px; text-align: center; color: var(--text-3); font-size: 13px; }
 
 [data-slot='tooltip-content'] {
-  z-index: 70; max-width: 280px; padding: 5px 8px; border-radius: 8px; background: var(--primary); color: var(--on-primary);
+  z-index: 70; max-width: 280px; padding: 5px 8px; border-radius: 6px; background: var(--tinta); color: #fff;
   font-size: 12px; line-height: 1.35; animation: srv-entra var(--t-rapido) ease-out;
 }
 
@@ -152,7 +152,7 @@
 [data-slot='dialog-title'], [data-slot='sheet-title'] { margin: 0; font-size: 16px; font-weight: 600; }
 [data-slot='dialog-description'], [data-slot='sheet-description'] { margin: 0; font-size: 13px; color: var(--text-2); }
 [data-slot='dialog-footer'], [data-slot='sheet-footer'] { display: flex; justify-content: flex-end; gap: 8px; }
-[data-slot='dialog-close'], [data-slot='sheet-close'] { position: absolute; top: 14px; right: 14px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: transparent; color: var(--text-2); cursor: pointer; }
+[data-slot='dialog-close'], [data-slot='sheet-close'] { position: absolute; top: 14px; right: 14px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--text-2); cursor: pointer; }
 [data-slot='dialog-close']:hover, [data-slot='sheet-close']:hover { background: var(--bg-hover); }
 [data-slot='dialog-close'] svg, [data-slot='sheet-close'] svg { width: 18px; height: 18px; }
 [data-slot='sheet-content'] {
@@ -166,7 +166,7 @@
 /* ── Abas e selos ── */
 [data-slot='tabs-list'] { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-ctl); background: var(--bg-active); }
 [data-slot='tabs-trigger'] {
-  height: 28px; padding: 0 11px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2);
+  height: 28px; padding: 0 11px; border: 0; border-radius: 6px; background: transparent; color: var(--text-2);
   font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
 }
 [data-slot='tabs-trigger'][data-state='active'] { background: var(--bg); color: var(--text); font-weight: 600; }
@@ -182,7 +182,7 @@
 @keyframes srv-entra-centro { from { opacity: 0; transform: translate(-50%, -48%) scale(.98); } }
 /* "Sair" do menu do perfil é um botão de formulário dentro do menu: mesmo visual de item. */
 [data-slot='dropdown-menu-content'] form > button {
-  width: 100%; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px; border: 0; border-radius: 8px;
+  width: 100%; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px; border: 0; border-radius: 6px;
   background: transparent; color: var(--red); cursor: pointer; text-align: left;
 }
 [data-slot='dropdown-menu-content'] form > button:hover { background: var(--bg-hover); }
@@ -195,14 +195,18 @@
   display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; border-radius: 50%;
   color: #fff; font-size: 10px; font-weight: 700; box-shadow: 0 0 0 2px var(--bg);
 }
-/* Cliente = bolinha + pílula com o nome em negrito azul. */
-.chip-cliente { display: inline-flex; align-items: center; gap: 6px; flex: none; min-width: 0; max-width: 100%; }
+/* Cliente = pílula cheia na cor do cliente. */
+.chip-cliente {
+  display: inline-block; flex: none; min-width: 0; max-width: min(100%, 180px); height: 20px; padding: 0 9px; border-radius: 999px;
+  font-size: 12px; font-weight: 500; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 /* Etiqueta de grupo (status, prioridade, mês…): selo 22px, maiúsculas, aro de 10px. */
 .etiqueta-grupo {
   height: 22px; display: inline-flex; align-items: center; gap: 5px; padding: 0 9px 0 6px; border-radius: var(--r-tag);
   font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap;
 }
-.etiqueta-grupo-aro { width: 10px; height: 10px; flex: none; border-radius: 50%; border: 2px solid currentColor; }
+.etiqueta-grupo-aro { width: 12px; height: 12px; flex: none; border-radius: 50%; border: 2px solid currentColor; }
+.etiqueta-grupo[data-claro] { background: var(--bg-active); color: var(--text-2); }
 .etiqueta-grupo-n { margin-left: 6px; font-size: 12px; color: var(--text-3); }
 
 /* Círculo de status (14px): aro na cor, preenchimento cônico animado conforme o status avança; último = disco com visto. */
@@ -217,7 +221,8 @@
   color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap;
 }
 .selo-status[data-pendente] { background: var(--bg-active); color: var(--text-2); }
-.selo-status > span { width: 10px; height: 10px; flex: none; border-radius: 50%; border: 2px solid currentColor; }
+.selo-status > span { width: 12px; height: 12px; flex: none; border-radius: 50%; border: 2px solid currentColor; }
+:is(.etiqueta-grupo[data-claro] > .etiqueta-grupo-aro, .selo-status[data-pendente] > span) { border: 1.5px dashed currentColor; }
 /* Pílula de valor de campo (Gatilho, Objetivo, Pauta, Formato…). */
 .pilula-opcao { background: var(--bg-subtle); height: 24px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: var(--r-tag); font-size: 13px; white-space: nowrap; }
 .pilula-opcao-ponto { width: 8px; height: 8px; flex: none; border-radius: 50%; }
@@ -248,7 +253,7 @@
   input:where([type='checkbox'], [type='radio']) { accent-color: var(--primary); }
   th { font-weight: 500; text-align: left; }
   th, td { padding: 8px 10px; }
-  ::selection { background: color-mix(in srgb, var(--red) 18%, transparent); }
+  ::selection { background: color-mix(in srgb, var(--acento) 18%, transparent); }
 }
 
 /* Módulo (componentes/Modulo): bloco de página com cabeçalho; usado em Clientes, Config, Documentos etc. */

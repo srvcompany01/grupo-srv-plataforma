@@ -91,8 +91,8 @@
 .ag-cab > a:hover { background: var(--bg-hover); }
 .ag-cab > a > span:first-child { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
 .ag-cab > a > span:last-child { min-width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; padding: 0 4px; border-radius: 14px; font-size: 18px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
-.ag-cab > a[data-hoje] > span:first-child { color: #d80d12; }
-.ag-cab > a[data-hoje] > span:last-child { background: #d80d12; color: #fff; }
+.ag-cab > a[data-hoje] > span:first-child { color: var(--acento); }
+.ag-cab > a[data-hoje] > span:last-child { background: var(--primary); color: #fff; }
 
 .ag-tarefas { flex: none; min-height: 28px; border-bottom: 1px solid var(--border); }
 .ag-tarefas > span { display: flex; align-items: center; justify-content: flex-end; padding: 0 6px; font-size: 11px; color: var(--text-3); }
@@ -114,8 +114,8 @@
 .ag-ev-cliente { font-size: 11px; font-weight: 700; color: var(--client); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ag-ev-hora { font-size: 11px; color: var(--text-2); white-space: nowrap; }
 
-.ag-agora { position: absolute; left: 0; right: 0; z-index: 3; height: 2px; margin-top: -1px; background: #d80d12; pointer-events: none; }
-.ag-agora > span { position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: #d80d12; }
+.ag-agora { position: absolute; left: 0; right: 0; z-index: 3; height: 2px; margin-top: -1px; background: var(--acento); pointer-events: none; }
+.ag-agora > span { position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--acento); }
 
 /* ── Mês ── */
 .ag-mes { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: 32px; grid-auto-rows: minmax(104px, 1fr); border: 1px solid var(--border); border-radius: var(--r-painel); }
@@ -127,7 +127,7 @@
 .ag-mes-dia > a:first-child { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 12px; font-size: 12px; font-weight: 500; color: var(--text); text-decoration: none; font-variant-numeric: tabular-nums; }
 .ag-mes-dia > a:first-child:hover { background: var(--bg-active); }
 .ag-mes-dia[data-fora] > a:first-child { color: var(--text-3); }
-.ag-mes-dia[data-hoje] > a:first-child { background: #d80d12; color: #fff; font-weight: 600; }
+.ag-mes-dia[data-hoje] > a:first-child { background: var(--primary); color: #fff; font-weight: 600; }
 .ag-mes-dia > ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1px; }
 .ag-mes-item { width: 100%; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 1px 4px; border: 0; border-radius: 4px; background: transparent; color: var(--text); font-size: 11px; text-align: left; text-decoration: none; cursor: pointer; }
 .ag-mes-item:hover { background: var(--bg-hover); }
@@ -167,7 +167,7 @@
 .ag-rodape button:disabled { opacity: .5; cursor: default; }
 .ag-rodape > div:last-child > button:last-child { border-color: transparent; background: var(--primary); color: var(--on-primary); font-weight: 600; }
 .ag-rodape > div:last-child > button:last-child:hover:not(:disabled) { background: var(--primary-hover); }
-.ag-rodape > div:first-child > button { border-color: transparent; background: var(--red-soft); color: var(--red); }
+.ag-rodape > div:first-child > button { border-color: transparent; background: var(--acento-soft); color: var(--acento); }
 
 /* celular: o painel de categorias vai para cima, a grade rola para o lado */
 @media (max-width: 899px) {

@@ -89,7 +89,7 @@
 .ta-subs-lista > div { min-height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-bottom: 1px solid var(--border-soft); }
 .ta-subs-lista > div:last-child { border-bottom: 0; }
 .ta-subs-lista > div > a { flex: 1; min-width: 0; font-size: 13px; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ta-subs-lista > div > a:hover { color: #d80d12; }
+.ta-subs-lista > div > a:hover { color: var(--acento); }
 .ta-subs-lista .ls-nova { padding: 0 8px; }
 
 /* anexos de comentário */

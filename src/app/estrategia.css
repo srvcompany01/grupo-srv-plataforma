@@ -95,9 +95,9 @@ li:hover > .est-x, .est-x:focus-visible { opacity: 1; }
 .est-arquetipos button span { font-size: 11.5px; color: var(--text-3); }
 .est-arquetipos button:disabled:not([aria-pressed='true']) { opacity: .45; }
 .est-arquetipos button:not(:disabled):hover { border-color: var(--text-3); }
-.est-arquetipos button[data-pos='0'] { border-color: var(--red); background: color-mix(in oklab, var(--red) 12%, transparent); }
+.est-arquetipos button[data-pos='0'] { border-color: var(--acento); background: color-mix(in oklab, var(--acento) 12%, transparent); }
 .est-arquetipos button[data-pos='1'] { border-color: var(--text-2); background: color-mix(in oklab, var(--text-2) 9%, transparent); }
-.est-arquetipos em { font-style: normal; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--red); }
+.est-arquetipos em { font-style: normal; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--acento); }
 .est-arquetipos button[data-pos='1'] em { color: var(--text-2); }
 .est-escala { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; font-size: 12.5px; color: var(--text-2); }
 .est-escala > span:last-child { text-align: right; }
@@ -105,7 +105,7 @@ li:hover > .est-x, .est-x:focus-visible { opacity: 1; }
 .est-escala [role='radiogroup']::before { content: ''; position: absolute; inset: 50% 0 auto; height: 2px; background: var(--bg-active); translate: 0 -50%; }
 .est-escala [role='radio'] { position: relative; width: 16px; height: 16px; border-radius: 99px; border: 2px solid var(--border); background: var(--bg); transition: transform .12s; }
 .est-escala [role='radio']:not(:disabled):hover { transform: scale(1.2); }
-.est-escala [role='radio'][aria-checked='true'] { border-color: var(--red); background: var(--red); box-shadow: 0 0 0 4px color-mix(in oklab, var(--red) 20%, transparent); }
+.est-escala [role='radio'][aria-checked='true'] { border-color: var(--acento); background: var(--acento); box-shadow: 0 0 0 4px color-mix(in oklab, var(--acento) 20%, transparent); }
 
 /* Arquitetura de receita */
 .est-gravata { display: block; width: 100%; height: auto; }

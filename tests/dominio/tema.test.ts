@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { contraste, cssTema, lerTema, PREDEFINICOES, TEMA_PADRAO, validarTema } from '@/dominio/tema'
+import { contraste, cssTema, lerTema, PREDEFINICOES, TEMA_PADRAO, validarTema, variaveisTema } from '@/dominio/tema'
 
 it('calcula contraste WCAG', () => {
   expect(contraste('#000000', '#ffffff')).toBeCloseTo(21, 0)
@@ -11,7 +11,7 @@ it('todas as predefinições passam na validação', () => {
 })
 
 it('normaliza HEX e rejeita valores inválidos', () => {
-  expect(validarTema({ ...TEMA_PADRAO, acao: '111111' })).toEqual({ tema: TEMA_PADRAO })
+  expect(validarTema({ ...TEMA_PADRAO, acao: 'D9246D' })).toEqual({ tema: TEMA_PADRAO })
   const r = validarTema({ ...TEMA_PADRAO, fundo: 'red;}body{display:none' })
   expect('erros' in r && r.erros[0]).toMatch(/Fundo/)
 })
@@ -26,7 +26,22 @@ it('bloqueia combinações ilegíveis', () => {
 it('cai no padrão quando o valor salvo é inválido', () => {
   expect(lerTema(null)).toEqual(TEMA_PADRAO)
   expect(lerTema({ acao: 'x' })).toEqual(TEMA_PADRAO)
-  expect(cssTema(TEMA_PADRAO)).toBe(':root:has(.app-ui){--tema-acao:#111111;--tema-acento:#d80d12;--tema-fundo:#f7f7f8;--tema-superficie:#ffffff}')
+  expect(cssTema(TEMA_PADRAO)).toMatch(/^:root:has\(\.app-ui\)\{--tema-acao:#d9246d;--tema-acento:#d9246d;--tema-fundo:#f8f8f9;--tema-superficie:#ffffff;/)
+})
+
+it('quem tinha o padrão antigo salvo acompanha o novo; tema escolhido à mão continua', () => {
+  expect(lerTema({ acao: '#111111', acento: '#d80d12', fundo: '#f7f7f8', superficie: '#ffffff' })).toEqual(TEMA_PADRAO)
+  const classico = PREDEFINICOES.find((p) => p.nome === 'SRV clássico')!.tema
+  expect(lerTema(classico)).toEqual(classico)
+})
+
+it('no tema escuro, toda predefinição tem botão visível e acento legível', () => {
+  for (const { tema } of PREDEFINICOES) {
+    const v = variaveisTema(tema)
+    expect(contraste(v['--tema-acao-escuro'], '#161618')).toBeGreaterThanOrEqual(2.5)
+    expect(contraste(v['--tema-acao-escuro'], v['--tema-acao-escuro-texto'])).toBeGreaterThanOrEqual(4.5)
+    expect(contraste(v['--tema-acento-escuro'], '#161618')).toBeGreaterThanOrEqual(4.5)
+  }
 })
 
 it('temas escuros salvos antes caem no padrão claro (não passam na validação)', () => {

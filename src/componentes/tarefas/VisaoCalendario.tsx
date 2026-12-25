@@ -207,7 +207,7 @@ export function VisaoCalendario({
                   </div>
                 )}
                 <Dia key={dia.iso} iso={dia.iso} className={`min-h-[104px] border-b  p-1 ${dia.atual ? 'bg-white' : 'bg-[var(--bg-subtle)]'}`}>
-                  <span className={`flex h-6 w-6 items-center justify-center rounded-full text-legenda font-semibold ${dia.iso === hoje ? 'bg-[#d80d12] text-white' : dia.atual ? 'text-texto-2' : 'text-texto-3/60'}`}>{dia.dia}</span>
+                  <span className={`flex h-6 w-6 items-center justify-center rounded-full text-legenda font-semibold ${dia.iso === hoje ? 'bg-petroleo text-white' : dia.atual ? 'text-texto-2' : 'text-texto-3/60'}`}>{dia.dia}</span>
                   <div className="mt-1 space-y-1">
                     {(diasAbertos.has(dia.iso) ? itens : itens.slice(0, 4)).map((tarefa) => {
                       const sub = ehSubtarefa(tarefa)
