@@ -211,7 +211,7 @@ export const termoDoGoogle = (id: string): string | null => (real() ? (google.va
 export const avaliacoesDoGoogle = (id: string): [string, string][] | null => (real() ? (google.perfis.find((p) => p.clienteId === id)?.recentes ?? []).filter((r) => r.texto).map((r) => [String(r.nota ?? 0), r.texto]) : null);
 export function perfisDoGoogle(): { id: string; name: string; health: number; position: number; rating: number; reviews: number; pending: number }[] | null {
   if (!real()) return null;
-  return google.perfis.map((p) => ({ id: p.clienteId, name: clientOf(p.clienteId)?.name ?? p.nome, health: p.notaSaude, position: google.varreduras[p.clienteId]?.[0]?.media ?? 0, rating: p.nota ?? 0, reviews: p.avaliacoes, pending: 0 }));
+  return google.perfis.map((p) => ({ id: p.clienteId, name: clientOf(p.clienteId)?.name ?? p.nome, health: p.saude.length ? Math.round((p.saude.filter((s) => s.bom).length / p.saude.length) * 100) : p.notaSaude, position: google.varreduras[p.clienteId]?.[0]?.media ?? 0, rating: p.nota ?? 0, reviews: p.avaliacoes, pending: 0 }));
 }
 function porGoogle(g: GoogleCarga): void {
   google = g;

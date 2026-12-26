@@ -1,6 +1,7 @@
 "use client";
 
 import { ME } from "@/lib/profile";
+import { excluirArtigo, salvarArtigo } from "@/lib/dados-blog";
 import { seisMeses } from "@/lib/dados-gerais";
 import { real } from "@/lib/dados-reais";
 import { Diamond, Triangle } from "lucide-react";
@@ -391,7 +392,7 @@ export function BoardEditor() {
 }
 
 /* ---------- Blog ---------- */
-export type Article = { id: string; title: string; slug: string; author: string; category: string; client: string; status: string; date: string; excerpt: string; body?: string; cover?: string };
+export type Article = { id: string; title: string; slug: string; author: string; category: string; client: string; status: string; date: string; excerpt: string; body?: string; cover?: string; keyword?: string };
 const AUTHORS = () => [["Ana Exemplo", "Redatora", "Escreve sobre marketing local."], ["Carla Exemplo", "Social media", ""], ["Bruno Exemplo", "Estrategista", ""]].map(([nome, cargo, bio], i): Record<string, string> & { id: string } => ({ id: String(i), nome, cargo, bio }));
 export const ARTICLES: Article[] = [
   { id: "a1", title: "Energia solar no inverno amazônico", slug: "energia-solar-no-inverno", author: "Ana Exemplo", category: "Energia", client: "solar", status: "Rascunho", date: "2026-12-31", excerpt: "O que muda na geração quando as chuvas chegam a Belém." },
@@ -423,9 +424,9 @@ function ImportArticle({ open, onClose }: { open: boolean; onClose: () => void }
     const lines = plain.split("\n").map((l) => l.replace(/^#+\s*/, "").trim()).filter(Boolean);
     const title = lines[0].slice(0, 90);
     const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-    const id = `a${Date.now()}`;
+    const id = real() ? `importado-${Date.now()}` : `a${Date.now()}`;
     ARTICLES.push({ id, title, slug: title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), author: ME, category: "Importado", client: app.client === "all" ? "" : app.client, status: "Rascunho", date: TODAY, excerpt: (lines[1] ?? "").slice(0, 160), body: lines.slice(1).map((l) => `<p>${escape(l)}</p>`).join("") });
-    touch(); toast("Artigo importado como rascunho."); setText(""); setSource(""); onClose(); app.navigate("editor-de-artigo", id);
+    touch(); toast(real() ? "Texto lido. Para guardar, clique em Salvar rascunho." : "Artigo importado como rascunho."); setText(""); setSource(""); onClose(); app.navigate("editor-de-artigo", id);
   };
   return (
     <Dialog open={open} onClose={onClose} title="Importar artigo" footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" disabled={!text.trim()} onClick={create}>Importar como rascunho</Button></>}>
@@ -437,7 +438,7 @@ function ImportArticle({ open, onClose }: { open: boolean; onClose: () => void }
     </Dialog>
   );
 }
-const removeArticle = (id: string) => { const i = ARTICLES.findIndex((a) => a.id === id); if (i >= 0) ARTICLES.splice(i, 1); touch(); };
+const removeArticle = (id: string) => { if (real()) { void excluirArtigo(id); return; } const i = ARTICLES.findIndex((a) => a.id === id); if (i >= 0) ARTICLES.splice(i, 1); touch(); };
 
 export function BlogScreen() {
   const app = useApp();
@@ -466,7 +467,7 @@ export function ArticleEditor() {
   const found = app.param === "novo" ? null : ARTICLES.find((a) => a.id === app.param) ?? ARTICLES[0];
   const [a, setA] = useState(found ?? { id: "novo", title: "", slug: "", author: ME, category: "", client: app.client === "all" ? "" : app.client, status: "Rascunho", date: TODAY, excerpt: "" });
   const [html, setHtml] = useState(found ? found.body ?? `<p>${found.excerpt}</p><h2>Por que isso importa</h2><p>Texto de exemplo do artigo. Explique com exemplos do dia a dia e termine com um convite para falar com a equipe.</p>` : "");
-  const [keyword, setKeyword] = useState(found ? found.title.split(" ").slice(0, 2).join(" ").toLowerCase() : "");
+  const [keyword, setKeyword] = useState(found ? found.keyword ?? found.title.split(" ").slice(0, 2).join(" ").toLowerCase() : "");
   const plain = html.replace(/<[^>]+>/g, " ");
   const words = plain.split(/\s+/).filter(Boolean).length;
   const k = keyword.trim().toLowerCase();
@@ -477,7 +478,7 @@ export function ArticleEditor() {
   ];
   const score = checks.filter((c) => c[1]).length;
   const set = (p: Partial<typeof a>) => setA({ ...a, ...p });
-  const save = (status: string) => { const id = a.id === "novo" ? `a${Date.now()}` : a.id; const next = { ...a, id, status, body: html }; const i = ARTICLES.findIndex((x) => x.id === id); if (i >= 0) ARTICLES[i] = next; else ARTICLES.push(next); setA(next); toast(status === "Publicado" ? "Artigo publicado nesta demonstração." : "Rascunho guardado nesta sessão."); };
+  const save = (status: string) => { if (real()) { void salvarArtigo(a, html, keyword, status).then((r) => { if (r) setA(r); }); return; } const id = a.id === "novo" ? `a${Date.now()}` : a.id; const next = { ...a, id, status, body: html }; const i = ARTICLES.findIndex((x) => x.id === id); if (i >= 0) ARTICLES[i] = next; else ARTICLES.push(next); setA(next); toast(status === "Publicado" ? "Artigo publicado nesta demonstração." : "Rascunho guardado nesta sessão."); };
   return (
     <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="flex min-w-0 flex-col gap-3">
