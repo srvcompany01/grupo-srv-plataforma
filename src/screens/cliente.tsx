@@ -9,7 +9,7 @@ import { brl, clientOf, dm, nf, PEOPLE, series, type Task } from "@/lib/example"
 import { Avatar, StatusPill } from "@/components/ui/badge";
 import { Button, IconButton } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
-import { Card, EmptyState, Stat } from "@/components/ui/states";
+import { Card, EmptyState, LoadingRows, Stat } from "@/components/ui/states";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { useApp } from "@/components/shell/app-context";
@@ -24,6 +24,9 @@ import { taskColumns } from "./lista";
 import { ApprovalBadge } from "./tarefa";
 import { workedToday } from "./worked";
 import { gravarCadastro, real } from "@/lib/dados-reais";
+import { useRelatorio } from "@/lib/dados-relatorio";
+import { linkWhatsapp } from "@/dominio/relatorio-compartilhado";
+import type { RelatorioNaTela } from "@/dominio/relatorio-interface";
 
 export const copyText = (text: string, toast: (m: string) => void) => { navigator.clipboard?.writeText(text).then(() => toast("Copiado."), () => toast("Não foi possível copiar.")); };
 
@@ -44,7 +47,30 @@ export function reportData(client: string) {
   return { paid, organic, daily: series(k + 3, 25, 12) };
 }
 
+/** O mesmo desenho do relatório, com os números guardados do cliente. */
+function RealReport({ r }: { r: RelatorioNaTela }) {
+  const money = (n: number | null) => (n === null ? "—" : brl(n));
+  return (
+    <div className="flex flex-col gap-3">
+      <div><h2 className="text-lg font-semibold">{r.titulo}</h2><p className="text-muted">{r.periodo}</p></div>
+      <Grid min="10rem"><Stat label="Alcance no Instagram" value={r.alcance === null ? "—" : nf(r.alcance)} /><Stat label="Contatos" value={nf(r.contatos)} /><Stat label="Investimento" value={money(r.investido)} /><Stat label="Custo por contato pago" value={money(r.custo)} /></Grid>
+      <Card title="Resultados pagos"><div className="overflow-x-auto"><table className="w-full text-left"><thead><tr className="text-xs text-muted"><th className="py-1 font-medium">Canal</th><th className="text-right font-medium">Investimento</th><th className="text-right font-medium">Impressões</th><th className="text-right font-medium">Contatos</th><th className="text-right font-medium">Custo por contato</th></tr></thead><tbody>{r.pagos.map((x) => <tr key={x.name} className="border-t border-line"><td className="py-1.5">{x.name}</td><td className="text-right tabular-nums">{money(x.spend)}</td><td className="text-right tabular-nums">{nf(x.reach)}</td><td className="text-right tabular-nums">{nf(x.leads)}</td><td className="text-right tabular-nums">{money(x.cost)}</td></tr>)}</tbody></table></div></Card>
+      <Card title="Resultados orgânicos"><div className="overflow-x-auto"><table className="w-full text-left"><thead><tr className="text-xs text-muted"><th className="py-1 font-medium">Canal</th><th className="text-right font-medium">Alcance</th><th className="text-right font-medium">Interações</th><th className="text-right font-medium">Contatos</th></tr></thead><tbody>{r.organicos.map((x) => <tr key={x.name} className="border-t border-line"><td className="py-1.5">{x.name}</td><td className="text-right tabular-nums">{nf(x.reach)}</td><td className="text-right tabular-nums">{nf(x.actions)}</td><td className="text-right tabular-nums">{x.leads === null ? "—" : nf(x.leads)}</td></tr>)}</tbody></table></div></Card>
+      {r.meses.length ? <Card><Chart title="Contatos por mês" type="bar" labels={r.meses.map((m) => m.rotulo)} series={[{ name: "Contatos por mês", values: r.meses.map((m) => m.contatos) }]} /></Card> : null}
+      {r.destaques.length ? <Card title="Destaques"><ul className="list-disc pl-5">{r.destaques.map((l) => <li key={l}>{l}</li>)}</ul></Card> : null}
+    </div>
+  );
+}
+
 export function ReportBody({ client }: { client: string }) {
+  const r = useRelatorio(client);
+  if (r === "exemplo") return <SampleReport client={client} />;
+  if (r === undefined) return <LoadingRows rows={6} />;
+  if (!r) return <Card><EmptyState title="Nada por aqui ainda" text="O relatório deste mês ainda não foi gerado." /></Card>;
+  return <RealReport r={r.tela} />;
+}
+
+function SampleReport({ client }: { client: string }) {
   const app = useApp();
   const c = clientOf(client)!;
   const { paid, organic, daily } = reportData(client);
@@ -74,7 +100,17 @@ function ReportActions({ id }: { id: string }) {
   const [via, setVia] = useState("E-mail");
   const [to, setTo] = useState("");
   const [message, setMessage] = useState("");
+  const guardado = useRelatorio(id);
+  const salvo = guardado === "exemplo" ? null : guardado;
+  const semRelatorio = () => { if (!real() || salvo) return false; toast(salvo === null ? "Este cliente ainda não tem relatório gerado." : "O relatório ainda está carregando."); return true; };
   const exportCsv = () => {
+    if (semRelatorio()) return;
+    if (salvo) {
+      const t = salvo.tela;
+      download(`relatorio-${t.mes}.csv`, toCsv([["Tipo", "Canal", "Investimento", "Alcance", "Interações", "Contatos"], ...t.pagos.map((x) => ["Pago", x.name, x.spend ?? "", x.reach, "", x.leads]), ...t.organicos.map((x) => ["Orgânico", x.name, "", x.reach, x.actions, x.leads ?? ""])]), "text/csv;charset=utf-8");
+      toast("Arquivo CSV gerado.");
+      return;
+    }
     const { paid, organic } = reportData(id);
     download(`relatorio-${id}-dezembro.csv`, toCsv([["Tipo", "Canal", "Investimento", "Alcance", "Interações", "Contatos"], ...paid.map((x) => ["Pago", x.name, Math.round(x.spend), x.reach, "", x.leads]), ...organic.map((x) => ["Orgânico", x.name, "", x.reach, x.actions, x.leads])]), "text/csv;charset=utf-8");
     toast("Arquivo CSV gerado.");
@@ -82,19 +118,19 @@ function ReportActions({ id }: { id: string }) {
   return (
     <>
       <Toolbar className="no-print">
-        <Button variant="primary" icon={Send} onClick={() => { setTo(`contato@${id}.exemplo.com.br`); setMessage(`Olá, ${c.contact || c.name}! Segue o relatório de dezembro.`); setMode("enviar"); }}>Enviar ao cliente</Button>
+        <Button variant="primary" icon={Send} onClick={() => { if (semRelatorio()) return; if (salvo) { setVia("WhatsApp"); setTo(salvo.whatsapp); setMessage(salvo.texto); setMode("enviar"); return; } setTo(`contato@${id}.exemplo.com.br`); setMessage(`Olá, ${c.contact || c.name}! Segue o relatório de dezembro.`); setMode("enviar"); }}>Enviar ao cliente</Button>
         <Button icon={Download} onClick={exportCsv}>Exportar dados (CSV)</Button>
-        <Button onClick={() => setMode("texto")}>Editar “O que fizemos”</Button>
-        <Button icon={Link2} onClick={() => app.navigate("link/relatorio", id)}>Abrir link do cliente</Button>
+        <Button onClick={() => { if (real()) { toast("Editar este texto ainda não funciona com o relatório gravado."); return; } setMode("texto"); }}>Editar “O que fizemos”</Button>
+        <Button icon={Link2} onClick={() => { if (semRelatorio()) return; if (salvo) window.location.assign(`/r/${salvo.token}`); else app.navigate("link/relatorio", id); }}>Abrir link do cliente</Button>
         <Button onClick={() => window.print()}>Imprimir ou salvar em PDF</Button>
       </Toolbar>
       {sent.length ? <p className="no-print text-muted">Último envio: {sent[0].when}, por {sent[0].via}, para {sent[0].to}. {sent.length} no total.</p> : null}
-      <Dialog open={mode === "enviar"} onClose={() => setMode(null)} title="Enviar relatório ao cliente" footer={<><Button onClick={() => setMode(null)}>Cancelar</Button><Button variant="primary" icon={Send} disabled={!to.trim()} onClick={() => { setSent([{ when: "26/12, agora", to, via }, ...sent]); setMode(null); toast("Envio registrado. Nada é enviado nesta demonstração."); }}>Enviar relatório</Button></>}>
+      <Dialog open={mode === "enviar"} onClose={() => setMode(null)} title="Enviar relatório ao cliente" footer={<><Button onClick={() => setMode(null)}>Cancelar</Button><Button variant="primary" icon={Send} disabled={!to.trim()} onClick={() => { if (salvo) { window.open(via === "WhatsApp" ? linkWhatsapp(message, to.replace(/\D/g, "")) : `mailto:${encodeURIComponent(to.trim())}?subject=${encodeURIComponent(salvo.tela.titulo)}&body=${encodeURIComponent(message)}`, "_blank", "noopener"); setMode(null); toast(`Mensagem aberta no ${via === "WhatsApp" ? "WhatsApp" : "seu e-mail"}. Confira e envie por lá.`); return; } setSent([{ when: "26/12, agora", to, via }, ...sent]); setMode(null); toast("Envio registrado. Nada é enviado nesta demonstração."); }}>Enviar relatório</Button></>}>
         <div className="flex flex-col gap-3">
-          <Field label="Enviar por">{(p) => <Select {...p} value={via} onChange={(e) => { setVia(e.target.value); setTo(e.target.value === "E-mail" ? `contato@${id}.exemplo.com.br` : "(91) 90000-0000"); }}><option>E-mail</option><option>WhatsApp</option></Select>}</Field>
+          <Field label="Enviar por">{(p) => <Select {...p} value={via} onChange={(e) => { setVia(e.target.value); setTo(salvo ? (e.target.value === "WhatsApp" ? salvo.whatsapp : "") : e.target.value === "E-mail" ? `contato@${id}.exemplo.com.br` : "(91) 90000-0000"); }}><option>E-mail</option><option>WhatsApp</option></Select>}</Field>
           <Field label={via === "E-mail" ? "E-mail" : "Número"}>{(p) => <Input {...p} value={to} onChange={(e) => setTo(e.target.value)} />}</Field>
           <Field label="Mensagem">{(p) => <Textarea {...p} value={message} onChange={(e) => setMessage(e.target.value)} />}</Field>
-          <p className="text-xs text-faint">A mensagem leva o link do relatório: https://exemplo.com.br/r/{id}</p>
+          <p className="text-xs text-faint">A mensagem leva o link do relatório: {salvo ? `${window.location.origin}/r/${salvo.token}` : `https://exemplo.com.br/r/${id}`}</p>
         </div>
       </Dialog>
       <Dialog open={mode === "texto"} onClose={() => setMode(null)} title="O que fizemos" footer={<Button variant="primary" onClick={() => setMode(null)}>Concluir</Button>}>

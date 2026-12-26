@@ -113,6 +113,9 @@ function mudarBio(antes: BioPage, depois: BioPage, chave: string): void {
 
 /* ---------- Formulários ---------- */
 const codigos = new Map<string, string>();
+/** Cópia feita nesta tela: código local → código do banco (chega depois de gravar). */
+const copias = new Map<string, string>();
+const noBanco = (id: string) => copias.get(id) ?? id;
 const enderecos = new Map<string, string>();
 /** Link público do formulário, como sai no ar. */
 export function linkDoFormulario(id: string, origem: Origin): string {
@@ -154,17 +157,22 @@ function mudarFormularios(antes: FormDoc[], depois: FormDoc[]): void {
       if (!origem) { semLigacao("Formulário novo"); continue; }
       definir(`respostas:${d.id}`, []);
       definir(`eventos:${d.id}`, { views: {}, reach: {} });
-      void gravar(`Cópia de “${origem.name}”`, () => duplicarFormularioInterface(origem.id));
+      void gravar(`Cópia de “${origem.name}”`, async () => {
+        const r = await duplicarFormularioInterface(origem.id);
+        if (r && "id" in r && r.id) copias.set(d.id, r.id);
+        return r && "erro" in r ? r : null;
+      });
+      copias.set(d.id, "");
       avisar("Cópia criada no banco. Recarregue a página para abrir e publicar a cópia.", `copia:${d.id}`);
       continue;
     }
-    if (!codigos.has(d.id)) { semLigacao(`“${d.name}”`); continue; }
-    if (a.status !== d.status) void gravar(`“${d.name}”`, () => publicarFormularioInterface(d.id, d.status === "Publicado"));
+    if (!codigos.has(d.id) && !copias.has(d.id)) { semLigacao(`“${d.name}”`); continue; }
+    if (a.status !== d.status) void gravar(`“${d.name}”`, () => publicarFormularioInterface(noBanco(d.id), d.status === "Publicado"));
     const { status: s1, updated: u1, ...x } = a, { status: s2, updated: u2, ...y } = d;
     void [s1, u1, s2, u2];
     if (!igual(x, y)) semLigacao("Edição do formulário");
   }
-  for (const a of antes) if (codigos.has(a.id) && !depois.some((d) => d.id === a.id)) void gravar(`“${a.name}”`, () => arquivarFormularioAcao(a.id));
+  for (const a of antes) if ((codigos.has(a.id) || copias.has(a.id)) && !depois.some((d) => d.id === a.id)) void gravar(`“${a.name}”`, () => arquivarFormularioAcao(noBanco(a.id)));
 }
 
 /* ---------- Comentários das redes ---------- */

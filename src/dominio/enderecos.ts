@@ -64,6 +64,7 @@ export type LinkPublico =
   | { tipo: 'bio'; slug: string }
   | { tipo: 'formulario'; token: string; slug?: string }
   | { tipo: 'blog'; tela: 'inicio' | 'artigo' | 'autor' | 'categoria' | 'busca'; valor: string }
+  | { tipo: 'relatorio'; token: string }
   | { tipo: 'autorizar' }
 
 export function doLinkPublico(path: string): LinkPublico | null {
@@ -71,6 +72,8 @@ export function doLinkPublico(path: string): LinkPublico | null {
   if (m) return { tipo: 'bio', slug: m[1] }
   m = path.match(/^(?:l\/([^/~]+)\/)?f\/([^/~]+)$/)
   if (m) return { tipo: 'formulario', token: m[2], slug: m[1] }
+  m = path.match(/^r\/([^/~]+)$/)
+  if (m) return { tipo: 'relatorio', token: m[1] }
   if (path === 'oauth/autorizar') return { tipo: 'autorizar' }
   if (path === 'blog/busca') return { tipo: 'blog', tela: 'busca', valor: '' }
   m = path.match(/^blog\/(autor|categoria)\/([^/~]+)$/)

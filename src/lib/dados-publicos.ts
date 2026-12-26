@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { enviarFormularioAcao, salvarEtapaFormularioAcao } from "@/acoes/f/token";
 import { decidirAcao } from "@/acoes/oauth/autorizar";
-import { carregarAutorizacao, carregarBio, carregarBlog, carregarFormulario } from "@/acoes/interface-publica";
+import { carregarAutorizacao, carregarBio, carregarBlog, carregarFormulario, carregarRelatorio } from "@/acoes/interface-publica";
 import { caminhoInternoDaBio, hostEhDaBio, origemDaBio } from "@/dominio/bio";
 import { SITE_PUBLICO, type LinkPublico } from "@/dominio/enderecos";
 import { dataDeHoje } from "@/dominio/filtros";
@@ -19,6 +19,7 @@ import type { BioPage } from "./bio";
 import type { Block, FormDoc } from "./forms";
 import { CLIENTS, definirHoje, SUBTASKS, TASKS } from "./example";
 import { formularioDe, respostasDe, valorDe, type FimFormulario } from "./formulario-real";
+import { abrirRelatorio, relatorioAberto } from "./dados-relatorio";
 import { definirEu } from "./profile";
 import { eventoFunil, registrarConversao, utmDaUrl } from "./rastreio-formulario";
 import { definir } from "./store";
@@ -32,7 +33,7 @@ let blog: ArtigoPublico[] | null = null;
 let autorizacao: { pedido: Record<string, string> } | null = null;
 
 /** Página aberta por link: o título da aba é o que o servidor já pôs (nome do cliente, título do artigo). */
-export const linkAberto = () => !!(bio ?? formulario ?? blog ?? autorizacao);
+export const linkAberto = () => !!(bio ?? formulario ?? blog ?? autorizacao ?? relatorioAberto());
 
 /** Endereço do navegador → endereço interno. No domínio da bio e no site, alguns endereços são mais curtos. */
 export function caminhoInterno(pathname: string, dominioDaBio: string | undefined): string {
@@ -66,6 +67,14 @@ export async function abrirLink(link: LinkPublico): Promise<string | null> {
     definir("formularios", [formularioDe(link.token, d, { client: d.cliente ? "cliente" : "" })]);
     definir(`respostas:${link.token}`, []);
     return `link/formulario~${link.token}`;
+  }
+  if (link.tipo === "relatorio") {
+    const d = await carregarRelatorio(link.token);
+    if (!d) return null;
+    limpar();
+    abrirRelatorio(d);
+    trocar(CLIENTS, [{ id: link.token, name: d.cliente, color: COR, segment: "", contact: "", since: "", plan: 0 }]);
+    return `link/relatorio~${link.token}`;
   }
   if (link.tipo === "autorizar") {
     const pedido = Object.fromEntries(new URLSearchParams(window.location.search));
