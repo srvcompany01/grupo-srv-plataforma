@@ -1,0 +1,272 @@
+"use client";
+
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CLIENTS, PEOPLE, SPACES, SUBTASKS, TASKS, TODAY, type Space, type Task } from "@/lib/example";
+import { seedTemplates } from "@/lib/templates";
+import { DEFAULT_STATUSES, EXAMPLE_FIELDS, initialSetup, newSetup, type CustomField, type ListSetup, type StatusDef } from "@/lib/lists";
+import { NewListDialog } from "./NewList";
+import { StatusConfig } from "./StatusConfig";
+import { screenById, SCREENS, type ModuleId } from "@/lib/screens";
+import { load, save } from "@/lib/storage";
+import { useStored, useVersion } from "@/lib/store";
+import { Kbd } from "../ui/badge";
+import { Button, IconButton } from "../ui/button";
+import { Dialog } from "../ui/dialog";
+import { Field, Input, Select, Textarea } from "../ui/field";
+import { EmptyState, ErrorState, LoadingRows, NoPermission } from "../ui/states";
+import { ToastProvider, useToast } from "../ui/toast";
+import { AppContext, type AppState, type Role, type Theme } from "./app-context";
+import { CommandPalette } from "./CommandPalette";
+import { Emma, type Message } from "./Emma";
+import { ModulePanel } from "./ModulePanel";
+import { Workspace } from "./Workspace";
+import { BottomBar, Rail } from "./Rail";
+import { Topbar } from "./Topbar";
+import { DesignGuide } from "@/screens/DesignGuide";
+import { EMPTY_TEXT, EXTERNAL, VIEWS } from "@/screens/registry";
+import { TaskWindow } from "@/screens/tarefa";
+
+const SHORTCUTS: [string[], string][] = [
+  [["Ctrl/⌘", "K"], "Busca rápida"], [["C"], "Criar tarefa"], [["E"], "Abrir ou fechar a Emma"], [["["], "Mostrar ou ocultar o painel lateral"],
+  [["G", "H"], "Ir para a Home"], [["G", "M"], "Ir para Minhas tarefas"], [["G", "C"], "Ir para Clientes"], [["G", "A"], "Ir para a Agenda"],
+  [["Shift", "D"], "Alternar tema claro e escuro"], [["?"], "Ver estes atalhos"], [["Esc"], "Fechar janela ou menu"],
+];
+const SETTINGS = ["usuarios", "espacos", "campos-personalizados", "campos-de-cliente", "integracoes", "armazenamento", "custos-e-usos", "personalizacao"];
+const GO: Record<string, string> = { h: "home", m: "minhas-tarefas", c: "clientes", a: "agenda" };
+
+function CreateTask({ open, onClose, client, onCreate, lists }: { open: boolean; onClose: () => void; client: string; lists: string[]; onCreate: (t: Partial<Task> & { title: string }) => string }) {
+  const toast = useToast();
+  const [templates] = useStored("modelos", seedTemplates);
+  const [v, setV] = useState({ title: "", client: "", priority: "normal", due: "", list: "", owner: "Ana Exemplo", description: "", template: "" });
+  const [tried, setTried] = useState(false);
+  useEffect(() => { if (open) { setV({ title: "", client: client === "all" ? "" : client, priority: "normal", due: "", list: lists.includes("Máquina de Conteúdo") ? "Máquina de Conteúdo" : lists[0] ?? "", owner: "Ana Exemplo", description: "", template: "" }); setTried(false); } }, [open, client]); // eslint-disable-line react-hooks/exhaustive-deps
+  const useTemplate = (id: string) => { const t = templates.find((x) => x.id === id); setV((c) => ({ ...c, template: id, ...(t ? { title: c.title || t.title, description: t.description, priority: t.priority } : {}) })); };
+  const submit = () => {
+    if (!v.title.trim()) { setTried(true); return; }
+    const t = templates.find((x) => x.id === v.template);
+    const base = { client: v.client, priority: v.priority as Task["priority"], due: v.due, list: v.list, owners: [v.owner] };
+    const id = onCreate({ ...base, title: v.title.trim(), description: v.description, checklist: t?.checklist.map((title, i) => ({ id: `ck${Date.now()}${i}`, title, done: false })) });
+    t?.subtasks.forEach((title) => onCreate({ ...base, title, parent: id }));
+    onClose();
+    toast(`Tarefa de exemplo criada: ${v.title.trim()}.`);
+  };
+  return (
+    <Dialog open={open} onClose={onClose} title="Nova tarefa" footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={submit}>Criar tarefa</Button></>}>
+      <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="flex flex-col gap-3">
+        <Field label="Modelo">{(p) => <Select {...p} value={v.template} onChange={(e) => useTemplate(e.target.value)}><option value="">Sem modelo</option>{templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>}</Field>
+        <Field label="Título" error={tried && !v.title.trim() ? "Dê um título à tarefa." : undefined}>{(p) => <Input {...p} autoFocus value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} />}</Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Cliente">{(p) => <Select {...p} value={v.client} onChange={(e) => setV({ ...v, client: e.target.value })}><option value="">Sem cliente</option>{CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>}</Field>
+          <Field label="Lista">{(p) => <Select {...p} value={v.list} onChange={(e) => setV({ ...v, list: e.target.value })}>{lists.map((l) => <option key={l}>{l}</option>)}</Select>}</Field>
+          <Field label="Responsável">{(p) => <Select {...p} value={v.owner} onChange={(e) => setV({ ...v, owner: e.target.value })}>{PEOPLE.map((x) => <option key={x}>{x}</option>)}</Select>}</Field>
+          <Field label="Prioridade">{(p) => <Select {...p} value={v.priority} onChange={(e) => setV({ ...v, priority: e.target.value })}><option value="urgente">Urgente</option><option value="alta">Alta</option><option value="normal">Normal</option><option value="baixa">Baixa</option></Select>}</Field>
+          <Field label="Vencimento">{(p) => <Input {...p} type="date" value={v.due} onChange={(e) => setV({ ...v, due: e.target.value })} />}</Field>
+        </div>
+        <Field label="Descrição">{(p) => <Textarea {...p} rows={4} value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} />}</Field>
+        <button type="submit" className="sr-only" tabIndex={-1}>Criar tarefa</button>
+      </form>
+    </Dialog>
+  );
+}
+
+const safeDecode = (v: string) => { try { return decodeURIComponent(v); } catch { return v; } };
+
+export function AppShell({ path, go }: { path: string; go: (path: string) => void }) {
+  useVersion();
+  const external = EXTERNAL.find((x) => path === x.id || path.startsWith(x.id + "~"));
+  const [rawId, rawParam = ""] = path.split("~");
+  const current = screenById(rawId) ?? SCREENS[0];
+  const param = safeDecode(rawParam);
+  const navigate = useCallback((id: string, p?: string) => go(p ? `${id}~${encodeURIComponent(p)}` : id), [go]);
+  const [theme, setTheme] = useState<Theme>("claro");
+  const [role, setRole] = useState<Role>("Administrador");
+  const [client, setClient] = useState("all");
+  const [pins, setPins] = useState<string[]>(["performance"]);
+  const [panel, setPanel] = useState(true);
+  const [ready, setReady] = useState(false);
+  const [module, setModule] = useState<ModuleId>(current.module);
+  const [drawer, setDrawer] = useState(false);
+  const [search, setSearch] = useState(false);
+  const [help, setHelp] = useState(false);
+  const [create, setCreate] = useState(false);
+  const [emma, setEmma] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([{ from: "emma", text: "Oi! Sou a Emma. Posso resumir tarefas, clientes e resultados." }]);
+  const [tasks, setTasks] = useState<Task[]>(() => [...TASKS, ...SUBTASKS]);
+  const [statuses, setStatuses] = useState<StatusDef[]>(DEFAULT_STATUSES);
+  const [statusOpen, setStatusOpen] = useState<{ list?: string } | null>(null);
+  const [taskId, setTaskId] = useState("T-103");
+  const [windowOpen, setWindowOpen] = useState(false);
+  const [viewState, setViewState] = useState("normal");
+  const nextId = useRef(200);
+  const [spaces, setSpaces] = useState<Space[]>(SPACES);
+  const [setups, setSetups] = useState<Record<string, ListSetup>>(initialSetup);
+  const [fields, setFields] = useState<CustomField[]>(EXAMPLE_FIELDS);
+  const [values, setValues] = useState<Record<string, Record<string, string>>>({});
+  const [listIn, setListIn] = useState<{ space: string; folder: string } | null>(null);
+  const nextField = useRef(1);
+  const chord = useRef(0);
+  const main = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    setTheme(load<Theme>("tema", "claro"));
+    setPins(load("fixados", ["performance"]));
+    setPanel(load("painel", true));
+    setReady(true);
+  }, []);
+  useEffect(() => { if (ready) { save("tema", theme); save("fixados", pins); save("painel", panel); } }, [ready, theme, pins, panel]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => { document.documentElement.dataset.theme = theme === "escuro" || (theme === "sistema" && media.matches) ? "dark" : "light"; };
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [theme]);
+
+  useEffect(() => { setModule(current.module); setViewState("normal"); setWindowOpen(false); main.current?.scrollTo(0, 0); document.title = `${external?.name ?? current.name} · Grupo SRV`; }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggleEmma = useCallback(() => setEmma((v) => !v), []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearch((v) => !v); return; }
+      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, select, [contenteditable], dialog, [role=menu], [role=dialog]")) return;
+      const key = e.key.toLowerCase();
+      if (Date.now() - chord.current < 1200 && GO[key]) { chord.current = 0; e.preventDefault(); navigate(GO[key]); return; }
+      chord.current = 0;
+      if (key === "g") chord.current = Date.now();
+      else if (key === "c") { e.preventDefault(); setCreate(true); }
+      else if (key === "e") { e.preventDefault(); toggleEmma(); }
+      else if (e.key === "[") setPanel((v) => !v);
+      else if (e.key === "?") setHelp(true);
+      else if (key === "d" && e.shiftKey) setTheme(document.documentElement.dataset.theme === "dark" ? "claro" : "escuro");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navigate, toggleEmma]);
+
+  const patchTask = useCallback((id: string, patch: Partial<Task>, note?: string) => {
+    setTasks((list) => list.map((t) => (t.id === id ? { ...t, ...patch, history: note ? [...t.history, { who: "Ana Exemplo", text: note, when: "agora" }] : t.history } : t)));
+  }, []);
+  const addTask = (t: Partial<Task> & { title: string }) => {
+    const id = `T-${nextId.current++}`;
+    setTasks((list) => [{ id, client: "", status: "pendente", priority: "normal", start: TODAY, due: "", owners: ["Ana Exemplo"], list: "Máquina de Conteúdo", department: "Social e conteúdo", tags: [], description: "", recurrence: "Não repete", seconds: 0, format: "Imagem", channel: "Instagram", comments: [], history: [{ who: "Ana Exemplo", text: "criou a tarefa", when: "agora" }], attachments: [], ...t }, ...list]);
+    return id;
+  };
+  const openTask = (id: string) => { setTaskId(id); setWindowOpen(true); };
+
+  const state: AppState = {
+    screen: current.id, param, navigate, theme, setTheme, role, setRole, client, setClient, pins,
+    togglePin: (id) => setPins((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])),
+    openEmma: () => setEmma(true), openHelp: () => setHelp(true), openCreate: () => setCreate(true),
+    tasks: tasks.filter((t) => !t.parent), allTasks: tasks, childrenOf: (id) => tasks.filter((t) => t.parent === id).sort((a, b) => a.id.localeCompare(b.id, "pt-BR", { numeric: true })),
+    patchTask, addTask, removeTasks: (ids) => setTasks((l) => l.filter((t) => !ids.includes(t.id) && !ids.includes(t.parent ?? ""))), openTask, taskId,
+    statuses, openStatuses: (list) => setStatusOpen({ list }),
+    statusesOf: (list, statusId) => {
+      const sets = [list ? setups[list]?.statuses : undefined, statuses, ...Object.values(setups).map((s) => s.statuses)].filter((x): x is StatusDef[] => !!x);
+      return (statusId ? sets.find((set) => set.some((s) => s.id === statusId)) : sets[0]) ?? statuses;
+    },
+    setStatuses: (next) => {
+      const gone = statuses.filter((s) => !next.some((n) => n.id === s.id));
+      // Quem estava num status excluído volta para o anterior.
+      gone.forEach((g) => { const before = statuses.slice(0, statuses.indexOf(g)).reverse().find((s) => next.some((n) => n.id === s.id)); setTasks((l) => l.map((t) => (t.status === g.id ? { ...t, status: before?.id ?? "pendente" } : t))); });
+      setStatuses(next);
+    },
+    spaces, setSpaces, newList: (space, folder) => setListIn({ space, folder }),
+    setupOf: (list) => setups[list] ?? newSetup(),
+    setSetup: (list, patch) => setSetups((all) => ({ ...all, [list]: { ...(all[list] ?? newSetup()), ...patch } })),
+    favorites: Object.keys(setups).filter((l) => setups[l].favorite),
+    fields, addField: (f) => { const field = { ...f, id: `c${nextField.current++}` }; setFields((all) => [...all, field]); return field; },
+    updateField: (id, patch) => setFields((all) => all.map((f) => (f.id === id ? { ...f, ...patch } : f))),
+    removeField: (id) => { setFields((all) => all.filter((f) => f.id !== id)); setSetups((all) => Object.fromEntries(Object.entries(all).map(([k, s]) => [k, { ...s, fields: s.fields.filter((x) => x !== id) }]))); },
+    renameList: (from, to) => {
+      setSpaces((all) => all.map((s) => ({ ...s, folders: s.folders.map((f) => ({ ...f, lists: f.lists.map((l) => (l === from ? to : l)) })) })));
+      setTasks((all) => all.map((t) => (t.list === from ? { ...t, list: to } : t)));
+      setSetups((all) => Object.fromEntries(Object.entries({ [to]: newSetup(), ...all }).flatMap(([k, s]) => (k === from ? [[to, s]] : k === to && all[from] ? [] : [[k, s]]))));
+    },
+    values, setValue: (task, field, value) => setValues((all) => ({ ...all, [task]: { ...all[task], [field]: value } })),
+  };
+
+  const pickModule = (m: ModuleId) => { setModule(m); setPanel(true); };
+  const View = VIEWS[current.id];
+  const empty = EMPTY_TEXT[current.id] ?? "Ainda não há nada nesta tela.";
+  const body = role === "Cliente" ? <NoPermission text="Contas de cliente acessam só o portal do cliente." action={<span className="flex flex-wrap justify-center gap-2"><Button variant="primary" onClick={() => navigate("portal")}>Abrir o portal</Button><Button onClick={() => setRole("Administrador")}>Voltar a ver como administrador</Button></span>} />
+    : (current.adminOnly && role !== "Administrador") || viewState === "permissao" ? <NoPermission text={current.adminOnly ? "Financeiro é visível só para administradores." : undefined} />
+      : viewState === "carregando" ? <div className="max-w-4xl rounded-xl border border-line bg-surface"><LoadingRows rows={8} /></div>
+        : viewState === "erro" ? <ErrorState onRetry={() => setViewState("normal")} />
+          : viewState === "vazio" ? <div className="max-w-4xl rounded-xl border border-line bg-surface"><EmptyState icon={current.icon} title="Ainda não há nada aqui" text={empty} /></div>
+            : role === "Membro" && SETTINGS.includes(current.id) ? (
+              <div className="flex flex-col gap-3">
+                <p role="note" className="rounded-lg bg-warn-bg px-3 py-2 text-warn">Como membro, você só pode consultar esta tela. Gestores e administradores podem alterar.</p>
+                <fieldset disabled className="min-w-0 [&_button]:disabled:opacity-55"><View key={`${current.id}~${param}`} /></fieldset>
+              </div>
+            ) : <View key={`${current.id}~${param}`} />;
+
+  if (external) {
+    const Ext = external.view;
+    return (
+      <AppContext.Provider value={state}>
+        <ToastProvider><Ext key={path} param={param} /></ToastProvider>
+      </AppContext.Provider>
+    );
+  }
+
+  return (
+    <AppContext.Provider value={state}>
+      <ToastProvider>
+        <a href="#conteudo" onClick={(e) => { e.preventDefault(); main.current?.focus(); }} className="sr-only z-50 rounded-lg bg-action px-3 py-2 text-white focus:not-sr-only focus:fixed focus:left-16 focus:top-2">Pular para o conteúdo</a>
+        <div className="flex h-dvh flex-col overflow-hidden">
+          <div className="flex min-h-0 flex-1">
+            <div className="no-print flex shrink-0 flex-col border-r border-line bg-surface max-md:hidden">
+              <Workspace compact={!panel} />
+              <div className="flex min-h-0 flex-1">
+                <Rail active={module} screen={current.id} onInsights={() => navigate("insights")} onGo={navigate} onPick={(m) => { pickModule(m); if (m === "dia") navigate("home"); }} onEmma={toggleEmma} onHelp={() => setHelp(true)} onMore={() => setSearch(true)} />
+                {panel ? <div className="w-[17rem] min-w-0 border-l border-line"><ModulePanel module={module} /></div> : null}
+              </div>
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <Topbar onMenu={() => setDrawer(true)} onSearch={() => setSearch(true)} onEmma={toggleEmma} emmaOpen={emma} />
+              <div className="flex min-h-0 flex-1">
+                <main ref={main} id="conteudo" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto focus-visible:-outline-offset-2">
+                  <div className="flex items-center gap-2 px-3 pt-3 md:px-5">
+                    <IconButton icon={panel ? PanelLeftClose : PanelLeftOpen} label={panel ? "Ocultar painel lateral" : "Mostrar painel lateral"} onClick={() => setPanel(!panel)} className="-ml-1 max-md:hidden" />
+                    <h1 className={current.id === "lista" ? "sr-only" : "min-w-0 flex-1 text-xl font-semibold leading-tight"}>{current.name}</h1>
+                    <label className="no-print ml-auto flex shrink-0 items-center gap-1.5 text-xs text-faint"><span className="max-sm:sr-only">Estado da tela (demonstração)</span>
+                      <select value={viewState} onChange={(e) => setViewState(e.target.value)} className="h-7 rounded-md border border-line bg-surface px-1 text-muted max-md:h-9">
+                        <option value="normal">Normal</option><option value="carregando">Carregando</option><option value="vazio">Vazio</option><option value="erro">Erro</option><option value="permissao">Sem permissão</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div className="p-3 md:px-5">
+                    {body}
+                  </div>
+                </main>
+                {emma ? <Emma messages={messages} setMessages={setMessages} onClose={() => setEmma(false)} /> : null}
+              </div>
+            </div>
+          </div>
+          <BottomBar active={module} screen={current.id} onInsights={() => navigate("insights")} onPick={(m) => { setModule(m); setDrawer(true); }} />
+        </div>
+
+        <Dialog open={drawer} onClose={() => setDrawer(false)} title="Menu" variant="left">
+          <div className="-m-4"><ModulePanel module={module} onGo={() => setDrawer(false)} /></div>
+        </Dialog>
+        <StatusConfig open={!!statusOpen} list={statusOpen?.list} onClose={() => setStatusOpen(null)} />
+        <NewListDialog target={listIn} onClose={() => setListIn(null)} />
+        <CommandPalette open={search} onClose={() => setSearch(false)} />
+        <CreateTask open={create} onClose={() => setCreate(false)} client={client} onCreate={addTask} lists={spaces.flatMap((s) => s.folders.flatMap((f) => f.lists))} />
+        <Dialog open={windowOpen} onClose={() => setWindowOpen(false)} title="Tarefa" variant="task"><TaskWindow id={taskId} /></Dialog>
+        <Dialog open={help} onClose={() => setHelp(false)} title="Atalhos de teclado">
+          <dl className="flex flex-col divide-y divide-line">
+            {SHORTCUTS.map(([keys, name]) => (
+              <div key={name} className="flex items-center gap-3 py-1.5"><dt className="min-w-0 flex-1">{name}</dt><dd className="flex gap-1">{keys.map((k) => <Kbd key={k}>{k}</Kbd>)}</dd></div>
+            ))}
+          </dl>
+        </Dialog>
+      </ToastProvider>
+    </AppContext.Provider>
+  );
+}

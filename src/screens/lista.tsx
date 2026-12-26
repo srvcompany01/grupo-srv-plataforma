@@ -1,0 +1,479 @@
+"use client";
+
+import {
+  Bot, CalendarDays, CalendarPlus, ChartColumn, ChevronDown, CircleCheck, Columns3, CornerDownRight, FileText, GanttChart, Hash, History, Images, Kanban, LayoutDashboard, Layers, Link2, List,
+  ListFilter, ListTree, Mic, MicOff, Phone, PhoneOff, Plus, Save, Search, Send, Settings, Settings2, Star, Table2, Trash2, Upload, Users, Video, VideoOff,
+} from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { touch, useStored } from "@/lib/store";
+import { ChevronLeft, ChevronRight, Lock, Pencil, Pin } from "lucide-react";
+import { DOCS } from "./gestao";
+import { cn } from "@/lib/cn";
+import { addDays, clientOf, CLIENTS, daysBetween, dm, PEOPLE, TODAY, type PriorityId, type StatusId, type Task } from "@/lib/example";
+import { Avatar, ClientDot, ClientTag, Priority, Progress, StatusPill } from "@/components/ui/badge";
+import { Button, IconButton } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { IconTile } from "@/components/ui/icon-tile";
+import { Field, Input, SearchInput, Select, Switch, Textarea } from "@/components/ui/field";
+import { MenuItem, MenuLabel, MenuSeparator, Popover } from "@/components/ui/menu";
+import { Card, EmptyState, Stat } from "@/components/ui/states";
+import { Tabs } from "@/components/ui/tabs";
+import { useToast } from "@/components/ui/toast";
+import { useApp } from "@/components/shell/app-context";
+import { Board, Calendar, Check, Confirm, DeleteButton, FormDialog, Grid, Table, Toolbar, type Column, type Tree } from "@/components/blocks";
+import { Chart, HBars } from "@/components/blocks/chart";
+import { PRIORITIES } from "./tarefa";
+import { StatusPicker, StatusRing } from "@/components/ui/status-ring";
+import type { SubMode } from "@/lib/lists";
+import { FieldIcon, FieldsPanel, FieldValue } from "./campos";
+
+const VIEWS = [
+  ["lista", "Lista", List, "blue", "Tarefas agrupadas em linhas"], ["kanban", "Kanban", Kanban, "indigo", "Cartões em colunas por status"], ["calendario", "Calendário", CalendarDays, "orange", "Por data de vencimento"],
+  ["tabela", "Tabela", Table2, "green", "Planilha com colunas"], ["galeria", "Galeria", Images, "pink", "Capas das peças"], ["linha", "Linha do tempo", GanttChart, "brown", "Início e fim de cada tarefa"],
+  ["carga", "Carga de trabalho", ChartColumn, "teal", "Capacidade da equipe"], ["atividade", "Atividade", History, "red", "O que mudou na lista"], ["painel", "Painel", LayoutDashboard, "violet", "Números e gráficos"],
+  ["documentos", "Documentos", FileText, "amber", "Textos e arquivos da lista"],
+] as const;
+type Filter = { q: string; status: string; priority: string; owner: string; group: string };
+const EMPTY: Filter = { q: "", status: "", priority: "", owner: "", group: "status" };
+const SAVED: [string, Filter][] = [["Tudo", EMPTY], ["Minhas urgentes", { ...EMPTY, priority: "urgente", owner: "Ana Exemplo" }], ["Aguardando aprovação", { ...EMPTY, status: "aprovacao", group: "cliente" }]];
+const COLS = [["cliente", "Cliente"], ["status", "Status"], ["prioridade", "Prioridade"], ["vence", "Vencimento"], ["responsavel", "Responsável"], ["formato", "Formato"], ["departamento", "Departamento"]] as const;
+
+import { Crumbs, findList } from "./visoes";
+
+const SUB_MODES: [SubMode, string][] = [["recolhidas", "Subtarefas recolhidas"], ["expandidas", "Subtarefas expandidas"], ["tarefas", "Ver subtarefas como tarefas"]];
+
+const RULES = ["Avisar o responsável no dia do vencimento", "Mover para Em aprovação quando o post for enviado", "Criar a tarefa de publicação quando o cliente aprovar"];
+
+/** Canal de conversa da própria lista. */
+function Channel({ list }: { list: string }) {
+  const app = useApp();
+  const [text, setText] = useState("");
+  const { messages } = app.setupOf(list);
+  const send = () => { if (!text.trim()) return; app.setSetup(list, { messages: [...messages, { who: "Ana Exemplo", text: text.trim(), when: "agora" }] }); setText(""); };
+  return (
+    <section aria-label={`Canal de ${list}`} className="flex max-w-3xl flex-col rounded-xl border border-line bg-surface">
+      <div className="flex min-h-64 flex-col gap-3 p-3">
+        {messages.length ? messages.map((m, i) => (
+          <div key={i} className="flex gap-2"><Avatar name={m.who} /><div className="min-w-0"><p className="text-xs text-faint"><strong className="text-ink">{m.who}</strong> {m.when}</p><p className="break-words">{m.text}</p></div></div>
+        )) : <EmptyState icon={Hash} title="Canal criado" text="Escreva a primeira mensagem para a equipe desta lista." />}
+      </div>
+      <form className="flex gap-2 border-t border-line p-2" onSubmit={(e) => { e.preventDefault(); send(); }}>
+        <Input aria-label="Mensagem para o canal" placeholder={`Mensagem em ${list}`} value={text} onChange={(e) => setText(e.target.value)} />
+        <Button type="submit" variant="primary" icon={Send} disabled={!text.trim()}>Enviar</Button>
+      </form>
+    </section>
+  );
+}
+
+function Share({ open, onClose, list }: { open: boolean; onClose: () => void; list: string }) {
+  const toast = useToast();
+  return (
+    <Dialog open={open} onClose={onClose} title={`Compartilhar ${list}`} footer={<><Button icon={Link2} onClick={() => toast("Link de exemplo copiado.")}>Copiar link</Button><Button variant="primary" onClick={onClose}>Concluir</Button></>}>
+      <ul className="divide-y divide-line">{PEOPLE.map((p, i) => <li key={p} className="flex items-center gap-2 py-1.5"><Avatar name={p} /><span className="min-w-0 flex-1 truncate">{p}</span><span className="w-40"><Select aria-label={`Acesso de ${p}`} defaultValue={i === 3 ? "Pode comentar" : "Pode editar"}><option>Pode editar</option><option>Pode comentar</option><option>Só leitura</option></Select></span></li>)}</ul>
+    </Dialog>
+  );
+}
+
+type Rule = { id: string; text: string; on: boolean };
+const TRIGGERS = ["Uma tarefa for criada", "O status mudar para Em aprovação", "O cliente aprovar o post", "O vencimento for hoje", "A tarefa for concluída"];
+const ACTIONS = ["avisar o responsável", "mudar o status", "atribuir a uma pessoa", "criar uma subtarefa", "enviar mensagem no canal da lista"];
+
+function Automations({ open, onClose, list }: { open: boolean; onClose: () => void; list: string }) {
+  const [rules, setRules] = useStored<Rule[]>(`automacoes:${list}`, () => RULES.map((text, i) => ({ id: String(i), text, on: i === 0 })));
+  const [when, setWhen] = useState(TRIGGERS[0]);
+  const [then, setThen] = useState(ACTIONS[0]);
+  return (
+    <Dialog open={open} onClose={onClose} title="Automatizar" footer={<Button variant="primary" onClick={onClose}>Concluir</Button>}>
+      <p className="mb-2 text-muted">Regras de exemplo desta lista. Nada é executado nesta demonstração.</p>
+      <ul className="flex flex-col divide-y divide-line">{rules.map((r) => <li key={r.id} className="flex items-center gap-2 py-1.5"><Switch label={r.text} checked={r.on} onChange={(on) => setRules(rules.map((x) => (x.id === r.id ? { ...x, on } : x)))} /><IconButton icon={Trash2} label={`Excluir regra ${r.text}`} size={14} className="ml-auto" onClick={() => setRules(rules.filter((x) => x.id !== r.id))} /></li>)}</ul>
+      <form className="mt-3 flex flex-col gap-2 rounded-xl border border-line p-3" onSubmit={(e) => { e.preventDefault(); setRules([...rules, { id: String(Date.now()), text: `Quando ${when.charAt(0).toLowerCase()}${when.slice(1)}, ${then}`, on: true }]); }}>
+        <p className="font-semibold">Nova regra</p>
+        <Field label="Quando">{(p) => <Select {...p} value={when} onChange={(e) => setWhen(e.target.value)}>{TRIGGERS.map((x) => <option key={x}>{x}</option>)}</Select>}</Field>
+        <Field label="Então">{(p) => <Select {...p} value={then} onChange={(e) => setThen(e.target.value)}>{ACTIONS.map((x) => <option key={x}>{x}</option>)}</Select>}</Field>
+        <Button type="submit" icon={Plus}>Criar regra</Button>
+      </form>
+    </Dialog>
+  );
+}
+
+/** Chamada de demonstração: não usa câmera nem microfone. */
+function Call({ open, onClose, list }: { open: boolean; onClose: () => void; list: string }) {
+  const [mic, setMic] = useState(true);
+  const [cam, setCam] = useState(false);
+  const [secs, setSecs] = useState(0);
+  useEffect(() => { if (!open) return; setSecs(0); const i = window.setInterval(() => setSecs((s) => s + 1), 1000); return () => window.clearInterval(i); }, [open]);
+  return (
+    <Dialog open={open} onClose={onClose} title={`Chamada: ${list}`} footer={<><Button icon={mic ? Mic : MicOff} aria-pressed={mic} onClick={() => setMic(!mic)}>{mic ? "Microfone ligado" : "Microfone desligado"}</Button><Button icon={cam ? Video : VideoOff} aria-pressed={cam} onClick={() => setCam(!cam)}>{cam ? "Câmera ligada" : "Câmera desligada"}</Button><Button variant="danger" icon={PhoneOff} onClick={onClose}>Encerrar</Button></>}>
+      <p role="status" className="mb-2 text-center tabular-nums text-muted">{String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")}</p>
+      <ul className="grid grid-cols-2 gap-2">{PEOPLE.map((p, i) => <li key={p} className="flex flex-col items-center gap-1 rounded-xl bg-subtle py-4"><Avatar name={p} size={44} /><span className="font-medium">{p}</span><span className="text-xs text-faint">{i === 0 ? "você" : i === 1 ? "na chamada" : "chamando…"}</span></li>)}</ul>
+      <p className="mt-2 text-xs text-faint">Demonstração: câmera e microfone não são usados.</p>
+    </Dialog>
+  );
+}
+export function taskColumns(visible: string[], order: string[] = ["pendente", "progresso", "aprovacao", "publicado"]): Column<Task>[] {
+  const all: Column<Task>[] = [
+    { id: "titulo", name: "Tarefa", render: (t) => t.title, sort: (t) => t.title },
+    { id: "cliente", name: "Cliente", width: "12rem", render: (t) => (t.client ? <ClientTag id={t.client} /> : "—"), sort: (t) => clientOf(t.client)?.name ?? "" },
+    { id: "status", name: "Status", width: "9.5rem", render: (t) => <StatusPill status={t.status} list={t.list} />, sort: (t) => order.indexOf(t.status) },
+    { id: "prioridade", name: "Prioridade", width: "7.5rem", render: (t) => <Priority level={t.priority} />, sort: (t) => PRIORITIES.findIndex((p) => p[0] === t.priority) },
+    { id: "vence", name: "Vencimento", width: "8rem", render: (t) => <span className={cn("tabular-nums", t.due && t.due < TODAY && t.status !== "publicado" && "font-semibold text-bad")}>{dm(t.due)}</span>, sort: (t) => t.due || "9999" },
+    { id: "responsavel", name: "Responsável", width: "8rem", render: (t) => <span className="flex gap-1">{t.owners.map((o) => <Avatar key={o} name={o} size={22} />)}</span>, sort: (t) => t.owners[0] ?? "" },
+    { id: "formato", name: "Formato", width: "8rem", render: (t) => t.format, sort: (t) => t.format },
+    { id: "departamento", name: "Departamento", width: "10rem", render: (t) => t.department, sort: (t) => t.department },
+  ];
+  return all.filter((c) => c.id === "titulo" || visible.includes(c.id));
+}
+
+const Card_ = ({ t }: { t: Task }) => {
+  const app = useApp();
+  return (
+    <>
+      <button type="button" onClick={() => app.openTask(t.id)} className="block w-full text-left font-medium hover:text-link">{t.title}</button>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">{t.client ? <ClientTag id={t.client} /> : null}<Priority level={t.priority} /></div>
+      <div className="mt-1.5 flex items-center justify-between text-xs text-muted"><span className="tabular-nums">{dm(t.due)}</span><span className="flex gap-1">{t.owners.map((o) => <Avatar key={o} name={o} size={20} />)}</span></div>
+    </>
+  );
+};
+
+function parseCsv(text: string) {
+  const lines = text.trim().split(/\r?\n/).filter(Boolean);
+  const sep = lines[0]?.includes(";") ? ";" : ",";
+  const cells = (l: string) => (l.match(new RegExp(`("([^"]|"")*"|[^${sep}]*)(${sep}|$)`, "g")) ?? []).map((c) => c.replace(new RegExp(`${sep}$`), "").replace(/^"|"$/g, "").replace(/""/g, '"').trim());
+  const head = cells(lines[0] ?? "").map((h) => h.toLowerCase());
+  const at = head.findIndex((h) => h.startsWith("t")); // título / tarefa
+  if (at < 0) return [];
+  const due = head.findIndex((h) => h.startsWith("venc")), cli = head.findIndex((h) => h.startsWith("cliente"));
+  return lines.slice(1).map((l) => { const c = cells(l); return { title: c[at] ?? "", due: /^\d{4}-\d\d-\d\d$/.test(c[due] ?? "") ? c[due] : "", client: CLIENTS.find((x) => x.name.toLowerCase() === (c[cli] ?? "").toLowerCase())?.id ?? "" }; }).filter((r) => r.title);
+}
+
+function ImportCsv({ open, onClose, list }: { open: boolean; onClose: () => void; list: string }) {
+  const app = useApp();
+  const toast = useToast();
+  const [text, setText] = useState("");
+  const rows = parseCsv(text);
+  const sample = "título;cliente;vencimento\nPost de exemplo 1;Padaria Aurora;2027-01-08\nPost de exemplo 2;Solar do Norte;2027-01-11";
+  return (
+    <Dialog open={open} onClose={onClose} title="Importar CSV" footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" disabled={!rows.length} onClick={() => { rows.forEach((r) => app.addTask({ ...r, list })); toast(`${rows.length} tarefas de exemplo importadas.`); setText(""); onClose(); }}>Importar {rows.length || ""}</Button></>}>
+      <div className="flex flex-col gap-3">
+        <input type="file" accept=".csv,text/csv" aria-label="Escolher arquivo CSV" onChange={(e) => e.target.files?.[0]?.text().then(setText)} />
+        <Field label="Ou cole o conteúdo" hint="Colunas: título (obrigatória), cliente e vencimento (AAAA-MM-DD)." error={text && !rows.length ? "Não encontrei a coluna “título” ou nenhuma linha." : undefined}>{(p) => <Textarea {...p} rows={5} value={text} onChange={(e) => setText(e.target.value)} />}</Field>
+        <Button variant="ghost" className="self-start" onClick={() => setText(sample)}>Usar exemplo</Button>
+        {rows.length ? <ul className="divide-y divide-line rounded-lg border border-line">{rows.slice(0, 5).map((r, i) => <li key={i} className="flex gap-2 px-2 py-1"><span className="min-w-0 flex-1 truncate">{r.title}</span><span className="text-muted">{clientOf(r.client)?.name}</span><span>{dm(r.due)}</span></li>)}</ul> : null}
+      </div>
+    </Dialog>
+  );
+}
+
+function Gantt({ tasks }: { tasks: Task[] }) {
+  const app = useApp();
+  const [shift, setShift] = useState(0);
+  const [span, setSpan] = useState(28);
+  const from = addDays(TODAY, shift - Math.round(span / 4));
+  const pos = (d: string) => Math.min(100, Math.max(0, (daysBetween(from, d) / span) * 100));
+  return (
+    <div className="flex flex-col gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
+      <IconButton icon={ChevronLeft} label="Período anterior" onClick={() => setShift(shift - Math.round(span / 2))} />
+      <Button size="sm" onClick={() => setShift(0)}>Hoje</Button>
+      <IconButton icon={ChevronRight} label="Próximo período" onClick={() => setShift(shift + Math.round(span / 2))} />
+      <span className="w-36"><Select aria-label="Escala da linha do tempo" value={span} onChange={(e) => setSpan(Number(e.target.value))}><option value={14}>2 semanas</option><option value={28}>4 semanas</option><option value={84}>12 semanas</option></Select></span>
+      <span className="text-muted">{dm(from)} a {dm(addDays(from, span - 1))}</span>
+    </div>
+    <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+      <div className="min-w-[46rem]">
+        <div className="flex border-b border-line text-xs text-faint"><div className="w-56 shrink-0 px-3 py-1.5">Tarefa</div><div className="relative h-7 flex-1">{[0, 1, 2, 3].map((n) => Math.round((n * span) / 4)).map((d) => <span key={d} className="absolute top-1.5" style={{ left: `${(d / span) * 100}%` }}>{dm(addDays(from, d))}</span>)}</div></div>
+        {tasks.map((t) => {
+          const a = pos(t.start || t.due || TODAY), b = pos(addDays(t.due || t.start || TODAY, 1));
+          return (
+            <div key={t.id} className="flex items-center border-b border-line last:border-0">
+              <button type="button" onClick={() => app.openTask(t.id)} className="w-56 shrink-0 truncate px-3 py-2 text-left hover:text-link">{t.title}</button>
+              <div className="relative h-8 flex-1">
+                <span aria-hidden className="absolute inset-y-0 w-px bg-action" style={{ left: `${pos(TODAY)}%` }} />
+                <button type="button" onClick={() => app.openTask(t.id)} aria-label={`${t.title}: de ${dm(t.start)} a ${dm(t.due)}`} title={`${dm(t.start)} a ${dm(t.due)}`} className="absolute top-2 h-4 rounded" style={{ left: `${a}%`, width: `${Math.max(2, b - a)}%`, background: clientOf(t.client)?.color ?? "var(--s1)" }} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+    </div>
+  );
+}
+
+/** A capa é a arte enviada no post (ou uma imagem anexada). Sem arte, dá para enviar ali mesmo. */
+function GalleryCard({ task: t }: { task: Task }) {
+  const app = useApp();
+  const media = t.post?.media?.find((m) => m.url) ?? t.attachments.find((a) => a.url && /^(image|video)/.test(a.type ?? ""));
+  const send = (file?: File) => {
+    if (!file) return;
+    const f = { name: file.name, size: `${Math.max(1, Math.round(file.size / 1e3))} KB`, url: URL.createObjectURL(file), type: file.type };
+    app.patchTask(t.id, t.post ? { post: { ...t.post, media: [f, ...(t.post.media ?? [])] } } : { attachments: [f, ...t.attachments] }, "enviou a arte");
+  };
+  return (
+    <article className="overflow-hidden rounded-xl border border-line bg-surface">
+      <button type="button" onClick={() => app.openTask(t.id)} aria-label={`Abrir ${t.title}`} className="block h-40 w-full text-left">
+        {media?.url ? (media.type?.startsWith("video") ? <video src={media.url} muted className="size-full object-cover" /> : <img src={media.url} alt={`Arte de ${t.title}`} className="size-full object-cover" />)
+          : <span className="flex size-full items-end p-3 text-white" style={{ background: `linear-gradient(140deg, ${clientOf(t.client)?.color ?? "#d9246d"}, #1c1d22 130%)` }}><span className="text-xs">{t.format}, sem arte</span></span>}
+      </button>
+      <div className="flex flex-col gap-1.5 p-3">
+        <p className="font-medium">{t.title}</p><div className="flex flex-wrap gap-1.5">{t.client ? <ClientTag id={t.client} /> : null}<StatusPill status={t.status} list={t.list} /></div>
+        <label className="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-lg border border-line-strong px-2 text-xs font-medium hover:bg-hover focus-within:outline-2 focus-within:outline-action">{media ? "Trocar arte" : "Enviar arte"}<input type="file" accept="image/*,video/*" aria-label={`Enviar arte de ${t.title}`} className="sr-only" onChange={(e) => send(e.target.files?.[0])} /></label>
+      </div>
+    </article>
+  );
+}
+
+/** Os documentos da tela Documentos ligados a esta lista. */
+function ListDocs({ list }: { list: string }) {
+  const app = useApp();
+  const linked = DOCS.filter((d) => d.lists?.includes(list));
+  const free = DOCS.filter((d) => !d.lists?.includes(list));
+  const link = (id: string, on: boolean) => { const d = DOCS.find((x) => x.id === id)!; d.lists = on ? [...(d.lists ?? []), list] : (d.lists ?? []).filter((l) => l !== list); touch(); };
+  return (
+    <Card title="Documentos da lista" action={<Button size="sm" onClick={() => app.navigate("editor-de-documento", `novo|${list}`)}>Novo documento</Button>}>
+      {linked.length ? <ul className="divide-y divide-line">{linked.map((d) => <li key={d.id} className="flex items-center gap-2"><button type="button" onClick={() => app.navigate("editor-de-documento", d.id)} className="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left hover:text-link"><FileText size={15} aria-hidden /><span className="truncate">{d.title}</span></button><Button size="sm" variant="ghost" onClick={() => link(d.id, false)}>Desvincular</Button></li>)}</ul> : <p className="text-muted">Nenhum documento ligado a esta lista.</p>}
+      {free.length ? <div className="mt-2 max-w-sm"><Select aria-label="Vincular documento existente" value="" onChange={(e) => link(e.target.value, true)}><option value="" disabled>Vincular documento existente…</option>{free.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}</Select></div> : null}
+    </Card>
+  );
+}
+
+export function ListaScreen() {
+  const app = useApp();
+  const toast = useToast();
+  const lists = app.spaces.flatMap((s) => s.folders.flatMap((f) => f.lists));
+  const list = lists.includes(app.param) ? app.param : lists.includes("Máquina de Conteúdo") ? "Máquina de Conteúdo" : lists[0];
+  const setup = app.setupOf(list);
+  const [view, setView] = useState(() => setup.pinned?.[0] ?? "lista");
+  const [f, setF] = useState<Filter>(EMPTY);
+  const [saved, setSaved] = useStored("filtrosSalvos", SAVED);
+  const [naming, setNaming] = useState<{ old?: string } | null>(null);
+  const [cols, setCols] = useState<string[]>(["cliente", "status", "prioridade", "vence", "responsavel"]);
+  const [sel, setSel] = useState<string[]>([]);
+  const [csv, setCsv] = useState(false);
+  const [drop, setDrop] = useState(false);
+  const [mode, setMode] = useState<"month" | "week">("month");
+  const [panel, setPanel] = useState(false);
+  const [share, setShare] = useState(false);
+  const [auto, setAuto] = useState(false);
+  const [call, setCall] = useState(false);
+  const [closed, setClosed] = useState(true);
+  const [search, setSearch] = useState(false);
+  const flat = setup.subMode === "tarefas";
+  const statuses = app.statusesOf(list);
+  const ids = statuses.map((s) => s.id);
+  const statusName = (id: string) => statuses.find((s) => s.id === id)?.name ?? id;
+  const all = (flat ? app.allTasks : app.tasks).filter((t) => t.list === list && (app.client === "all" || t.client === app.client));
+  const tasks = all.filter((t) => (closed || t.status !== "publicado") && (!f.status || t.status === f.status) && (!f.priority || t.priority === f.priority) && (!f.owner || t.owners.includes(f.owner))
+    && (t.title.toLowerCase().includes(f.q.toLowerCase()) || (!flat && app.childrenOf(t.id).some((c) => c.title.toLowerCase().includes(f.q.toLowerCase())))));
+  const subsOf = (t: Task) => app.childrenOf(t.id).filter((c) => closed || c.status !== "publicado");
+  const selected = sel.filter((id) => app.allTasks.some((t) => t.id === id && t.list === list));
+  const bulk = (patch: Partial<Task>, what: string) => { selected.forEach((id) => app.patchTask(id, patch, `mudou ${what} em lote`)); toast(`${selected.length} tarefas atualizadas.`); };
+
+  const groupKey = (t: Task) => (f.group === "status" ? t.status : f.group === "prioridade" ? t.priority : f.group === "responsavel" ? t.owners[0] ?? "" : f.group === "cliente" ? t.client : "");
+  const groups: [string, React.ReactNode][] = f.group === "status" ? statuses.map((s) => [s.id, <span key={s.id} className="inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs font-bold uppercase text-white" style={{ background: `var(--tile-${s.color})` }}><StatusRing status={s.id} size={14} inverse list={list} />{s.name}</span>]) : f.group === "prioridade" ? PRIORITIES.map(([p]) => [p, <Priority key={p} level={p} />])
+    : f.group === "responsavel" ? PEOPLE.map((p) => [p, p]) : f.group === "cliente" ? [...CLIENTS.map((c): [string, React.ReactNode] => [c.id, <ClientTag key={c.id} id={c.id} />]), ["", "Sem cliente"]] : [["", "Todas"]];
+  const family = (rows: Task[]) => rows.flatMap((t) => [t.id, ...(flat ? [] : subsOf(t).map((c) => c.id))]);
+  const select = (picked: (string | number)[], inGroup: Task[]) => { const ids = family(inGroup); setSel([...selected.filter((i) => !ids.includes(i)), ...(picked as string[])]); };
+  const selFilter = (label: string, key: keyof Filter, options: [string, string][]) => <span className="w-full"><Select aria-label={label} value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })}>{options.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</Select></span>;
+
+  const custom = setup.fields.map((id) => app.fields.find((x) => x.id === id)).filter((x) => !!x);
+  const columns: Column<Task>[] = [
+    ...taskColumns(cols, ids).map((c) => (c.id === "titulo" && flat ? { ...c, render: (t: Task) => <span className="block py-1">{t.title}{t.parent ? <span className="flex items-center gap-1 text-xs font-normal text-muted"><CornerDownRight size={11} aria-hidden />{app.allTasks.find((x) => x.id === t.parent)?.title}</span> : null}</span> } : c)),
+    ...custom.map((field) => ({ id: field.id, name: <span className="inline-flex items-center gap-1.5"><FieldIcon kind={field.kind} size={18} />{field.name}</span>, width: "11rem", render: (t: Task) => <FieldValue field={field} task={t} /> })),
+  ];
+  const isOpen = (t: Task) => setup.open.includes(t.id) !== (setup.subMode === "expandidas");
+  const toggle = (t: Task) => app.setSetup(list, { open: setup.open.includes(t.id) ? setup.open.filter((x) => x !== t.id) : [...setup.open, t.id] });
+  const addSub = (t: Task) => { app.addTask({ title: "Nova subtarefa", parent: t.id, list, client: t.client }); if (!isOpen(t)) toggle(t); };
+  const tree: Tree<Task> = {
+    childrenOf: (t) => (flat || t.parent ? [] : subsOf(t)), isOpen: (t) => !flat && isOpen(t), toggle,
+    leading: (t) => <StatusPicker status={t.status} label={`Status de ${t.title}`} list={list} onChange={(v) => app.patchTask(t.id, { status: v }, `mudou o status para ${statusName(v)}`)} />,
+    trailing: (t, depth) => (flat || depth ? null : (
+      <>
+        {app.childrenOf(t.id).length ? <span className="text-xs tabular-nums text-faint" title="Subtarefas concluídas">{app.childrenOf(t.id).filter((c) => c.status === "publicado").length}/{app.childrenOf(t.id).length}</span> : null}
+        <IconButton icon={Plus} label={`Adicionar subtarefa em ${t.title}`} size={14} onClick={() => addSub(t)} className="size-6 md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100" />
+      </>
+    )),
+  };
+  const chooseMode = (m: SubMode) => { app.setSetup(list, { subMode: m, open: [] }); setSel([]); };
+  const subMenu = (close: () => void) => SUB_MODES.map(([m, n]) => <MenuItem key={m} checked={setup.subMode === m} onSelect={() => { close(); chooseMode(m); }}>{n}</MenuItem>);
+  const pinned = setup.pinned ?? [], hidden = setup.privateViews ?? [];
+  // Visualização privada só aparece para quem criou; fixada vem primeiro.
+  const views = VIEWS.filter(([id]) => setup.views.includes(id) && (app.role === "Administrador" || !hidden.includes(id)))
+    .sort((a, b) => Number(pinned.includes(b[0])) - Number(pinned.includes(a[0])));
+  const tabs = [...(setup.channel ? [{ id: "canal", name: "Canal", icon: Hash, color: "pink" as const }] : []), ...views.map(([id, name, icon, color]) => ({ id, name, icon, color, mark: <>{pinned.includes(id) ? <Pin size={12} aria-label="fixada" /> : null}{hidden.includes(id) ? <Lock size={12} aria-label="privada" /> : null}</> }))];
+  const current = view === "canal" ? (setup.channel ? "canal" : "lista") : views.some(([id]) => id === view) ? view : "lista";
+  const missing = VIEWS.filter(([id]) => !setup.views.includes(id));
+  const data = current !== "documentos" && current !== "atividade" && current !== "canal";
+  const where = findList(app.spaces, list);
+  const groupName: Record<string, string> = { status: "Status", prioridade: "Prioridade", responsavel: "Responsável", cliente: "Cliente", "": "Sem agrupamento" };
+  const create = () => app.addTask({ title: "Nova tarefa", list, client: app.client === "all" ? "" : app.client });
+  const filtering = !!(f.status || f.priority);
+
+  const switcher = (
+    <span className="flex items-center gap-0.5">
+      <Popover label="Trocar de lista" role="menu" trigger={(p) => <button type="button" {...p} aria-label={`Lista aberta: ${list}. Trocar de lista`} className="flex min-h-8 items-center gap-1.5 rounded-md px-1 text-base font-semibold hover:bg-hover max-md:min-h-10"><List size={16} aria-hidden />{list}<ChevronDown size={14} aria-hidden className="text-muted" /></button>}>
+        {(close) => <>{lists.map((l) => <MenuItem key={l} icon={List} checked={l === list} onSelect={() => { close(); app.navigate("lista", l); }}>{l}</MenuItem>)}<MenuSeparator /><MenuItem icon={Plus} onSelect={() => { close(); app.newList(where.space, where.folder ?? "Planejamentos"); }}>Nova lista nesta pasta</MenuItem></>}
+      </Popover>
+      <IconButton icon={Star} label={setup.favorite ? "Tirar dos favoritos" : "Favoritar lista"} aria-pressed={setup.favorite} onClick={() => app.setSetup(list, { favorite: !setup.favorite })} className={cn("size-7", setup.favorite && "text-[var(--ic-amber)] [&_svg]:fill-current")} />
+    </span>
+  );
+
+  return (
+    <div className="-mt-1 flex flex-col gap-3">
+      <div className="flex flex-col">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <Crumbs {...where} list={list} current={switcher} />
+          <div className="ml-auto flex flex-wrap items-center gap-1 max-md:ml-0">
+            <Popover label="Chamada" role="menu" align="end" trigger={(p) => <Button {...p} variant="ghost" icon={Phone} aria-label="Chamada"><span className="max-sm:sr-only">Chamada</span><ChevronDown size={13} aria-hidden /></Button>}>
+              {(close) => <><MenuItem icon={Phone} onSelect={() => { close(); setCall(true); }}>Iniciar chamada agora</MenuItem><MenuItem icon={CalendarPlus} onSelect={() => { close(); app.navigate("agenda"); }}>Agendar reunião</MenuItem></>}
+            </Popover>
+            <Button variant="ghost" icon={Bot} aria-label="Automatizar" onClick={() => setAuto(true)}><span className="max-sm:sr-only">Automatizar</span></Button>
+            <Button variant="ghost" icon={Users} aria-label="Compartilhar" onClick={() => setShare(true)}><span className="max-sm:sr-only">Compartilhar</span></Button>
+            <Popover label="Gerenciar lista" role="menu" align="end" trigger={(p) => <Button {...p}>Gerenciar</Button>}>
+              {(close) => <><MenuItem icon={Columns3} onSelect={() => { close(); setPanel(true); }}>Campos</MenuItem><MenuItem icon={CircleCheck} onSelect={() => { close(); app.openStatuses(list); }}>Configurar status</MenuItem><MenuItem icon={Users} onSelect={() => { close(); app.navigate("espaco", where.space); }}>Membros do espaço</MenuItem><MenuItem icon={Settings2} onSelect={() => { close(); app.navigate("espacos"); }}>Espaços, pastas e listas</MenuItem></>}
+            </Popover>
+          </div>
+        </div>
+        <div className="flex items-center gap-1 border-b border-line">
+          {setup.channel ? null : <Button size="sm" variant="ghost" className="mr-1 shrink-0 !border-line" onClick={() => { app.setSetup(list, { channel: true }); setView("canal"); toast("Canal criado para esta lista."); }}>Adicionar canal</Button>}
+          <div className="min-w-0"><Tabs bare label="Visualizações" value={current} onChange={setView} items={tabs} /></div>
+          {missing.length ? (
+            <Popover label="Adicionar visualização" role="menu" align="end" className="w-72" trigger={(p) => <Button {...p} size="sm" variant="ghost" icon={Plus} aria-label="Adicionar visualização" className="shrink-0"><span className="max-sm:sr-only">Visualização</span></Button>}>
+              {(close) => <><MenuLabel>Adicionar visualização</MenuLabel>{missing.map(([id, name, Icon, color, hint]) => (
+                <button key={id} type="button" role="menuitem" onClick={() => { close(); app.setSetup(list, { views: [...setup.views, id] }); setView(id); }} className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 text-left hover:bg-hover focus-visible:-outline-offset-2">
+                  <IconTile icon={Icon} color={color} size={28} />
+                  <span className="min-w-0"><span className="block font-medium">{name}</span><span className="block truncate text-xs text-faint">{hint}</span></span>
+                </button>
+              ))}</>}
+            </Popover>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        {current === "lista" ? (
+          <Popover label="Agrupar por" role="menu" trigger={(p) => <button type="button" {...p} aria-label={`Agrupar por: ${groupName[f.group]}`} className="flex h-7 items-center gap-1.5 rounded-full bg-tint px-2.5 text-xs font-semibold text-tint-ink max-md:h-10"><Layers size={14} aria-hidden />{groupName[f.group]}</button>}>
+            {(close) => <><MenuLabel>Agrupar por</MenuLabel>{Object.entries(groupName).map(([id, n]) => <MenuItem key={id} checked={f.group === id} onSelect={() => { close(); setF({ ...f, group: id }); }}>{n}</MenuItem>)}<MenuSeparator /><MenuLabel>Subtarefas</MenuLabel>{subMenu(close)}<MenuSeparator /><MenuItem icon={Settings2} onSelect={() => { close(); app.openStatuses(list); }}>Configurar status</MenuItem></>}
+          </Popover>
+        ) : null}
+        {current === "lista" || current === "tabela" ? (
+          <Popover label="Exibição das subtarefas" role="menu" trigger={(p) => <IconButton {...p} icon={ListTree} label="Exibição das subtarefas" active={setup.subMode !== "recolhidas"} />}>{(close) => <>{subMenu(close)}</>}</Popover>
+        ) : null}
+        {current === "calendario" ? <span className="w-32"><Select aria-label="Período do calendário" value={mode} onChange={(e) => setMode(e.target.value as "month" | "week")}><option value="month">Mês</option><option value="week">Semana</option></Select></span> : null}
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-0.5">
+          {data ? (
+            <>
+              <IconButton icon={Columns3} label="Campos e colunas" onClick={() => setPanel(true)} />
+              <Popover label="Filtros" align="end" className="w-64" trigger={(p) => <IconButton {...p} icon={ListFilter} label={filtering ? "Filtros (ativos)" : "Filtros"} active={filtering} />}>
+                {() => (
+                  <div className="flex flex-col gap-2 p-1">
+                    <Select aria-label="Filtros salvos" value={saved.find(([, v]) => JSON.stringify(v) === JSON.stringify(f))?.[0] ?? ""} onChange={(e) => { const x = saved.find(([n]) => n === e.target.value); if (x) setF(x[1]); }}><option value="" disabled>Filtro sem salvar</option>{saved.map(([n]) => <option key={n}>{n}</option>)}</Select>
+                    {selFilter("Status", "status", [["", "Todos os status"], ...statuses.map((x): [string, string] => [x.id, x.name])])}
+                    {selFilter("Prioridade", "priority", [["", "Toda prioridade"], ...PRIORITIES])}
+                    <Button icon={Save} onClick={() => setNaming({})} disabled={saved.some(([, v]) => JSON.stringify(v) === JSON.stringify(f))}>Salvar filtro</Button>
+                    {saved.filter(([n]) => n !== "Tudo").map(([n]) => (
+                      <div key={n} className="flex items-center gap-0.5"><button type="button" onClick={() => setF(saved.find(([x]) => x === n)![1])} className="min-h-8 min-w-0 flex-1 truncate rounded-md px-1.5 text-left hover:bg-hover">{n}</button><IconButton icon={Pencil} label={`Renomear filtro ${n}`} size={14} onClick={() => setNaming({ old: n })} /><DeleteButton label={`Excluir filtro ${n}`} size={14} onConfirm={() => setSaved(saved.filter(([x]) => x !== n))} /></div>
+                    ))}
+                    <Button variant="ghost" onClick={() => setF(EMPTY)}>Limpar filtros</Button>
+                  </div>
+                )}
+              </Popover>
+              <IconButton icon={CircleCheck} label="Mostrar concluídas" aria-pressed={closed} active={closed} onClick={() => setClosed(!closed)} />
+              <Popover label="Responsável" role="menu" align="end" trigger={(p) => <IconButton {...p} icon={Users} label="Filtrar por responsável" active={!!f.owner} />}>
+                {(close) => <>{["", ...PEOPLE].map((n) => <MenuItem key={n} checked={f.owner === n} onSelect={() => { close(); setF({ ...f, owner: n }); }}>{n || "Toda a equipe"}</MenuItem>)}</>}
+              </Popover>
+              <button type="button" aria-label="Só minhas tarefas" title="Só minhas tarefas" aria-pressed={f.owner === "Ana Exemplo"} onClick={() => setF({ ...f, owner: f.owner === "Ana Exemplo" ? "" : "Ana Exemplo" })} className={cn("flex size-8 items-center justify-center rounded-lg hover:bg-hover max-md:size-10", f.owner === "Ana Exemplo" && "bg-tint ring-1 ring-action")}><Avatar name="Ana Exemplo" size={20} /></button>
+              {search || f.q ? <SearchInput autoFocus aria-label="Buscar tarefa" placeholder="Buscar tarefa" className="w-44" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} onBlur={() => setSearch(false)} /> : <IconButton icon={Search} label="Buscar tarefa" onClick={() => setSearch(true)} />}
+              <span aria-hidden className="mx-1 h-5 w-px bg-line" />
+            </>
+          ) : null}
+          <Popover label="Ajustes da visualização" role="menu" align="end" trigger={(p) => <IconButton {...p} icon={Settings} label="Ajustes da visualização" />}>
+            {(close) => (
+              <>
+                <MenuItem icon={Columns3} onSelect={() => { close(); setPanel(true); }}>Campos e colunas</MenuItem>
+                <MenuItem icon={Upload} onSelect={() => { close(); setCsv(true); }}>Importar CSV</MenuItem>
+                {current !== "canal" ? <MenuItem icon={Pin} onSelect={() => { close(); app.setSetup(list, { pinned: pinned.includes(current) ? pinned.filter((v) => v !== current) : [...pinned, current] }); }}>{pinned.includes(current) ? "Desafixar esta visualização" : "Fixar esta visualização"}</MenuItem> : null}
+                {current !== "canal" && current !== "lista" ? <MenuItem icon={Lock} onSelect={() => { close(); app.setSetup(list, { privateViews: hidden.includes(current) ? hidden.filter((v) => v !== current) : [...hidden, current] }); }}>{hidden.includes(current) ? "Tornar visível para a equipe" : "Tornar privada"}</MenuItem> : null}
+                {current !== "lista" && current !== "canal" ? <MenuItem icon={Trash2} onSelect={() => { close(); app.setSetup(list, { views: setup.views.filter((v) => v !== current) }); setView("lista"); }}>Remover esta visualização</MenuItem> : null}
+                {setup.channel ? <MenuItem icon={Trash2} onSelect={() => { close(); app.setSetup(list, { channel: false }); setView("lista"); }}>Remover o canal</MenuItem> : null}
+              </>
+            )}
+          </Popover>
+          <span className="ml-1 flex">
+            <Button variant="primary" icon={Plus} className="rounded-r-none" onClick={create}>Tarefa</Button>
+            <Popover label="Mais opções de tarefa" role="menu" align="end" trigger={(p) => <Button {...p} variant="primary" aria-label="Mais opções de tarefa" className="rounded-l-none !border-l-white/40 !px-1.5"><ChevronDown size={14} aria-hidden /></Button>}>
+              {(close) => <><MenuItem icon={Plus} onSelect={() => { close(); app.openCreate(); }}>Nova tarefa com detalhes</MenuItem><MenuItem icon={Upload} onSelect={() => { close(); setCsv(true); }}>Importar CSV</MenuItem></>}
+            </Popover>
+          </span>
+        </div>
+      </div>
+      {selected.length ? (
+        <div role="region" aria-label="Edição em lote" className="flex flex-wrap items-center gap-2 rounded-xl bg-tint p-2">
+          <strong className="text-tint-ink">{selected.length} {selected.length === 1 ? "selecionada" : "selecionadas"}</strong>
+          <span className="w-40"><Select aria-label="Mudar status" value="" onChange={(e) => bulk({ status: e.target.value as StatusId }, "o status")}><option value="" disabled>Status…</option>{statuses.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></span>
+          <span className="w-36"><Select aria-label="Mudar prioridade" value="" onChange={(e) => bulk({ priority: e.target.value as PriorityId }, "a prioridade")}><option value="" disabled>Prioridade…</option>{PRIORITIES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</Select></span>
+          <span className="w-44"><Select aria-label="Mudar responsável" value="" onChange={(e) => bulk({ owners: [e.target.value] }, "o responsável")}><option value="" disabled>Responsável…</option>{PEOPLE.map((p) => <option key={p}>{p}</option>)}</Select></span>
+          <Input type="date" aria-label="Mudar vencimento" className="!w-40" onChange={(e) => e.target.value && bulk({ due: e.target.value }, "o vencimento")} />
+          <Button variant="danger" onClick={() => setDrop(true)}>Excluir</Button>
+          <Button variant="ghost" onClick={() => setSel([])}>Limpar seleção</Button>
+        </div>
+      ) : null}
+
+      {current === "lista" ? (tasks.length ? groups.filter(([k]) => !f.group || tasks.some((t) => groupKey(t) === k)).map(([k, label]) => {
+        const rows = f.group ? tasks.filter((t) => groupKey(t) === k) : tasks;
+        return (
+          <details key={f.group + k} open className="group">
+            <summary className="mb-1.5 flex min-h-8 items-center gap-2"><span className="font-semibold">{label}</span><span className="text-xs text-faint">{rows.length}</span></summary>
+            <Table label={`Tarefas: ${k || "todas"}`} tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={rows} selected={selected.filter((i) => rows.some((t) => t.id === i))} onSelect={(ids) => select(ids, rows)} onOpen={(t) => app.openTask(t.id)} />
+          </details>
+        );
+      }) : <div className="rounded-xl border border-line bg-surface"><EmptyState title="Nenhuma tarefa" text={all.length ? "Mude os filtros ou o cliente." : "Esta lista ainda está vazia."} action={<Button variant="primary" icon={Plus} onClick={create}>Criar tarefa</Button>} /></div>) : null}
+      {current === "tabela" ? <Table label="Tabela de tarefas" tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={tasks} selected={selected} onSelect={(picked) => setSel(picked as string[])} onOpen={(t) => app.openTask(t.id)} /> : null}
+      {current === "kanban" ? <Board columns={statuses.map((s) => ({ id: s.id, label: s.name, name: <StatusPill status={s.id} list={list} /> }))} items={tasks} colOf={(t) => t.status} onMove={(id, s) => app.patchTask(id, { status: s as StatusId }, `moveu para ${statusName(s)}`)} onAdd={(s) => app.addTask({ title: "Nova tarefa", list, status: s as StatusId })} render={(t) => <Card_ t={t} />} /> : null}
+      {current === "calendario" ? <Calendar mode={mode} items={tasks.filter((t) => t.due).map((t) => ({ id: t.id, date: t.due, title: t.title, color: clientOf(t.client)?.color, onClick: () => app.openTask(t.id) }))} /> : null}
+      {current === "galeria" ? <Grid min="14rem">{tasks.map((t) => <GalleryCard key={t.id} task={t} />)}</Grid> : null}
+      {current === "linha" ? <Gantt tasks={tasks} /> : null}
+      {current === "carga" ? (
+        <Grid min="18rem">{PEOPLE.map((p) => {
+          const mine = tasks.filter((t) => t.owners.includes(p) && t.status !== "publicado");
+          return (
+            <Card key={p} title={p} action={<span className="text-xs text-muted">{mine.length} de 5</span>}>
+              <Progress value={Math.min(100, mine.length * 20)} label={`Carga de ${p}`} />
+              {mine.length > 5 ? <p className="mt-1 text-bad">Acima da capacidade</p> : null}
+              <ul className="mt-2 flex flex-col gap-1">{mine.map((t) => <li key={t.id} className="flex items-center gap-2"><ClientDot id={t.client} /><button type="button" onClick={() => app.openTask(t.id)} className="min-w-0 flex-1 truncate text-left hover:text-link">{t.title}</button><span className="text-xs text-faint">{dm(t.due)}</span></li>)}</ul>
+            </Card>
+          );
+        })}</Grid>
+      ) : null}
+      {current === "atividade" ? (
+        <Card title="Atividade da lista">
+          <ol className="flex flex-col divide-y divide-line">{app.tasks.filter((t) => t.list === list).flatMap((t) => [...t.history, ...t.comments.map((c) => ({ ...c, text: `comentou: ${c.text}` }))].map((h, i) => ({ ...h, t, i }))).sort((a, b) => (a.when === "agora" ? -1 : b.when === "agora" ? 1 : 0)).slice(0, 20).map((h) => (
+            <li key={h.t.id + h.i + h.text} className="flex items-start gap-2 py-2"><Avatar name={h.who} /><p className="min-w-0 flex-1"><strong>{h.who}</strong> {h.text} em <button type="button" onClick={() => app.openTask(h.t.id)} className="text-link hover:underline">{h.t.title}</button></p><span className="text-xs text-faint">{h.when}</span></li>
+          ))}</ol>
+        </Card>
+      ) : null}
+      {current === "painel" ? (
+        <div className="flex flex-col gap-3">
+          <Grid min="10rem"><Stat label="Tarefas" value={String(tasks.length)} /><Stat label="Atrasadas" value={String(tasks.filter((t) => t.due && t.due < TODAY && t.status !== "publicado").length)} /><Stat label="Em aprovação" value={String(tasks.filter((t) => t.status === "aprovacao").length)} /><Stat label="Publicadas" value={String(tasks.filter((t) => t.status === "publicado").length)} /></Grid>
+          <Grid min="22rem">
+            <Card title="Por status"><HBars rows={statuses.map((s) => ({ label: s.name, value: tasks.filter((t) => t.status === s.id).length }))} /></Card>
+            <Card title="Por cliente"><HBars rows={CLIENTS.map((c) => ({ label: c.name, value: tasks.filter((t) => t.client === c.id).length })).filter((r) => r.value)} /></Card>
+            <Card title="Vencimentos nos próximos 7 dias"><Chart title="Vencimentos por dia" type="bar" labels={Array.from({ length: 7 }, (_, i) => dm(addDays(TODAY, i)))} series={[{ name: "Tarefas", values: Array.from({ length: 7 }, (_, i) => tasks.filter((t) => t.due === addDays(TODAY, i)).length) }]} /></Card>
+          </Grid>
+        </div>
+      ) : null}
+      {current === "documentos" ? <ListDocs list={list} /> : null}
+
+      {current === "canal" ? <Channel list={list} /> : null}
+
+      <FieldsPanel open={panel} onClose={() => setPanel(false)} list={list} columns={COLS} visible={cols} onColumns={setCols} />
+      <Share open={share} onClose={() => setShare(false)} list={list} />
+      <Automations key={list} open={auto} onClose={() => setAuto(false)} list={list} />
+      <Call open={call} onClose={() => setCall(false)} list={list} />
+      <ImportCsv open={csv} onClose={() => setCsv(false)} list={list} />
+      <FormDialog open={!!naming} title={naming?.old ? "Renomear filtro" : "Salvar filtro"} onClose={() => setNaming(null)} initial={{ name: naming?.old ?? "" }} fields={[{ key: "name", label: "Nome do filtro", required: true }]}
+        onSave={({ name }) => { setSaved(naming?.old ? saved.map(([n, v]) => (n === naming.old ? [name, v] : [n, v])) : [...saved, [name, f]]); toast(`Filtro “${name}” salvo.`); }} />
+      <Confirm open={drop} title="Excluir tarefas" text={`Excluir ${selected.length} tarefas selecionadas? Não dá para desfazer.`} action="Excluir" onClose={() => setDrop(false)} onConfirm={() => { app.removeTasks(selected); setSel([]); }} />
+    </div>
+  );
+}

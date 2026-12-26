@@ -1,5 +1,0 @@
-.pagina { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 100%; padding: 12px 20px 24px; background: var(--bg-pagina); }
-.conteudo { min-width: 0; }
-@media (max-width: 600px) {
-  .pagina { padding: 12px 12px 24px; }
-      }
