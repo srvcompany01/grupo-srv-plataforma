@@ -138,7 +138,7 @@ export function VideoInbox() {
   const send = (v: Video) => {
     if (real()) return avisar("Enviar o vídeo ao destino ainda não funciona nesta interface. O vídeo continua na caixa.", "video-destino", 5_000);
     const file = { name: v.name, size: v.size, url: v.url, type: v.type ?? "video/mp4" };
-    if (v.dest === "Arquivos do cliente") update(`arquivos:${v.client}`, CLIENT_FILES, (list) => [file, ...list]);
+    if (v.dest === "Arquivos do cliente") update(`arquivos:${v.client}`, real() ? [] : CLIENT_FILES, (list) => [file, ...list]);
     else if (v.dest === "Criativos de anúncio") update("criativos", CREATIVES, (list) => [...list, { id: Date.now(), client: v.client, title: v.name.replace(/\.[^.]+$/, ""), format: "Vídeo curto", net: "Meta", status: "rascunho", media: v.url ? [file] : undefined }]);
     else app.addTask({ title: `Post: ${v.name.replace(/\.[^.]+$/, "")}`, client: v.client, list: inboxRules.list, owners: [inboxRules.owner], format: "Vídeo curto", attachments: [file], post: { network: "Instagram", format: "Vídeo curto", caption: v.transcript, hashtags: "", date: addDays(TODAY, 3), time: "18:00", approval: "rascunho", media: v.url ? [file] : undefined } });
     setVideos((x) => x.filter((y) => y.id !== v.id));

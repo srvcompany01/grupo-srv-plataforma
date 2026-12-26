@@ -16,7 +16,7 @@ import { useApp } from "@/components/shell/app-context";
 import { ClientSelect } from "@/components/shell/ClientSelect";
 import { Dialog } from "@/components/ui/dialog";
 import { CLIENT_FIELDS } from "@/lib/lists";
-import { touch, useStored } from "@/lib/store";
+import { read, touch, useStored } from "@/lib/store";
 import { Crud, FileDrop, Grid, NeedClient, PostPreview, Table, Toolbar } from "@/components/blocks";
 import { Chart } from "@/components/blocks/chart";
 import { Strategy, strategyFill } from "./estrategia";
@@ -189,7 +189,7 @@ function Page({ id }: { id: string }) {
   const toast = useToast();
   const c = clientOf(id)!;
   const [tab, setTab] = useState("visao");
-  const [files, setFiles] = useStored<FileRef[]>(`arquivos:${id}`, CLIENT_FILES);
+  const [files, setFiles] = useStored<FileRef[]>(`arquivos:${id}`, () => (real() ? [] : CLIENT_FILES));
   const [preview, setPreview] = useState<FileRef | null>(null);
   const [tags, setTags] = useStored<Record<string, string>>(`hashtags:${id}`, { "Institucional": `#${c.name.replace(/\s/g, "")} #belem #exemplo`, "Ofertas": "#promocao #exemplo" });
   const [group, setGroup] = useState("");
@@ -211,7 +211,7 @@ function Page({ id }: { id: string }) {
           <Grid min="11rem"><Stat label="Tarefas abertas" value={String(open.length)} /><Stat label="Posts aguardando o cliente" value={String(posts.filter((t) => t.post.approval === "aguardando").length)} /><Stat label="Plano mensal (exemplo)" value={brl(c.plan)} /><Stat label="Estratégia preenchida" value={`${strategyFill(id)}%`} /></Grid>
           <Grid min="22rem">
             <Card title="Próximas entregas">{open.length === 0 ? <EmptyState title="Nada aberto" text="Nenhuma entrega pendente." /> : <ul className="divide-y divide-line">{[...open].sort((a, b) => (a.due || "9").localeCompare(b.due || "9")).slice(0, 5).map((t) => <li key={t.id} className="flex items-center gap-2 py-1.5"><button type="button" onClick={() => app.openTask(t.id)} className="min-w-0 flex-1 truncate text-left hover:text-link">{t.title}</button><StatusPill status={t.status} list={t.list} /><span className="tabular-nums text-muted">{dm(t.due)}</span></li>)}</ul>}</Card>
-            <Card title="Contato"><dl className="flex flex-col gap-1">{[["Responsável no cliente", c.contact], ["E-mail", `contato@${id}.exemplo.com.br`], ["Telefone", "(91) 90000-0000"]].map(([k, v]) => <div key={k} className="flex gap-2"><dt className="w-40 shrink-0 text-muted">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div>)}<div className="flex gap-2"><dt className="w-40 shrink-0 text-muted">Equipe</dt><dd className="flex gap-1">{PEOPLE.slice(0, 3).map((p) => <Avatar key={p} name={p} />)}</dd></div></dl></Card>
+            <Card title="Contato"><dl className="flex flex-col gap-1">{[["Responsável no cliente", c.contact || "—"], ["E-mail", real() ? read<Record<string, string>>(`cliente-extra:${id}`, {})["E-mail"] || "—" : `contato@${id}.exemplo.com.br`], ["Telefone", real() ? read<Record<string, string>>(`cliente-extra:${id}`, {})["Telefone"] || "—" : "(91) 90000-0000"]].map(([k, v]) => <div key={k} className="flex gap-2"><dt className="w-40 shrink-0 text-muted">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div>)}<div className="flex gap-2"><dt className="w-40 shrink-0 text-muted">Equipe</dt><dd className="flex gap-1">{(real() ? [...new Set(open.flatMap((t) => t.owners))] : PEOPLE).slice(0, 3).map((p) => <Avatar key={p} name={p} />)}</dd></div></dl></Card>
           </Grid>
         </>
       ) : null}
@@ -225,7 +225,7 @@ function Page({ id }: { id: string }) {
         </Card>
       ) : null}
       {tab === "estrategia" ? <Strategy key={id} client={id} /> : null}
-      {tab === "acessos" ? <Crud key={id} store={`acessos:${id}`} noun="acesso" fields={[{ key: "servico", label: "Serviço", required: true }, { key: "usuario", label: "Usuário" }, { key: "senha", label: "Senha", type: "textarea" }]} initial={[{ servico: "Instagram", usuario: `@${id}.exemplo`, senha: "senha-de-exemplo-1" }, { servico: "Google Meu Negócio", usuario: `perfil@${id}.exemplo.com.br`, senha: "senha-de-exemplo-2" }]} extra={[{ id: "senha", name: "Senha", render: (r) => <Secret value={r.senha ?? ""} /> }]} /> : null}
+      {tab === "acessos" ? <Crud key={id} store={`acessos:${id}`} noun="acesso" fields={[{ key: "servico", label: "Serviço", required: true }, { key: "usuario", label: "Usuário" }, { key: "senha", label: "Senha", type: "textarea" }]} initial={real() ? [] : [{ servico: "Instagram", usuario: `@${id}.exemplo`, senha: "senha-de-exemplo-1" }, { servico: "Google Meu Negócio", usuario: `perfil@${id}.exemplo.com.br`, senha: "senha-de-exemplo-2" }]} extra={[{ id: "senha", name: "Senha", render: (r) => <Secret value={r.senha ?? ""} /> }]} /> : null}
       {tab === "hashtags" ? (
         <Grid min="18rem">
           {Object.entries(tags).map(([name, value]) => (

@@ -15,6 +15,7 @@ import type { StatusTime } from "@/dominio/time";
 import type { Geral, MudancaEvento, Vivo } from "@/servicos/interface-geral";
 import { adiar, aplicar, avisar, clientes, gravar, listas, ociosa, pessoas, quando, semRepetir, soltar, tarefaDoBanco } from "./dados-reais";
 import { aplicarBlog } from "./dados-blog";
+import { aplicarEstrategia } from "./dados-estrategia";
 import { aplicarMarketing } from "./dados-marketing";
 import { addDays, NOTICES, TODAY, type EVENTS } from "./example";
 import { integrationSeed, type Link } from "./integrations";
@@ -171,7 +172,7 @@ function mudarIntegracoes(antes: Record<string, Link>, depois: Record<string, Li
 }
 
 /* ---------- Chat ---------- */
-type Mensagem = { id: number; who: string; text: string; when: string; replies: { who: string; text: string }[] };
+type Mensagem = { id: number; who: string; text: string; when: string; em?: string; replies: { who: string; text: string }[] };
 type Conversas = Record<string, Mensagem[]>;
 const salas = new Map<string, Ref>(), mensagens = new Map<number, Ref>();
 
@@ -186,7 +187,7 @@ function porChat(c: NonNullable<Vivo["chat"]>): void {
     salas.set(nome, { id: canal.id });
     conversas[nome] = canal.mensagens.map((m) => {
       mensagens.set(numero(m.id), { id: m.id });
-      return { id: numero(m.id), who: m.autor || "Quem saiu da equipe", text: m.texto, when: quando(m.em), replies: m.respostas.map((r) => ({ who: r.autor || "Quem saiu da equipe", text: r.texto })) };
+      return { id: numero(m.id), who: m.autor || "Quem saiu da equipe", text: m.texto, when: quando(m.em), em: m.em, replies: m.respostas.map((r) => ({ who: r.autor || "Quem saiu da equipe", text: r.texto })) };
     });
   }
   // A tela sempre abre em #geral.
@@ -362,6 +363,28 @@ function aplicarGeral(g: Geral, listaClientes: { id: string; nome: string }[]): 
 let pedido: Promise<void> | null = null;
 /** Busca os dados uma vez por aba. Se falhar, dá para tentar de novo. */
 export function carregar(): Promise<void> {
-  pedido ??= carregarInterface().then((c) => { aplicar(c); aplicarGeral(c.geral, c.clientes); aplicarMarketing(c.marketing); aplicarBlog(c.blog); }).catch((e) => { pedido = null; throw e; });
+  pedido ??= carregarInterface().then((c) => { aplicar(c); aplicarGeral(c.geral, c.clientes); aplicarMarketing(c.marketing); aplicarBlog(c.blog); aplicarEstrategia(c.estrategias); }).catch((e) => { pedido = null; throw e; });
   return pedido;
+}
+
+/* ---------- Respostas, menções e enviadas: o mesmo chat, visto por outro ângulo ---------- */
+export type ItemDoChat = { id: number; em?: string; who: string; title: string; text: string; when: string };
+export function feedsDoChat(): { respostas: ItemDoChat[]; mencoes: ItemDoChat[]; enviadas: ItemDoChat[] } {
+  const r = { respostas: [] as ItemDoChat[], mencoes: [] as ItemDoChat[], enviadas: [] as ItemDoChat[] };
+  const daEquipe = new Set(read<string[]>("canais", []));
+  for (const [nome, msgs] of Object.entries(read<Conversas>("chat", {}))) {
+    const onde = daEquipe.has(nome) ? `em #${nome}` : `na conversa com ${nome}`;
+    for (const m of msgs) {
+      const falas = [{ who: m.who, text: m.text }, ...m.replies];
+      if (m.who === ME) r.enviadas.push({ id: m.id, em: m.em, who: ME, title: `Para ${daEquipe.has(nome) ? "#" : ""}${nome}`, text: m.text, when: m.when });
+      const outra = m.who === ME ? m.replies.findLast((x) => x.who !== ME) : undefined;
+      if (outra) r.respostas.push({ id: m.id, em: m.em, who: outra.who, title: `${outra.who} respondeu ${onde}`, text: `“${outra.text}”`, when: m.when });
+      const mencao = falas.findLast((x) => x.who !== ME && x.text.includes(`@${ME}`));
+      if (mencao) r.mencoes.push({ id: m.id, em: m.em, who: mencao.who, title: `Menção ${onde}`, text: mencao.text, when: m.when });
+    }
+  }
+  // O mais novo em cima; mensagem que acabou de sair ainda não tem horário do banco.
+  const ordem = (a: ItemDoChat, b: ItemDoChat) => (b.em ?? "9").localeCompare(a.em ?? "9");
+  r.respostas.sort(ordem); r.mencoes.sort(ordem); r.enviadas.sort(ordem);
+  return r;
 }

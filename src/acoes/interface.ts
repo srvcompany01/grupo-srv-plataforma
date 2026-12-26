@@ -10,6 +10,7 @@ import type { StatusCliente } from '@/servicos/clientes-plataforma'
 import { criarPasta } from '@/servicos/estrutura'
 import * as interfaceNova from '@/servicos/interface'
 import { carregarGeral, type Geral } from '@/servicos/interface-geral'
+import { carregarEstrategias, type EstrategiaCarga } from '@/servicos/interface-estrategia'
 import { carregarBlogDaEquipe, type BlogEquipe } from '@/servicos/interface-blog'
 import { carregarMarketing, type Marketing } from '@/servicos/interface-marketing'
 
@@ -18,13 +19,13 @@ import { carregarMarketing, type Marketing } from '@/servicos/interface-marketin
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export type ComId = { id?: string; erro?: string }
 
-export async function carregarInterface(): Promise<interfaceNova.Carga & { geral: Geral; marketing: Marketing; blog: BlogEquipe | null }> {
+export async function carregarInterface(): Promise<interfaceNova.Carga & { geral: Geral; marketing: Marketing; blog: BlogEquipe | null; estrategias: Record<string, EstrategiaCarga> | null }> {
   const eu = await exigirEquipe()
   const sb = await criarClienteServidor()
   const { data } = await sb.auth.getClaims()
   const hoje = dataDeHoje(new Date())
-  const [base, geral, marketing, blog] = await Promise.all([interfaceNova.carregarDados(sb, eu, String(data?.claims?.email ?? '')), carregarGeral(sb, eu, hoje), carregarMarketing(sb, hoje), carregarBlogDaEquipe(sb)])
-  return { ...base, geral, marketing, blog }
+  const [base, geral, marketing, blog, estrategias] = await Promise.all([interfaceNova.carregarDados(sb, eu, String(data?.claims?.email ?? '')), carregarGeral(sb, eu, hoje), carregarMarketing(sb, hoje), carregarBlogDaEquipe(sb), carregarEstrategias(sb)])
+  return { ...base, geral, marketing, blog, estrategias }
 }
 
 export async function detalhesTarefa(id: string): Promise<interfaceNova.DetalhesTarefa | null> {

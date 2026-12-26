@@ -5,7 +5,7 @@ import { linkAberto } from "@/lib/dados-publicos";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CLIENTS, PEOPLE, SPACES, SUBTASKS, TASKS, TODAY, type Space, type Task } from "@/lib/example";
 import { ME } from "@/lib/profile";
-import { arquivarCampo, arquivarTarefas, campoNovo, detalhar, espalharCliente, gravarCampo, gravarEspacos, gravarNomeLista, gravarSetup, gravarTarefa, gravarTarefaNova, gravarValor, ouvirAvisos, papelReal, paramDaTela, real, semLigacao, semStatusAlheio, setupInicial, valoresIniciais } from "@/lib/dados-reais";
+import { arquivarCampo, arquivarTarefas, avisar, campoNovo, detalhar, espalharCliente, gravarCampo, gravarEspacos, gravarNomeLista, gravarSetup, gravarTarefa, gravarTarefaNova, gravarValor, ouvirAvisos, papelReal, paramDaTela, real, semLigacao, semStatusAlheio, setupInicial, valoresIniciais } from "@/lib/dados-reais";
 import { ouvirPosts } from "@/lib/dados-posts";
 import { seedTemplates } from "@/lib/templates";
 import { DEFAULT_STATUSES, EXAMPLE_FIELDS, initialSetup, newSetup, type CustomField, type ListSetup, type StatusDef } from "@/lib/lists";
@@ -81,6 +81,9 @@ function SaveNotices() {
   return null;
 }
 
+/** Telas que ainda mostram o exemplo do desenho, mesmo com os dados reais ligados. */
+const SO_EXEMPLO = new Set(["redes-sociais", "rede", "performance", "insights", "funis", "editor-de-funil", "projetos", "documentos", "editor-de-documento", "quadros-brancos", "editor-de-quadro", "custos-e-usos", "armazenamento"]);
+
 const ROLE_OF = { admin: "Administrador", gestor: "Gestor", membro: "Membro" } as const;
 const ROLE_ORDER: Role[] = ["Administrador", "Gestor", "Membro", "Cliente"];
 const FIRST_NEW_ID = 20_000_000;
@@ -145,6 +148,8 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
   }, [theme]);
 
   useEffect(() => { setModule(current.module); setViewState("normal"); setWindowOpen(false); main.current?.scrollTo(0, 0); if (!linkAberto()) document.title = `${external?.name ?? current.name} · Grupo SRV`; }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { if (real() && !external && SO_EXEMPLO.has(current.id)) avisar(`${current.name}: esta tela ainda mostra dados de exemplo.`, `exemplo:${current.id}`, 60_000); }, [current.id, current.name, external]);
 
   const toggleEmma = useCallback(() => setEmma((v) => !v), []);
 
