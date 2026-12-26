@@ -1,6 +1,8 @@
 "use client";
 
 import { ME } from "@/lib/profile";
+import { presenca, tempoAtivo } from "@/lib/dados-gerais";
+import { real } from "@/lib/dados-reais";
 import { HBars } from "@/components/blocks/chart";
 import { download, toCsv } from "@/lib/files";
 import { BarChart3 } from "lucide-react";
@@ -167,6 +169,7 @@ export function AgendaScreen() {
   const renameCat = (from: string, to: string) => { if (!to.trim() || colors[to]) return; setColors(Object.fromEntries(Object.entries(colors).map(([k, v]) => [k === from ? to : k, v]))); setEvents(events.map((e) => (e.category === from ? { ...e, category: to } : e))); };
   const [tag, setTag] = useState("");
   const google = link.on;
+  const [doGoogle] = useStored<{ id: string; dia: string; hora: string; titulo: string }[]>("eventosGoogle", []);
   const [form, setForm] = useState(app.param === "novo");
   const tags = [...new Set(events.map((e) => e.tag))];
   const current = events.find((e) => e.id === editing);
@@ -182,13 +185,13 @@ export function AgendaScreen() {
       <Toolbar>
         <fieldset className="flex flex-wrap items-center gap-3"><legend className="sr-only">Categorias</legend>{Object.entries(colors).map(([c, color]) => <span key={c} className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full" style={{ background: color }} /><Check label={c} checked={cats.includes(c)} onChange={(v) => setHidden(v ? hiddenCats.filter((x) => x !== c) : [...hiddenCats, c])} /></span>)}</fieldset>
         <Button size="sm" variant="ghost" onClick={() => setManage(true)}>Gerenciar categorias</Button>
-        <span className="ml-auto flex items-center gap-2">{google ? <Badge tone="ok">Google Agenda conectada (exemplo)</Badge> : null}<Button onClick={() => setConnect(true)}>{google ? "Gerenciar Google Agenda" : "Conectar Google Agenda"}</Button></span>
+        <span className="ml-auto flex items-center gap-2">{google ? <Badge tone="ok">{real() ? "Google Agenda conectada" : "Google Agenda conectada (exemplo)"}</Badge> : null}<Button onClick={() => setConnect(true)}>{google ? "Gerenciar Google Agenda" : "Conectar Google Agenda"}</Button></span>
       </Toolbar>
-      <Calendar mode={mode} items={[...shown.map((e) => ({ id: e.id, date: e.date, title: `${e.time} ${e.title}`, color: colors[e.category], onClick: () => setDetail(e.id) })), ...(google ? [{ id: "g1", date: "2026-12-28", title: "12:00 Evento da Google Agenda (exemplo)", color: "#2455b8" }] : [])]} />
+      <Calendar mode={mode} items={[...shown.map((e) => ({ id: e.id, date: e.date, title: `${e.time} ${e.title}`, color: colors[e.category], onClick: () => setDetail(e.id) })), ...(real() ? doGoogle.map((e) => ({ id: e.id, date: e.dia, title: `${e.hora} ${e.titulo}`, color: "#2455b8" })) : google ? [{ id: "g1", date: "2026-12-28", title: "12:00 Evento da Google Agenda (exemplo)", color: "#2455b8" }] : [])]} />
       <FormDialog open={form} title={editing === null ? "Novo evento" : "Editar evento"} onClose={() => setForm(false)}
         initial={current ? { title: current.title, date: current.date, time: current.time, category: current.category, tag: current.tag, client: clientOf(current.client)?.name ?? "Sem cliente" } : { date: TODAY }}
         fields={[{ key: "title", label: "Título", required: true }, { key: "date", label: "Data", type: "date", required: true }, { key: "time", label: "Horário", type: "time", required: true }, { key: "category", label: "Categoria", type: "select", options: Object.keys(colors) }, { key: "tag", label: "Tag" }, { key: "client", label: "Cliente", type: "select", options: ["Sem cliente", ...CLIENTS.map((c) => c.name)] }]}
-        onSave={(v: Rec) => { const data = { date: v.date, time: v.time, title: v.title, category: v.category, tag: v.tag || "equipe", client: CLIENTS.find((c) => c.name === v.client)?.id ?? "" }; setEvents(editing === null ? [...events, { id: Date.now(), ...data }] : events.map((e) => (e.id === editing ? { ...e, ...data } : e))); toast(editing === null ? "Evento criado (exemplo)." : "Evento atualizado."); }} />
+        onSave={(v: Rec) => { const data = { date: v.date, time: v.time, title: v.title, category: v.category, tag: v.tag || "equipe", client: CLIENTS.find((c) => c.name === v.client)?.id ?? "" }; setEvents(editing === null ? [...events, { id: Date.now(), ...data }] : events.map((e) => (e.id === editing ? { ...e, ...data } : e))); toast(editing === null ? real() ? "Evento criado." : "Evento criado (exemplo)." : "Evento atualizado."); }} />
       <Dialog open={!!shownEvent} onClose={() => setDetail(null)} title={shownEvent?.title ?? "Evento"} footer={<><DeleteAction  onConfirm={() => { setEvents(events.filter((e) => e.id !== detail)); setDetail(null); toast("Evento excluído."); }}>Excluir evento</DeleteAction><Button variant="primary" onClick={() => { setEditing(detail); setDetail(null); setForm(true); }}>Editar evento</Button></>}>
         {shownEvent ? <dl className="flex flex-col gap-1.5">{[["Quando", `${dm(shownEvent.date)} às ${shownEvent.time}`], ["Categoria", shownEvent.category], ["Tag", shownEvent.tag], ["Cliente", clientOf(shownEvent.client)?.name ?? "Sem cliente"]].map(([k, v]) => <div key={k} className="flex gap-2"><dt className="w-24 shrink-0 text-muted">{k}</dt><dd>{v}</dd></div>)}</dl> : null}
       </Dialog>
@@ -196,9 +199,9 @@ export function AgendaScreen() {
         <ul className="flex flex-col gap-2">{Object.entries(colors).map(([c, color], i) => <li key={i} className="flex items-center gap-2"><input type="color" aria-label={`Cor de ${c}`} value={color.startsWith("#") ? color : "#2455b8"} onChange={(e) => setColors({ ...colors, [c]: e.target.value })} className="h-8 w-10 shrink-0 rounded border border-line-strong" /><Input aria-label={`Nome da categoria ${i + 1}`} defaultValue={c} onBlur={(e) => renameCat(c, e.target.value)} /><DeleteButton label={`Excluir categoria ${c}`} disabled={Object.keys(colors).length < 2} onConfirm={() => { const rest = Object.fromEntries(Object.entries(colors).filter(([k]) => k !== c)); setColors(rest); setEvents(events.map((e) => (e.category === c ? { ...e, category: Object.keys(rest)[0] } : e))); }} /></li>)}</ul>
         <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (newCat.trim() && !colors[newCat.trim()]) { setColors({ ...colors, [newCat.trim()]: "#7c3aed" }); setNewCat(""); } }}><Input aria-label="Nova categoria" placeholder="Nova categoria" value={newCat} onChange={(e) => setNewCat(e.target.value)} /><Button type="submit">Adicionar</Button></form>
       </Dialog>
-      <Dialog open={connect} onClose={() => setConnect(false)} title="Google Agenda" footer={<>{google ? <Button variant="danger" onClick={() => { saveLink(false); setAccount({ ...account, email: "" }); setConnect(false); toast("Google Agenda desconectada."); }}>Desconectar</Button> : <Button onClick={() => setConnect(false)}>Cancelar</Button>}<Button variant="primary" disabled={!account.email} onClick={() => { saveLink(true); setConnect(false); toast("Demonstração: nenhuma conta Google é conectada de verdade."); }}>{google ? "Salvar" : "Autorizar (exemplo)"}</Button></>}>
+      <Dialog open={connect} onClose={() => setConnect(false)} title="Google Agenda" footer={<>{google ? <Button variant="danger" onClick={() => { saveLink(false); setAccount({ ...account, email: "" }); setConnect(false); toast("Google Agenda desconectada."); }}>Desconectar</Button> : <Button onClick={() => setConnect(false)}>Cancelar</Button>}<Button variant="primary" disabled={!account.email} onClick={() => { saveLink(true); setConnect(false); toast(!real() ? "Demonstração: nenhuma conta Google é conectada de verdade." : google ? "Conta conectada. A escolha de agendas ainda não fica gravada." : "Abrindo a autorização do Google…"); }}>{google ? "Salvar" : real() ? "Autorizar" : "Autorizar (exemplo)"}</Button></>}>
         <div className="flex flex-col gap-3">
-          <Field label="Conta">{(p) => <Select {...p} value={account.email} onChange={(e) => setAccount({ ...account, email: e.target.value })}><option value="">Escolher conta de exemplo</option><option>conta@exemplo.com.br</option><option>marketing@exemplo.com.br</option></Select>}</Field>
+          <Field label="Conta">{(p) => <Select {...p} value={account.email} onChange={(e) => setAccount({ ...account, email: e.target.value })}>{real() ? <><option value="">Escolher conta</option><option>{link.account || "Escolher na página do Google"}</option></> : <><option value="">Escolher conta de exemplo</option><option>conta@exemplo.com.br</option><option>marketing@exemplo.com.br</option></>}</Select>}</Field>
           <fieldset className="flex flex-col gap-1.5"><legend className="mb-1 text-xs font-medium text-muted">Agendas para sincronizar</legend>{["Equipe", "Gravações", "Reuniões com clientes"].map((n) => <Check key={n} label={n} checked={account.calendars.includes(n)} onChange={(v) => setAccount({ ...account, calendars: v ? [...account.calendars, n] : account.calendars.filter((x) => x !== n) })} />)}</fieldset>
         </div>
       </Dialog>
@@ -285,18 +288,19 @@ function Player({ minutes }: { minutes: number }) {
   );
 }
 
+const MES_ATUAL = () => { const m = new Date(`${TODAY}T12:00:00Z`).toLocaleDateString("pt-BR", { month: "long", timeZone: "UTC" }); return m[0].toUpperCase() + m.slice(1); };
 function TeamReport({ open, onClose }: { open: boolean; onClose: () => void }) {
   const app = useApp();
   const [period, setPeriod] = useState("mes");
   const days = period === "semana" ? 5 : period === "mes" ? 19 : 60;
-  const rows = PEOPLE.map((p, i) => { const perDay = [6.8, 6.1, 7.2, 5.4][i]; return { name: p, days: days - (i === 3 ? 1 : 0), hours: Math.round(perDay * (days - (i === 3 ? 1 : 0))), perDay, done: app.tasks.filter((t) => t.owners.includes(p) && t.status === "publicado").length }; });
+  const rows = real() ? PEOPLE.map((p) => { const t = tempoAtivo(p, period); return { name: p, days: t.dias, hours: t.horas, perDay: t.dias ? Math.round((t.horas / t.dias) * 10) / 10 : 0, done: app.tasks.filter((x) => x.owners.includes(p) && x.status === "publicado").length }; }) : PEOPLE.map((p, i) => { const perDay = [6.8, 6.1, 7.2, 5.4][i]; return { name: p, days: days - (i === 3 ? 1 : 0), hours: Math.round(perDay * (days - (i === 3 ? 1 : 0))), perDay, done: app.tasks.filter((t) => t.owners.includes(p) && t.status === "publicado").length }; });
   const exportCsv = () => download(`tempo-ativo-${period}.csv`, toCsv([["Pessoa", "Dias ativos", "Horas ativas", "Média por dia", "Tarefas concluídas"], ...rows.map((r) => [r.name, r.days, r.hours, String(r.perDay).replace(".", ","), r.done])]), "text/csv;charset=utf-8");
   return (
     <Dialog open={open} onClose={onClose} title="Relatório de tempo ativo" variant="wide" footer={<><Button onClick={exportCsv}>Exportar CSV</Button><Button onClick={() => window.print()}>Imprimir ou salvar em PDF</Button><Button variant="primary" onClick={onClose}>Fechar</Button></>}>
       <div data-print className="flex flex-col gap-3">
-        <div className="w-48"><Select aria-label="Período do relatório" value={period} onChange={(e) => setPeriod(e.target.value)}><option value="semana">Esta semana</option><option value="mes">Dezembro</option><option value="trimestre">Último trimestre</option></Select></div>
+        <div className="w-48"><Select aria-label="Período do relatório" value={period} onChange={(e) => setPeriod(e.target.value)}><option value="semana">Esta semana</option><option value="mes">{MES_ATUAL()}</option><option value="trimestre">Último trimestre</option></Select></div>
         <h3 className="hidden text-lg font-semibold print:block">Grupo SRV: relatório de tempo ativo</h3>
-        <p className="text-muted">Dados de exemplo.</p>
+        <p className="text-muted">{real() ? "Tempo com a plataforma aberta e em uso." : "Dados de exemplo."}</p>
         <Table label="Tempo ativo por pessoa" rows={rows.map((r) => ({ id: r.name, ...r }))} columns={[{ id: "n", name: "Pessoa", render: (r) => r.name, sort: (r) => r.name }, { id: "d", name: "Dias ativos", align: "right", render: (r) => r.days }, { id: "h", name: "Horas", align: "right", render: (r) => `${r.hours} h`, sort: (r) => r.hours }, { id: "m", name: "Média por dia", align: "right", render: (r) => `${String(r.perDay).replace(".", ",")} h` }, { id: "t", name: "Concluídas", align: "right", render: (r) => r.done }]} />
         <Card title="Horas ativas no período"><HBars format={(n) => `${n} h`} rows={rows.map((r) => ({ label: r.name, value: r.hours }))} /></Card>
       </div>
@@ -308,7 +312,8 @@ export function TeamScreen() {
   const app = useApp();
   const [report, setReport] = useState(false);
   const [status, setStatus] = useStored<Record<string, string>>("statusEquipe", { [ME]: "Disponível", "Bruno Exemplo": "Em reunião", "Carla Exemplo": "Focando", "Diego Exemplo": "Ausente" });
-  const seconds = [15600, 12300, 18900, 0];
+  const seconds = real() ? PEOPLE.map((p) => presenca(p).segundos) : [15600, 12300, 18900, 0];
+  const saiu = (p: string) => { if (!real()) return "Saiu há 40 min"; const m = presenca(p).saiuHaMin; return m === null ? "Ainda não entrou" : `Saiu há ${m >= 2880 ? `${Math.floor(m / 1440)} dias` : m >= 60 ? `${Math.floor(m / 60)} h` : `${Math.round(m)} min`}`; };
   const active = PEOPLE.filter((p) => status[p] !== "Ausente").length;
   return (
     <div className="flex max-w-5xl flex-col gap-3">
@@ -319,7 +324,7 @@ export function TeamScreen() {
         const doing = app.tasks.find((t) => t.owners[0] === p && t.status === "progresso");
         return (
           <Card key={p}>
-            <div className="flex items-center gap-3"><Avatar name={p} size={40} online={status[p] !== "Ausente"} /><div className="min-w-0"><p className="font-semibold">{p}</p><p className="text-xs text-muted">{status[p] === "Ausente" ? "Saiu há 40 min" : `Ativo há ${hm(seconds[i])}`}</p></div></div>
+            <div className="flex items-center gap-3"><Avatar name={p} size={40} online={status[p] !== "Ausente"} /><div className="min-w-0"><p className="font-semibold">{p}</p><p className="text-xs text-muted">{status[p] === "Ausente" ? saiu(p) : `Ativo há ${hm(seconds[i])}`}</p></div></div>
             <div className="mt-2">{i === 0 ? <Select aria-label="Seu status" value={status[p]} onChange={(e) => setStatus({ ...status, [p]: e.target.value })}>{["Disponível", "Em reunião", "Focando", "Ausente"].map((s) => <option key={s}>{s}</option>)}</Select> : <Badge tone={status[p] === "Disponível" ? "ok" : status[p] === "Ausente" ? "neutral" : "warn"}>{status[p]}</Badge>}</div>
             <p className="mt-2 text-muted">{doing ? <>Trabalhando em <button type="button" onClick={() => app.openTask(doing.id)} className="text-left text-link hover:underline">{doing.title}</button></> : "Sem tarefa em andamento"}</p>
           </Card>

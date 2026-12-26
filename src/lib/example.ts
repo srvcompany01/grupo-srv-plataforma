@@ -89,7 +89,7 @@ export const SUBTASKS: Task[] = TASKS.flatMap((t) => ["Levantar referências", "
   description: t.description, comments: [], attachments: [], history: [{ who: t.owners[0], text: "criou a subtarefa", when: "20/12, 09:05" }],
 })));
 
-export const NOTICES = [
+export const NOTICES: { id: number; title: string; text: string; when: string; unread: boolean; task: string; who?: string }[] = [
   { id: 1, title: "Carla Exemplo mencionou você", text: "Em “Carrossel da promoção de verão”", when: "há 8 min", unread: true, task: "T-103" },
   { id: 2, title: "Post aprovado pelo cliente", text: "Studio Lume aprovou o post de domingo", when: "há 1 h", unread: true, task: "T-114" },
   { id: 3, title: "Tarefa vence amanhã", text: "Carrossel da promoção de verão", when: "ontem", unread: false, task: "T-103" },

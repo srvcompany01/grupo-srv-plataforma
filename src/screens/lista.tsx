@@ -383,7 +383,7 @@ export function ListaScreen() {
               <Popover label="Responsável" role="menu" align="end" trigger={(p) => <IconButton {...p} icon={Users} label="Filtrar por responsável" active={!!f.owner} />}>
                 {(close) => <>{["", ...PEOPLE].map((n) => <MenuItem key={n} checked={f.owner === n} onSelect={() => { close(); setF({ ...f, owner: n }); }}>{n || "Toda a equipe"}</MenuItem>)}</>}
               </Popover>
-              <button type="button" aria-label="Só minhas tarefas" title="Só minhas tarefas" aria-pressed={f.owner === ME} onClick={() => setF({ ...f, owner: f.owner === ME ? "" : ME })} className={cn("flex size-8 items-center justify-center rounded-lg hover:bg-hover max-md:size-10", f.owner === ME && "bg-tint ring-1 ring-action")}><Avatar name="Ana Exemplo" size={20} /></button>
+              <button type="button" aria-label="Só minhas tarefas" title="Só minhas tarefas" aria-pressed={f.owner === ME} onClick={() => setF({ ...f, owner: f.owner === ME ? "" : ME })} className={cn("flex size-8 items-center justify-center rounded-lg hover:bg-hover max-md:size-10", f.owner === ME && "bg-tint ring-1 ring-action")}><Avatar name={ME} size={20} /></button>
               {search || f.q ? <SearchInput autoFocus aria-label="Buscar tarefa" placeholder="Buscar tarefa" className="w-44" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} onBlur={() => setSearch(false)} /> : <IconButton icon={Search} label="Buscar tarefa" onClick={() => setSearch(true)} />}
               <span aria-hidden className="mx-1 h-5 w-px bg-line" />
             </>

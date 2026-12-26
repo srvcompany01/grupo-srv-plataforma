@@ -4,6 +4,7 @@ import { DeleteButton } from "@/components/blocks";
 import { ArrowDown, ArrowUp, Copy, CopyPlus, Download, ExternalLink, Folder, List, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
+import { real } from "@/lib/dados-reais";
 import { brl, CLIENTS, nf, PEOPLE, series, SPACES } from "@/lib/example";
 import { Badge, Progress } from "@/components/ui/badge";
 import { Button, IconButton } from "@/components/ui/button";
@@ -39,13 +40,13 @@ export function UsersScreen() {
   const pending = users.filter((u) => u.convite === "Pendente");
   const send = () => {
     setUsers([...users, ...list.map((email, i) => ({ id: `u${Date.now()}${i}`, nome: email.split("@")[0], email, papel: role, cliente: "Nenhum", ativo: "Não", convite: "Pendente" }))]);
-    setEmails(""); setInvite(false); toast("Convite registrado. Nada é enviado nesta demonstração.");
+    setEmails(""); setInvite(false); toast(real() ? "Enviando o convite…" : "Convite registrado. Nada é enviado nesta demonstração.");
   };
   return (
     <AdminOnly>
       {pending.length ? (
         <Card title={`Convites pendentes (${pending.length})`}>
-          <ul className="divide-y divide-line">{pending.map((u) => <li key={u.id} className="flex flex-wrap items-center gap-2 py-1.5"><span className="min-w-40 flex-1">{u.email}</span><Badge>{u.papel}</Badge><Button size="sm" onClick={() => toast("Convite reenviado (exemplo).")}>Reenviar</Button><Button size="sm" variant="ghost" onClick={() => setUsers(users.filter((x) => x.id !== u.id))}>Cancelar convite</Button></li>)}</ul>
+          <ul className="divide-y divide-line">{pending.map((u) => <li key={u.id} className="flex flex-wrap items-center gap-2 py-1.5"><span className="min-w-40 flex-1">{u.email}</span><Badge>{u.papel}</Badge><Button size="sm" onClick={() => toast(real() ? "Reenviar ainda não funciona nesta tela." : "Convite reenviado (exemplo).")}>Reenviar</Button><Button size="sm" variant="ghost" onClick={() => setUsers(users.filter((x) => x.id !== u.id))}>Cancelar convite</Button></li>)}</ul>
         </Card>
       ) : null}
       <Crud noun="usuário" toolbar={<Button onClick={() => setInvite(true)}>Convidar pessoas</Button>}

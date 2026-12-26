@@ -34,7 +34,7 @@ function Feed({ items, empty, icon, action }: { items: Entry[]; empty: string; i
 export function MailboxScreen() {
   const app = useApp();
   const [done, setDone] = useStored<number[]>("entradaConcluidas", []);
-  const items = NOTICES.filter((n) => !done.includes(n.id)).map((n) => ({ id: n.id, who: "Carla Exemplo", title: n.title, text: n.text, when: n.when }));
+  const items = NOTICES.filter((n) => !done.includes(n.id)).map((n) => ({ id: n.id, who: n.who ?? "Carla Exemplo", title: n.title, text: n.text, when: n.when }));
   return <Feed items={items} icon={Inbox} empty="Você limpou a sua caixa de entrada." action={(e) => <span className="flex gap-2"><Button size="sm" onClick={() => app.openTask(NOTICES.find((n) => n.id === e.id)!.task)}>Abrir</Button><Button size="sm" variant="ghost" icon={Check} onClick={() => setDone([...done, e.id])}>Concluir</Button></span>} />;
 }
 

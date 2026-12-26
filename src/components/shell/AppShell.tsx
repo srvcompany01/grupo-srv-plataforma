@@ -190,7 +190,11 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
   useEffect(() => {
     if (shown) detalhar(shown, () => tasksRef.current.find((t) => t.id === shown)?.history.length ?? 1, (d, seen) => setTasks((list) => list.map((t) => (t.id === shown ? { ...t, history: [t.history[0], ...d.historico, ...t.history.slice(seen)], attachments: [...d.anexos, ...t.attachments] } : t))));
   }, [shown]);
-  const openTask = (id: string) => { setTaskId(id); setWindowOpen(true); };
+  const openTask = (id: string) => {
+    // Aviso que não é de tarefa leva para a tela dele.
+    if (id.startsWith("ir:")) { const [tela, p] = id.slice(3).split("~"); navigate(tela, p); return; }
+    setTaskId(id); setWindowOpen(true);
+  };
 
   const state: AppState = {
     screen: current.id, param, navigate, theme, setTheme, role, setRole, client, setClient, pins,

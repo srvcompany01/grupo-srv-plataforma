@@ -7,7 +7,7 @@ import { adicionarCampoExistente, criarCampoPersonalizado, removerCampoDaLista, 
 import { marcarTrabalhadoHojeAcao } from "@/acoes/clientes";
 import { salvarCamposClienteAcao } from "@/acoes/clientes/galeria";
 import {
-  arquivarCampoInterface, atualizarCampoInterface, carregarInterface, criarClienteInterface, criarListaInterface, criarPastaInterface, criarTarefaInterface,
+  arquivarCampoInterface, atualizarCampoInterface, criarClienteInterface, criarListaInterface, criarPastaInterface, criarTarefaInterface,
   criarVisaoInterface, detalhesTarefa, excluirVisaoInterface, favoritarListaInterface, mudarVisaoInterface, salvarCadastroInterface,
 } from "@/acoes/interface";
 import { criarEspacoNavegacao, excluirItemNavegacao, renomearItemNavegacao } from "@/acoes/navegacao";
@@ -18,7 +18,7 @@ import { extrairMencoes, mencoesDaEdicao, mencoesParaEdicao } from "@/dominio/me
 import type { StatusLista } from "@/dominio/tarefas";
 import type { Json } from "@/infra/supabase/tipos";
 import type { Carga } from "@/servicos/interface";
-import { addDays, CLIENTS, daysBetween, definirHoje, EVENTS, NOTICES, PEOPLE, SPACES, SUBTASKS, TASKS, TODAY, type Client, type Entry, type Space, type Task } from "./example";
+import { addDays, CLIENTS, daysBetween, definirHoje, PEOPLE, SPACES, SUBTASKS, TASKS, TODAY, type Client, type Entry, type Space, type Task } from "./example";
 import { DEFAULT_STATUSES, EXAMPLE_FIELDS, newSetup, type CustomField, type FieldKind, type ListSetup, type StatusDef } from "./lists";
 import { definirEu } from "./profile";
 import { update } from "./store";
@@ -31,12 +31,17 @@ const SEP = "\u0000";
 let ligado = false;
 let papel: Carga["eu"]["papel"] = "membro";
 let campoSegmento: string | null = null;
-const espacos = new Map<string, Ref>(), pastas = new Map<string, Ref>(), listas = new Map<string, RefLista>();
-const pessoas = new Map<string, string>(), clientes = new Map<string, Ref>(), campos = new Map<string, Ref & { novo?: CustomField; ligado?: boolean }>();
+const espacos = new Map<string, Ref>(), pastas = new Map<string, Ref>();
+export const listas = new Map<string, RefLista>();
+export const pessoas = new Map<string, string>(), clientes = new Map<string, Ref>();
+const campos = new Map<string, Ref & { novo?: CustomField; ligado?: boolean }>();
 const tarefas = new Map<string, RefTarefa>(), visoes = new Map<string, Ref[]>();
 let setups: Record<string, ListSetup> = {};
 let valores: Record<string, Record<string, string>> = {};
 let marcas = new Map<string, Set<string>>();
+
+/** Número da tarefa na interface a partir do identificador do banco. */
+export const tarefaDoBanco = (id: string) => [...tarefas].find(([, t]) => t.id === id)?.[0];
 
 /** Há dados reais carregados nesta aba? */
 export const real = () => ligado;
@@ -48,7 +53,7 @@ export const valoresIniciais = () => structuredClone(valores);
 const ouvintes = new Set<(m: string) => void>();
 export function ouvirAvisos(fn: (m: string) => void): () => void { ouvintes.add(fn); return () => { ouvintes.delete(fn); }; }
 const ultimo = new Map<string, number>();
-function avisar(m: string, chave = m, pausa = 4000): void {
+export function avisar(m: string, chave = m, pausa = 4000): void {
   if (Date.now() - (ultimo.get(chave) ?? 0) < pausa) return;
   ultimo.set(chave, Date.now());
   ouvintes.forEach((fn) => fn(m));
@@ -74,13 +79,15 @@ export function gravar(o_que: string, fn: () => Promise<Resposta>): Promise<void
   return fila;
 }
 
+/** Nada esperando para ser gravado? */
+export const ociosa = () => naFila === 0 && adiados.size === 0;
 const adiados = new Map<string, { relogio: number; executar: () => void }>();
-function adiar(chave: string, demora: number, executar: () => void): void {
+export function adiar(chave: string, demora: number, executar: () => void): void {
   const antes = adiados.get(chave);
   if (antes) window.clearTimeout(antes.relogio);
   adiados.set(chave, { executar, relogio: window.setTimeout(() => soltar(chave), demora) });
 }
-function soltar(chave: string): void {
+export function soltar(chave: string): void {
   const a = adiados.get(chave);
   if (!a) return;
   window.clearTimeout(a.relogio);
@@ -167,7 +174,7 @@ function idsDasTarefas(lista: Carga["tarefas"]): Map<string, string> {
   return saida;
 }
 
-const semRepetir = (usados: Set<string>, nome: string) => { let n = nome, i = 2; while (usados.has(n)) n = `${nome} (${i++})`; usados.add(n); return n; };
+export const semRepetir = (usados: Set<string>, nome: string) => { let n = nome, i = 2; while (usados.has(n)) n = `${nome} (${i++})`; usados.add(n); return n; };
 const ICONE_ESPACO: Record<string, string> = { briefcase: "admin", "badge-dollar-sign": "comercial", rocket: "operacao", users: "pessoas", megaphone: "marketing", package: "produtos", folder: "projetos", "folder-kanban": "projetos" };
 const SITUACAO = { ativo: "Ativo", pausado: "Pausado", encerrado: "Encerrado" } as const;
 
@@ -179,7 +186,8 @@ export function aplicar(c: Carga): void {
 
   const nomesUsados = new Set<string>(), nomeDe = new Map<string, string>();
   for (const p of c.pessoas) { const n = semRepetir(nomesUsados, p.nome); nomeDe.set(p.id, n); pessoas.set(n, p.id); }
-  preencher(PEOPLE, [...pessoas.keys()]);
+  // A interface conta com quem está usando em primeiro lugar.
+  preencher(PEOPLE, [...pessoas.keys()].sort((a, b) => Number(pessoas.get(b) === c.eu.id) - Number(pessoas.get(a) === c.eu.id)));
   definirEu({ name: nomeDe.get(c.eu.id) ?? c.eu.nome, email: c.eu.email, phone: "", photo: "" });
   // Quem saiu da equipe continua aparecendo nas tarefas dele, mas não na lista de escolha.
   for (const t of c.tarefas) for (const r of t.responsaveis) if (!nomeDe.has(r.id)) { const n = semRepetir(nomesUsados, r.nome); nomeDe.set(r.id, n); pessoas.set(n, r.id); }
@@ -251,17 +259,8 @@ export function aplicar(c: Carga): void {
 
   marcas = new Map();
   c.marcas.forEach((m) => { const s = marcas.get(m.clienteId) ?? new Set<string>(); s.add(m.dia); marcas.set(m.clienteId, s); });
-  NOTICES.length = 0;
-  EVENTS.length = 0;
   if (!ligado) { window.addEventListener("beforeunload", aoSair); document.addEventListener("visibilitychange", aoEsconder); }
   ligado = true;
-}
-
-let pedido: Promise<void> | null = null;
-/** Busca os dados uma vez por aba. Se falhar, dá para tentar de novo. */
-export function carregar(): Promise<void> {
-  pedido ??= carregarInterface().then(aplicar).catch((e) => { pedido = null; throw e; });
-  return pedido;
 }
 
 /** Histórico e arquivos chegam quando a tarefa é aberta. */
@@ -545,7 +544,10 @@ export function gravarNomeLista(de: string, para: string): void {
 }
 
 /* ---------- Clientes ---------- */
-const gravarSegmento = async (ref: Ref, segmento: string): Promise<Resposta> => (ref.id && campoSegmento ? salvarCamposClienteAcao(ref.id, { [campoSegmento]: segmento }) : undefined);
+const gravarSegmento = async (ref: Ref, segmento: string): Promise<Resposta> => {
+  if (!campoSegmento) { semLigacao("Segmento"); return undefined; }
+  return ref.id ? salvarCamposClienteAcao(ref.id, { [campoSegmento]: segmento }) : undefined;
+};
 
 export function gravarClienteNovo(c: Client): void {
   if (!ligado) return;

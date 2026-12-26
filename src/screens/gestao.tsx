@@ -1,6 +1,8 @@
 "use client";
 
 import { ME } from "@/lib/profile";
+import { seisMeses } from "@/lib/dados-gerais";
+import { real } from "@/lib/dados-reais";
 import { Diamond, Triangle } from "lucide-react";
 import { download, toCsv } from "@/lib/files";
 import { ArrowRight, Copy, FileText, MousePointer2, Pencil, PenLine, Plus, Square, StickyNote, Trash2, Type, History, Share2, Circle, CircleCheck } from "lucide-react";
@@ -148,13 +150,14 @@ export function FinanceScreen() {
   const list = items.filter((x) => app.client === "all" || x.client === app.client);
   const total = (t: string, l = list) => l.filter((x) => x.type === t).reduce((a, x) => a + x.value, 0);
   const income = total("Entrada"), expense = total("Despesa"), balance = income - expense;
+  const meses = real() ? seisMeses(items) : { labels: ["Jul", "Ago", "Set", "Out", "Nov", "Dez"], entradas: [...series(1, 5, 15800, 0.08), total("Entrada", items)], despesas: [...series(2, 5, 11200, 0.08), total("Despesa", items)] };
   const margins = CLIENTS.filter((c) => app.client === "all" || c.id === app.client).map((c) => { const own = items.filter((x) => x.client === c.id); const inc = total("Entrada", own), out = total("Despesa", own) + c.plan * 0.45; return { id: c.id, name: c.name, inc, out, margin: inc ? ((inc - out) / inc) * 100 : 0 }; });
   return (
     <div className="flex flex-col gap-3">
       <ClientBar><Button variant="primary" icon={Plus} className="ml-auto" onClick={() => { setEditId(null); setV({ desc: "", value: "", type: "Entrada", client: "", date: TODAY, status: "Pago" }); setForm(true); }}>Novo lançamento</Button></ClientBar>
       <Grid min="11rem"><Stat label="Entradas" value={brl(income)} /><Stat label="Despesas" value={brl(expense)} /><Stat label="Saldo" value={brl(balance)} delta={balance >= 0 ? "Positivo" : "Negativo"} good={balance >= 0} /><Stat label="Margem" value={income ? `${Math.round((balance / income) * 100)}%` : "—"} /></Grid>
       <Grid min="11rem"><Stat label="A receber (pendente)" value={brl(total("Entrada", list.filter((x) => x.status === "Pendente")))} /><Stat label="A pagar (pendente)" value={brl(total("Despesa", list.filter((x) => x.status === "Pendente")))} /></Grid>
-      <Card title="Entradas e despesas por mês"><Chart title="Entradas e despesas" type="bar" format={brl} labels={["Jul", "Ago", "Set", "Out", "Nov", "Dez"]} series={[{ name: "Entradas", values: [...series(1, 5, 15800, 0.08), total("Entrada", items)] }, { name: "Despesas", values: [...series(2, 5, 11200, 0.08), total("Despesa", items)] }]} /></Card>
+      <Card title="Entradas e despesas por mês"><Chart title="Entradas e despesas" type="bar" format={brl} labels={meses.labels} series={[{ name: "Entradas", values: meses.entradas }, { name: "Despesas", values: meses.despesas }]} /></Card>
       <Tabs label="Lançamentos e margens" value={tab} onChange={setTab} items={[{ id: "entradas", name: "Entradas" }, { id: "despesas", name: "Despesas" }, { id: "pendentes", name: "Pendentes" }, { id: "margens", name: "Margens" }]} />
       {tab !== "margens" ? <Table label={tab} rows={list.filter((x) => (tab === "pendentes" ? x.status === "Pendente" : x.type === (tab === "entradas" ? "Entrada" : "Despesa")))} columns={[{ id: "d", name: "Descrição", render: (r) => r.desc, sort: (r) => r.desc }, { id: "c", name: "Cliente", render: (r) => (r.client ? <ClientTag id={r.client} /> : "Geral") }, { id: "dt", name: "Data", render: (r) => dm(r.date), sort: (r) => r.date }, { id: "v", name: "Valor", align: "right", render: (r) => brl(r.value), sort: (r) => r.value }, { id: "ty", name: "Tipo", render: (r) => r.type }, { id: "st", name: "Situação", render: (r) => (r.status === "Pendente" ? <Button size="sm" onClick={() => setItems(items.map((x) => (x.id === r.id ? { ...x, status: "Pago" } : x)))}>Pendente: marcar como pago</Button> : <Badge tone="ok">Pago</Badge>), sort: (r) => r.status ?? "Pago" }, { id: "x", name: "Ações", align: "right", render: (r) => <span className="inline-flex gap-0.5"><IconButton icon={Pencil} label={`Editar ${r.desc}`} onClick={() => { setEditId(r.id); setV({ desc: r.desc, value: String(r.value), type: r.type, client: r.client, date: r.date, status: r.status ?? "Pago" }); setForm(true); }} /><IconButton icon={Trash2} label={`Excluir ${r.desc}`} onClick={() => setDrop(r)} /></span> }]} />
         : <Table label="Margem por cliente" rows={margins} columns={[{ id: "n", name: "Cliente", render: (r) => r.name }, { id: "i", name: "Receita", align: "right", render: (r) => brl(r.inc), sort: (r) => r.inc }, { id: "o", name: "Custo estimado", align: "right", render: (r) => brl(r.out) }, { id: "m", name: "Margem", align: "right", render: (r) => <span className={r.margin < 20 ? "font-semibold text-bad" : ""}>{Math.round(r.margin)}%</span>, sort: (r) => r.margin }]} />}

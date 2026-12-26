@@ -101,6 +101,11 @@ export async function criarEtiqueta(sb: Supabase, tipo: TipoEtiqueta, nome: stri
   return paraEtiqueta(data)
 }
 
+export async function atualizarEtiqueta(sb: Supabase, tipo: TipoEtiqueta, id: string, d: { nome?: string; cor?: string }): Promise<void> {
+  const campos = { ...(d.nome !== undefined && { name: d.nome.trim() }), ...(d.cor !== undefined && { color: d.cor }) }
+  if (!dados(await sb.from(TABELA[tipo]).update(campos).eq('id', id).select('id')).length) throw semPermissao()
+}
+
 /** Some dos compromissos também (a tag sai deles; a categoria vira "sem categoria"). Só quem criou ou o admin. */
 export async function excluirEtiqueta(sb: Supabase, tipo: TipoEtiqueta, id: string): Promise<void> {
   if (!dados(await sb.from(TABELA[tipo]).delete().eq('id', id).select('id')).length) throw semPermissao()

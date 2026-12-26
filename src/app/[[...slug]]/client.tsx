@@ -4,7 +4,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/shell/AppShell";
 import { ErrorState, LoadingRows } from "@/components/ui/states";
-import { carregar, real } from "@/lib/dados-reais";
+import { carregar } from "@/lib/dados-gerais";
+import { real } from "@/lib/dados-reais";
 import { EXTERNAL } from "@/screens/registry";
 
 /** Só para comparar as telas com o desenho original: mostra os dados de exemplo no lugar dos reais. */

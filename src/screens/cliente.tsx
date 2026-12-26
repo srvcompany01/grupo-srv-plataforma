@@ -110,7 +110,7 @@ function Registration({ id }: { id: string }) {
   const c = clientOf(id)!;
   const [fields] = useStored("cadastro:camposCliente", CLIENT_FIELDS);
   const [extra, setExtra] = useStored<Record<string, string>>(`cliente-extra:${id}`, {});
-  const builtIn: Record<string, string> = { "Segmento": c.segment, "Contato": c.contact, "E-mail": extra["E-mail"] ?? `contato@${id}.exemplo.com.br`, "Cliente desde": c.since, "Plano mensal": String(c.plan) };
+  const builtIn: Record<string, string> = { "Segmento": c.segment, "Contato": c.contact, "E-mail": extra["E-mail"] ?? (real() ? "" : `contato@${id}.exemplo.com.br`), "Cliente desde": c.since, "Plano mensal": String(c.plan) };
   const type: Record<string, string> = { "Número": "number", Moeda: "number", Data: "date", Link: "url" };
   const groups = [...new Set(fields.map((f) => f.grupo))];
   return (
