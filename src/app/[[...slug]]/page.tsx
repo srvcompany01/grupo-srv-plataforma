@@ -7,6 +7,9 @@ import { usuarioAtual } from "@/infra/supabase/sessao";
 import { postPublicado } from "@/servicos/blog";
 import { cabecalhoDaBio, contarCliqueDaBio } from "@/servicos/interface-publica";
 
+/** Enviar mídia ao Instagram e ao Google pode demorar: as ações da tela herdam este limite. */
+export const maxDuration = 300;
+
 type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const caminhoDe = async (params: Props["params"]) => ((await params).slug ?? []).map(decodeURIComponent).join("/");
 
