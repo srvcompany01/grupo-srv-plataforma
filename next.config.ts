@@ -37,7 +37,9 @@ const nextConfig: NextConfig = {
       ...ANTIGOS_COM_CODIGO.map(([source, destination]) => ({ source, destination, permanent: false })),
       { source: '/', has: [{ type: 'host', value: 'www.gruposrv.com.br' }], destination: '/calculadora', permanent: false },
       // O blog mora só no www (um endereço por artigo, para o Google não ver conteúdo duplicado).
-      ...['app.gruposrv.com.br', 'gruposrv.com.br', 'conteudo.gruposrv.com.br'].map((host) => ({ source: '/blog/:caminho*', has: [{ type: 'host' as const, value: host }], destination: 'https://www.gruposrv.com.br/blog/:caminho*', permanent: true })),
+      // No app, "/blog" sozinho é a tela da equipe.
+      { source: '/blog/:caminho+', has: [{ type: 'host', value: 'app.gruposrv.com.br' }], destination: 'https://www.gruposrv.com.br/blog/:caminho+', permanent: true },
+      ...['gruposrv.com.br', 'conteudo.gruposrv.com.br'].map((host) => ({ source: '/blog/:caminho*', has: [{ type: 'host' as const, value: host }], destination: 'https://www.gruposrv.com.br/blog/:caminho*', permanent: true })),
     ]
   },
 }

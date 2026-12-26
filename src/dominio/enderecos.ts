@@ -39,3 +39,22 @@ export const ANTIGOS_COM_CODIGO: [string, string][] = [
   ['/funis/:id', '/funis'],
   ['/redes/:rede', '/rede~:rede'],
 ]
+
+/** Endereço que o cliente recebe (/cliente/<link>...) → tela do portal. */
+export function doPortal(path: string): { slug: string; tela: string } | null {
+  const m = path.match(/^cliente\/([^/~]+)(?:\/(posts|documentos)(?:\/([^/~]+))?)?$/)
+  if (!m) return null
+  const [, slug, area, id] = m
+  if (area === 'documentos') return { slug, tela: id ? `portal-documentos~${id}` : 'portal-documentos' }
+  return { slug, tela: area && id ? `portal-post~${id}` : 'portal' }
+}
+
+/** Dentro do link do cliente, as telas do portal continuam no endereço dele. */
+export function noEnderecoDoCliente(slug: string | undefined, tela: string): string | null {
+  if (!slug) return null
+  const [id, param] = tela.split('~')
+  if (id === 'portal') return `/cliente/${slug}`
+  if (id === 'portal-post') return `/cliente/${slug}/posts${param ? `/${param}` : ''}`
+  if (id === 'portal-documentos') return `/cliente/${slug}/documentos${param ? `/${param}` : ''}`
+  return null
+}

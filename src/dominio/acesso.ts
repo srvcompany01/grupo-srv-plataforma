@@ -8,6 +8,8 @@ const comecaCom = (caminho: string, prefixo: string) => caminho === prefixo || c
 
 /** Rotas que não exigem sessão do Supabase (login e o app antigo, que tem a própria proteção). */
 export function rotaPublica(caminho: string): boolean {
+  // "/blog" sozinho é a tela da equipe que cuida dos artigos; os endereços do blog público vêm depois da barra.
+  if (caminho === '/blog') return false
   return caminho === '/robots.txt' || PREFIXOS_PUBLICOS.some((p) => comecaCom(caminho, p))
 }
 

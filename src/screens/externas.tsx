@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, CircleCheck, FileText, Lock, LogIn, LogOut, MessageCircle, Moon, Sun } from "lucide-react";
-import { startTransition, useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { startTransition, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { CLIENTS, clientOf, dm, TODAY, type Task } from "@/lib/example";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,9 @@ import { routeOf, useEvents, useForms, useSubmissions } from "./formularios-dado
 import { ARTICLES, DOCS, type Article } from "./gestao";
 import { ApprovalBadge } from "./tarefa";
 import { SubscribeBox } from "./newsletter";
-import { entrar } from "@/acoes/login";
+import { definirSenha, entrar, esqueciSenha, sair } from "@/acoes/login";
+import { naConta, noPortal, responder } from "@/lib/dados-portal";
+import { real } from "@/lib/dados-reais";
 
 
 
@@ -45,8 +47,11 @@ function AuthLayout({ children }: { children: ReactNode }) {
   );
 }
 
+const EXEMPLO = process.env.NEXT_PUBLIC_DADOS_EXEMPLO === "1";
+
 function Login() {
   const app = useApp();
+  const toast = useToast();
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
   const [error, setError] = useState<{ email?: string; pass?: string }>({});
@@ -64,6 +69,16 @@ function Login() {
       if (r?.erro) setError({ pass: r.erro });
     });
   };
+  // O link para criar a senha nova chega por e-mail e abre a tela "Criar nova senha".
+  const forgot = () => {
+    if (EXEMPLO) { app.navigate("nova-senha"); return; }
+    const form = new FormData();
+    form.set("email", email);
+    startTransition(async () => {
+      const r = await esqueciSenha(null, form);
+      if (r?.erro) setError({ email: r.erro }); else if (r?.ok) toast(r.ok);
+    });
+  };
   return (
     <Frame screen="entrar" empty="Nenhuma conta foi encontrada." denied="Sua conta foi desativada. Fale com um administrador.">
       <AuthLayout>
@@ -74,7 +89,7 @@ function Login() {
           <Field label="Senha" error={error.pass}>{(p) => <Input {...p} type="password" autoComplete="off" value={pass} onChange={(e) => setPass(e.target.value)} />}</Field>
           <Button type="submit" variant="primary" icon={LogIn}>Entrar</Button>
           <Button onClick={() => { app.setRole("Cliente"); app.navigate("portal"); }}>Ver como cliente</Button>
-          <button type="button" onClick={() => app.navigate("nova-senha")} className="self-start rounded text-link underline max-md:min-h-9">Esqueci minha senha</button>
+          <button type="button" onClick={forgot} className="self-start rounded text-link underline max-md:min-h-9">Esqueci minha senha</button>
         </form>
       </AuthLayout>
     </Frame>
@@ -87,7 +102,15 @@ function NewPassword() {
   const [b, setB] = useState("");
   const [tried, setTried] = useState(false);
   const [done, setDone] = useState(false);
+  const toast = useToast();
   const short = a.length < 8, differ = a !== b;
+  const save = () => {
+    if (EXEMPLO) { setA(""); setB(""); setDone(true); return; }
+    const form = new FormData();
+    form.set("senha", a);
+    form.set("confirmacao", b);
+    startTransition(async () => { const r = await definirSenha(null, form); if (r?.erro) toast(r.erro); });
+  };
   return (
     <Frame screen="nova-senha" empty="Não há pedido de nova senha." denied="Este link de senha expirou. Peça um novo.">
       <AuthLayout>
@@ -97,7 +120,7 @@ function NewPassword() {
           <>
             <h1 className="text-2xl font-semibold">Criar nova senha</h1>
             <p className="mb-4 text-muted">Demonstração: não use uma senha verdadeira.</p>
-            <form noValidate className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); setTried(true); if (!short && !differ) { setA(""); setB(""); setDone(true); } }}>
+            <form noValidate className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); setTried(true); if (!short && !differ) save(); }}>
               <Field label="Nova senha" hint="Pelo menos 8 caracteres." error={tried && short ? "A senha precisa de pelo menos 8 caracteres." : undefined}>{(p) => <Input {...p} type="password" autoComplete="off" value={a} onChange={(e) => setA(e.target.value)} />}</Field>
               <Field label="Repita a senha" error={tried && differ ? "As duas senhas precisam ser iguais." : undefined}>{(p) => <Input {...p} type="password" autoComplete="off" value={b} onChange={(e) => setB(e.target.value)} />}</Field>
               <Button type="submit" variant="primary">Salvar nova senha</Button>
@@ -120,6 +143,20 @@ function Approve({ task }: { task: PostTask }) {
   const [text, setText] = useState("");
   const [tried, setTried] = useState(false);
   const { post } = task;
+  const sending = useRef(false);
+  const answer = async (patch: Partial<Task>, note: string, said: string) => {
+    if (real()) { toast("Só o cliente responde por aqui. A equipe muda o post na tarefa."); return; }
+    if (noPortal()) {
+      if (sending.current) return;
+      sending.current = true;
+      const r = await responder(task.id, patch.post?.approval === "ajustes" ? "ajuste" : "aprovado", patch.post?.feedback);
+      sending.current = false;
+      if (!r.ok) { toast(r.erro ?? "Não foi possível enviar a resposta."); return; }
+      said = r.ok;
+    }
+    app.patchTask(task.id, patch, note);
+    toast(said);
+  };
   return (
     <div className="grid items-start gap-4 md:grid-cols-[18rem_minmax(0,1fr)]">
       <PostPreview client={task.client} post={post} title={task.title} />
@@ -128,12 +165,12 @@ function Approve({ task }: { task: PostTask }) {
         <span><ApprovalBadge a={post.approval} /></span>
         {post.feedback ? <p role="note" className="rounded-lg bg-warn-bg px-3 py-2 text-warn"><strong>Seu pedido:</strong> {post.feedback}</p> : null}
         {post.approval !== "aguardando" ? <p role="status" className="text-muted">{post.approval === "ajustes" ? "A equipe vai fazer os ajustes e enviar de novo." : "Este post não precisa mais da sua resposta."}</p> : asking ? (
-          <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (!text.trim()) { setTried(true); return; } app.patchTask(task.id, { status: "progresso", post: { ...post, approval: "ajustes", feedback: text.trim() } }, "cliente pediu ajustes"); toast("Pedido enviado à equipe (exemplo)."); }}>
+          <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (!text.trim()) { setTried(true); return; } void answer({ status: "progresso", post: { ...post, approval: "ajustes", feedback: text.trim() } }, "cliente pediu ajustes", "Pedido enviado à equipe (exemplo)."); }}>
             <Field label="O que precisa mudar?" error={tried && !text.trim() ? "Escreva o que precisa mudar." : undefined}>{(p) => <Textarea {...p} autoFocus value={text} onChange={(e) => setText(e.target.value)} />}</Field>
             <div className="flex flex-wrap gap-2"><Button type="submit" variant="primary">Enviar pedido</Button><Button onClick={() => setAsking(false)}>Cancelar</Button></div>
           </form>
         ) : (
-          <div className="flex flex-wrap gap-2"><Button variant="primary" onClick={() => { app.patchTask(task.id, { post: { ...post, approval: "agendado", feedback: undefined } }, "cliente aprovou o post"); toast("Post aprovado (exemplo)."); }}>Aprovar post</Button><Button onClick={() => setAsking(true)}>Pedir ajustes</Button></div>
+          <div className="flex flex-wrap gap-2"><Button variant="primary" onClick={() => void answer({ post: { ...post, approval: "agendado", feedback: undefined } }, "cliente aprovou o post", "Post aprovado (exemplo).")}>Aprovar post</Button><Button onClick={() => setAsking(true)}>Pedir ajustes</Button></div>
         )}
       </div>
     </div>
@@ -156,7 +193,7 @@ function Portal({ screen, client, tab, empty, children }: { screen: string; clie
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-2 px-4 py-2">
           <Brand color={c.color} letter={c.name[0]} name={c.name} />
           <label className="ml-auto flex items-center gap-2 text-xs text-faint"><span className="max-sm:sr-only">Cliente (demonstração)</span><span className="w-52"><Select aria-label="Cliente" value={client} onChange={(e) => { app.setClient(e.target.value); app.navigate(tab === "documentos" ? "portal-documentos" : "portal"); }}>{CLIENTS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></span></label>
-          <Button size="sm" variant="ghost" icon={LogOut} onClick={() => { app.setRole("Administrador"); app.navigate("entrar"); }}>Sair</Button>
+          <Button size="sm" variant="ghost" icon={LogOut} onClick={() => { if (naConta()) { startTransition(() => sair()); return; } app.setRole("Administrador"); app.navigate("entrar"); }}>Sair</Button>
         </div>
         <div className="mx-auto max-w-4xl px-4"><Tabs label="Portal do cliente" value={tab} onChange={(v) => app.navigate(v === "posts" ? "portal" : "portal-documentos")} items={[{ id: "posts", name: "Posts" }, { id: "documentos", name: "Documentos" }]} /></div>
       </header>
