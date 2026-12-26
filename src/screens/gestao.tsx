@@ -1,7 +1,7 @@
 "use client";
 
 import { ME } from "@/lib/profile";
-import { excluirArtigo, salvarArtigo } from "@/lib/dados-blog";
+import { corpoImportado, excluirArtigo, salvarArtigo } from "@/lib/dados-blog";
 import { seisMeses } from "@/lib/dados-gerais";
 import { real } from "@/lib/dados-reais";
 import { Diamond, Triangle } from "lucide-react";
@@ -425,7 +425,7 @@ function ImportArticle({ open, onClose }: { open: boolean; onClose: () => void }
     const title = lines[0].slice(0, 90);
     const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
     const id = real() ? `importado-${Date.now()}` : `a${Date.now()}`;
-    ARTICLES.push({ id, title, slug: title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), author: ME, category: "Importado", client: app.client === "all" ? "" : app.client, status: "Rascunho", date: TODAY, excerpt: (lines[1] ?? "").slice(0, 160), body: lines.slice(1).map((l) => `<p>${escape(l)}</p>`).join("") });
+    ARTICLES.push({ id, title, slug: title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), author: ME, category: "Importado", client: app.client === "all" ? "" : app.client, status: "Rascunho", date: TODAY, excerpt: (lines[1] ?? "").slice(0, 160), body: real() ? corpoImportado(text) : lines.slice(1).map((l) => `<p>${escape(l)}</p>`).join("") });
     touch(); toast(real() ? "Texto lido. Para guardar, clique em Salvar rascunho." : "Artigo importado como rascunho."); setText(""); setSource(""); onClose(); app.navigate("editor-de-artigo", id);
   };
   return (

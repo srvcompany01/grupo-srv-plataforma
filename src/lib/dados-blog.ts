@@ -71,15 +71,31 @@ export async function excluirArtigo(id: string): Promise<void> {
   });
 }
 
+/** Texto importado (Markdown ou HTML) sem a primeira linha, que vira o título: mantém subtítulos, listas, negrito e links. */
+export function corpoImportado(texto: string): string {
+  const md = /<\w+[^>]*>/.test(texto) ? htmlParaMarkdown(texto) : texto;
+  return renderizar(md.replace(/^\s*[^\n]*\n?/, "").trim());
+}
+
 /** O formulário da tela não mostra os links do autor: ficam aqui para não se perderem ao salvar. */
 const links = new Map<string, string[]>();
 type Autor = Omit<AutorCarga, "links">;
+/** Autor criado nesta tela → id do banco. Guarda a promessa: editar logo depois de criar espera a criação terminar. */
+const autoresNovos = new Map<string, Promise<string | null>>();
+async function salvarAutor(d: Autor) {
+  const dados = { nome: d.nome, cargo: d.cargo ?? "", bio: d.bio ?? "", links: links.get(d.id) };
+  const id = UUID.test(d.id) ? d.id : await autoresNovos.get(d.id) ?? null;
+  if (id) return salvarAutorAcao(id, dados);
+  const criacao = salvarAutorAcao(null, dados);
+  autoresNovos.set(d.id, criacao.then((r) => r?.id ?? null, () => null));
+  return criacao;
+}
 function mudarAutores(antes: Autor[], depois: Autor[]): void {
   if (antes.some((a) => !depois.some((d) => d.id === a.id))) semLigacao("Exclusão de autor");
   for (const d of depois) {
     const a = antes.find((x) => x.id === d.id);
     if (a && a.nome === d.nome && a.cargo === d.cargo && a.bio === d.bio) continue;
-    void gravar(`Autor ${d.nome}`, async () => { const r = await salvarAutorAcao(UUID.test(d.id) ? d.id : null, { nome: d.nome, cargo: d.cargo ?? "", bio: d.bio ?? "", links: links.get(d.id) }); if (r?.ok) avisar(r.ok); return r; });
+    void gravar(`Autor ${d.nome}`, async () => { const r = await salvarAutor(d); if (r?.ok) avisar(r.ok); return r; });
   }
 }
 

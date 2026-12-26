@@ -121,12 +121,13 @@ export async function gerarRascunhoAcao(p: { tema: string; palavraChave: string;
   }
 }
 
-export async function salvarAutorAcao(id: string | null, a: { nome: string; cargo: string; bio: string; links?: string[]; fotoChave?: string | null }): Promise<Resultado> {
+export async function salvarAutorAcao(id: string | null, a: { nome: string; cargo: string; bio: string; links?: string[]; fotoChave?: string | null }): Promise<Resultado & { id?: string }> {
   await exigirEquipe()
   if (id && !UUID.test(id)) return { erro: 'Autor inválido.' }
-  const r = await tentar(async () => blog.salvarAutor(await criarClienteServidor(), id, a), 'Autor salvo.')
+  let salvo: string | undefined
+  const r = await tentar(async () => { salvo = await blog.salvarAutor(await criarClienteServidor(), id, a) }, 'Autor salvo.')
   atualizarBlog()
-  return r
+  return { ...r, id: salvo }
 }
 
 const LIMITE_ARQUIVO = 3 * 1024 * 1024
