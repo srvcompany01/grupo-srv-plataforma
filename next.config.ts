@@ -1,11 +1,11 @@
 import type { NextConfig } from 'next'
-import { ENDERECOS_ANTIGOS } from './src/dominio/enderecos'
+import { ANTIGOS_COM_CODIGO, ENDERECOS_ANTIGOS } from './src/dominio/enderecos'
 import { SLUGS_DAS_LANDINGS } from './src/dominio/landings'
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ['@electric-sql/pglite', 'ffmpeg-static'],
   // O binário do ffmpeg (extrai o áudio dos vídeos da caixa) precisa ir junto com as funções que o usam.
-  outputFileTracingIncludes: { '/caixa-de-entrada': ['./node_modules/ffmpeg-static/ffmpeg'], '/api/mcp': ['./node_modules/ffmpeg-static/ffmpeg'] },
+  outputFileTracingIncludes: { '/\\[\\[\\.\\.\\.slug\\]\\]': ['./node_modules/ffmpeg-static/ffmpeg'], '/api/mcp': ['./node_modules/ffmpeg-static/ffmpeg'] },
   // O artigo do blog chega como arquivo (.docx/.md, até 3 MB) numa ação do servidor; o padrão é 1 MB.
   experimental: { serverActions: { bodySizeLimit: '4mb' } },
   // Cada landing é um arquivo estático em public/lp/<slug>/index.html servido em /<slug>.
@@ -34,9 +34,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       ...Object.entries(ENDERECOS_ANTIGOS).map(([source, destination]) => ({ source, destination, permanent: false })),
+      ...ANTIGOS_COM_CODIGO.map(([source, destination]) => ({ source, destination, permanent: false })),
       { source: '/', has: [{ type: 'host', value: 'www.gruposrv.com.br' }], destination: '/calculadora', permanent: false },
       // O blog mora só no www (um endereço por artigo, para o Google não ver conteúdo duplicado).
-      ...['app.gruposrv.com.br', 'gruposrv.com.br', 'conteudo.gruposrv.com.br'].map((host) => ({ source: '/blog/:caminho*', has: [{ type: 'host' as const, value: host }], destination: 'https://www.gruposrv.com.br/blog/:caminho*', permanent: true })),
+      // No app, "/blog" sozinho é a tela da equipe.
+      { source: '/blog/:caminho+', has: [{ type: 'host', value: 'app.gruposrv.com.br' }], destination: 'https://www.gruposrv.com.br/blog/:caminho+', permanent: true },
+      ...['gruposrv.com.br', 'conteudo.gruposrv.com.br'].map((host) => ({ source: '/blog/:caminho*', has: [{ type: 'host' as const, value: host }], destination: 'https://www.gruposrv.com.br/blog/:caminho*', permanent: true })),
     ]
   },
 }

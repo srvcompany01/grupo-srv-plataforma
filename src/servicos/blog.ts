@@ -254,15 +254,17 @@ export async function inscritos(sb: Supabase): Promise<{ email: string; nome: st
   return dados(await sb.from('blog_subscribers').select('email, name, source, created_at').is('unsubscribed_at', null).order('created_at', { ascending: false }).limit(5000)).map((i) => ({ email: i.email, nome: i.name, origem: i.source, em: i.created_at }))
 }
 
-export async function salvarAutor(sb: Supabase, id: string | null, a: { nome: string; cargo: string; bio: string; links?: string[]; fotoChave?: string | null }): Promise<void> {
+export async function salvarAutor(sb: Supabase, id: string | null, a: { nome: string; cargo: string; bio: string; links?: string[]; fotoChave?: string | null }): Promise<string> {
   const campos = {
     name: a.nome.trim().slice(0, 80), role: a.cargo.trim().slice(0, 80), bio: a.bio.trim().slice(0, 800),
     links: (a.links ?? []).map((l) => l.trim()).filter((l) => /^https:\/\//.test(l)).slice(0, 8),
     ...(a.fotoChave !== undefined ? { avatar_key: a.fotoChave } : {}),
   }
   if (!campos.name) throw { code: 'P0001', message: 'Informe o nome do autor.' }
-  if (id) dados(await sb.from('blog_authors').update(campos).eq('id', id).select('id').single())
-  else dados(await sb.from('blog_authors').insert({ ...campos, slug: slugify(campos.name) || 'autor' }).select('id').single())
+  const salvo = dados<{ id: string }>(id
+    ? await sb.from('blog_authors').update(campos).eq('id', id).select('id').single()
+    : await sb.from('blog_authors').insert({ ...campos, slug: slugify(campos.name) || 'autor' }).select('id').single())
+  return salvo.id
 }
 
 // ---------- Desempenho (eventos de leitura) ----------

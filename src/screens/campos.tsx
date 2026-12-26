@@ -1,5 +1,6 @@
 "use client";
 
+import { ME } from "@/lib/profile";
 import {
   ArrowLeft, ArrowLeftRight, ArrowUpRight, Calendar, ChartColumn, DollarSign, Globe, Hash, Layers, Mail, MapPin, Paperclip, PenLine, Phone, RectangleHorizontal, Settings,
   SquareChevronDown, SquareCheck, SquareFunction, Star, Tag, TextCursorInput, ThumbsUp, Type, User, BatteryMedium, BatteryCharging, type LucideIcon,
@@ -176,7 +177,7 @@ export function FieldValue({ field, task }: { field: CustomField; task: Task }) 
     case "aggregate": return <span className="tabular-nums">{done}</span>;
     case "formula": return <span className="tabular-nums">{task.due ? `${daysBetween(TODAY, task.due)} dias` : "—"}</span>;
     case "button": return <Button size="sm" aria-label={label} onClick={() => toast(`Ação de exemplo executada em ${task.title}.`)}>Executar</Button>;
-    case "signature": return value ? <button type="button" aria-label={`Remover assinatura: ${label}`} onClick={() => set("")} className="italic">{value}</button> : <Button size="sm" variant="ghost" icon={PenLine} aria-label={`Assinar: ${label}`} onClick={() => set("Ana Exemplo")}>Assinar</Button>;
+    case "signature": return value ? <button type="button" aria-label={`Remover assinatura: ${label}`} onClick={() => set("")} className="italic">{value}</button> : <Button size="sm" variant="ghost" icon={PenLine} aria-label={`Assinar: ${label}`} onClick={() => set(ME)}>Assinar</Button>;
     case "files": return <label className="flex min-h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-muted hover:bg-hover focus-within:outline-2 focus-within:outline-action"><Paperclip size={13} aria-hidden />{many.length ? `${many.length} arquivo(s)` : "Anexar"}<input type="file" multiple aria-label={label} className="sr-only" onChange={(e) => set(Array.from(e.target.files ?? []).map((f) => f.name).join("\n"))} /></label>;
     default: return input("text");
   }

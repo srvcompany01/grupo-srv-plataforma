@@ -6,6 +6,8 @@ import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { brl, clientOf, nf } from "@/lib/example";
 import { DEFAULT_RATES, journeyTemplate, type Journey } from "@/lib/journey";
+import { estrategiaEmBranco } from "@/lib/dados-estrategia";
+import { real, soltar } from "@/lib/dados-reais";
 import { read, useStored } from "@/lib/store";
 import { Progress } from "@/components/ui/badge";
 import { Button, IconButton } from "@/components/ui/button";
@@ -41,6 +43,7 @@ const ARCHETYPES = ["Inocente", "Explorador", "Sábio", "Herói", "Fora da lei",
 const item = (id: string, text: string, icon: string, stage: string): Item => ({ id, text, icon, stage });
 const seed = (client: string): StrategyData => {
   const c = clientOf(client);
+  if (real()) return estrategiaEmBranco(c?.color);
   return {
     head: {},
     personas: [{ id: "p1", name: "Cliente ideal (exemplo)", icon: "pessoas", color: "violet", fields: { "Quem é": `Moradores de Belém que procuram ${c?.segment.toLowerCase() ?? "o serviço"} perto de casa. (exemplo)`, "Onde está": "Instagram e busca no Google. (exemplo)" } }],
@@ -323,7 +326,7 @@ export function Strategy({ client }: { client: string }) {
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3">
         <div className="min-w-48 flex-1"><p className="font-semibold">{pct}% do estudo preenchido</p><Progress value={pct} label="Estratégia preenchida" /></div>
         <span className="text-xs text-faint">Salvo automaticamente</span>
-        <Button variant="primary" onClick={() => toast("Estratégia salva nesta sessão.")}>Salvar estratégia</Button>
+        <Button variant="primary" onClick={() => { soltar(`estrategia:${client}`); toast(real() ? "Estratégia salva." : "Estratégia salva nesta sessão."); }}>Salvar estratégia</Button>
       </div>
       <Tabs label="Estratégia" value={main} onChange={setMain} items={[{ id: "jornada", name: "Jornada de compra", icon: MapIcon, color: "teal" }, { id: "estudo", name: "Público e posicionamento", icon: Users, color: "violet" }]} />
       {main === "jornada" ? (

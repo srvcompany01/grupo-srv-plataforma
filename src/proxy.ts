@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { rotaPublica } from '@/dominio/acesso'
 import { caminhoInternoDaBio, hostEhDaBio } from '@/dominio/bio'
+import { SITE_PUBLICO } from '@/dominio/enderecos'
 import { limiteDaRota, permitir } from '@/dominio/limite'
 import { opcoesRealtime } from '@/infra/supabase/realtime'
 import { COOKIE_SESSAO, sessaoValida } from '@/infra/sessao'
@@ -31,6 +32,13 @@ export async function proxy(req: NextRequest) {
   }
 
   if (excedeu(req, caminho)) return muitosPedidos()
+
+  // No site, /blog é o blog público; no aplicativo, é a tela da equipe.
+  if (caminho === '/blog' && req.headers.get('host')?.split(':')[0] === SITE_PUBLICO) {
+    const destino = req.nextUrl.clone()
+    destino.pathname = '/blog-publico'
+    return NextResponse.rewrite(destino)
+  }
 
   // App antigo de aprovação (até a Fase 1b): senha única em cookie próprio.
   if (caminho === '/admin' || caminho.startsWith('/admin/')) {

@@ -4,7 +4,7 @@ import { DeleteButton } from "@/components/blocks";
 import { Check as CheckIcon, Cloud, FileVideo, Trash2, Trophy, Wand2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { addClient, addDays, brl, clientOf, CLIENTS, dm, nf, series, TODAY, type Task } from "@/lib/example";
+import { PEOPLE, addClient, addDays, brl, clientOf, CLIENTS, dm, nf, series, TODAY, type Task } from "@/lib/example";
 import { touch, update, useStored } from "@/lib/store";
 import { Checkbox } from "@/components/ui/field";
 import { CLIENT_FILES } from "./cliente";
@@ -22,9 +22,9 @@ import { AiAnalysis, Calendar, FileDrop, FormDialog, Grid, NeedClient, NetLogo, 
 import { Chart, HBars } from "@/components/blocks/chart";
 import { Strategy, strategyFill } from "./estrategia";
 import { ApprovalBadge } from "./tarefa";
-import { workedToday } from "./worked";
-
-const DAYS: Record<string, number> = { aurora: 19, bemviver: 22, horizonte: 17, solar: 14, lume: 9, vitoria: 6 };
+import { workedDays, workedToday } from "./worked";
+import { avisar, gravarClienteNovo, real } from "@/lib/dados-reais";
+import { excluirVideo } from "@/lib/dados-marketing";
 
 export function ClientsScreen() {
   const app = useApp();
@@ -44,13 +44,13 @@ export function ClientsScreen() {
             <div className="h-16" style={{ background: `linear-gradient(120deg, ${c.color}, #1c1d22 150%)` }} />
             <div className="flex flex-col gap-2 p-3">
               <div><button type="button" onClick={() => { app.setClient(c.id); app.navigate("pagina-do-cliente"); }} className="text-left text-lg font-semibold hover:text-link">{c.name}</button><p className="text-muted">{c.segment}</p></div>
-              <p className="flex gap-1.5"><Badge>{open} {open === 1 ? "tarefa aberta" : "tarefas abertas"}</Badge><Badge tone="tint">{(DAYS[c.id] ?? 0) + (done ? 1 : 0)} dias no mês</Badge></p>
+              <p className="flex gap-1.5"><Badge>{open} {open === 1 ? "tarefa aberta" : "tarefas abertas"}</Badge><Badge tone="tint">{workedDays(c.id, "mes")} dias no mês</Badge></p>
               <Button variant={done ? "secondary" : "primary"} icon={done ? CheckIcon : undefined} aria-pressed={done} onClick={() => { workedToday[done ? "delete" : "add"](c.id); setTick((t) => t + 1); toast(done ? "Marcação de hoje retirada." : `Marcado: trabalhou hoje em ${c.name}.`); }}>{done ? "Trabalhado hoje" : "Trabalhei hoje"}</Button>
             </div>
           </article>
         );
       })}</Grid>
-      <FormDialog open={form} title="Novo cliente" onClose={() => setForm(false)} initial={{}} fields={[{ key: "name", label: "Nome", required: true }, { key: "segment", label: "Segmento" }]} onSave={(v) => { addClient(v.name.trim(), v.segment.trim()); touch(); toast("Cliente de exemplo criado."); }} />
+      <FormDialog open={form} title="Novo cliente" onClose={() => setForm(false)} initial={{}} fields={[{ key: "name", label: "Nome", required: true }, { key: "segment", label: "Segmento" }]} onSave={(v) => { gravarClienteNovo(addClient(v.name.trim(), v.segment.trim())); touch(); toast(real() ? "Cliente criado." : "Cliente de exemplo criado."); }} />
     </div>
   );
 }
@@ -58,7 +58,7 @@ export function ClientsScreen() {
 export function WorkedScreen() {
   const app = useApp();
   const [period, setPeriod] = useState("mes");
-  const rows = CLIENTS.map((c) => ({ ...c, days: period === "mes" ? (DAYS[c.id] ?? 0) + (workedToday.has(c.id) ? 1 : 0) : period === "semana" ? Math.min(5, Math.round((DAYS[c.id] ?? 0) / 5) + (workedToday.has(c.id) ? 1 : 0)) : (DAYS[c.id] ?? 0) * 11 })).sort((a, b) => b.days - a.days);
+  const rows = CLIENTS.map((c) => ({ ...c, days: workedDays(c.id, period) })).sort((a, b) => b.days - a.days);
   return (
     <div className="flex max-w-3xl flex-col gap-3">
       <Toolbar><Segmented label="Período" value={period} onChange={setPeriod} items={[{ id: "semana", name: "Semana" }, { id: "mes", name: "Mês" }, { id: "ano", name: "Ano" }]} /><span className="ml-auto w-64 max-sm:w-full"><ClientSelect /></span></Toolbar>
@@ -115,7 +115,7 @@ export function ScheduleScreen() {
           {t.post.approval === "publicado" ? <><div className="grid grid-cols-3 gap-2"><Stat label="Alcance" value={nf(series(seed, 1, 2400)[0])} delta="acima da média" good /><Stat label="Interações" value={nf(series(seed + 1, 1, 180)[0])} /><Stat label="Salvamentos" value={nf(series(seed + 2, 1, 32)[0])} /></div><Chart title="Alcance por dia desde a publicação" labels={["1º", "2º", "3º", "4º", "5º", "6º", "7º"]} series={[{ name: "Alcance por dia", values: [1400, 620, 290, 180, 120, 90, 70].map((v) => series(seed + v, 1, v)[0]) }]} /></> : null}
           {t.post.approval === "publicado" ? <AiAnalysis key={t.id} reach={series(seed, 1, 2400)[0]} engagement={(series(seed + 1, 1, 180)[0] / series(seed, 1, 2400)[0]) * 100} format={t.post.format} /> : null}
           <PostPreview client={t.client} post={t.post} title={t.title} />
-          {t.post.approval !== "publicado" ? <form className="grid grid-cols-[1fr_1fr_auto] items-end gap-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); app.patchTask(t.id, { post: { ...t.post, date: String(f.get("data")), time: String(f.get("hora")) } }, "reagendou o post"); toast("Post reagendado (exemplo)."); }}>
+          {t.post.approval !== "publicado" ? <form className="grid grid-cols-[1fr_1fr_auto] items-end gap-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); app.patchTask(t.id, { post: { ...t.post, date: String(f.get("data")), time: String(f.get("hora")) } }, "reagendou o post"); toast(real() ? "Post reagendado." : "Post reagendado (exemplo)."); }}>
             <Field label="Data">{(p) => <Input {...p} name="data" type="date" required defaultValue={t.post.date} />}</Field><Field label="Hora">{(p) => <Input {...p} name="hora" type="time" required defaultValue={t.post.time} />}</Field><Button type="submit">Reagendar</Button>
           </form> : null}
         </div> : null}
@@ -136,14 +136,15 @@ export function VideoInbox() {
     const [drive, setDrive] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const send = (v: Video) => {
+    if (real()) return avisar("Enviar o vídeo ao destino ainda não funciona nesta interface. O vídeo continua na caixa.", "video-destino", 5_000);
     const file = { name: v.name, size: v.size, url: v.url, type: v.type ?? "video/mp4" };
-    if (v.dest === "Arquivos do cliente") update(`arquivos:${v.client}`, CLIENT_FILES, (list) => [file, ...list]);
+    if (v.dest === "Arquivos do cliente") update(`arquivos:${v.client}`, real() ? [] : CLIENT_FILES, (list) => [file, ...list]);
     else if (v.dest === "Criativos de anúncio") update("criativos", CREATIVES, (list) => [...list, { id: Date.now(), client: v.client, title: v.name.replace(/\.[^.]+$/, ""), format: "Vídeo curto", net: "Meta", status: "rascunho", media: v.url ? [file] : undefined }]);
     else app.addTask({ title: `Post: ${v.name.replace(/\.[^.]+$/, "")}`, client: v.client, list: inboxRules.list, owners: [inboxRules.owner], format: "Vídeo curto", attachments: [file], post: { network: "Instagram", format: "Vídeo curto", caption: v.transcript, hashtags: "", date: addDays(TODAY, 3), time: "18:00", approval: "rascunho", media: v.url ? [file] : undefined } });
     setVideos((x) => x.filter((y) => y.id !== v.id));
     toast(`Vídeo enviado para: ${v.dest.toLowerCase()} (exemplo).`);
   };
-  const add = (files: { name: string; size: string }[], source: string) => files.forEach((f, i) => {
+  const add = (files: { name: string; size: string }[], source: string) => real() ? avisar("O envio de vídeos ainda não funciona nesta interface. Nada foi enviado.", "video-envio", 5_000) : files.forEach((f, i) => {
     const id = Date.now() + i;
     setVideos((v) => [{ id, ...f, source, client: app.client === "all" ? "" : app.client, dest: inboxRules.dest, progress: 0, transcript: "" }, ...v]);
     const timer = window.setInterval(() => setVideos((v) => v.map((x) => (x.id !== id || x.progress >= 100 ? x : { ...x, progress: x.progress + 20, transcript: x.progress + 20 >= 100 && inboxRules.transcribe ? "Transcrição de exemplo: texto que apareceria a partir do áudio do vídeo." : "" }))), 350);
@@ -162,7 +163,7 @@ export function VideoInbox() {
       </Dialog>
       {shown.length === 0 ? <Card><EmptyState icon={FileVideo} title="Caixa vazia" text="Envie um vídeo ou importe do Drive." /></Card> : shown.map((v) => (
         <Card key={v.id}>
-          <div className="flex flex-wrap items-center gap-2"><FileVideo size={18} aria-hidden className="text-muted" /><p className="min-w-40 flex-1 truncate font-medium">{v.name}</p><span className="text-xs text-faint">{v.size}, {v.source}</span><DeleteButton label={`Excluir ${v.name}`} onConfirm={() => setVideos((x) => x.filter((y) => y.id !== v.id))} /></div>
+          <div className="flex flex-wrap items-center gap-2"><FileVideo size={18} aria-hidden className="text-muted" /><p className="min-w-40 flex-1 truncate font-medium">{v.name}</p><span className="text-xs text-faint">{v.size}, {v.source}</span><DeleteButton label={`Excluir ${v.name}`} onConfirm={() => { excluirVideo(v); setVideos((x) => x.filter((y) => y.id !== v.id)); }} /></div>
           {v.progress < 100 ? <div className="mt-2"><Progress value={v.progress} label={`Enviando ${v.name}`} /><p className="text-xs text-muted">Enviando (simulação)… {v.progress}%</p></div> : (
             <div className="mt-2 grid items-end gap-2 sm:grid-cols-[1fr_1fr_auto]">
               <Field label="Cliente">{(p) => <Select {...p} value={v.client} onChange={(e) => set(v.id, { client: e.target.value })}><option value="">Escolher cliente</option>{CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>}</Field>
@@ -188,7 +189,7 @@ export function InboxSettings() {
         <Field label="Destino padrão">{(p) => <Select {...p} value={v.dest} onChange={(e) => setV({ ...v, dest: e.target.value })}>{["Criar tarefa de conteúdo", "Arquivos do cliente", "Criativos de anúncio"].map((d) => <option key={d}>{d}</option>)}</Select>}</Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Lista das novas tarefas">{(p) => <Select {...p} value={v.list} onChange={(e) => setV({ ...v, list: e.target.value })}>{app.spaces.flatMap((s) => s.folders.flatMap((f) => f.lists)).map((d) => <option key={d}>{d}</option>)}</Select>}</Field>
-          <Field label="Responsável padrão">{(p) => <Select {...p} value={v.owner} onChange={(e) => setV({ ...v, owner: e.target.value })}>{["Ana Exemplo", "Bruno Exemplo", "Carla Exemplo", "Diego Exemplo"].map((d) => <option key={d}>{d}</option>)}</Select>}</Field>
+          <Field label="Responsável padrão">{(p) => <Select {...p} value={v.owner} onChange={(e) => setV({ ...v, owner: e.target.value })}>{PEOPLE.map((d) => <option key={d}>{d}</option>)}</Select>}</Field>
         </div>
         <Field label="Tamanho máximo por vídeo (MB)">{(p) => <Input {...p} type="number" min={1} value={v.max} onChange={(e) => setV({ ...v, max: e.target.value })} />}</Field>
         <Switch label="Transcrever automaticamente" checked={v.transcribe} onChange={(x) => setV({ ...v, transcribe: x })} />

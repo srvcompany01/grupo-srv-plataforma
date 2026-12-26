@@ -1,5 +1,6 @@
 "use client";
 
+import { ME } from "@/lib/profile";
 import { FileDrop } from "@/components/blocks";
 import { useStored } from "@/lib/store";
 import { seedTemplates } from "@/lib/templates";
@@ -13,6 +14,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { CLIENTS, clientOf, daysBetween, dm, hm, PEOPLE, TODAY, type Post, type PriorityId, type StatusId, type Task } from "@/lib/example";
+import { real } from "@/lib/dados-reais";
 import { read } from "@/lib/store";
 import { STANDARD_OPTIONS } from "@/lib/lists";
 import { Avatar, Badge, ClientDot, Priority, StatusPill } from "@/components/ui/badge";
@@ -61,7 +63,7 @@ function PostSection({ task }: { task: Task }) {
           <Field label="Legenda" hint={`${post.caption.length} de 2.200 caracteres`}>{(p) => <Textarea {...p} rows={4} maxLength={2200} value={post.caption} onChange={(e) => set({ caption: e.target.value })} />}</Field>
           <Field label="Hashtags">{(p) => <Input {...p} value={post.hashtags} onChange={(e) => set({ hashtags: e.target.value })} />}</Field>
           <Toolbar>
-            {post.approval === "rascunho" || post.approval === "ajustes" ? <Button variant="primary" icon={Send} onClick={() => { set({ approval: "aguardando", feedback: undefined }, "enviou o post para aprovação", "aprovacao"); toast("Post enviado ao portal do cliente (exemplo)."); }}>Enviar para aprovação</Button> : null}
+            {post.approval === "rascunho" || post.approval === "ajustes" ? <Button variant="primary" icon={Send} onClick={() => { set({ approval: "aguardando", feedback: undefined }, "enviou o post para aprovação", "aprovacao"); toast(real() ? "Enviando ao portal do cliente." : "Post enviado ao portal do cliente (exemplo)."); }}>Enviar para aprovação</Button> : null}
             {post.approval === "aguardando" ? <Button onClick={() => set({ approval: "rascunho" }, "retirou o post da aprovação", "progresso")}>Retirar da aprovação</Button> : null}
             {post.approval === "agendado" ? <Button variant="primary" onClick={() => set({ approval: "publicado" }, "marcou como publicado", "publicado")}>Marcar como publicado</Button> : null}
             <Button variant="ghost" onClick={() => app.navigate("link/aprovacao", task.id)}>Abrir link de aprovação</Button>
@@ -73,7 +75,6 @@ function PostSection({ task }: { task: Task }) {
   );
 }
 
-const ME = "Ana Exemplo";
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const PANEL_FILTERS = [["tudo", "Tudo"], ["comentarios", "Só comentários"], ["atividade", "Só atividade"]] as const;
 type PanelFilter = (typeof PANEL_FILTERS)[number][0];

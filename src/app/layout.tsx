@@ -11,7 +11,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <body>
-        <Client />
+        <Client dominioDaBio={process.env.BIO_DOMINIO} />
         {children}
       </body>
     </html>

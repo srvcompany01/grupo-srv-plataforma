@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/components/shell/app-context";
 import { useStored } from "@/lib/store";
-import { myProfile } from "@/lib/profile";
+import { ME, myProfile } from "@/lib/profile";
 import { StatusRing } from "./status-ring";
 import { CLIENTS, type PriorityId, type StatusId } from "@/lib/example";
 
@@ -49,7 +49,7 @@ export function ClientTag({ id }: { id: string }) {
 
 export function Avatar({ name, size = 24, online }: { name: string; size?: number; online?: boolean }) {
   const [me] = useStored("meuPerfil", myProfile);
-  const photo = name === "Ana Exemplo" ? me.photo : "";
+  const photo = name === ME ? me.photo : "";
   const initials = name.split(" ").map((p) => p[0]).slice(0, 2).join("");
   return (
     <span role="img" aria-label={online === undefined ? name : `${name}, ${online ? "ativo" : "ausente"}`} title={name}

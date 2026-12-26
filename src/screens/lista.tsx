@@ -1,5 +1,6 @@
 "use client";
 
+import { ME } from "@/lib/profile";
 import {
   Bot, CalendarDays, CalendarPlus, ChartColumn, ChevronDown, CircleCheck, Columns3, CornerDownRight, FileText, GanttChart, Hash, History, Images, Kanban, LayoutDashboard, Layers, Link2, List,
   ListFilter, ListTree, Mic, MicOff, Phone, PhoneOff, Plus, Save, Search, Send, Settings, Settings2, Star, Table2, Trash2, Upload, Users, Video, VideoOff,
@@ -35,7 +36,7 @@ const VIEWS = [
 ] as const;
 type Filter = { q: string; status: string; priority: string; owner: string; group: string };
 const EMPTY: Filter = { q: "", status: "", priority: "", owner: "", group: "status" };
-const SAVED: [string, Filter][] = [["Tudo", EMPTY], ["Minhas urgentes", { ...EMPTY, priority: "urgente", owner: "Ana Exemplo" }], ["Aguardando aprovação", { ...EMPTY, status: "aprovacao", group: "cliente" }]];
+const savedFilters = (): [string, Filter][] => [["Tudo", EMPTY], ["Minhas urgentes", { ...EMPTY, priority: "urgente", owner: ME }], ["Aguardando aprovação", { ...EMPTY, status: "aprovacao", group: "cliente" }]];
 const COLS = [["cliente", "Cliente"], ["status", "Status"], ["prioridade", "Prioridade"], ["vence", "Vencimento"], ["responsavel", "Responsável"], ["formato", "Formato"], ["departamento", "Departamento"]] as const;
 
 import { Crumbs, findList } from "./visoes";
@@ -49,7 +50,7 @@ function Channel({ list }: { list: string }) {
   const app = useApp();
   const [text, setText] = useState("");
   const { messages } = app.setupOf(list);
-  const send = () => { if (!text.trim()) return; app.setSetup(list, { messages: [...messages, { who: "Ana Exemplo", text: text.trim(), when: "agora" }] }); setText(""); };
+  const send = () => { if (!text.trim()) return; app.setSetup(list, { messages: [...messages, { who: ME, text: text.trim(), when: "agora" }] }); setText(""); };
   return (
     <section aria-label={`Canal de ${list}`} className="flex max-w-3xl flex-col rounded-xl border border-line bg-surface">
       <div className="flex min-h-64 flex-col gap-3 p-3">
@@ -245,7 +246,7 @@ export function ListaScreen() {
   const setup = app.setupOf(list);
   const [view, setView] = useState(() => setup.pinned?.[0] ?? "lista");
   const [f, setF] = useState<Filter>(EMPTY);
-  const [saved, setSaved] = useStored("filtrosSalvos", SAVED);
+  const [saved, setSaved] = useStored("filtrosSalvos", savedFilters());
   const [naming, setNaming] = useState<{ old?: string } | null>(null);
   const [cols, setCols] = useState<string[]>(["cliente", "status", "prioridade", "vence", "responsavel"]);
   const [sel, setSel] = useState<string[]>([]);
@@ -382,7 +383,7 @@ export function ListaScreen() {
               <Popover label="Responsável" role="menu" align="end" trigger={(p) => <IconButton {...p} icon={Users} label="Filtrar por responsável" active={!!f.owner} />}>
                 {(close) => <>{["", ...PEOPLE].map((n) => <MenuItem key={n} checked={f.owner === n} onSelect={() => { close(); setF({ ...f, owner: n }); }}>{n || "Toda a equipe"}</MenuItem>)}</>}
               </Popover>
-              <button type="button" aria-label="Só minhas tarefas" title="Só minhas tarefas" aria-pressed={f.owner === "Ana Exemplo"} onClick={() => setF({ ...f, owner: f.owner === "Ana Exemplo" ? "" : "Ana Exemplo" })} className={cn("flex size-8 items-center justify-center rounded-lg hover:bg-hover max-md:size-10", f.owner === "Ana Exemplo" && "bg-tint ring-1 ring-action")}><Avatar name="Ana Exemplo" size={20} /></button>
+              <button type="button" aria-label="Só minhas tarefas" title="Só minhas tarefas" aria-pressed={f.owner === ME} onClick={() => setF({ ...f, owner: f.owner === ME ? "" : ME })} className={cn("flex size-8 items-center justify-center rounded-lg hover:bg-hover max-md:size-10", f.owner === ME && "bg-tint ring-1 ring-action")}><Avatar name={ME} size={20} /></button>
               {search || f.q ? <SearchInput autoFocus aria-label="Buscar tarefa" placeholder="Buscar tarefa" className="w-44" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} onBlur={() => setSearch(false)} /> : <IconButton icon={Search} label="Buscar tarefa" onClick={() => setSearch(true)} />}
               <span aria-hidden className="mx-1 h-5 w-px bg-line" />
             </>

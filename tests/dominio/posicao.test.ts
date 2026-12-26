@@ -28,3 +28,11 @@ describe('posicaoEntre', () => {
     expect(ordem.every((p) => p > a)).toBe(true)
   })
 })
+
+describe('posicaoEntre com chaves fora do formato', () => {
+  it.each([['m026', null], ['m025', 'm026'], [null, 'm001'], ['a1202612162036539030660', null], ['a12026120', 'a12026121'], ['a1', 'a120'], ['a120', 'a2'], ['Zz', 'a0']])('%s e %s', (antes, depois) => {
+    const p = posicaoEntre(antes, depois)
+    expect((antes === null || antes < p) && (depois === null || p < depois)).toBe(true)
+    expect(() => posicaoEntre(p, null)).not.toThrow()
+  })
+})

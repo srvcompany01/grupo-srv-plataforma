@@ -1,5 +1,9 @@
 "use client";
 
+import { ME } from "@/lib/profile";
+import { corpoImportado, excluirArtigo, salvarArtigo } from "@/lib/dados-blog";
+import { seisMeses } from "@/lib/dados-gerais";
+import { real } from "@/lib/dados-reais";
 import { Diamond, Triangle } from "lucide-react";
 import { download, toCsv } from "@/lib/files";
 import { ArrowRight, Copy, FileText, MousePointer2, Pencil, PenLine, Plus, Square, StickyNote, Trash2, Type, History, Share2, Circle, CircleCheck } from "lucide-react";
@@ -147,13 +151,14 @@ export function FinanceScreen() {
   const list = items.filter((x) => app.client === "all" || x.client === app.client);
   const total = (t: string, l = list) => l.filter((x) => x.type === t).reduce((a, x) => a + x.value, 0);
   const income = total("Entrada"), expense = total("Despesa"), balance = income - expense;
+  const meses = real() ? seisMeses(items) : { labels: ["Jul", "Ago", "Set", "Out", "Nov", "Dez"], entradas: [...series(1, 5, 15800, 0.08), total("Entrada", items)], despesas: [...series(2, 5, 11200, 0.08), total("Despesa", items)] };
   const margins = CLIENTS.filter((c) => app.client === "all" || c.id === app.client).map((c) => { const own = items.filter((x) => x.client === c.id); const inc = total("Entrada", own), out = total("Despesa", own) + c.plan * 0.45; return { id: c.id, name: c.name, inc, out, margin: inc ? ((inc - out) / inc) * 100 : 0 }; });
   return (
     <div className="flex flex-col gap-3">
       <ClientBar><Button variant="primary" icon={Plus} className="ml-auto" onClick={() => { setEditId(null); setV({ desc: "", value: "", type: "Entrada", client: "", date: TODAY, status: "Pago" }); setForm(true); }}>Novo lançamento</Button></ClientBar>
       <Grid min="11rem"><Stat label="Entradas" value={brl(income)} /><Stat label="Despesas" value={brl(expense)} /><Stat label="Saldo" value={brl(balance)} delta={balance >= 0 ? "Positivo" : "Negativo"} good={balance >= 0} /><Stat label="Margem" value={income ? `${Math.round((balance / income) * 100)}%` : "—"} /></Grid>
       <Grid min="11rem"><Stat label="A receber (pendente)" value={brl(total("Entrada", list.filter((x) => x.status === "Pendente")))} /><Stat label="A pagar (pendente)" value={brl(total("Despesa", list.filter((x) => x.status === "Pendente")))} /></Grid>
-      <Card title="Entradas e despesas por mês"><Chart title="Entradas e despesas" type="bar" format={brl} labels={["Jul", "Ago", "Set", "Out", "Nov", "Dez"]} series={[{ name: "Entradas", values: [...series(1, 5, 15800, 0.08), total("Entrada", items)] }, { name: "Despesas", values: [...series(2, 5, 11200, 0.08), total("Despesa", items)] }]} /></Card>
+      <Card title="Entradas e despesas por mês"><Chart title="Entradas e despesas" type="bar" format={brl} labels={meses.labels} series={[{ name: "Entradas", values: meses.entradas }, { name: "Despesas", values: meses.despesas }]} /></Card>
       <Tabs label="Lançamentos e margens" value={tab} onChange={setTab} items={[{ id: "entradas", name: "Entradas" }, { id: "despesas", name: "Despesas" }, { id: "pendentes", name: "Pendentes" }, { id: "margens", name: "Margens" }]} />
       {tab !== "margens" ? <Table label={tab} rows={list.filter((x) => (tab === "pendentes" ? x.status === "Pendente" : x.type === (tab === "entradas" ? "Entrada" : "Despesa")))} columns={[{ id: "d", name: "Descrição", render: (r) => r.desc, sort: (r) => r.desc }, { id: "c", name: "Cliente", render: (r) => (r.client ? <ClientTag id={r.client} /> : "Geral") }, { id: "dt", name: "Data", render: (r) => dm(r.date), sort: (r) => r.date }, { id: "v", name: "Valor", align: "right", render: (r) => brl(r.value), sort: (r) => r.value }, { id: "ty", name: "Tipo", render: (r) => r.type }, { id: "st", name: "Situação", render: (r) => (r.status === "Pendente" ? <Button size="sm" onClick={() => setItems(items.map((x) => (x.id === r.id ? { ...x, status: "Pago" } : x)))}>Pendente: marcar como pago</Button> : <Badge tone="ok">Pago</Badge>), sort: (r) => r.status ?? "Pago" }, { id: "x", name: "Ações", align: "right", render: (r) => <span className="inline-flex gap-0.5"><IconButton icon={Pencil} label={`Editar ${r.desc}`} onClick={() => { setEditId(r.id); setV({ desc: r.desc, value: String(r.value), type: r.type, client: r.client, date: r.date, status: r.status ?? "Pago" }); setForm(true); }} /><IconButton icon={Trash2} label={`Excluir ${r.desc}`} onClick={() => setDrop(r)} /></span> }]} />
         : <Table label="Margem por cliente" rows={margins} columns={[{ id: "n", name: "Cliente", render: (r) => r.name }, { id: "i", name: "Receita", align: "right", render: (r) => brl(r.inc), sort: (r) => r.inc }, { id: "o", name: "Custo estimado", align: "right", render: (r) => brl(r.out) }, { id: "m", name: "Margem", align: "right", render: (r) => <span className={r.margin < 20 ? "font-semibold text-bad" : ""}>{Math.round(r.margin)}%</span>, sort: (r) => r.margin }]} />}
@@ -225,7 +230,7 @@ export function DocEditor() {
   }, [doc, first]);
   const change = (patch: Partial<Doc>) => setDoc((d) => ({ ...d, ...patch, updated: TODAY }));
   const versions = doc.versions ?? [], comments = doc.comments ?? [];
-  const access: Record<string, string> = doc.access ?? { "Ana Exemplo": "Pode editar", "Bruno Exemplo": "Pode editar", "Carla Exemplo": "Pode comentar", "Diego Exemplo": "Sem acesso" };
+  const access: Record<string, string> = doc.access ?? { [ME]: "Pode editar", "Bruno Exemplo": "Pode editar", "Carla Exemplo": "Pode comentar", "Diego Exemplo": "Sem acesso" };
   const current = doc.pages.find((p) => p.id === page) ?? doc.pages[0];
   const setPageData = (patch: Partial<typeof current>) => setDoc((d) => ({ ...d, updated: TODAY, pages: d.pages.map((p) => (p.id === current.id ? { ...p, ...patch } : p)) }));
   return (
@@ -248,7 +253,7 @@ export function DocEditor() {
             <div className="flex flex-col gap-2 pt-2">
               {comments.map((c, i) => <div key={i} className={cn("rounded-lg border border-line bg-surface p-2", c.done && "opacity-60")}><p className="text-xs font-semibold">{c.who}</p><p>{c.text}</p><Button size="sm" variant="ghost" icon={c.done ? CircleCheck : Circle} onClick={() => change({ comments: comments.map((x, j) => (j === i ? { ...x, done: !x.done } : x)) })}>{c.done ? "Resolvido" : "Resolver"}</Button></div>)}
               <Textarea aria-label="Novo comentário no documento" placeholder="Comentar" value={text} onChange={(e) => setText(e.target.value)} />
-              <Button className="self-end" disabled={!text.trim()} onClick={() => { change({ comments: [...comments, { who: "Ana Exemplo", text: text.trim(), done: false }] }); setText(""); }}>Comentar</Button>
+              <Button className="self-end" disabled={!text.trim()} onClick={() => { change({ comments: [...comments, { who: ME, text: text.trim(), done: false }] }); setText(""); }}>Comentar</Button>
             </div>
           ) : versions.length ? <ul className="divide-y divide-line">{versions.map((v) => <li key={v.n} className="flex items-center gap-2 py-2"><span className="min-w-0 flex-1"><span className="block font-medium">Versão {v.n}</span><span className="text-xs text-faint">{v.who}, {v.when}</span></span><Button size="sm" onClick={() => { change({ pages: v.pages }); setRev(rev + 1); toast(`Versão ${v.n} restaurada.`); }}>Restaurar</Button></li>)}</ul> : <p className="pt-3 text-muted">Nenhuma versão guardada.</p>}
         </div>
@@ -387,7 +392,7 @@ export function BoardEditor() {
 }
 
 /* ---------- Blog ---------- */
-export type Article = { id: string; title: string; slug: string; author: string; category: string; client: string; status: string; date: string; excerpt: string; body?: string; cover?: string };
+export type Article = { id: string; title: string; slug: string; author: string; category: string; client: string; status: string; date: string; excerpt: string; body?: string; cover?: string; keyword?: string };
 const AUTHORS = () => [["Ana Exemplo", "Redatora", "Escreve sobre marketing local."], ["Carla Exemplo", "Social media", ""], ["Bruno Exemplo", "Estrategista", ""]].map(([nome, cargo, bio], i): Record<string, string> & { id: string } => ({ id: String(i), nome, cargo, bio }));
 export const ARTICLES: Article[] = [
   { id: "a1", title: "Energia solar no inverno amazônico", slug: "energia-solar-no-inverno", author: "Ana Exemplo", category: "Energia", client: "solar", status: "Rascunho", date: "2026-12-31", excerpt: "O que muda na geração quando as chuvas chegam a Belém." },
@@ -419,9 +424,9 @@ function ImportArticle({ open, onClose }: { open: boolean; onClose: () => void }
     const lines = plain.split("\n").map((l) => l.replace(/^#+\s*/, "").trim()).filter(Boolean);
     const title = lines[0].slice(0, 90);
     const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-    const id = `a${Date.now()}`;
-    ARTICLES.push({ id, title, slug: title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), author: "Ana Exemplo", category: "Importado", client: app.client === "all" ? "" : app.client, status: "Rascunho", date: TODAY, excerpt: (lines[1] ?? "").slice(0, 160), body: lines.slice(1).map((l) => `<p>${escape(l)}</p>`).join("") });
-    touch(); toast("Artigo importado como rascunho."); setText(""); setSource(""); onClose(); app.navigate("editor-de-artigo", id);
+    const id = real() ? `importado-${Date.now()}` : `a${Date.now()}`;
+    ARTICLES.push({ id, title, slug: title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), author: ME, category: "Importado", client: app.client === "all" ? "" : app.client, status: "Rascunho", date: TODAY, excerpt: (lines[1] ?? "").slice(0, 160), body: real() ? corpoImportado(text) : lines.slice(1).map((l) => `<p>${escape(l)}</p>`).join("") });
+    touch(); toast(real() ? "Texto lido. Para guardar, clique em Salvar rascunho." : "Artigo importado como rascunho."); setText(""); setSource(""); onClose(); app.navigate("editor-de-artigo", id);
   };
   return (
     <Dialog open={open} onClose={onClose} title="Importar artigo" footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" disabled={!text.trim()} onClick={create}>Importar como rascunho</Button></>}>
@@ -433,7 +438,7 @@ function ImportArticle({ open, onClose }: { open: boolean; onClose: () => void }
     </Dialog>
   );
 }
-const removeArticle = (id: string) => { const i = ARTICLES.findIndex((a) => a.id === id); if (i >= 0) ARTICLES.splice(i, 1); touch(); };
+const removeArticle = (id: string) => { if (real()) { void excluirArtigo(id); return; } const i = ARTICLES.findIndex((a) => a.id === id); if (i >= 0) ARTICLES.splice(i, 1); touch(); };
 
 export function BlogScreen() {
   const app = useApp();
@@ -460,9 +465,9 @@ export function ArticleEditor() {
   const toast = useToast();
   const [authors] = useStored("cadastro:autor", AUTHORS);
   const found = app.param === "novo" ? null : ARTICLES.find((a) => a.id === app.param) ?? ARTICLES[0];
-  const [a, setA] = useState(found ?? { id: "novo", title: "", slug: "", author: "Ana Exemplo", category: "", client: app.client === "all" ? "" : app.client, status: "Rascunho", date: TODAY, excerpt: "" });
+  const [a, setA] = useState(found ?? { id: "novo", title: "", slug: "", author: ME, category: "", client: app.client === "all" ? "" : app.client, status: "Rascunho", date: TODAY, excerpt: "" });
   const [html, setHtml] = useState(found ? found.body ?? `<p>${found.excerpt}</p><h2>Por que isso importa</h2><p>Texto de exemplo do artigo. Explique com exemplos do dia a dia e termine com um convite para falar com a equipe.</p>` : "");
-  const [keyword, setKeyword] = useState(found ? found.title.split(" ").slice(0, 2).join(" ").toLowerCase() : "");
+  const [keyword, setKeyword] = useState(found ? found.keyword ?? found.title.split(" ").slice(0, 2).join(" ").toLowerCase() : "");
   const plain = html.replace(/<[^>]+>/g, " ");
   const words = plain.split(/\s+/).filter(Boolean).length;
   const k = keyword.trim().toLowerCase();
@@ -473,7 +478,7 @@ export function ArticleEditor() {
   ];
   const score = checks.filter((c) => c[1]).length;
   const set = (p: Partial<typeof a>) => setA({ ...a, ...p });
-  const save = (status: string) => { const id = a.id === "novo" ? `a${Date.now()}` : a.id; const next = { ...a, id, status, body: html }; const i = ARTICLES.findIndex((x) => x.id === id); if (i >= 0) ARTICLES[i] = next; else ARTICLES.push(next); setA(next); toast(status === "Publicado" ? "Artigo publicado nesta demonstração." : "Rascunho guardado nesta sessão."); };
+  const save = (status: string) => { if (real()) { void salvarArtigo(a, html, keyword, status).then((r) => { if (r) setA(r); }); return; } const id = a.id === "novo" ? `a${Date.now()}` : a.id; const next = { ...a, id, status, body: html }; const i = ARTICLES.findIndex((x) => x.id === id); if (i >= 0) ARTICLES[i] = next; else ARTICLES.push(next); setA(next); toast(status === "Publicado" ? "Artigo publicado nesta demonstração." : "Rascunho guardado nesta sessão."); };
   return (
     <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="flex min-w-0 flex-col gap-3">
