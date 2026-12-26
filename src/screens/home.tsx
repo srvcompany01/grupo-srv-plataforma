@@ -9,6 +9,8 @@ import { useApp } from "@/components/shell/app-context";
 import { Chart } from "@/components/blocks/chart";
 import { PRIORITIES } from "./tarefa";
 
+const todayLabel = () => { const s = new Date(`${TODAY}T12:00:00Z`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }); return s[0].toUpperCase() + s.slice(1); };
+
 export function HomeScreen() {
   const app = useApp();
   const mine = app.tasks.filter((t) => t.status !== "publicado" && (app.client === "all" || t.client === app.client));
@@ -27,7 +29,7 @@ export function HomeScreen() {
   const total = leads.reduce((a, b) => a + b, 0), spend = app.client === "all" ? 18450 : 3150;
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-base text-muted">Sexta-feira, 25 de dezembro. {priorities.length ? `${priorities.length} prioridades para hoje e amanhã.` : "Nada urgente por agora."}</p>
+      <p className="text-base text-muted">{todayLabel()}. {priorities.length ? `${priorities.length} prioridades para hoje e amanhã.` : "Nada urgente por agora."}</p>
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card title="Prioridades" action={<Button size="sm" variant="ghost" onClick={() => app.navigate("minhas-tarefas")}>Minhas tarefas<ArrowRight size={13} aria-hidden /></Button>}>
           {priorities.length === 0 ? <EmptyState title="Tudo em dia" text="Nenhuma tarefa vence até amanhã." /> : (

@@ -1,5 +1,6 @@
 "use client";
 
+import { ME } from "@/lib/profile";
 import { AtSign, Check, Inbox, MessageSquare, Reply, Send } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
@@ -51,14 +52,14 @@ export function AssignedScreen() {
 
 export function ChatActivityScreen() {
   const app = useApp();
-  return <Feed icon={AtSign} empty="Sem menções por enquanto." items={[{ id: 1, who: "Carla Exemplo", title: "Menção em #geral", text: "@Ana Exemplo o carrossel da Móveis Horizonte está esperando o cliente.", when: "09:40" }]} action={() => <Button size="sm" onClick={() => app.navigate("chat")}>Responder</Button>} />;
+  return <Feed icon={AtSign} empty="Sem menções por enquanto." items={[{ id: 1, who: "Carla Exemplo", title: "Menção em #geral", text: `@${ME} o carrossel da Móveis Horizonte está esperando o cliente.`, when: "09:40" }]} action={() => <Button size="sm" onClick={() => app.navigate("chat")}>Responder</Button>} />;
 }
 
 export function DraftsScreen() {
   const app = useApp();
   const [tab, setTab] = useState("rascunhos");
-  const [drafts, setDrafts] = useStored<Entry[]>("rascunhos", [{ id: 1, who: "Ana Exemplo", title: "Para #trafego", text: "Segue o resumo da verba de janeiro…", when: "guardado ontem" }]);
-  const [sent, setSent] = useStored<Entry[]>("enviadas", [{ id: 2, who: "Ana Exemplo", title: "Para Diego Exemplo", text: "Pode subir as fotos até as 15h?", when: "23/12" }]);
+  const [drafts, setDrafts] = useStored<Entry[]>("rascunhos", [{ id: 1, who: ME, title: "Para #trafego", text: "Segue o resumo da verba de janeiro…", when: "guardado ontem" }]);
+  const [sent, setSent] = useStored<Entry[]>("enviadas", [{ id: 2, who: ME, title: "Para Diego Exemplo", text: "Pode subir as fotos até as 15h?", when: "23/12" }]);
   return (
     <div className="flex flex-col gap-3">
       <Tabs label="Mensagens" value={tab} onChange={setTab} items={[{ id: "rascunhos", name: "Rascunhos", count: drafts.length }, { id: "enviadas", name: "Enviadas", count: sent.length }]} />

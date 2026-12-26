@@ -3,6 +3,8 @@
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CLIENTS, PEOPLE, SPACES, SUBTASKS, TASKS, TODAY, type Space, type Task } from "@/lib/example";
+import { ME } from "@/lib/profile";
+import { arquivarCampo, arquivarTarefas, campoNovo, detalhar, espalharCliente, gravarCampo, gravarEspacos, gravarNomeLista, gravarSetup, gravarTarefa, gravarTarefaNova, gravarValor, ouvirAvisos, papelReal, real, semLigacao, setupInicial, valoresIniciais } from "@/lib/dados-reais";
 import { seedTemplates } from "@/lib/templates";
 import { DEFAULT_STATUSES, EXAMPLE_FIELDS, initialSetup, newSetup, type CustomField, type ListSetup, type StatusDef } from "@/lib/lists";
 import { NewListDialog } from "./NewList";
@@ -38,9 +40,9 @@ const GO: Record<string, string> = { h: "home", m: "minhas-tarefas", c: "cliente
 function CreateTask({ open, onClose, client, onCreate, lists }: { open: boolean; onClose: () => void; client: string; lists: string[]; onCreate: (t: Partial<Task> & { title: string }) => string }) {
   const toast = useToast();
   const [templates] = useStored("modelos", seedTemplates);
-  const [v, setV] = useState({ title: "", client: "", priority: "normal", due: "", list: "", owner: "Ana Exemplo", description: "", template: "" });
+  const [v, setV] = useState({ title: "", client: "", priority: "normal", due: "", list: "", owner: ME, description: "", template: "" });
   const [tried, setTried] = useState(false);
-  useEffect(() => { if (open) { setV({ title: "", client: client === "all" ? "" : client, priority: "normal", due: "", list: lists.includes("Máquina de Conteúdo") ? "Máquina de Conteúdo" : lists[0] ?? "", owner: "Ana Exemplo", description: "", template: "" }); setTried(false); } }, [open, client]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) { setV({ title: "", client: client === "all" ? "" : client, priority: "normal", due: "", list: lists.includes("Máquina de Conteúdo") ? "Máquina de Conteúdo" : lists[0] ?? "", owner: ME, description: "", template: "" }); setTried(false); } }, [open, client]); // eslint-disable-line react-hooks/exhaustive-deps
   const useTemplate = (id: string) => { const t = templates.find((x) => x.id === id); setV((c) => ({ ...c, template: id, ...(t ? { title: c.title || t.title, description: t.description, priority: t.priority } : {}) })); };
   const submit = () => {
     if (!v.title.trim()) { setTried(true); return; }
@@ -49,7 +51,7 @@ function CreateTask({ open, onClose, client, onCreate, lists }: { open: boolean;
     const id = onCreate({ ...base, title: v.title.trim(), description: v.description, checklist: t?.checklist.map((title, i) => ({ id: `ck${Date.now()}${i}`, title, done: false })) });
     t?.subtasks.forEach((title) => onCreate({ ...base, title, parent: id }));
     onClose();
-    toast(`Tarefa de exemplo criada: ${v.title.trim()}.`);
+    toast(`${real() ? "Tarefa criada" : "Tarefa de exemplo criada"}: ${v.title.trim()}.`);
   };
   return (
     <Dialog open={open} onClose={onClose} title="Nova tarefa" footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={submit}>Criar tarefa</Button></>}>
@@ -70,6 +72,18 @@ function CreateTask({ open, onClose, client, onCreate, lists }: { open: boolean;
   );
 }
 
+/** Mostra, no aviso de sempre, o que não foi gravado. */
+function SaveNotices() {
+  const toast = useToast();
+  useEffect(() => ouvirAvisos(toast), [toast]);
+  return null;
+}
+
+const ROLE_OF = { admin: "Administrador", gestor: "Gestor", membro: "Membro" } as const;
+const ROLE_ORDER: Role[] = ["Administrador", "Gestor", "Membro", "Cliente"];
+const FIRST_NEW_ID = 20_000_000;
+const taskNumber = (t: Task) => Number(t.id.slice(2));
+
 const safeDecode = (v: string) => { try { return decodeURIComponent(v); } catch { return v; } };
 
 export function AppShell({ path, go }: { path: string; go: (path: string) => void }) {
@@ -80,7 +94,9 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
   const param = safeDecode(rawParam);
   const navigate = useCallback((id: string, p?: string) => go(p ? `${id}~${encodeURIComponent(p)}` : id), [go]);
   const [theme, setTheme] = useState<Theme>("claro");
-  const [role, setRole] = useState<Role>("Administrador");
+  const [role, setRoleState] = useState<Role>(() => (real() ? ROLE_OF[papelReal()] : "Administrador"));
+  // Ver como outro papel só vale para baixo: ninguém enxerga mais do que o papel que tem.
+  const setRole = (r: Role) => setRoleState(real() && ROLE_ORDER.indexOf(r) < ROLE_ORDER.indexOf(ROLE_OF[papelReal()]) ? ROLE_OF[papelReal()] : r);
   const [client, setClient] = useState("all");
   const [pins, setPins] = useState<string[]>(["performance"]);
   const [panel, setPanel] = useState(true);
@@ -95,14 +111,16 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
   const [tasks, setTasks] = useState<Task[]>(() => [...TASKS, ...SUBTASKS]);
   const [statuses, setStatuses] = useState<StatusDef[]>(DEFAULT_STATUSES);
   const [statusOpen, setStatusOpen] = useState<{ list?: string } | null>(null);
-  const [taskId, setTaskId] = useState("T-103");
+  const [taskId, setTaskId] = useState(() => (real() ? TASKS[0]?.id ?? "" : "T-103"));
   const [windowOpen, setWindowOpen] = useState(false);
   const [viewState, setViewState] = useState("normal");
-  const nextId = useRef(200);
+  const nextId = useRef(real() ? FIRST_NEW_ID : 200);
+  const tasksRef = useRef(tasks);
+  useEffect(() => { tasksRef.current = tasks; }, [tasks]);
   const [spaces, setSpaces] = useState<Space[]>(SPACES);
-  const [setups, setSetups] = useState<Record<string, ListSetup>>(initialSetup);
+  const [setups, setSetups] = useState<Record<string, ListSetup>>(() => (real() ? setupInicial() : initialSetup()));
   const [fields, setFields] = useState<CustomField[]>(EXAMPLE_FIELDS);
-  const [values, setValues] = useState<Record<string, Record<string, string>>>({});
+  const [values, setValues] = useState<Record<string, Record<string, string>>>(() => (real() ? valoresIniciais() : {}));
   const [listIn, setListIn] = useState<{ space: string; folder: string } | null>(null);
   const nextField = useRef(1);
   const chord = useRef(0);
@@ -149,45 +167,63 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
   }, [navigate, toggleEmma]);
 
   const patchTask = useCallback((id: string, patch: Partial<Task>, note?: string) => {
-    setTasks((list) => list.map((t) => (t.id === id ? { ...t, ...patch, history: note ? [...t.history, { who: "Ana Exemplo", text: note, when: "agora" }] : t.history } : t)));
+    gravarTarefa(id, patch, patch.title ?? tasksRef.current.find((t) => t.id === id)?.title ?? "");
+    setTasks((list) => {
+      const next = list.map((t) => (t.id === id ? { ...t, ...patch, history: note ? [...t.history, { who: ME, text: note, when: "agora" }] : t.history } : t));
+      return real() && patch.client !== undefined ? espalharCliente(next, id, patch.client) : next;
+    });
   }, []);
   const addTask = (t: Partial<Task> & { title: string }) => {
     const id = `T-${nextId.current++}`;
-    setTasks((list) => [{ id, client: "", status: "pendente", priority: "normal", start: TODAY, due: "", owners: ["Ana Exemplo"], list: "Máquina de Conteúdo", department: "Social e conteúdo", tags: [], description: "", recurrence: "Não repete", seconds: 0, format: "Imagem", channel: "Instagram", comments: [], history: [{ who: "Ana Exemplo", text: "criou a tarefa", when: "agora" }], attachments: [], ...t }, ...list]);
+    const task: Task = { id, client: "", status: "pendente", priority: "normal", start: TODAY, due: "", owners: [ME], list: "Máquina de Conteúdo", department: "Social e conteúdo", tags: [], description: "", recurrence: "Não repete", seconds: 0, format: "Imagem", channel: "Instagram", comments: [], history: [{ who: ME, text: "criou a tarefa", when: "agora" }], attachments: [], ...t };
+    if (real()) {
+      const lists = spaces.flatMap((s) => s.folders.flatMap((f) => f.lists));
+      if (!lists.includes(task.list)) task.list = lists[0] ?? "";
+      Object.assign(task, { department: t.department ?? "", format: t.format ?? "", channel: t.channel ?? "" });
+      gravarTarefaNova(task);
+    }
+    setTasks((list) => [task, ...list]);
     return id;
   };
+  // Na edição real, o histórico completo e os arquivos chegam quando a tarefa é aberta.
+  const shown = windowOpen ? taskId : current.id === "tarefa" ? param || taskId : "";
+  useEffect(() => {
+    if (shown) detalhar(shown, () => tasksRef.current.find((t) => t.id === shown)?.history.length ?? 1, (d, seen) => setTasks((list) => list.map((t) => (t.id === shown ? { ...t, history: [t.history[0], ...d.historico, ...t.history.slice(seen)], attachments: [...d.anexos, ...t.attachments] } : t))));
+  }, [shown]);
   const openTask = (id: string) => { setTaskId(id); setWindowOpen(true); };
 
   const state: AppState = {
     screen: current.id, param, navigate, theme, setTheme, role, setRole, client, setClient, pins,
     togglePin: (id) => setPins((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])),
     openEmma: () => setEmma(true), openHelp: () => setHelp(true), openCreate: () => setCreate(true),
-    tasks: tasks.filter((t) => !t.parent), allTasks: tasks, childrenOf: (id) => tasks.filter((t) => t.parent === id).sort((a, b) => a.id.localeCompare(b.id, "pt-BR", { numeric: true })),
-    patchTask, addTask, removeTasks: (ids) => setTasks((l) => l.filter((t) => !ids.includes(t.id) && !ids.includes(t.parent ?? ""))), openTask, taskId,
+    tasks: tasks.filter((t) => !t.parent), allTasks: tasks, childrenOf: (id) => tasks.filter((t) => t.parent === id).sort((a, b) => (!real() || (taskNumber(a) >= FIRST_NEW_ID && taskNumber(b) >= FIRST_NEW_ID) ? a.id.localeCompare(b.id, "pt-BR", { numeric: true }) : Number(taskNumber(a) >= FIRST_NEW_ID) - Number(taskNumber(b) >= FIRST_NEW_ID))),
+    patchTask, addTask, removeTasks: (ids) => { arquivarTarefas(ids); setTasks((l) => l.filter((t) => !ids.includes(t.id) && !ids.includes(t.parent ?? ""))); }, openTask, taskId,
     statuses, openStatuses: (list) => setStatusOpen({ list }),
     statusesOf: (list, statusId) => {
       const sets = [list ? setups[list]?.statuses : undefined, statuses, ...Object.values(setups).map((s) => s.statuses)].filter((x): x is StatusDef[] => !!x);
       return (statusId ? sets.find((set) => set.some((s) => s.id === statusId)) : sets[0]) ?? statuses;
     },
     setStatuses: (next) => {
+      semLigacao("Mudança nos status");
       const gone = statuses.filter((s) => !next.some((n) => n.id === s.id));
       // Quem estava num status excluído volta para o anterior.
       gone.forEach((g) => { const before = statuses.slice(0, statuses.indexOf(g)).reverse().find((s) => next.some((n) => n.id === s.id)); setTasks((l) => l.map((t) => (t.status === g.id ? { ...t, status: before?.id ?? "pendente" } : t))); });
       setStatuses(next);
     },
-    spaces, setSpaces, newList: (space, folder) => setListIn({ space, folder }),
+    spaces, setSpaces: (next) => { gravarEspacos(spaces, next); setSpaces(next); }, newList: (space, folder) => setListIn({ space, folder }),
     setupOf: (list) => setups[list] ?? newSetup(),
-    setSetup: (list, patch) => setSetups((all) => ({ ...all, [list]: { ...(all[list] ?? newSetup()), ...patch } })),
+    setSetup: (list, patch) => { gravarSetup(list, setups[list] ?? newSetup(), patch); setSetups((all) => ({ ...all, [list]: { ...(all[list] ?? newSetup()), ...patch } })); },
     favorites: Object.keys(setups).filter((l) => setups[l].favorite),
-    fields, addField: (f) => { const field = { ...f, id: `c${nextField.current++}` }; setFields((all) => [...all, field]); return field; },
-    updateField: (id, patch) => setFields((all) => all.map((f) => (f.id === id ? { ...f, ...patch } : f))),
-    removeField: (id) => { setFields((all) => all.filter((f) => f.id !== id)); setSetups((all) => Object.fromEntries(Object.entries(all).map(([k, s]) => [k, { ...s, fields: s.fields.filter((x) => x !== id) }]))); },
+    fields, addField: (f) => { const field = { ...f, id: `c${nextField.current++}` }; campoNovo(field); setFields((all) => [...all, field]); return field; },
+    updateField: (id, patch) => { gravarCampo(fields.find((f) => f.id === id), patch); setFields((all) => all.map((f) => (f.id === id ? { ...f, ...patch } : f))); },
+    removeField: (id) => { arquivarCampo(id); setFields((all) => all.filter((f) => f.id !== id)); setSetups((all) => Object.fromEntries(Object.entries(all).map(([k, s]) => [k, { ...s, fields: s.fields.filter((x) => x !== id) }]))); },
     renameList: (from, to) => {
+      gravarNomeLista(from, to);
       setSpaces((all) => all.map((s) => ({ ...s, folders: s.folders.map((f) => ({ ...f, lists: f.lists.map((l) => (l === from ? to : l)) })) })));
       setTasks((all) => all.map((t) => (t.list === from ? { ...t, list: to } : t)));
       setSetups((all) => Object.fromEntries(Object.entries({ [to]: newSetup(), ...all }).flatMap(([k, s]) => (k === from ? [[to, s]] : k === to && all[from] ? [] : [[k, s]]))));
     },
-    values, setValue: (task, field, value) => setValues((all) => ({ ...all, [task]: { ...all[task], [field]: value } })),
+    values, setValue: (task, field, value) => { gravarValor(task, fields.find((f) => f.id === field), value); setValues((all) => ({ ...all, [task]: { ...all[task], [field]: value } })); },
   };
 
   const pickModule = (m: ModuleId) => { setModule(m); setPanel(true); };
@@ -209,7 +245,7 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
     const Ext = external.view;
     return (
       <AppContext.Provider value={state}>
-        <ToastProvider><Ext key={path} param={param} /></ToastProvider>
+        <ToastProvider><SaveNotices /><Ext key={path} param={param} /></ToastProvider>
       </AppContext.Provider>
     );
   }
@@ -217,6 +253,7 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
   return (
     <AppContext.Provider value={state}>
       <ToastProvider>
+        <SaveNotices />
         <a href="#conteudo" onClick={(e) => { e.preventDefault(); main.current?.focus(); }} className="sr-only z-50 rounded-lg bg-action px-3 py-2 text-white focus:not-sr-only focus:fixed focus:left-16 focus:top-2">Pular para o conteúdo</a>
         <div className="flex h-dvh flex-col overflow-hidden">
           <div className="flex min-h-0 flex-1">

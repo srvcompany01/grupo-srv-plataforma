@@ -1,5 +1,6 @@
 "use client";
 
+import { ME } from "@/lib/profile";
 import { HBars } from "@/components/blocks/chart";
 import { download, toCsv } from "@/lib/files";
 import { BarChart3 } from "lucide-react";
@@ -25,7 +26,7 @@ import { taskColumns } from "./lista";
 export function MyTasks() {
   const app = useApp();
   const [done, setDone] = useState(false);
-  const mine = app.tasks.filter((t) => t.owners.includes("Ana Exemplo") && (done || t.status !== "publicado") && (app.client === "all" || t.client === app.client));
+  const mine = app.tasks.filter((t) => t.owners.includes(ME) && (done || t.status !== "publicado") && (app.client === "all" || t.client === app.client));
   const week = addDays(TODAY, 7);
   const groups: [string, (t: Task) => boolean][] = [
     ["Em atraso", (t) => !!t.due && t.due < TODAY && t.status !== "publicado"], ["Hoje", (t) => t.due === TODAY], ["Próximos 7 dias", (t) => t.due > TODAY && t.due <= week],
@@ -111,7 +112,7 @@ export function ChatScreen() {
   const [list, setList] = useState(false);
   const msgs = data[room] ?? [];
   const open = msgs.find((m) => m.id === thread);
-  const mentions = Object.entries(data).flatMap(([r, ms]) => ms.filter((m) => m.text.includes("@Ana Exemplo")).map((m) => ({ r, m })));
+  const mentions = Object.entries(data).flatMap(([r, ms]) => ms.filter((m) => m.text.includes(`@${ME}`)).map((m) => ({ r, m })));
   const pick = (r: string) => { setRoom(r); setThread(null); setList(false); };
   const Item = ({ id, icon }: { id: string; icon: React.ReactNode }) => <button type="button" onClick={() => pick(id)} aria-current={room === id ? "page" : undefined} className={cn("flex min-h-8 w-full items-center gap-2 rounded-lg px-2 text-left max-md:min-h-11", room === id ? "bg-tint font-semibold text-tint-ink" : "hover:bg-hover")}>{icon}<span className="truncate">{id}</span></button>;
   const Message = ({ m, inThread }: { m: Msg; inThread?: boolean }) => (
@@ -128,13 +129,13 @@ export function ChatScreen() {
       <div className={cn("flex min-w-0 flex-1 flex-col", (list || thread !== null) && "max-md:hidden")}>
         <header className="flex h-10 shrink-0 items-center gap-2 border-b border-line px-2"><IconButton icon={ArrowLeft} label="Ver conversas" className="md:hidden" onClick={() => setList(true)} /><h2 className="font-semibold">{channels.includes(room) ? `#${room}` : room}</h2>{channels.includes(room) && room !== "geral" ? <IconButton icon={Trash2} label={`Excluir canal ${room}`} className="ml-auto" onClick={() => setDropChannel(true)} /> : null}</header>
         <ul className="flex flex-1 flex-col gap-3 overflow-y-auto p-3">{msgs.length ? msgs.map((m) => <Message key={m.id} m={m} />) : <li><EmptyState icon={MessageSquare} title="Sem mensagens" text="Escreva a primeira." /></li>}</ul>
-        <Composer label="Mensagem" onSend={(text) => setData({ ...data, [room]: [...msgs, { id: Date.now(), who: "Ana Exemplo", text, when: "agora", replies: [] }] })} />
+        <Composer label="Mensagem" onSend={(text) => setData({ ...data, [room]: [...msgs, { id: Date.now(), who: ME, text, when: "agora", replies: [] }] })} />
       </div>
       {open ? (
         <aside aria-label="Tópico" className="flex w-80 shrink-0 flex-col border-l border-line max-md:w-full max-md:border-0">
           <header className="flex h-10 items-center gap-2 border-b border-line pl-3 pr-1"><h2 className="flex-1 font-semibold">Tópico</h2><IconButton icon={X} label="Fechar tópico" onClick={() => setThread(null)} /></header>
           <ul className="flex flex-1 flex-col gap-3 overflow-y-auto p-3"><Message m={open} inThread />{open.replies.map((r, i) => <li key={i} className="ml-6 flex gap-2"><Avatar name={r.who} /><div className="min-w-0"><p className="font-semibold">{r.who}</p><p className="break-words"><Mentions text={r.text} /></p></div></li>)}</ul>
-          <Composer label="Responder no tópico" onSend={(text) => setData({ ...data, [room]: msgs.map((m) => (m.id === open.id ? { ...m, replies: [...m.replies, { who: "Ana Exemplo", text }] } : m)) })} />
+          <Composer label="Responder no tópico" onSend={(text) => setData({ ...data, [room]: msgs.map((m) => (m.id === open.id ? { ...m, replies: [...m.replies, { who: ME, text }] } : m)) })} />
         </aside>
       ) : null}
       <FormDialog open={newChannel} title="Novo canal" saveLabel="Criar canal" onClose={() => setNewChannel(false)} initial={{}} fields={[{ key: "name", label: "Nome do canal", required: true }]}
@@ -306,7 +307,7 @@ function TeamReport({ open, onClose }: { open: boolean; onClose: () => void }) {
 export function TeamScreen() {
   const app = useApp();
   const [report, setReport] = useState(false);
-  const [status, setStatus] = useStored<Record<string, string>>("statusEquipe", { "Ana Exemplo": "Disponível", "Bruno Exemplo": "Em reunião", "Carla Exemplo": "Focando", "Diego Exemplo": "Ausente" });
+  const [status, setStatus] = useStored<Record<string, string>>("statusEquipe", { [ME]: "Disponível", "Bruno Exemplo": "Em reunião", "Carla Exemplo": "Focando", "Diego Exemplo": "Ausente" });
   const seconds = [15600, 12300, 18900, 0];
   const active = PEOPLE.filter((p) => status[p] !== "Ausente").length;
   return (

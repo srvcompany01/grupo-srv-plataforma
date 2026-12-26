@@ -1,5 +1,6 @@
 "use client";
 
+import { ME } from "@/lib/profile";
 import { Diamond, Triangle } from "lucide-react";
 import { download, toCsv } from "@/lib/files";
 import { ArrowRight, Copy, FileText, MousePointer2, Pencil, PenLine, Plus, Square, StickyNote, Trash2, Type, History, Share2, Circle, CircleCheck } from "lucide-react";
@@ -225,7 +226,7 @@ export function DocEditor() {
   }, [doc, first]);
   const change = (patch: Partial<Doc>) => setDoc((d) => ({ ...d, ...patch, updated: TODAY }));
   const versions = doc.versions ?? [], comments = doc.comments ?? [];
-  const access: Record<string, string> = doc.access ?? { "Ana Exemplo": "Pode editar", "Bruno Exemplo": "Pode editar", "Carla Exemplo": "Pode comentar", "Diego Exemplo": "Sem acesso" };
+  const access: Record<string, string> = doc.access ?? { [ME]: "Pode editar", "Bruno Exemplo": "Pode editar", "Carla Exemplo": "Pode comentar", "Diego Exemplo": "Sem acesso" };
   const current = doc.pages.find((p) => p.id === page) ?? doc.pages[0];
   const setPageData = (patch: Partial<typeof current>) => setDoc((d) => ({ ...d, updated: TODAY, pages: d.pages.map((p) => (p.id === current.id ? { ...p, ...patch } : p)) }));
   return (
@@ -248,7 +249,7 @@ export function DocEditor() {
             <div className="flex flex-col gap-2 pt-2">
               {comments.map((c, i) => <div key={i} className={cn("rounded-lg border border-line bg-surface p-2", c.done && "opacity-60")}><p className="text-xs font-semibold">{c.who}</p><p>{c.text}</p><Button size="sm" variant="ghost" icon={c.done ? CircleCheck : Circle} onClick={() => change({ comments: comments.map((x, j) => (j === i ? { ...x, done: !x.done } : x)) })}>{c.done ? "Resolvido" : "Resolver"}</Button></div>)}
               <Textarea aria-label="Novo comentário no documento" placeholder="Comentar" value={text} onChange={(e) => setText(e.target.value)} />
-              <Button className="self-end" disabled={!text.trim()} onClick={() => { change({ comments: [...comments, { who: "Ana Exemplo", text: text.trim(), done: false }] }); setText(""); }}>Comentar</Button>
+              <Button className="self-end" disabled={!text.trim()} onClick={() => { change({ comments: [...comments, { who: ME, text: text.trim(), done: false }] }); setText(""); }}>Comentar</Button>
             </div>
           ) : versions.length ? <ul className="divide-y divide-line">{versions.map((v) => <li key={v.n} className="flex items-center gap-2 py-2"><span className="min-w-0 flex-1"><span className="block font-medium">Versão {v.n}</span><span className="text-xs text-faint">{v.who}, {v.when}</span></span><Button size="sm" onClick={() => { change({ pages: v.pages }); setRev(rev + 1); toast(`Versão ${v.n} restaurada.`); }}>Restaurar</Button></li>)}</ul> : <p className="pt-3 text-muted">Nenhuma versão guardada.</p>}
         </div>
@@ -420,7 +421,7 @@ function ImportArticle({ open, onClose }: { open: boolean; onClose: () => void }
     const title = lines[0].slice(0, 90);
     const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
     const id = `a${Date.now()}`;
-    ARTICLES.push({ id, title, slug: title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), author: "Ana Exemplo", category: "Importado", client: app.client === "all" ? "" : app.client, status: "Rascunho", date: TODAY, excerpt: (lines[1] ?? "").slice(0, 160), body: lines.slice(1).map((l) => `<p>${escape(l)}</p>`).join("") });
+    ARTICLES.push({ id, title, slug: title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), author: ME, category: "Importado", client: app.client === "all" ? "" : app.client, status: "Rascunho", date: TODAY, excerpt: (lines[1] ?? "").slice(0, 160), body: lines.slice(1).map((l) => `<p>${escape(l)}</p>`).join("") });
     touch(); toast("Artigo importado como rascunho."); setText(""); setSource(""); onClose(); app.navigate("editor-de-artigo", id);
   };
   return (
@@ -460,7 +461,7 @@ export function ArticleEditor() {
   const toast = useToast();
   const [authors] = useStored("cadastro:autor", AUTHORS);
   const found = app.param === "novo" ? null : ARTICLES.find((a) => a.id === app.param) ?? ARTICLES[0];
-  const [a, setA] = useState(found ?? { id: "novo", title: "", slug: "", author: "Ana Exemplo", category: "", client: app.client === "all" ? "" : app.client, status: "Rascunho", date: TODAY, excerpt: "" });
+  const [a, setA] = useState(found ?? { id: "novo", title: "", slug: "", author: ME, category: "", client: app.client === "all" ? "" : app.client, status: "Rascunho", date: TODAY, excerpt: "" });
   const [html, setHtml] = useState(found ? found.body ?? `<p>${found.excerpt}</p><h2>Por que isso importa</h2><p>Texto de exemplo do artigo. Explique com exemplos do dia a dia e termine com um convite para falar com a equipe.</p>` : "");
   const [keyword, setKeyword] = useState(found ? found.title.split(" ").slice(0, 2).join(" ").toLowerCase() : "");
   const plain = html.replace(/<[^>]+>/g, " ");

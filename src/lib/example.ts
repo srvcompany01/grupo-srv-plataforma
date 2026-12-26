@@ -1,5 +1,6 @@
-/** Todos os dados abaixo são fictícios e servem só de exemplo. */
-export const TODAY = "2026-12-25";
+/** Dados de exemplo. Com a pessoa conectada, "dados-reais.ts" troca o conteúdo destas coleções pelo que está no banco. */
+export let TODAY = "2026-12-25";
+export const definirHoje = (dia: string) => { TODAY = dia; };
 
 export interface Client { id: string; name: string; color: string; segment: string; contact: string; since: string; plan: number }
 export const CLIENTS: Client[] = [
@@ -10,7 +11,9 @@ export const CLIENTS: Client[] = [
   { id: "lume", name: "Studio Lume", color: "#7c3aed", segment: "Beleza", contact: "Sara Exemplo", since: "2026-02-20", plan: 1900 },
   { id: "vitoria", name: "Ótica Vitória", color: "#be123c", segment: "Varejo", contact: "Tiago Exemplo", since: "2026-09-05", plan: 2100 },
 ];
-export const clientOf = (id: string) => CLIENTS.find((c) => c.id === id);
+/** As telas ainda não ligadas citam os clientes de exemplo: eles continuam encontrados pelo id, sem aparecer nas listas. */
+const EXEMPLOS = [...CLIENTS];
+export const clientOf = (id: string) => CLIENTS.find((c) => c.id === id) ?? EXEMPLOS.find((c) => c.id === id);
 /** Cliente criado na demonstração: passa a aparecer em todas as caixas seletoras. */
 export function addClient(name: string, segment: string): Client {
   const colors = ["#a3174f", "#1f4fa8", "#0f766e", "#7c3aed", "#b45309", "#15803d"];

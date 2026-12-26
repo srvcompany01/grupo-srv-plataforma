@@ -23,6 +23,7 @@ import { Strategy, strategyFill } from "./estrategia";
 import { taskColumns } from "./lista";
 import { ApprovalBadge } from "./tarefa";
 import { workedToday } from "./worked";
+import { gravarCadastro, real } from "@/lib/dados-reais";
 
 export const copyText = (text: string, toast: (m: string) => void) => { navigator.clipboard?.writeText(text).then(() => toast("Copiado."), () => toast("Não foi possível copiar.")); };
 
@@ -117,6 +118,7 @@ function Registration({ id }: { id: string }) {
       <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => {
         e.preventDefault();
         const data = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+        gravarCadastro(id, data, { nome: c.name, segmento: c.segment, extra });
         c.name = data["Nome"].trim() || c.name;
         if ("Segmento" in data) c.segment = data["Segmento"];
         if ("Contato" in data) c.contact = data["Contato"];
@@ -124,7 +126,7 @@ function Registration({ id }: { id: string }) {
         if ("Plano mensal" in data) c.plan = Number(data["Plano mensal"]);
         setExtra(data);
         touch();
-        toast("Cadastro salvo nesta sessão (exemplo).");
+        toast(real() ? "Cadastro salvo." : "Cadastro salvo nesta sessão (exemplo).");
       }}>
         <Field label="Nome">{(p) => <Input {...p} name="Nome" required defaultValue={c.name} />}</Field>
         <Field label="Situação">{(p) => <Select {...p} name="Situação" defaultValue={extra["Situação"] ?? "Ativo"}><option>Ativo</option><option>Pausado</option><option>Encerrado</option></Select>}</Field>

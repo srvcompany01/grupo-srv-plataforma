@@ -4,7 +4,7 @@ import { DeleteButton } from "@/components/blocks";
 import { Check as CheckIcon, Cloud, FileVideo, Trash2, Trophy, Wand2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { addClient, addDays, brl, clientOf, CLIENTS, dm, nf, series, TODAY, type Task } from "@/lib/example";
+import { PEOPLE, addClient, addDays, brl, clientOf, CLIENTS, dm, nf, series, TODAY, type Task } from "@/lib/example";
 import { touch, update, useStored } from "@/lib/store";
 import { Checkbox } from "@/components/ui/field";
 import { CLIENT_FILES } from "./cliente";
@@ -22,9 +22,8 @@ import { AiAnalysis, Calendar, FileDrop, FormDialog, Grid, NeedClient, NetLogo, 
 import { Chart, HBars } from "@/components/blocks/chart";
 import { Strategy, strategyFill } from "./estrategia";
 import { ApprovalBadge } from "./tarefa";
-import { workedToday } from "./worked";
-
-const DAYS: Record<string, number> = { aurora: 19, bemviver: 22, horizonte: 17, solar: 14, lume: 9, vitoria: 6 };
+import { workedDays, workedToday } from "./worked";
+import { gravarClienteNovo, real } from "@/lib/dados-reais";
 
 export function ClientsScreen() {
   const app = useApp();
@@ -44,13 +43,13 @@ export function ClientsScreen() {
             <div className="h-16" style={{ background: `linear-gradient(120deg, ${c.color}, #1c1d22 150%)` }} />
             <div className="flex flex-col gap-2 p-3">
               <div><button type="button" onClick={() => { app.setClient(c.id); app.navigate("pagina-do-cliente"); }} className="text-left text-lg font-semibold hover:text-link">{c.name}</button><p className="text-muted">{c.segment}</p></div>
-              <p className="flex gap-1.5"><Badge>{open} {open === 1 ? "tarefa aberta" : "tarefas abertas"}</Badge><Badge tone="tint">{(DAYS[c.id] ?? 0) + (done ? 1 : 0)} dias no mês</Badge></p>
+              <p className="flex gap-1.5"><Badge>{open} {open === 1 ? "tarefa aberta" : "tarefas abertas"}</Badge><Badge tone="tint">{workedDays(c.id, "mes")} dias no mês</Badge></p>
               <Button variant={done ? "secondary" : "primary"} icon={done ? CheckIcon : undefined} aria-pressed={done} onClick={() => { workedToday[done ? "delete" : "add"](c.id); setTick((t) => t + 1); toast(done ? "Marcação de hoje retirada." : `Marcado: trabalhou hoje em ${c.name}.`); }}>{done ? "Trabalhado hoje" : "Trabalhei hoje"}</Button>
             </div>
           </article>
         );
       })}</Grid>
-      <FormDialog open={form} title="Novo cliente" onClose={() => setForm(false)} initial={{}} fields={[{ key: "name", label: "Nome", required: true }, { key: "segment", label: "Segmento" }]} onSave={(v) => { addClient(v.name.trim(), v.segment.trim()); touch(); toast("Cliente de exemplo criado."); }} />
+      <FormDialog open={form} title="Novo cliente" onClose={() => setForm(false)} initial={{}} fields={[{ key: "name", label: "Nome", required: true }, { key: "segment", label: "Segmento" }]} onSave={(v) => { gravarClienteNovo(addClient(v.name.trim(), v.segment.trim())); touch(); toast(real() ? "Cliente criado." : "Cliente de exemplo criado."); }} />
     </div>
   );
 }
@@ -58,7 +57,7 @@ export function ClientsScreen() {
 export function WorkedScreen() {
   const app = useApp();
   const [period, setPeriod] = useState("mes");
-  const rows = CLIENTS.map((c) => ({ ...c, days: period === "mes" ? (DAYS[c.id] ?? 0) + (workedToday.has(c.id) ? 1 : 0) : period === "semana" ? Math.min(5, Math.round((DAYS[c.id] ?? 0) / 5) + (workedToday.has(c.id) ? 1 : 0)) : (DAYS[c.id] ?? 0) * 11 })).sort((a, b) => b.days - a.days);
+  const rows = CLIENTS.map((c) => ({ ...c, days: workedDays(c.id, period) })).sort((a, b) => b.days - a.days);
   return (
     <div className="flex max-w-3xl flex-col gap-3">
       <Toolbar><Segmented label="Período" value={period} onChange={setPeriod} items={[{ id: "semana", name: "Semana" }, { id: "mes", name: "Mês" }, { id: "ano", name: "Ano" }]} /><span className="ml-auto w-64 max-sm:w-full"><ClientSelect /></span></Toolbar>
@@ -188,7 +187,7 @@ export function InboxSettings() {
         <Field label="Destino padrão">{(p) => <Select {...p} value={v.dest} onChange={(e) => setV({ ...v, dest: e.target.value })}>{["Criar tarefa de conteúdo", "Arquivos do cliente", "Criativos de anúncio"].map((d) => <option key={d}>{d}</option>)}</Select>}</Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Lista das novas tarefas">{(p) => <Select {...p} value={v.list} onChange={(e) => setV({ ...v, list: e.target.value })}>{app.spaces.flatMap((s) => s.folders.flatMap((f) => f.lists)).map((d) => <option key={d}>{d}</option>)}</Select>}</Field>
-          <Field label="Responsável padrão">{(p) => <Select {...p} value={v.owner} onChange={(e) => setV({ ...v, owner: e.target.value })}>{["Ana Exemplo", "Bruno Exemplo", "Carla Exemplo", "Diego Exemplo"].map((d) => <option key={d}>{d}</option>)}</Select>}</Field>
+          <Field label="Responsável padrão">{(p) => <Select {...p} value={v.owner} onChange={(e) => setV({ ...v, owner: e.target.value })}>{PEOPLE.map((d) => <option key={d}>{d}</option>)}</Select>}</Field>
         </div>
         <Field label="Tamanho máximo por vídeo (MB)">{(p) => <Input {...p} type="number" min={1} value={v.max} onChange={(e) => setV({ ...v, max: e.target.value })} />}</Field>
         <Switch label="Transcrever automaticamente" checked={v.transcribe} onChange={(x) => setV({ ...v, transcribe: x })} />

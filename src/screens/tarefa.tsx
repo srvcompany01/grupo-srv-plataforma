@@ -1,5 +1,6 @@
 "use client";
 
+import { ME } from "@/lib/profile";
 import { FileDrop } from "@/components/blocks";
 import { useStored } from "@/lib/store";
 import { seedTemplates } from "@/lib/templates";
@@ -73,7 +74,6 @@ function PostSection({ task }: { task: Task }) {
   );
 }
 
-const ME = "Ana Exemplo";
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const PANEL_FILTERS = [["tudo", "Tudo"], ["comentarios", "Só comentários"], ["atividade", "Só atividade"]] as const;
 type PanelFilter = (typeof PANEL_FILTERS)[number][0];

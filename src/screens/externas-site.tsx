@@ -1,6 +1,7 @@
 "use client";
 
 /** Páginas institucionais e de venda. Os textos são modelos para o Grupo SRV revisar. */
+import { ME } from "@/lib/profile";
 import { Calculator, Check, CircleCheck, ShieldCheck } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { brl, nf } from "@/lib/example";
@@ -184,7 +185,7 @@ export function ClaudeConsent() {
           ) : (
             <>
               <h1 className="mt-2 text-xl font-semibold">O Claude quer acessar a plataforma do Grupo SRV</h1>
-              <p className="text-muted">Entrando como Ana Exemplo. Escolha o que liberar.</p>
+              <p className="text-muted">Entrando como {ME}. Escolha o que liberar.</p>
               <div className="my-3 flex flex-col divide-y divide-line">{SCOPES.map(([id, n]) => <div key={id} className="py-2"><Checkbox label={n} checked={allow.includes(id)} onChange={(v) => setAllow(v ? [...allow, id] : allow.filter((x) => x !== id))} /></div>)}</div>
               <div className="flex justify-end gap-2"><Button onClick={() => setResult("nao")}>Negar</Button><Button variant="primary" disabled={!allow.length} onClick={() => { setResult("sim"); toast("Acesso de demonstração autorizado."); }}>Autorizar</Button></div>
             </>

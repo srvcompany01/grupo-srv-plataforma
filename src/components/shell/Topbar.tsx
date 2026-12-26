@@ -4,7 +4,9 @@ import { ExternalLink, Bell, CalendarPlus, CheckSquare, ChevronDown, Clock, File
 import { useEffect, useState } from "react";
 import { NOTICES } from "@/lib/example";
 import { useStored } from "@/lib/store";
-import { myProfile } from "@/lib/profile";
+import { ME, myProfile } from "@/lib/profile";
+import { gravarPendentes, real } from "@/lib/dados-reais";
+import { sair } from "@/acoes/login";
 import { Dialog } from "../ui/dialog";
 import { UserRound } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -106,7 +108,7 @@ function ProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }
   return (
     <Dialog open={open} onClose={onClose} title="Meu perfil" footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>Salvar perfil</Button></>}>
       <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
-        <div className="flex items-center gap-3">{v.photo ? <img src={v.photo} alt="Sua foto" className="size-16 rounded-full object-cover" /> : <Avatar name="Ana Exemplo" size={64} />}
+        <div className="flex items-center gap-3">{v.photo ? <img src={v.photo} alt="Sua foto" className="size-16 rounded-full object-cover" /> : <Avatar name={ME} size={64} />}
           <label className="inline-flex min-h-8 cursor-pointer items-center rounded-lg border border-line-strong px-3 font-medium hover:bg-hover focus-within:outline-2 focus-within:outline-action">Enviar foto<input type="file" accept="image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) setV({ ...v, photo: URL.createObjectURL(f) }); }} /></label>
           {v.photo ? <Button size="sm" variant="ghost" onClick={() => setV({ ...v, photo: "" })}>Tirar</Button> : null}
         </div>
@@ -136,7 +138,7 @@ function Profile() {
     <Popover label="Perfil" align="end" role="menu" className="w-64 max-md:w-auto"
       trigger={(p) => (
         <button type="button" {...p} aria-label="Seu perfil" className="flex h-8 items-center gap-1 rounded-lg pl-1 pr-1 hover:bg-hover max-md:h-10">
-          <Avatar name="Ana Exemplo" size={26} online /><ChevronDown size={13} aria-hidden className="text-faint max-md:hidden" />
+          <Avatar name={ME} size={26} online /><ChevronDown size={13} aria-hidden className="text-faint max-md:hidden" />
         </button>
       )}>
       {(close) => (
@@ -150,7 +152,7 @@ function Profile() {
           <MenuSeparator />
           <MenuItem icon={UserRound} onSelect={() => { close(); setEditing(true); }}>Meu perfil</MenuItem>
           <MenuItem icon={Keyboard} onSelect={() => { close(); app.openHelp(); }} hint="?">Atalhos de teclado</MenuItem>
-          <MenuItem icon={LogOut} onSelect={() => { close(); app.navigate("entrar"); }}>Sair</MenuItem>
+          <MenuItem icon={LogOut} onSelect={() => { close(); if (!real()) { app.navigate("entrar"); return; } gravarPendentes(); void sair(); }}>Sair</MenuItem>
           <MenuItem icon={ExternalLink} onSelect={() => { close(); app.navigate("portal"); }}>Ver telas externas</MenuItem>
         </>
       )}
