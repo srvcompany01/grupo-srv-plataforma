@@ -25,6 +25,8 @@ import { SubscribeBox } from "./newsletter";
 import { definirSenha, entrar, esqueciSenha, sair } from "@/acoes/login";
 import { naConta, noPortal, responder } from "@/lib/dados-portal";
 import { real } from "@/lib/dados-reais";
+import { bioDoAutor, useBioPublica, useFormularioPublico, useMedirLeitura } from "@/lib/dados-publicos";
+import { Rastreamento } from "@/lib/rastreio-formulario";
 
 
 
@@ -297,11 +299,13 @@ function PublicForm({ id, origin }: { id: string; origin: Origin }) {
   const [, setSubs] = useSubmissions(form);
   const [, setEvents] = useEvents(form.id);
   const c = clientOf(form.client);
+  const publico = useFormularioPublico(form, toast);
   return (
     <Public screen="link/formulario" empty="Este formulário ainda não tem perguntas." denied="Este formulário foi encerrado." width="max-w-lg" brand={c ? <Brand color={c.color} letter={c.name[0]} name={c.name} /> : <SRV />}>
       {form.status !== "Publicado" ? <p role="note" className="mb-3 rounded-lg bg-warn-bg px-3 py-2 text-warn">Rascunho: só a equipe vê esta página. Nada é contado no relatório.</p> : null}
       <div className="overflow-hidden rounded-2xl border border-line" style={themeStyle(form)}>
-        <FormRunner form={form} origin={origin} onNotice={toast}
+        {publico ? <Rastreamento config={publico.config} /> : null}
+        <FormRunner form={publico?.form ?? form} origin={origin} onNotice={toast} reais={publico ?? undefined}
           onView={form.status === "Publicado" ? () => setEvents((e) => ({ ...e, views: { ...e.views, [origin]: (e.views[origin] ?? 0) + 1 } })) : undefined}
           onReach={form.status === "Publicado" ? (stepId) => setEvents((e) => ({ ...e, reach: { ...e.reach, [stepId]: (e.reach[stepId] ?? 0) + 1 } })) : undefined}
           onSave={form.status === "Publicado" ? (sub: Submission, finished) => {
@@ -341,20 +345,21 @@ function Bio({ param: raw, quiz }: { param: string; quiz?: boolean }) {
   const [forms] = useForms();
   const linked = forms.filter((f) => f.client === c.id && f.bio && f.status === "Publicado");
   const link = "flex min-h-11 w-full items-center justify-center rounded-xl border border-line bg-surface px-3 font-medium hover:bg-hover";
-  const answer = (v: string) => { const next = [...answers.slice(0, step), v]; setAnswers(next); setTyped(""); setStep(step + 1); if (step + 1 === page.questions.length) setLeads((l) => [{ id: `q${Date.now()}`, date: TODAY, origin, answers: next }, ...l]); };
+  const answer = (v: string) => { const next = [...answers.slice(0, step), v]; setAnswers(next); setTyped(""); setStep(step + 1); if (step + 1 === page.questions.length) void publica?.concluir(next); if (step + 1 === page.questions.length) setLeads((l) => [{ id: `q${Date.now()}`, date: TODAY, origin, answers: next }, ...l]); };
   const q = page.questions[step];
   const options = q?.options.split("\n").map((o) => o.trim()).filter(Boolean) ?? [];
   // O primeiro link abre o quiz; os demais são links comuns.
   const start = () => { setAnswers([]); setStep(0); };
+  const publica = useBioPublica(toast);
   return (
     <Public screen="link/bio" empty="Esta página ainda não tem links." denied="Esta página está fora do ar." width="max-w-sm" brand={<SRV />}>
       <div className="flex flex-col items-center gap-3 text-center">
         <span aria-hidden className="mt-2 flex size-20 items-center justify-center rounded-full text-3xl font-bold text-white" style={{ background: c.color }}>{c.name[0]}</span>
-        <div><h1 className="text-xl font-semibold">{c.name}</h1><p className="text-muted">{c.segment} em Belém (exemplo)</p></div>
+        <div><h1 className="text-xl font-semibold">{c.name}</h1><p className="text-muted">{publica ? c.segment : `${c.segment} em Belém (exemplo)`}</p></div>
         {step === -1 ? (
           <div className="flex w-full flex-col gap-2">
-            {page.links.map((l, i) => (i === 0 ? <button key={i} type="button" onClick={() => { click(l.title); start(); }} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-action px-3 font-semibold text-white hover:bg-action-hover"><MessageCircle size={17} aria-hidden />{l.title}</button>
-              : <button key={i} type="button" className={link} onClick={() => { click(l.title); toast(l.url ? `Demonstração: ${l.url} não é aberto.` : "Este link ainda não tem endereço."); }}>{l.title}</button>))}
+            {page.links.map((l, i) => (i === 0 ? <button key={i} type="button" onClick={() => { click(l.title); if (!publica?.tocar(i)) start(); }} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-action px-3 font-semibold text-white hover:bg-action-hover"><MessageCircle size={17} aria-hidden />{l.title}</button>
+              : <button key={i} type="button" className={link} onClick={() => { click(l.title); if (publica?.tocar(i)) return; toast(l.url ? `Demonstração: ${l.url} não é aberto.` : "Este link ainda não tem endereço."); }}>{l.title}</button>))}
             {linked.map((f) => <button key={f.id} type="button" className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 bg-surface px-3 font-semibold hover:bg-hover" style={{ borderColor: f.theme.color }} onClick={() => app.navigate("link/formulario", routeOf(f, "Biolytics"))}><FileText size={16} aria-hidden />{f.bioLabel || f.name}</button>)}
             {!page.links.length && !linked.length ? <p className="text-muted">Esta página ainda não tem links.</p> : null}
           </div>
@@ -370,8 +375,8 @@ function Bio({ param: raw, quiz }: { param: string; quiz?: boolean }) {
         ) : (
           <div className="flex w-full flex-col gap-2">
             <p className="font-semibold">Sua mensagem está pronta</p>
-            <p className="rounded-xl bg-ok-bg p-3 text-left text-ok">{page.final} {answers.join(". ")}</p>
-            <Button variant="primary" onClick={() => toast(`Demonstração: a conversa com ${page.phone || "o número"} não é aberta.`)}>Enviar no WhatsApp</Button>
+            <p className="rounded-xl bg-ok-bg p-3 text-left text-ok">{publica ? publica.mensagem ?? answers.join(". ") : `${page.final} ${answers.join(". ")}`}</p>
+            <Button variant="primary" onClick={() => publica ? void publica.abrirWhatsapp(answers) : toast(`Demonstração: a conversa com ${page.phone || "o número"} não é aberta.`)}>Enviar no WhatsApp</Button>
             <Button variant="ghost" onClick={() => setStep(-1)}>Começar de novo</Button>
           </div>
         )}
@@ -434,6 +439,7 @@ function Post({ param }: { param: string }) {
   const app = useApp();
   const all = useArticles();
   const a = all.find((x) => x.id === param) ?? all[0];
+  useMedirLeitura(a?.id);
   return (
     <Blog screen="blog-publico-artigo" empty="Este artigo ainda não tem texto.">
       {!a ? <Card><EmptyState title="Artigo não encontrado" text="Escolha outro cliente ou volte ao início." /></Card> : (
@@ -457,7 +463,7 @@ function Author({ param }: { param: string }) {
   const name = param || all[0]?.author || "Ana Exemplo";
   return (
     <Blog screen="blog-publico-autor" empty="Este autor ainda não publicou.">
-      <div className="mb-3"><h1 className="text-2xl font-semibold">{name}</h1><p className="text-muted">Escreve sobre marketing e negócios locais. (exemplo)</p></div>
+      <div className="mb-3"><h1 className="text-2xl font-semibold">{name}</h1><p className="text-muted">{bioDoAutor(name) ?? "Escreve sobre marketing e negócios locais. (exemplo)"}</p></div>
       <Cards items={all.filter((a) => a.author === name)} empty="Este autor ainda não publicou." />
     </Blog>
   );

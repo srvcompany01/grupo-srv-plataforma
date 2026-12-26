@@ -58,3 +58,28 @@ export function noEnderecoDoCliente(slug: string | undefined, tela: string): str
   if (id === 'portal-documentos') return `/cliente/${slug}/documentos${param ? `/${param}` : ''}`
   return null
 }
+
+/** Páginas abertas por link público (bio, formulário, blog e autorização do Claude), com o que o servidor precisa para carregar. */
+export type LinkPublico =
+  | { tipo: 'bio'; slug: string }
+  | { tipo: 'formulario'; token: string; slug?: string }
+  | { tipo: 'blog'; tela: 'inicio' | 'artigo' | 'autor' | 'categoria' | 'busca'; valor: string }
+  | { tipo: 'autorizar' }
+
+export function doLinkPublico(path: string): LinkPublico | null {
+  let m = path.match(/^l\/([^/~]+)$/)
+  if (m) return { tipo: 'bio', slug: m[1] }
+  m = path.match(/^(?:l\/([^/~]+)\/)?f\/([^/~]+)$/)
+  if (m) return { tipo: 'formulario', token: m[2], slug: m[1] }
+  if (path === 'oauth/autorizar') return { tipo: 'autorizar' }
+  if (path === 'blog/busca') return { tipo: 'blog', tela: 'busca', valor: '' }
+  m = path.match(/^blog\/(autor|categoria)\/([^/~]+)$/)
+  if (m) return { tipo: 'blog', tela: m[1] as 'autor' | 'categoria', valor: m[2] }
+  m = path.match(/^blog\/([^/~]+)$/)
+  if (m) return { tipo: 'blog', tela: 'artigo', valor: m[1] }
+  m = path.match(/^blog-publico(?:-(artigo|autor|categoria|busca))?(?:~(.*))?$/)
+  return m ? { tipo: 'blog', tela: (m[1] ?? 'inicio') as 'inicio', valor: m[2] ?? '' } : null
+}
+
+/** O blog mora no site; no aplicativo, /blog é a tela da equipe. */
+export const SITE_PUBLICO = 'www.gruposrv.com.br'

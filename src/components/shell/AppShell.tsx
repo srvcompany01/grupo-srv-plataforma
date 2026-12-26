@@ -1,6 +1,7 @@
 "use client";
 
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { linkAberto } from "@/lib/dados-publicos";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CLIENTS, PEOPLE, SPACES, SUBTASKS, TASKS, TODAY, type Space, type Task } from "@/lib/example";
 import { ME } from "@/lib/profile";
@@ -143,7 +144,7 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
     return () => media.removeEventListener("change", apply);
   }, [theme]);
 
-  useEffect(() => { setModule(current.module); setViewState("normal"); setWindowOpen(false); main.current?.scrollTo(0, 0); document.title = `${external?.name ?? current.name} · Grupo SRV`; }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setModule(current.module); setViewState("normal"); setWindowOpen(false); main.current?.scrollTo(0, 0); if (!linkAberto()) document.title = `${external?.name ?? current.name} · Grupo SRV`; }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleEmma = useCallback(() => setEmma((v) => !v), []);
 

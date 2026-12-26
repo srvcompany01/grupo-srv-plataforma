@@ -4,6 +4,7 @@ import { DeleteButton } from "@/components/blocks";
 import { Mail, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { addDays, dm, TODAY } from "@/lib/example";
+import { assinarBlog, noBlogPublico } from "@/lib/dados-publicos";
 import { useStored } from "@/lib/store";
 import { Badge } from "@/components/ui/badge";
 import { Button, IconButton } from "@/components/ui/button";
@@ -89,10 +90,11 @@ export function SubscribeBox() {
   return (
     <section aria-label="Newsletter" className="mt-6 rounded-xl border border-line bg-surface p-4">
       <h2 className="text-base font-semibold">Receba os próximos artigos</h2>
-      {done ? <p role="status" className="text-ok">Inscrição feita (exemplo).</p> : (
+      {done ? <p role="status" className="text-ok">{noBlogPublico() ? "Inscrição feita." : "Inscrição feita (exemplo)."}</p> : (
         <form noValidate className="mt-2 flex flex-wrap items-start gap-2" onSubmit={(e) => {
           e.preventDefault();
           if (!/\S+@\S+\.\S+/.test(email)) { setError("Informe um e-mail válido."); return; }
+          if (noBlogPublico()) { void assinarBlog(email.trim()).then((erro) => (erro ? setError(erro) : setDone(true))); return; }
           setPeople((l) => [{ id: `s${Date.now()}`, name: email.split("@")[0], email, origin: "Blog", since: TODAY }, ...l]);
           setDone(true);
         }}>

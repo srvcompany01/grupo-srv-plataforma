@@ -169,8 +169,9 @@ const valid = (b: Block, v: string) => {
 };
 
 /** Responde um formulário do começo ao fim. Sem os retornos de registro, serve para testar. */
-export function FormRunner({ form, origin = "Link comum", onView, onReach, onSave, onNotice }:
-  { form: FormDoc; origin?: Origin; onView?: () => void; onReach?: (stepId: string) => void; onSave?: (s: Submission, finished: boolean) => void; onNotice: (m: string) => void }) {
+export interface LigacoesReais { aoResponder: (respostas: Record<string, string>) => void; valido: (b: Block, v: string) => boolean; enviar: (respostas: Record<string, string>) => Promise<boolean>; abrir: (b: Block) => void }
+export function FormRunner({ form, origin = "Link comum", onView, onReach, onSave, onNotice, reais }:
+  { form: FormDoc; origin?: Origin; onView?: () => void; onReach?: (stepId: string) => void; onSave?: (s: Submission, finished: boolean) => void; onNotice: (m: string) => void; reais?: LigacoesReais }) {
   const [index, setIndex] = useState(0);
   const [trail, setTrail] = useState<number[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -200,7 +201,7 @@ export function FormRunner({ form, origin = "Link comum", onView, onReach, onSav
     setIndex(next);
   };
   const check = () => {
-    const bad = s.blocks.filter((b) => ["escolha", "multipla", "campo", "nota"].includes(b.type) && !valid(b, answers[b.id] ?? "")).map((b) => b.id);
+    const bad = s.blocks.filter((b) => ["escolha", "multipla", "campo", "nota"].includes(b.type) && !(reais?.valido ?? valid)(b, answers[b.id] ?? "")).map((b) => b.id);
     setErrors(bad);
     return !bad.length;
   };
@@ -209,16 +210,18 @@ export function FormRunner({ form, origin = "Link comum", onView, onReach, onSav
   const onAnswer = (b: Block, value: string, option?: Item) => {
     const data = { ...answers, [b.id]: value };
     const nextPoints = option ? { ...points, [b.id]: b.type === "escolha" ? option.points : b.items.filter((o) => value.split(" | ").includes(o.title)).reduce((a, o) => a + o.points, 0) } : points;
-    setAnswers(data); setPoints(nextPoints); setErrors(errors.filter((e) => e !== b.id));
+    setAnswers(data); reais?.aoResponder(data); setPoints(nextPoints); setErrors(errors.filter((e) => e !== b.id));
     // Lead parcial: guarda o que a pessoa já digitou, mesmo que não envie.
     if (b.type === "campo" && value.trim() && !sent) onSave?.(submission(data, score, false), false);
     // Uma pergunta só, sem botão: avança sozinho, como nos quizzes.
     if (b.type === "escolha" && !s.blocks.some((x) => x.type === "botao" || x.type === "campo" || x.type === "multipla" || (x.type === "escolha" && x.id !== b.id))) window.setTimeout(() => go(option?.go ?? ""), 250);
   };
   const onButton = (b: Block) => {
+    if (reais && (b.action === "link" || b.action === "whatsapp")) { reais.abrir(b); return; }
     if (b.action === "link") { onNotice(b.url ? `Demonstração: o link ${b.url} não é aberto.` : "Este botão ainda não tem link."); return; }
     if (b.action === "whatsapp") { onNotice("Demonstração: o WhatsApp não é aberto."); return; }
     if (!check()) return;
+    if (reais && b.action === "enviar") { if (!sent) { setSent(true); void reais.enviar(answers).then((ok) => (ok ? go("") : setSent(false))); } return; }
     if (b.action === "enviar" && !sent) { setSent(true); onSave?.(submission(answers, score, true), true); }
     go(chosenTarget(answers));
   };

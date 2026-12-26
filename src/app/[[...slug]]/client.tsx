@@ -6,9 +6,10 @@ import { AppShell } from "@/components/shell/AppShell";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingRows, NoPermission } from "@/components/ui/states";
 import { rotaPublica } from "@/dominio/acesso";
-import { doPortal, noEnderecoDoCliente } from "@/dominio/enderecos";
+import { doLinkPublico, doPortal, noEnderecoDoCliente } from "@/dominio/enderecos";
 import { abrirPortal } from "@/lib/dados-portal";
 import { carregar } from "@/lib/dados-gerais";
+import { abrirLink, caminhoInterno, enderecoDoBlog } from "@/lib/dados-publicos";
 import { EXTERNAL } from "@/screens/registry";
 import { Confirmar } from "./confirmar";
 
@@ -20,17 +21,22 @@ const ehExterna = (path: string) => EXTERNAL.some((x) => path === x.id || path.s
 const Moldura = ({ children }: { children: React.ReactNode }) => <main className="p-3 md:p-5"><div className="max-w-4xl rounded-xl border border-line bg-surface">{children}</div></main>;
 
 /** As telas só aparecem depois que chegam os dados que quem abriu pode ver. As públicas não carregam nada. */
-export function Client() {
-  const pathname = usePathname();
+export function Client({ dominioDaBio }: { dominioDaBio?: string }) {
+  const pathname = caminhoInterno(usePathname(), dominioDaBio);
   const router = useRouter();
   const path = decodeURIComponent(pathname.replace(/^\//, "")) || "home";
   const link = doPortal(path);
+  const publico = EXEMPLO ? null : doLinkPublico(path);
   // De onde vêm os dados desta tela: do link do cliente, da conta de quem entrou ou de lugar nenhum.
-  const origem = EXEMPLO ? null : link ? `cliente/${link.slug}` : rotaPublica(`/${path}`) ? null : "conta";
-  const [carga, setCarga] = useState<{ origem: string | null; estado: "pronto" | "erro" | "negado" }>({ origem: null, estado: "pronto" });
-  const tela = link?.tela ?? path;
+  const origem = EXEMPLO ? null : link ? `cliente/${link.slug}` : publico ? `publico/${path}` : rotaPublica(`/${path}`) ? null : "conta";
+  const [carga, setCarga] = useState<{ origem: string | null; estado: "pronto" | "erro" | "negado"; tela?: string }>({ origem: null, estado: "pronto" });
+  const tela = link?.tela ?? (publico && carga.tela) ?? path;
   const slug = link?.slug;
-  const go = useCallback((p: string) => router.push(noEnderecoDoCliente(slug, p) ?? (p === "home" ? "/" : `/${p}`)), [router, slug]);
+  const go = useCallback((p: string) => {
+    const blog = enderecoDoBlog(p);
+    if (blog) window.location.assign(blog);
+    else router.push(noEnderecoDoCliente(slug, p) ?? (p === "home" ? "/" : `/${p}`));
+  }, [router, slug]);
 
   // Outra pessoa pode entrar nesta mesma aba: nada do que foi carregado antes pode sobrar.
   const trocou = carga.origem !== null && carga.estado === "pronto" && (LOGIN.includes(path) || (origem !== null && origem !== carga.origem));
@@ -41,10 +47,12 @@ export function Client() {
   useEffect(() => {
     if (!esperando || trocou) return;
     let vivo = true;
-    const fim = (estado: "pronto" | "erro" | "negado") => { if (vivo) setCarga({ origem, estado }); };
+    const fim = (estado: "pronto" | "erro" | "negado", tela?: string) => { if (vivo) setCarga({ origem, estado, tela }); };
+    const aberto = doLinkPublico(path);
+    if (aberto) { abrirLink(aberto).then((t) => fim(t ? "pronto" : "negado", t ?? undefined), (e) => { console.error(e); fim("erro"); }); return () => { vivo = false; }; }
     (slug || portal ? abrirPortal(slug ?? null) : carregar().then(() => true)).then((ok) => fim(ok ? "pronto" : "negado"), (e) => { console.error(e); fim("erro"); });
     return () => { vivo = false; };
-  }, [esperando, trocou, origem, slug, portal]);
+  }, [esperando, trocou, origem, slug, portal, path]);
 
   if (path === "auth/confirmar") return <Moldura><Confirmar /></Moldura>;
   if (trocou || esperando) return <Moldura><LoadingRows rows={8} /></Moldura>;

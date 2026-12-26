@@ -10,6 +10,7 @@ import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field"
 import { Card, Stat } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { useApp } from "@/components/shell/app-context";
+import { decisaoClaude } from "@/lib/dados-publicos";
 import { Frame } from "./externas-moldura";
 
 const LINKS: [string, string][] = [["maquina-de-vendas", "Máquina de Vendas"], ["calculadora-roi", "Calculadora de ROI"], ["sobre", "Sobre"], ["privacidade", "Privacidade"], ["exclusao-de-dados", "Exclusão de dados"]];
@@ -175,6 +176,8 @@ export function ClaudeConsent() {
   const toast = useToast();
   const [allow, setAllow] = useState<string[]>(["tarefas", "conteudo", "metricas"]);
   const [result, setResult] = useState<"" | "sim" | "nao">("");
+  const decidir = decisaoClaude();
+  const responder = (sim: boolean) => { void decidir?.(sim, allow.some((x) => x === "tarefas" || x === "publicar")).catch(() => toast("Não foi possível responder ao pedido agora.")); };
   return (
     <Frame screen="autorizar-claude" empty="Não há pedido de acesso." denied="Este pedido de acesso expirou.">
       <main className="mx-auto w-full max-w-md p-4">
@@ -187,7 +190,7 @@ export function ClaudeConsent() {
               <h1 className="mt-2 text-xl font-semibold">O Claude quer acessar a plataforma do Grupo SRV</h1>
               <p className="text-muted">Entrando como {ME}. Escolha o que liberar.</p>
               <div className="my-3 flex flex-col divide-y divide-line">{SCOPES.map(([id, n]) => <div key={id} className="py-2"><Checkbox label={n} checked={allow.includes(id)} onChange={(v) => setAllow(v ? [...allow, id] : allow.filter((x) => x !== id))} /></div>)}</div>
-              <div className="flex justify-end gap-2"><Button onClick={() => setResult("nao")}>Negar</Button><Button variant="primary" disabled={!allow.length} onClick={() => { setResult("sim"); toast("Acesso de demonstração autorizado."); }}>Autorizar</Button></div>
+              <div className="flex justify-end gap-2"><Button onClick={() => decidir ? responder(false) : setResult("nao")}>Negar</Button><Button variant="primary" disabled={!allow.length} onClick={() => { if (decidir) { responder(true); return; } setResult("sim"); toast("Acesso de demonstração autorizado."); }}>Autorizar</Button></div>
             </>
           )}
         </div>
