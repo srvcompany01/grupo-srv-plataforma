@@ -14,6 +14,7 @@ import { extrairMencoes, mencoesDaEdicao } from "@/dominio/mencoes";
 import type { StatusTime } from "@/dominio/time";
 import type { Geral, MudancaEvento, Vivo } from "@/servicos/interface-geral";
 import { adiar, aplicar, avisar, clientes, gravar, listas, ociosa, pessoas, quando, semRepetir, soltar, tarefaDoBanco } from "./dados-reais";
+import { aplicarMarketing } from "./dados-marketing";
 import { addDays, NOTICES, TODAY, type EVENTS } from "./example";
 import { integrationSeed, type Link } from "./integrations";
 import { ME } from "./profile";
@@ -360,6 +361,6 @@ function aplicarGeral(g: Geral, listaClientes: { id: string; nome: string }[]): 
 let pedido: Promise<void> | null = null;
 /** Busca os dados uma vez por aba. Se falhar, dá para tentar de novo. */
 export function carregar(): Promise<void> {
-  pedido ??= carregarInterface().then((c) => { aplicar(c); aplicarGeral(c.geral, c.clientes); }).catch((e) => { pedido = null; throw e; });
+  pedido ??= carregarInterface().then((c) => { aplicar(c); aplicarGeral(c.geral, c.clientes); aplicarMarketing(c.marketing); }).catch((e) => { pedido = null; throw e; });
   return pedido;
 }

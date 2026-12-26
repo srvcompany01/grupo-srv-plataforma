@@ -2,7 +2,7 @@
 
 import { ME } from "@/lib/profile";
 import { presenca, tempoAtivo } from "@/lib/dados-gerais";
-import { real } from "@/lib/dados-reais";
+import { avisar, real } from "@/lib/dados-reais";
 import { HBars } from "@/components/blocks/chart";
 import { download, toCsv } from "@/lib/files";
 import { BarChart3 } from "lucide-react";
@@ -239,7 +239,7 @@ export function MeetingsScreen() {
       <div className="flex flex-col gap-3">
         <Card title="Gravar reunião">
           {rec === null ? (
-            <div className="flex flex-col gap-2"><span className="block"><Select aria-label="Cliente da reunião" value={client} onChange={(e) => setClient(e.target.value)}><option value="">Sem cliente</option>{CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></span><Check label="Todos sabem que será gravada" checked={consent} onChange={setConsent} /><Button variant="primary" icon={Mic} disabled={!consent} onClick={() => { const t = Date.now(); setRec(t); setNow(t); }}>Começar a gravar</Button><p className="text-xs text-faint">Demonstração: o microfone não é usado.</p></div>
+            <div className="flex flex-col gap-2"><span className="block"><Select aria-label="Cliente da reunião" value={client} onChange={(e) => setClient(e.target.value)}><option value="">Sem cliente</option>{CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></span><Check label="Todos sabem que será gravada" checked={consent} onChange={setConsent} /><Button variant="primary" icon={Mic} disabled={!consent} onClick={() => { if (real()) return avisar("Gravar reunião ainda não funciona nesta interface. Nada foi gravado.", "reuniao", 5_000); const t = Date.now(); setRec(t); setNow(t); }}>Começar a gravar</Button><p className="text-xs text-faint">Demonstração: o microfone não é usado.</p></div>
           ) : (
             <div className="flex flex-col items-center gap-2"><p role="status" className="flex items-center gap-2 text-2xl font-semibold tabular-nums"><span aria-hidden className="size-3 animate-pulse rounded-full bg-bad" />{String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")}</p><Button icon={Square} onClick={stop}>Parar e gerar ata</Button></div>
           )}

@@ -23,6 +23,8 @@ import { Download } from "lucide-react";
 import { reportOf, type FormDoc } from "@/lib/forms";
 import { liveOnly, useEvents, useForms, useSubmissions } from "./formularios-dados";
 import { touch, useStored } from "@/lib/store";
+import { real } from "@/lib/dados-reais";
+import { avaliacoesDoGoogle, bioVazia, enderecoDaBio, gradeDoGoogle, numerosDaBio, perfisDoGoogle, termoDoGoogle } from "@/lib/dados-marketing";
 
 const ClientBar = ({ children }: { children?: React.ReactNode }) => <Toolbar><span className="w-64 max-sm:w-full"><ClientSelect /></span>{children}</Toolbar>;
 
@@ -63,15 +65,16 @@ function Profile({ id }: { id: string }) {
   const toast = useToast();
   const c = clientOf(id)!;
   const [tab, setTab] = useState("perfil");
-  const [term, setTerm] = useState(c.segment.toLowerCase());
+  const [term, setTerm] = useState(termoDoGoogle(id) ?? c.segment.toLowerCase());
   const [checks, setChecks] = useStored<Record<string, boolean>>(`saude:${id}`, { "Nome, categoria e telefone": true, "Horário atualizado": true, "Fotos deste mês": false, "Descrição com serviços": true, "Avaliações respondidas": false, "Publicação nos últimos 7 dias": true });
   const [replies, setReplies] = useStored<Record<string, string>>(`avaliacoes:${id}`, {});
   const [reply, setReply] = useState<string | null>(null);
   const [data, setData] = useStored<Record<string, string>>(`perfilGoogle:${id}`, { Nome: c.name, Categoria: c.segment, "Endereço": "Travessa de Exemplo, 100, Belém, PA", "Horário": "Seg a sáb, das 8h às 18h", "Descrição": "Descrição de exemplo do negócio." });
   const health = Math.round((Object.values(checks).filter(Boolean).length / Object.keys(checks).length) * 100);
   const size = c.name.length + term.length;
-  const grid = Array.from({ length: 25 }, (_, i) => { const d = Math.abs((i % 5) - 2) + Math.abs(Math.floor(i / 5) - 2); return Math.min(20, Math.max(1, d * 3 + ((i * size) % 4) - 1)); });
-  const tone = (p: number) => (p <= 3 ? "bg-ok-bg text-ok" : p <= 10 ? "bg-warn-bg text-warn" : "bg-bad-bg text-bad");
+  const grade = gradeDoGoogle(id, term);
+  const grid: (number | null)[] = grade?.pontos ?? Array.from({ length: 25 }, (_, i) => { const d = Math.abs((i % 5) - 2) + Math.abs(Math.floor(i / 5) - 2); return Math.min(20, Math.max(1, d * 3 + ((i * size) % 4) - 1)); });
+  const tone = (p: number | null) => (p === null ? "bg-bad-bg text-bad" : p <= 3 ? "bg-ok-bg text-ok" : p <= 10 ? "bg-warn-bg text-warn" : "bg-bad-bg text-bad");
   return (
     <div className="flex flex-col gap-3">
       <Tabs label="Seções do Google Meu Negócio" value={tab} onChange={setTab} items={[{ id: "perfil", name: "Perfil e saúde" }, { id: "mapa", name: "Posição no mapa" }, { id: "prospeccao", name: "Prospecção" }]} />
@@ -83,17 +86,17 @@ function Profile({ id }: { id: string }) {
             <Button type="submit" variant="primary" className="self-start">Salvar perfil</Button>
           </form>
         </Card>
-        <Card title="Avaliações recentes"><ul className="divide-y divide-line">{[["5", "Atendimento ótimo."], ["4", "Gostei, mas demorou um pouco."], ["5", "Voltarei com certeza."]].map(([n, t]) => <li key={t} className="flex items-center gap-2 py-2"><Badge tone={n === "5" ? "ok" : "warn"}>{n} estrelas</Badge><span className="min-w-0 flex-1">{t}{replies[t] ? <span className="mt-1 block rounded-lg bg-subtle px-2 py-1 text-muted">Resposta: {replies[t]}</span> : null}</span><Button size="sm" onClick={() => setReply(t)}>{replies[t] ? "Editar resposta" : "Responder"}</Button></li>)}</ul></Card>
+        <Card title="Avaliações recentes"><ul className="divide-y divide-line">{(avaliacoesDoGoogle(id) ?? [["5", "Atendimento ótimo."], ["4", "Gostei, mas demorou um pouco."], ["5", "Voltarei com certeza."]]).map(([n, t]) => <li key={t} className="flex items-center gap-2 py-2"><Badge tone={n === "5" ? "ok" : "warn"}>{n} estrelas</Badge><span className="min-w-0 flex-1">{t}{replies[t] ? <span className="mt-1 block rounded-lg bg-subtle px-2 py-1 text-muted">Resposta: {replies[t]}</span> : null}</span><Button size="sm" onClick={() => setReply(t)}>{replies[t] ? "Editar resposta" : "Responder"}</Button></li>)}</ul></Card>
       </Grid> : null}
       {tab === "mapa" ? <Grid min="22rem">
         <Card title="Grade de posição">
           <Field label="Termo buscado">{(p) => <Input {...p} value={term} onChange={(e) => setTerm(e.target.value)} />}</Field>
           <div className="relative mx-auto mt-3 aspect-square w-full max-w-sm rounded-lg border border-line bg-subtle p-3" style={{ backgroundImage: "linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px)", backgroundSize: "40px 40px" }}>
-            <ol className="grid h-full grid-cols-5 place-items-center">{grid.map((p, i) => <li key={i} title={`Ponto ${i + 1}: ${p}ª posição`} className={cn("flex size-9 items-center justify-center rounded-full border border-current font-semibold tabular-nums", tone(p), i === 12 && "ring-2 ring-action")}><span className="sr-only">Ponto {i + 1}{i === 12 ? ", endereço do negócio" : ""}: posição </span>{p}</li>)}</ol>
+            <ol className="grid h-full grid-cols-5 place-items-center">{grid.map((p, i) => <li key={i} title={p === null ? `Ponto ${i + 1}: sem posição` : `Ponto ${i + 1}: ${p}ª posição`} className={cn("flex size-9 items-center justify-center rounded-full border border-current font-semibold tabular-nums", tone(p), i === 12 && "ring-2 ring-action")}><span className="sr-only">Ponto {i + 1}{i === 12 ? ", endereço do negócio" : ""}: posição </span>{p ?? "—"}</li>)}</ol>
           </div>
           <p className="mt-2 text-xs text-muted">Cada círculo é um ponto da cidade. O número é a posição na busca do mapa (exemplo, sem mapa real).</p>
         </Card>
-        <Card title="Resumo da grade"><div className="grid grid-cols-2 gap-2"><Stat label="Posição média" value={(grid.reduce((a, b) => a + b, 0) / 25).toFixed(1).replace(".", ",")} /><Stat label="Pontos no top 3" value={`${grid.filter((p) => p <= 3).length} de 25`} /></div><div className="mt-3"><Chart title="Posição média por semana" labels={["S1", "S2", "S3", "S4", "S5", "S6"]} series={[{ name: "Posição média (menor é melhor)", values: [11, 10, 9, 9, 7, 6] }]} /></div></Card>
+        <Card title="Resumo da grade"><div className="grid grid-cols-2 gap-2"><Stat label="Posição média" value={grade ? (grade.media === null ? "—" : grade.media.toFixed(1).replace(".", ",")) : (grid.reduce<number>((a, b) => a + (b ?? 0), 0) / 25).toFixed(1).replace(".", ",")} /><Stat label="Pontos no top 3" value={grade?.top3 ?? `${grid.filter((p) => p !== null && p <= 3).length} de 25`} /></div><div className="mt-3"><Chart title="Posição média por semana" labels={grade?.semanas ?? ["S1", "S2", "S3", "S4", "S5", "S6"]} series={[{ name: "Posição média (menor é melhor)", values: grade?.medias ?? [11, 10, 9, 9, 7, 6] }]} /></div></Card>
       </Grid> : null}
       {tab === "prospeccao" ? <Prospects /> : null}
       <FormDialog open={reply !== null} title="Responder avaliação" saveLabel="Responder" onClose={() => setReply(null)} initial={{ text: replies[reply ?? ""] ?? "" }} fields={[{ key: "text", label: "Resposta", type: "textarea", required: true }]} onSave={(v) => { setReplies({ ...replies, [reply!]: v.text }); toast("Resposta registrada. Nada é enviado ao Google."); }} />
@@ -102,7 +105,7 @@ function Profile({ id }: { id: string }) {
 }
 function AllProfiles() {
   const app = useApp();
-  const rows = CLIENTS.map((c) => { const n = c.name.length; return { id: c.id, name: c.name, health: 50 + ((n * 7) % 45), position: 3 + ((n * 3) % 70) / 10, rating: 4 + (n % 9) / 10, reviews: 20 + ((n * 11) % 90), pending: n % 5 }; });
+  const rows = perfisDoGoogle() ?? CLIENTS.map((c) => { const n = c.name.length; return { id: c.id, name: c.name, health: 50 + ((n * 7) % 45), position: 3 + ((n * 3) % 70) / 10, rating: 4 + (n % 9) / 10, reviews: 20 + ((n * 11) % 90), pending: n % 5 }; });
   return (
     <div className="flex flex-col gap-3">
       <Grid min="11rem"><Stat label="Perfis" value={String(rows.length)} /><Stat label="Saúde média" value={`${Math.round(rows.reduce((a, r) => a + r.health, 0) / Math.max(1, rows.length))}%`} /><Stat label="Avaliações sem resposta" value={String(rows.reduce((a, r) => a + r.pending, 0))} /></Grid>
@@ -149,18 +152,19 @@ function BioForms({ id }: { id: string }) {
 
 function BioReport({ id, page }: { id: string; page: BioPage }) {
   const toast = useToast();
-  const [leads] = useStored<QuizLead[]>(`quiz:${id}`, exampleLeads);
+  const [leads] = useStored<QuizLead[]>(`quiz:${id}`, () => (real() ? [] : exampleLeads()));
   const [events] = useStored<BioEvents>(`bio-eventos:${id}`, { visits: 0, clicks: {} });
   const live = leads.filter((l) => !l.id.startsWith("ex")).length;
   const origins: BioOrigin[] = ["Instagram", "Link direto", "Anúncios"];
-  const visits = 1840 + events.visits;
-  const clicks = page.links.map((l, i) => ({ label: l.title, value: Math.round(520 / (i + 1)) + (events.clicks[l.title] ?? 0) }));
+  const numeros = numerosDaBio(id);
+  const visits = numeros?.visitas ?? 1840 + events.visits;
+  const clicks = page.links.map((l, i) => ({ label: l.title, value: numeros ? numeros.porLink(l, i) : Math.round(520 / (i + 1)) + (events.clicks[l.title] ?? 0) }));
   const exportCsv = () => { download(`quiz-leads-${id}.csv`, toCsv([["Data", "Origem", ...page.questions.map((q) => q.text)], ...leads.map((l) => [dm(l.date), l.origin, ...page.questions.map((_, i) => l.answers[i] ?? "")])]), "text/csv;charset=utf-8"); toast("Arquivo CSV gerado."); };
   return (
     <div className="flex flex-col gap-3">
-      <Grid min="10rem"><Stat label="Visitas" value={nf(visits)} /><Stat label="Cliques" value={nf(clicks.reduce((a, c) => a + c.value, 0))} /><Stat label="Quiz concluído" value={nf(212 + live)} /><Stat label="Leads" value={nf(leads.length)} /></Grid>
+      <Grid min="10rem"><Stat label="Visitas" value={nf(visits)} /><Stat label="Cliques" value={nf(numeros?.cliques ?? clicks.reduce((a, c) => a + c.value, 0))} /><Stat label="Quiz concluído" value={nf(numeros?.quiz ?? 212 + live)} /><Stat label="Leads" value={nf(leads.length)} /></Grid>
       <Grid min="22rem">
-        <Card title="Origem das visitas"><HBars rows={origins.map((o, i) => ({ label: o, value: Math.round(1840 * [0.62, 0.2, 0.18][i]) + leads.filter((l) => l.origin === o && !l.id.startsWith("ex")).length }))} /></Card>
+        <Card title="Origem das visitas"><HBars rows={numeros?.origens ?? origins.map((o, i) => ({ label: o, value: Math.round(1840 * [0.62, 0.2, 0.18][i]) + leads.filter((l) => l.origin === o && !l.id.startsWith("ex")).length }))} /></Card>
         <Card title="Cliques por link"><HBars rows={clicks} /></Card>
         {page.questions.filter((q) => q.options).map((q) => { const i = page.questions.indexOf(q); return <Card key={q.text} title={`Respostas: ${q.text}`}><HBars rows={q.options.split("\n").filter(Boolean).map((o) => ({ label: o, value: leads.filter((l) => l.answers[i] === o).length }))} /></Card>; })}
       </Grid>
@@ -175,7 +179,8 @@ function Bio({ id }: { id: string }) {
   const toast = useToast();
   const c = clientOf(id)!;
   const [tab, setTab] = useState("visao");
-  const [page, setPage] = useStored<BioPage>(`bio:${id}`, () => bioSeed(c.name));
+  const [page, setPage] = useStored<BioPage>(`bio:${id}`, () => (real() ? bioVazia() : bioSeed(c.name)));
+  const numeros = numerosDaBio(id);
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
   const { links, questions } = page;
@@ -184,10 +189,10 @@ function Bio({ id }: { id: string }) {
   const move = (i: number, d: number) => { const l = [...links]; [l[i], l[i + d]] = [l[i + d], l[i]]; setLinks(l); };
   return (
     <div className="flex flex-col gap-3">
-      <Toolbar><Button icon={ExternalLink} onClick={() => app.navigate("link/bio", id)}>Abrir página da bio</Button><Button icon={Copy} onClick={() => copyText(`https://exemplo.com.br/bio/${id}`, toast)}>Copiar link</Button><span className="text-xs text-faint">As mudanças aparecem na hora na página pública.</span></Toolbar>
+      <Toolbar><Button icon={ExternalLink} onClick={() => app.navigate("link/bio", id)}>Abrir página da bio</Button><Button icon={Copy} onClick={() => { const url = real() ? enderecoDaBio(id) : `https://exemplo.com.br/bio/${id}`; if (url) copyText(url, toast); }}>Copiar link</Button><span className="text-xs text-faint">As mudanças aparecem na hora na página pública.</span></Toolbar>
       <Tabs label="Seções do Biolytics" value={tab} onChange={setTab} items={[{ id: "visao", name: "Visão geral" }, { id: "bio", name: "Link da bio" }, { id: "quiz", name: "Quiz do WhatsApp" }, { id: "formularios", name: "Formulários" }, { id: "relatorio", name: "Relatório" }]} />
-      {tab === "visao" ? <><Grid min="11rem"><Stat label="Visitas" value={nf(1840)} delta="12% acima" good /><Stat label="Cliques" value={nf(930)} /><Stat label="Quiz concluído" value="212" delta="5% acima" good /><Stat label="Conversas no WhatsApp" value="164" /></Grid>
-        <Grid min="24rem"><Card title="Visitas por dia"><Chart title="Visitas por dia" labels={Array.from({ length: 25 }, (_, i) => `${i + 1}/12`)} series={[{ name: "Visitas", values: series(c.name.length, 25, 70) }]} /></Card><Card title="Cliques por link"><HBars rows={links.map((l, i) => ({ label: l.title, value: Math.round(520 / (i + 1)) }))} /></Card></Grid></> : null}
+      {tab === "visao" ? <><Grid min="11rem"><Stat label="Visitas" value={nf(numeros?.visitas ?? 1840)} delta={numeros ? undefined : "12% acima"} good /><Stat label="Cliques" value={nf(numeros?.cliques ?? 930)} /><Stat label="Quiz concluído" value={numeros ? nf(numeros.quiz) : "212"} delta={numeros ? undefined : "5% acima"} good /><Stat label="Conversas no WhatsApp" value={numeros ? nf(numeros.quiz) : "164"} /></Grid>
+        <Grid min="24rem"><Card title="Visitas por dia"><Chart title="Visitas por dia" labels={numeros?.dias ?? Array.from({ length: 25 }, (_, i) => `${i + 1}/12`)} series={[{ name: "Visitas", values: numeros?.porDia ?? series(c.name.length, 25, 70) }]} /></Card><Card title="Cliques por link"><HBars rows={links.map((l, i) => ({ label: l.title, value: numeros ? numeros.porLink(l, i) : Math.round(520 / (i + 1)) }))} /></Card></Grid></> : null}
       {tab === "bio" ? <Card title="Links da página" className="max-w-2xl">
         <ul className="flex flex-col gap-2">{links.map((l, i) => (
           <li key={i} className="flex flex-col gap-1.5 rounded-lg border border-line p-2">
@@ -203,7 +208,7 @@ function Bio({ id }: { id: string }) {
         <ol className="flex flex-col gap-3">{questions.map((q, i) => <li key={i} className="flex flex-col gap-2 rounded-lg border border-line p-2"><div className="flex items-center gap-2"><span className="w-5 text-right text-muted">{i + 1}.</span><Input aria-label={`Pergunta ${i + 1}`} value={q.text} onChange={(e) => setQuestions(questions.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} /><DeleteButton label={`Remover pergunta ${i + 1}`} onConfirm={() => setQuestions(questions.filter((_, j) => j !== i))} /></div><Textarea aria-label={`Respostas da pergunta ${i + 1}`} rows={3} placeholder="Uma resposta por linha. Vazio: a pessoa escreve." value={q.options} onChange={(e) => setQuestions(questions.map((x, j) => (j === i ? { ...x, options: e.target.value } : x)))} /></li>)}</ol>
         <Button icon={Plus} className="mt-3" onClick={() => setQuestions([...questions, { text: "Nova pergunta", options: "" }])}>Adicionar pergunta</Button>
         <div className="mt-3"><Field label="Número do WhatsApp que recebe" hint="Com DDD.">{(p) => <Input {...p} type="tel" value={page.phone} onChange={(e) => setPage({ ...page, phone: e.target.value })} />}</Field></div>
-        <div className="mt-3"><Button icon={Copy} onClick={() => copyText(`https://exemplo.com.br/quiz/${id}`, toast)}>Copiar link do quiz</Button> <Button icon={ExternalLink} onClick={() => app.navigate("link/quiz", id)}>Abrir o quiz</Button></div>
+        <div className="mt-3"><Button icon={Copy} onClick={() => { const url = real() ? enderecoDaBio(id) : `https://exemplo.com.br/quiz/${id}`; if (url) copyText(url, toast); }}>Copiar link do quiz</Button> <Button icon={ExternalLink} onClick={() => app.navigate("link/quiz", id)}>Abrir o quiz</Button></div>
         <div className="mt-3"><Field label="Mensagem final enviada ao WhatsApp">{(p) => <Textarea {...p} value={page.final} onChange={(e) => setPage({ ...page, final: e.target.value })} />}</Field></div>
       </Card> : null}
     </div>

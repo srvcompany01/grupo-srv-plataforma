@@ -23,7 +23,8 @@ import { Chart, HBars } from "@/components/blocks/chart";
 import { Strategy, strategyFill } from "./estrategia";
 import { ApprovalBadge } from "./tarefa";
 import { workedDays, workedToday } from "./worked";
-import { gravarClienteNovo, real } from "@/lib/dados-reais";
+import { avisar, gravarClienteNovo, real } from "@/lib/dados-reais";
+import { excluirVideo } from "@/lib/dados-marketing";
 
 export function ClientsScreen() {
   const app = useApp();
@@ -135,6 +136,7 @@ export function VideoInbox() {
     const [drive, setDrive] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const send = (v: Video) => {
+    if (real()) return avisar("Enviar o vídeo ao destino ainda não funciona nesta interface. O vídeo continua na caixa.", "video-destino", 5_000);
     const file = { name: v.name, size: v.size, url: v.url, type: v.type ?? "video/mp4" };
     if (v.dest === "Arquivos do cliente") update(`arquivos:${v.client}`, CLIENT_FILES, (list) => [file, ...list]);
     else if (v.dest === "Criativos de anúncio") update("criativos", CREATIVES, (list) => [...list, { id: Date.now(), client: v.client, title: v.name.replace(/\.[^.]+$/, ""), format: "Vídeo curto", net: "Meta", status: "rascunho", media: v.url ? [file] : undefined }]);
@@ -142,7 +144,7 @@ export function VideoInbox() {
     setVideos((x) => x.filter((y) => y.id !== v.id));
     toast(`Vídeo enviado para: ${v.dest.toLowerCase()} (exemplo).`);
   };
-  const add = (files: { name: string; size: string }[], source: string) => files.forEach((f, i) => {
+  const add = (files: { name: string; size: string }[], source: string) => real() ? avisar("O envio de vídeos ainda não funciona nesta interface. Nada foi enviado.", "video-envio", 5_000) : files.forEach((f, i) => {
     const id = Date.now() + i;
     setVideos((v) => [{ id, ...f, source, client: app.client === "all" ? "" : app.client, dest: inboxRules.dest, progress: 0, transcript: "" }, ...v]);
     const timer = window.setInterval(() => setVideos((v) => v.map((x) => (x.id !== id || x.progress >= 100 ? x : { ...x, progress: x.progress + 20, transcript: x.progress + 20 >= 100 && inboxRules.transcribe ? "Transcrição de exemplo: texto que apareceria a partir do áudio do vídeo." : "" }))), 350);
@@ -161,7 +163,7 @@ export function VideoInbox() {
       </Dialog>
       {shown.length === 0 ? <Card><EmptyState icon={FileVideo} title="Caixa vazia" text="Envie um vídeo ou importe do Drive." /></Card> : shown.map((v) => (
         <Card key={v.id}>
-          <div className="flex flex-wrap items-center gap-2"><FileVideo size={18} aria-hidden className="text-muted" /><p className="min-w-40 flex-1 truncate font-medium">{v.name}</p><span className="text-xs text-faint">{v.size}, {v.source}</span><DeleteButton label={`Excluir ${v.name}`} onConfirm={() => setVideos((x) => x.filter((y) => y.id !== v.id))} /></div>
+          <div className="flex flex-wrap items-center gap-2"><FileVideo size={18} aria-hidden className="text-muted" /><p className="min-w-40 flex-1 truncate font-medium">{v.name}</p><span className="text-xs text-faint">{v.size}, {v.source}</span><DeleteButton label={`Excluir ${v.name}`} onConfirm={() => { excluirVideo(v); setVideos((x) => x.filter((y) => y.id !== v.id)); }} /></div>
           {v.progress < 100 ? <div className="mt-2"><Progress value={v.progress} label={`Enviando ${v.name}`} /><p className="text-xs text-muted">Enviando (simulação)… {v.progress}%</p></div> : (
             <div className="mt-2 grid items-end gap-2 sm:grid-cols-[1fr_1fr_auto]">
               <Field label="Cliente">{(p) => <Select {...p} value={v.client} onChange={(e) => set(v.id, { client: e.target.value })}><option value="">Escolher cliente</option>{CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>}</Field>

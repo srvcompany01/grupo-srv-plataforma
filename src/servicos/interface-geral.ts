@@ -45,7 +45,7 @@ export const diaEHora = (o: Ocorrencia) => ({ dia: dataLocal(o.inicio), hora: o.
 /** Só o que a pessoa mudou na tela; o resto do compromisso (duração, visibilidade, pessoas) fica como está. */
 export type MudancaEvento = { dia?: string; hora?: string; titulo?: string; categoriaId?: string | null; tag?: string; clienteId?: string | null }
 
-const recusa = (message: string) => Object.assign(new Error(message), { code: 'P0001' })
+export const recusa = (message: string) => Object.assign(new Error(message), { code: 'P0001' })
 
 export async function salvarEvento(sb: Supabase, id: string | null, e: MudancaEvento): Promise<string> {
   const atual = id ? await buscarCompromisso(sb, id) : null

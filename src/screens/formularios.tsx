@@ -8,6 +8,7 @@ import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { clientOf, CLIENTS, dm, nf, PEOPLE, TODAY } from "@/lib/example";
 import { block, BLOCKS, defaultTheme, inputs, item, reportOf, step, TEMPLATES, uid, type Block, type BlockType, type FieldType, type FormDoc, type FormTheme, type Item, type Step } from "@/lib/forms";
+import { real } from "@/lib/dados-reais";
 import { FormRunner, FormView } from "@/components/forms/FormView";
 import { Badge } from "@/components/ui/badge";
 import { Button, IconButton } from "@/components/ui/button";
@@ -328,7 +329,7 @@ function Tracking({ form, update }: { form: FormDoc; update: (p: Partial<FormDoc
   const toast = useToast();
   return (
     <Card title="Rastreamento" className="max-w-2xl">
-      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); toast("Guardado nesta sessão. Nenhum código é instalado."); }}>
+      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); toast(real() ? "Guardado só nesta tela. Nenhum código é instalado." : "Guardado nesta sessão. Nenhum código é instalado."); }}>
         <Field label="ID do Pixel da Meta">{(p) => <Input {...p} value={form.pixel} placeholder="Ex.: 000000000000000" onChange={(e) => update({ pixel: e.target.value })} />}</Field>
         <Field label="ID da tag do Google">{(p) => <Input {...p} value={form.gtag} placeholder="Ex.: G-EXEMPLO" onChange={(e) => update({ gtag: e.target.value })} />}</Field>
         <Switch label="Guardar parâmetros UTM junto com a resposta" checked={form.utm} onChange={(utm) => update({ utm })} />
@@ -351,7 +352,7 @@ function Builder({ form, initial }: { form: FormDoc; initial: string }) {
   const publish = () => {
     if (!published && !inputs(form).length) { toast("Adicione ao menos uma pergunta ou um campo antes de publicar."); return; }
     update({ status: published ? "Rascunho" : "Publicado" });
-    toast(published ? "Formulário voltou para rascunho." : "Formulário publicado nesta demonstração.");
+    toast(published ? "Formulário voltou para rascunho." : real() ? "Formulário publicado." : "Formulário publicado nesta demonstração.");
   };
   return (
     <div className="flex min-w-0 flex-col gap-3">

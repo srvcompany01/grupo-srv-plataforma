@@ -16,6 +16,7 @@ import { ClientSelect } from "@/components/shell/ClientSelect";
 import { Confirm, FileDrop, FormDialog, Grid, NetLogo, Table, Toolbar } from "@/components/blocks";
 import { Chart, HBars } from "@/components/blocks/chart";
 import { useStored } from "@/lib/store";
+import { real, semLigacao } from "@/lib/dados-reais";
 import { Publications } from "./publicacoes";
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
@@ -122,7 +123,7 @@ function Comments({ kind }: { kind: "post" | "anuncio" }) {
           {c.reply ? <p className="ml-9 mt-2 rounded-lg bg-subtle px-2.5 py-1.5"><strong>Resposta:</strong> {c.reply}</p> : (
             <div className="ml-9 mt-2 flex flex-col gap-2">
               <Textarea aria-label={`Resposta para ${c.who}`} rows={2} placeholder="Escrever resposta" value={draft[c.id] ?? ""} onChange={(e) => setDraft({ ...draft, [c.id]: e.target.value })} />
-              <div className="flex flex-wrap gap-2"><Button variant="primary" size="sm" disabled={!draft[c.id]?.trim()} onClick={() => { setItems(items.map((x) => (x.id === c.id ? { ...x, reply: draft[c.id] } : x))); toast("Resposta registrada. Nada é enviado às redes nesta demonstração."); }}>Responder</Button><Button size="sm" icon={Sparkles} onClick={() => setDraft({ ...draft, [c.id]: `Oi, ${c.who.split(" ")[0]}! Obrigado pela mensagem. Vamos te chamar no direct com os detalhes. (sugestão de exemplo)` })}>Sugerir com a Emma</Button><Button size="sm" variant="ghost" icon={ThumbsUp} onClick={() => toast("Curtida registrada (exemplo).")}>Curtir</Button></div>
+              <div className="flex flex-wrap gap-2"><Button variant="primary" size="sm" disabled={!draft[c.id]?.trim()} onClick={() => { setItems(items.map((x) => (x.id === c.id ? { ...x, reply: draft[c.id] } : x))); toast(real() ? "Enviando a resposta para a rede." : "Resposta registrada. Nada é enviado às redes nesta demonstração."); }}>Responder</Button><Button size="sm" icon={Sparkles} onClick={() => setDraft({ ...draft, [c.id]: `Oi, ${c.who.split(" ")[0]}! Obrigado pela mensagem. Vamos te chamar no direct com os detalhes. (sugestão de exemplo)` })}>Sugerir com a Emma</Button><Button size="sm" variant="ghost" icon={ThumbsUp} onClick={() => (real() ? semLigacao("Curtida") : toast("Curtida registrada (exemplo)."))}>Curtir</Button></div>
             </div>
           )}
         </Card>

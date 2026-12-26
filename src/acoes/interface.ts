@@ -10,18 +10,20 @@ import type { StatusCliente } from '@/servicos/clientes-plataforma'
 import { criarPasta } from '@/servicos/estrutura'
 import * as interfaceNova from '@/servicos/interface'
 import { carregarGeral, type Geral } from '@/servicos/interface-geral'
+import { carregarMarketing, type Marketing } from '@/servicos/interface-marketing'
 
 // Ligação da interface com o banco. Tudo usa a sessão da pessoa: a RLS decide o que ela vê e altera.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export type ComId = { id?: string; erro?: string }
 
-export async function carregarInterface(): Promise<interfaceNova.Carga & { geral: Geral }> {
+export async function carregarInterface(): Promise<interfaceNova.Carga & { geral: Geral; marketing: Marketing }> {
   const eu = await exigirEquipe()
   const sb = await criarClienteServidor()
   const { data } = await sb.auth.getClaims()
-  const [base, geral] = await Promise.all([interfaceNova.carregarDados(sb, eu, String(data?.claims?.email ?? '')), carregarGeral(sb, eu, dataDeHoje(new Date()))])
-  return { ...base, geral }
+  const hoje = dataDeHoje(new Date())
+  const [base, geral, marketing] = await Promise.all([interfaceNova.carregarDados(sb, eu, String(data?.claims?.email ?? '')), carregarGeral(sb, eu, hoje), carregarMarketing(sb, hoje)])
+  return { ...base, geral, marketing }
 }
 
 export async function detalhesTarefa(id: string): Promise<interfaceNova.DetalhesTarefa | null> {
