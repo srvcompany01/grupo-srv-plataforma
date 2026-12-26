@@ -200,6 +200,44 @@ export async function listarAgendamentos(sb: Supabase): Promise<Agendamento[]> {
   )
 }
 
+export type PreviaDoPost = { tarefaId: string; titulo: string; prazo: string | null; formato: Formato; aprovacao: Aprovacao; em: string | null; publicadoEm: string | null; legenda: string; midia: MidiaDoPost | null }
+
+/** Posts de um cliente como aparecem na rede (versão atual), do prazo mais novo para o mais antigo. Só as mídias dos mostrados são assinadas. */
+export async function previasDosPosts(sb: Supabase, clienteId: string, limite: number): Promise<{ total: number; posts: PreviaDoPost[] }> {
+  const { data, error } = await sb
+    .from('content_posts')
+    .select('task_id, format, approval, current_version, publish_at, published_at, tasks!inner(title, due_date, client_id, archived_at, lists!inner(archived_at)), content_versions(number, caption, content_media(id, kind, r2_key, position, original_name, size_bytes, arquivado_em))')
+    .eq('tasks.client_id', clienteId)
+    .is('tasks.archived_at', null)
+    .is('tasks.lists.archived_at', null)
+    .limit(1000)
+  if (error) throw error
+  const dia = (p: (typeof data)[number]) => p.tasks.due_date ?? (p.publish_at ?? p.published_at ?? '').slice(0, 10)
+  const posts = await Promise.all(
+    [...data].sort((a, b) => dia(b).localeCompare(dia(a))).slice(0, limite).map(async (p): Promise<PreviaDoPost> => {
+      const versao = p.content_versions.find((v) => v.number === p.current_version)
+      const m = [...(versao?.content_media ?? [])].sort((a, b) => a.position - b.position)[0]
+      return {
+        tarefaId: p.task_id, titulo: p.tasks.title, prazo: p.tasks.due_date, formato: p.format as Formato, aprovacao: p.approval as Aprovacao, em: p.publish_at, publicadoEm: p.published_at, legenda: versao?.caption ?? '',
+        midia: m ? { id: m.id, tipo: (m.arquivado_em ? 'imagem' : m.kind) as TipoMidia, nome: m.original_name, tamanho: m.size_bytes, url: await urlLeitura(m.r2_key, { arquivado: m.arquivado_em }), chave: m.r2_key } : null,
+      }
+    }),
+  )
+  return { total: data.length, posts }
+}
+
+/** Quantos posts deste cliente estão esperando a resposta dele. */
+export async function postsAguardandoCliente(sb: Supabase, clienteId: string): Promise<number> {
+  const { count, error } = await sb
+    .from('content_posts')
+    .select('task_id, tasks!inner(client_id, archived_at)', { count: 'exact', head: true })
+    .eq('approval', 'aguardando')
+    .eq('tasks.client_id', clienteId)
+    .is('tasks.archived_at', null)
+  if (error) throw error
+  return count ?? 0
+}
+
 export async function alterarFormato(sb: Supabase, tarefaId: string, formato: Formato): Promise<void> {
   if (!dados(await sb.from('content_posts').update({ format: formato }).eq('task_id', tarefaId).select('task_id')).length) throw { code: '42501' }
 }

@@ -3,10 +3,13 @@ import { contraste } from './tema'
 
 /** Cookie com a cor da barra de ícones (por navegador; não precisa de banco). */
 export const COOKIE_COR_BARRA = 'srv-barra-cor'
-export const COR_BARRA_PADRAO = '#0b0b0c'
+/** Padrão: degradê magenta → vinho. O HEX é a cor do topo do degradê e serve de identificador da opção. */
+export const COR_BARRA_PADRAO = '#c2185b'
+const DEGRADE_PADRAO = 'linear-gradient(180deg, #cb1a60 0%, #a3174f 48%, #5a1136 100%)'
 
 export const CORES_BARRA: { nome: string; hex: string }[] = [
-  { nome: 'Preto', hex: COR_BARRA_PADRAO },
+  { nome: 'Magenta (padrão)', hex: COR_BARRA_PADRAO },
+  { nome: 'Preto', hex: '#0b0b0c' },
   { nome: 'Grafite', hex: '#27272a' },
   { nome: 'Vermelho', hex: '#d80d12' },
   { nome: 'Azul-marinho', hex: '#14233a' },
@@ -27,16 +30,30 @@ export const lerCorBarra = (valor: string | undefined): string => (valor ? norma
 /**
  * Variáveis da faixa a partir da cor de fundo. Os ícones ficam vermelhos quando enxergam bem sobre a cor
  * (contraste ≥ 3); senão trocam para branco ou preto, o que der mais contraste. O item ativo inverte: ladrilho na cor do ícone.
+ * No degradê padrão o item ativo é um ladrilho branco translúcido com contorno, como no design aprovado.
  */
 export function variaveisBarra(fundo: string): Record<string, string> {
+  if (fundo === COR_BARRA_PADRAO)
+    return {
+      '--faixa-fundo': DEGRADE_PADRAO,
+      '--faixa-solida': fundo,
+      '--faixa-icone': BRANCO,
+      '--faixa-hover': 'rgba(255, 255, 255, .14)',
+      '--faixa-ativo': 'rgba(255, 255, 255, .22)',
+      '--faixa-ativo-icone': BRANCO,
+      '--faixa-anel': 'rgba(255, 255, 255, .35)',
+      '--faixa-aviso': BRANCO,
+    }
   const icone = contraste(fundo, VERMELHO) >= 3 ? VERMELHO : melhor(fundo, [BRANCO, PRETO])
   const ativo = icone === VERMELHO ? '#d80d12' : icone
   return {
     '--faixa-fundo': fundo,
+    '--faixa-solida': fundo,
     '--faixa-icone': icone,
     '--faixa-hover': `color-mix(in srgb, ${icone} 16%, ${fundo})`,
     '--faixa-ativo': ativo,
     '--faixa-ativo-icone': melhor(ativo, [BRANCO, PRETO]),
+    '--faixa-anel': 'transparent',
     '--faixa-aviso': melhor(fundo, [BRANCO, PRETO]),
   }
 }

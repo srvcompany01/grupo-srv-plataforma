@@ -1,0 +1,188 @@
+"use client";
+
+import {
+  AlignJustify, Atom, AtSign, CheckCheck, ChevronDown, ChevronRight, CircleCheck, CircleDollarSign, CircleStop, Ellipsis, Folder, Glasses, Inbox, List,
+  Megaphone, Network, Orbit, PhoneCall, Pin, PinOff, Plus, Reply, Send, SquarePen, UserCheck, UserRoundCheck, Zap, Hash, type LucideIcon,
+} from "lucide-react";
+import { useState } from "react";
+import { MODULES, SCREENS, screenById, type ModuleId, type Screen } from "@/lib/screens";
+import { cn } from "@/lib/cn";
+import { Badge } from "../ui/badge";
+import { NetLogo } from "../blocks";
+import { useApp } from "./app-context";
+
+const NETWORKS = [
+  { name: "Instagram", active: true }, { name: "Google Meu Negócio", active: true }, { name: "Blog", active: true },
+  { name: "X", active: false }, { name: "LinkedIn", active: false }, { name: "YouTube", active: false }, { name: "TikTok", active: false }, { name: "Pinterest", active: false },
+];
+
+const row = "flex min-h-8 w-full min-w-0 items-center gap-2.5 rounded-lg px-2 text-left focus-visible:-outline-offset-2 max-md:min-h-11";
+const tone = (on: boolean) => (on ? "bg-hover font-semibold text-ink" : "text-muted hover:bg-hover hover:text-ink");
+
+function Item({ icon: Icon, name, on, onClick, count }: { icon: LucideIcon; name: string; on?: boolean; onClick: () => void; count?: number }) {
+  return (
+    <li>
+      <button type="button" aria-current={on ? "page" : undefined} onClick={onClick} className={cn(row, tone(!!on))}>
+        <Icon size={16} aria-hidden className="shrink-0" /><span className="min-w-0 flex-1 truncate">{name}</span>{count ? <span className="text-xs tabular-nums">{count}</span> : null}
+      </button>
+    </li>
+  );
+}
+
+/** Linha de uma tela, com botão para colocar nos favoritos. */
+function ScreenRow({ screen, onGo }: { screen: Screen; onGo?: () => void }) {
+  const app = useApp();
+  const on = app.screen === screen.id;
+  const pinned = app.pins.includes(screen.id);
+  const Icon = screen.icon;
+  return (
+    <li className="group flex items-center gap-0.5">
+      <button type="button" aria-current={on ? "page" : undefined} onClick={() => { app.navigate(screen.id); onGo?.(); }} className={cn(row, "flex-1", tone(on))}>
+        <Icon size={16} aria-hidden className="shrink-0" /><span className="truncate">{screen.name}</span>
+      </button>
+      <button type="button" aria-pressed={pinned} aria-label={`${pinned ? "Desfavoritar" : "Favoritar"} ${screen.name}`} title={pinned ? "Tirar dos favoritos" : "Favoritar"} onClick={() => app.togglePin(screen.id)}
+        className="flex size-7 shrink-0 items-center justify-center rounded-md text-faint opacity-0 hover:bg-hover hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 max-md:size-10 max-md:opacity-100">
+        {pinned ? <PinOff size={13} aria-hidden /> : <Pin size={13} aria-hidden />}
+      </button>
+    </li>
+  );
+}
+
+function Favorites({ onGo }: { onGo?: () => void }) {
+  const app = useApp();
+  const [open, setOpen] = useState(true);
+  const pinned = app.pins.map(screenById).filter((s): s is Screen => !!s && (!s.adminOnly || app.role === "Administrador"));
+  const open_ = (list: string) => app.tasks.filter((t) => t.list === list && t.status !== "publicado").length;
+  return (
+    <div className="mt-3 border-t border-line pt-2">
+      <h3><button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-7 items-center gap-1 rounded-md px-2 text-xs font-semibold text-muted hover:bg-hover">Favoritos<ChevronRight size={12} aria-hidden className={cn(open && "rotate-90")} /></button></h3>
+      {open ? (
+        <ul>
+          {app.favorites.map((l) => <Item key={l} icon={CircleStop} name={l} count={open_(l)} on={app.screen === "lista" && (app.param || "Máquina de Conteúdo") === l} onClick={() => { app.navigate("lista", l); onGo?.(); }} />)}
+          {pinned.map((s) => <ScreenRow key={s.id} screen={s} onGo={onGo} />)}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+export const SPACE_ICON: Record<string, LucideIcon> = { admin: AlignJustify, pessoas: Glasses, marketing: Zap, comercial: CircleDollarSign, produtos: Atom, projetos: Megaphone, operacao: CircleCheck };
+
+function Toggle({ open, name, onClick }: { open: boolean; name: string; onClick: () => void }) {
+  return <button type="button" aria-expanded={open} aria-label={`${open ? "Recolher" : "Expandir"} ${name}`} onClick={onClick} className="flex size-7 shrink-0 items-center justify-center rounded-md text-faint hover:bg-hover hover:text-ink max-md:size-10"><ChevronRight size={14} aria-hidden className={cn(open && "rotate-90")} /></button>;
+}
+
+/** Espaço, pasta e lista: o nome abre a visualização, a seta mostra o que há dentro. */
+function Spaces({ onGo }: { onGo?: () => void }) {
+  const app = useApp();
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [folders, setFolders] = useState<Record<string, boolean>>({});
+  const go = (id: string, p?: string) => { app.navigate(id, p); onGo?.(); };
+  const plus = (label: string) => <button type="button" aria-label={label} title={label} onClick={() => go("espacos")} className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink max-md:size-10"><Plus size={16} aria-hidden /></button>;
+  const currentList = app.screen === "lista" ? app.param || "Máquina de Conteúdo" : "";
+  return (
+    <div className="mt-3">
+      <div className="flex items-center justify-between"><h3 className="px-2 text-xs font-semibold text-muted">Espaços</h3>{plus("Novo espaço")}</div>
+      <ul>
+        <li>
+          <button type="button" onClick={() => go("todas-as-tarefas")} className={cn(row, tone(app.screen === "todas-as-tarefas"))}>
+            <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-md border border-line bg-surface"><Network size={13} /></span>
+            <span className="min-w-0 truncate text-ink">Todas as tarefas <span className="text-xs text-faint">- Srv Company</span></span>
+          </button>
+        </li>
+        {app.spaces.map((space) => {
+          const Icon = SPACE_ICON[space.icon ?? ""] ?? Folder;
+          const shown = open[space.name] ?? space.name === "Operação";
+          return (
+            <li key={space.name}>
+              <div className="flex items-center">
+                <button type="button" onClick={() => { setOpen({ ...open, [space.name]: true }); go("espaco", space.name); }} className={cn(row, "flex-1", tone(app.screen === "espaco" && app.param === space.name))}>
+                  <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#d93a40] text-white"><Icon size={14} strokeWidth={2.4} /></span>
+                  <span className="truncate">{space.name}</span>
+                </button>
+                <Toggle open={shown} name={space.name} onClick={() => setOpen({ ...open, [space.name]: !shown })} />
+              </div>
+              {shown && space.folders.length ? (
+                <ul className="ml-5 border-l border-line pl-1.5">
+                  {space.folders.map((f) => {
+                    const special = f.name === "Planejamentos";
+                    const key = `${space.name}|${f.name}`;
+                    const expanded = folders[key] ?? (f.lists.includes(currentList) || (app.screen === "pasta" && app.param === key));
+                    return (
+                      <li key={f.name}>
+                        <div className="group flex items-center">
+                          <button type="button" onClick={() => { setFolders({ ...folders, [key]: true }); go("pasta", key); }} className={cn(row, "flex-1", tone(app.screen === "pasta" && app.param === key))}>
+                            <Folder size={16} aria-hidden className={cn("shrink-0", special && "fill-[#cfdcff] text-[#1f4fd1]")} />
+                            <span className="truncate">{special ? <span aria-hidden>🌀 </span> : "• "}{f.name}</span>
+                          </button>
+                          <button type="button" aria-label={`Nova lista em ${f.name}`} title={`Nova lista em ${f.name}`} onClick={() => { app.newList(space.name, f.name); onGo?.(); }} className="flex size-7 shrink-0 items-center justify-center rounded-md text-faint hover:bg-hover hover:text-ink max-md:size-10 md:hidden md:group-focus-within:flex md:group-hover:flex"><Plus size={14} aria-hidden /></button>
+                          {f.lists.length ? <Toggle open={expanded} name={f.name} onClick={() => setFolders({ ...folders, [key]: !expanded })} /> : null}
+                        </div>
+                        {expanded ? <ul className="ml-6">{f.lists.map((l) => <Item key={l} icon={List} name={l} on={currentList === l} onClick={() => go("lista", l)} />)}</ul> : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+const HOME_MENU: [LucideIcon, string, string][] = [
+  [Inbox, "Caixa de entrada", "caixa-de-entrada"], [Reply, "Respostas", "respostas"], [UserRoundCheck, "Comentários atribuídos", "comentarios-atribuidos"], [Megaphone, "Posts", "agendamentos"],
+  [AtSign, "Atividade do chat", "atividade-do-chat"], [Send, "Rascunhos e enviadas", "rascunhos"], [PhoneCall, "Atas da reunião", "reunioes"], [Hash, "Todos os canais", "chat"],
+  [Orbit, "Todos os Espaços", "espaco"], [CheckCheck, "Todas as tarefas", "todas-as-tarefas"], [UserCheck, "Minhas tarefas", "minhas-tarefas"],
+];
+const MORE = ["home", "lista", "tarefa", "agenda", "time"];
+
+function HomeMenu({ onGo }: { onGo?: () => void }) {
+  const app = useApp();
+  const [more, setMore] = useState(false);
+  const go = (id: string) => { app.navigate(id); onGo?.(); };
+  return (
+    <ul>
+      <Item icon={SquarePen} name="Novo" onClick={() => { onGo?.(); app.openCreate(); }} />
+      {HOME_MENU.map(([icon, name, id]) => <Item key={id} icon={icon} name={name} on={app.screen === id && !(id === "espaco" && app.param)} onClick={() => go(id)} />)}
+      <li><button type="button" aria-expanded={more} onClick={() => setMore(!more)} className={cn(row, tone(false))}><Ellipsis size={16} aria-hidden className="shrink-0" />Mais</button></li>
+      {more ? MORE.map((id) => <ScreenRow key={id} screen={screenById(id)!} onGo={onGo} />) : null}
+    </ul>
+  );
+}
+
+export function ModulePanel({ module, onGo }: { module: ModuleId; onGo?: () => void }) {
+  const app = useApp();
+  const info = MODULES.find((m) => m.id === module)!;
+  const screens = SCREENS.filter((s) => s.module === module && (!s.adminOnly || app.role === "Administrador"));
+  const home = module === "dia";
+  return (
+    <div className="flex h-full flex-col overflow-y-auto bg-subtle/40 px-2 pb-3 text-[14px]">
+      <div className="sticky top-0 z-10 flex min-h-12 items-center gap-2 bg-surface px-1">
+        <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{home ? "Início" : info.name}</h2>
+        <button type="button" aria-label="Criar" onClick={() => { onGo?.(); app.openCreate(); }} className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-line-strong bg-surface px-2 hover:bg-hover max-md:h-10">
+          <Plus size={16} aria-hidden /><ChevronDown size={13} aria-hidden className="text-faint" />
+        </button>
+      </div>
+      {home ? <HomeMenu onGo={onGo} /> : <ul>{screens.map((s) => <ScreenRow key={s.id} screen={s} onGo={onGo} />)}</ul>}
+      {module === "clientes" ? (
+        <div className="mt-3">
+          <h3 className="px-2 pb-1 text-xs font-semibold text-muted">Redes</h3>
+          <ul>
+            {NETWORKS.map((n) => (
+              <li key={n.name}>
+                <button type="button" disabled={!n.active} onClick={() => { app.navigate("rede", n.name); onGo?.(); }} className={cn(row, "text-muted enabled:hover:bg-hover enabled:hover:text-ink disabled:cursor-not-allowed disabled:text-faint")}>
+                  <span className={cn("shrink-0", !n.active && "opacity-50")}><NetLogo name={n.name} size={18} /></span><span className="min-w-0 flex-1 truncate">{n.name}</span>{n.active ? null : <Badge>em breve</Badge>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <Favorites onGo={onGo} />
+      {home ? <Spaces onGo={onGo} /> : null}
+    </div>
+  );
+}

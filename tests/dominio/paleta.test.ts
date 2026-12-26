@@ -25,7 +25,7 @@ describe('paleta de comandos', () => {
   })
   it('atalhos de uma tecla levam à rota certa, sem diferenciar maiúscula', () => {
     expect(rotaDoAtalho('h')).toBe('/home')
-    expect(rotaDoAtalho('D')).toBe('/painel-de-gestao')
+    expect(rotaDoAtalho('M')).toBe('/inicio')
     expect(rotaDoAtalho('z')).toBeNull()
   })
   it('não dispara atalho enquanto a pessoa digita', () => {

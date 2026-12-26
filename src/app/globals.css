@@ -1,276 +1,159 @@
-/*
- * Design SRV 2026 (Leva 1 do Claude Design). Três camadas:
- *   1. Este arquivo: só tokens (cores, raios, tipografia) e o básico do corpo. Mudar aqui muda a plataforma inteira.
- *   2. Peças comuns (casca, botões, menus): componentes/app/casca.css e componentes/ui.
- *   3. Cada tela: arquivo .module.css na pasta dela, que só vale para ela (trocar uma tela não mexe nas outras).
- * Tema claro em :root (vale também para menus e diálogos abertos fora da área logada); escuro quando a área logada
- * tem data-tema="escuro" (botão sol/lua). Cores de status, prioridade e o vermelho SRV são dados: iguais nos dois temas.
- */
-@layer theme, base, components, utilities;
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/preflight.css" layer(base);
-@import "tailwindcss/utilities.css" layer(utilities);
-@import "tw-animate-css";
-@import "./relatorios.css";
-@import "./conteudo.css";
-@import "./estrategia.css";
+@import "tailwindcss";
 
-/*
- * Nomes que as telas usam nas classes (bg-fundo, text-texto-2, border-borda...). Todos apontam para os tokens abaixo:
- * a tela nunca escolhe a cor, so diz o papel dela. Por isso claro, escuro e a Personalizacao valem em tudo.
- */
-@theme inline {
-  --font-sans: var(--font-ui);
-  --font-display: var(--font-ui);
-  --font-heading: var(--font-ui);
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-  --color-white: var(--bg);
-  --color-fundo: var(--bg-subtle);
-  --color-suave: var(--bg-subtle);
-  --color-suave-hover: var(--bg-hover);
-  --color-suave-ativo: var(--bg-active);
-  --color-hover: var(--bg-hover);
-  --color-areia: var(--bg-subtle);
-  --color-texto: var(--text);
-  --color-texto-2: var(--text-2);
-  --color-texto-3: var(--text-3);
-  --color-ink: #111113;
-  --color-carbon: var(--primary-hover);
-  --color-trilho: var(--primary);
-  --color-claro: var(--on-primary);
-  --color-borda: var(--border);
-  --color-borda-forte: var(--border-strong);
-  --color-borda-fraca: var(--border-soft);
-
-  --color-marca: var(--red);
-  --color-marca-escura: color-mix(in srgb, var(--red) 82%, var(--text));
-  --color-marca-clara: color-mix(in srgb, var(--red) 30%, var(--bg));
-  --color-marca-fundo: var(--red-soft);
-  --color-petroleo: var(--primary);
-  --color-petroleo-700: var(--primary-hover);
-  --color-petroleo-100: var(--bg-active);
-  --color-azul: var(--client);
-  --color-azul-fundo: var(--client-soft);
-  --color-cliente: var(--client);
-  --color-cliente-fundo: var(--client-soft);
-
-  --color-perigo: var(--perigo);
-  --color-perigo-forte: var(--perigo);
-  --color-perigo-borda: color-mix(in srgb, var(--perigo) 28%, var(--bg));
-  --color-perigo-fundo: color-mix(in srgb, var(--perigo) 9%, var(--bg));
-  --color-sucesso: var(--ok);
-  --color-sucesso-forte: color-mix(in srgb, var(--ok) 80%, var(--text));
-  --color-sucesso-fundo: var(--ok-soft);
-  --color-aviso: var(--warn);
-  --color-aviso-forte: color-mix(in srgb, var(--warn) 66%, var(--text));
-  --color-aviso-fundo: var(--warn-soft);
-  --color-st-rascunho: var(--st-pendente);
-  --color-st-aguardando: var(--st-aprovacao);
-  --color-st-ajuste: var(--warn);
-  --color-st-aprovado: var(--st-aprovado);
-
-  --color-background: var(--bg);
-  --color-foreground: var(--text);
-  --color-card: var(--bg);
-  --color-card-foreground: var(--text);
-  --color-popover: var(--bg-elev);
-  --color-popover-foreground: var(--text);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--on-primary);
-  --color-secondary: var(--bg-subtle);
-  --color-secondary-foreground: var(--text);
-  --color-muted: var(--bg-subtle);
-  --color-muted-foreground: var(--text-3);
-  --color-accent: var(--bg-hover);
-  --color-accent-foreground: var(--text);
-  --color-destructive: var(--perigo);
-  --color-border: var(--border);
-  --color-input: var(--border-strong);
-  --color-ring: var(--focus);
-
-  /* tamanhos de letra: nada abaixo de 11px */
-  --text-micro: 11px;
-  --text-legenda: 11.5px;
-  --text-rotulo: 12.5px;
-  --text-corpo: 13px;
-  --text-destaque: 14px;
-  --tracking-rotulo: .04em;
-
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: var(--r-ctl);
-  --radius-xl: 12px;
-  --radius-2xl: 14px;
-  --radius-3xl: var(--r-cartao);
-  --radius-4xl: 20px;
-  --radius-cartao: var(--r-cartao);
-  --radius-bloco: 20px;
-  --radius-pilula: 999px;
-
-  --shadow-cartao: none;
-  --shadow-flutuante: var(--shadow-pop);
-  --shadow-vidro: var(--shadow-pop);
-}
-
+/* Cores. Tema claro é o padrão; o escuro troca só os valores. */
 :root {
-  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  /* marca */
-  --brand-red: #d80d12;
-  --brand-black: #111113;
-
-  /* superfícies (sem bordas de 1px: separação por fundo e espaço) */
-  --bg: #ffffff;
-  --bg-frame: #ffffff;
-  --bg-subtle: #f6f5f2;
-  --bg-hover: #efeeea;
-  --bg-active: #e7e5e0;
-  --bg-elev: #ffffff;
-  --border: #e8e6e1;
-  --border-soft: #f0eeea;
-  --border-strong: #d1d1d6;
-
-  /* texto */
-  --text: #18181b;
-  --text-2: #52525b;
-  --text-3: #71717a;
-
-  /* ação e destaques */
-  /* cor de ação e de destaque escolhidas pelo admin em Configurações → Personalização (só no tema claro) */
-  --primary: var(--tema-acao, #111113);
-  --primary-hover: color-mix(in srgb, var(--primary), #fff 14%);
-  --on-primary: #ffffff;
-  --red: var(--tema-acento, #d80d12);
-  --red-soft: color-mix(in srgb, var(--red) 9%, #fff);
-  --client: #1d6fe0;
-  --client-soft: #eaf2fd;
-  --sel: #edf4fe;
-  --focus: #1d6fe0;
-  --focus-ring: rgba(29, 111, 224, .22);
-  --ok: #15803d;
-  --ok-soft: color-mix(in srgb, #16a34a 11%, transparent);
-  --warn: #e08a00;
-  --warn-soft: color-mix(in srgb, #e08a00 12%, transparent);
-  --perigo: #d80d12;
-  /* fundo de pagina: os cartoes brancos se destacam dele */
-  --bg-pagina: color-mix(in srgb, var(--bg-subtle) 52%, var(--bg));
-
-  /* efeitos */
-  --hatch: #d6d3cc;
-  --hachura: var(--hatch);
-  --card-sheen: linear-gradient(transparent, transparent);
-  --shadow-pop: 0 8px 24px rgba(17, 17, 19, .10), 0 1px 3px rgba(17, 17, 19, .06);
-  --shadow-panel: -6px 0 20px rgba(17, 17, 19, .06);
-  --skel: #ececef;
-
-  /* faixa de ícones (vermelho em degradê) */
-  --rail-bg: linear-gradient(180deg, #e01a20 0%, #b80c12 38%, #7a0a10 72%, #4a070b 100%);
-  --rail-shadow: 0 10px 28px rgba(122, 10, 16, .28);
-
-  /* status e prioridade (dados) */
-  --st-pendente: #8b8b94;
-  --st-progresso: #5b5bd6;
-  --st-aprovacao: #8b5cf6;
-  --st-aprovado: #16a34a;
-  --st-publicado: #0d9488;
-  --pr-urgente: #d80d12;
-  --pr-alta: #e08a00;
-  --pr-normal: #1d6fe0;
-  --pr-baixa: #8b8b94;
-
-  /* raios */
-  --r-check: 3px;
-  --r-tag: 8px;
-  --r-ctl: 10px;
-  --r-cartao: 16px;
-  --r-linha: 10px;
-  --r-painel: 16px;
-  --r-kpi: 20px;
-  --r-secao: 24px;
-  --r-conteudo: 28px;
-  --r-pill: 999px;
-
-  /* alturas */
-  --h-topo: 40px;
-  --h-cabecalho: 40px;
-  --h-abas: 52px;
-  --h-barra: 44px;
-  --h-linha: 36px;
-  --h-ctl: 28px;
-  --h-botao: 34px;
-
-  /* movimento */
-  --t-rapido: 120ms;
-  --t-medio: 180ms;
-  --t-largura: 250ms;
-
+  --bg: #f8f8f9;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --subtle: #f1f2f5;
+  --hover: #eceef2;
+  --line: #e4e5ea;
+  --line-strong: #cfd1d9;
+  --ink: #1c1d22;
+  --muted: #5d606b;
+  --faint: #646772;
+  --action: #d9246d;
+  --action-hover: #bd1b5d;
+  --link: #b61a5a;
+  --tint: #fce8f0;
+  --tint-ink: #a3174f;
+  --ok: #17704a;
+  --ok-bg: #e3f4ec;
+  --warn: #8a5300;
+  --warn-bg: #fdf0d8;
+  --bad: #b3261e;
+  --bad-bg: #fde8e6;
+  --info: #2455b8;
+  --info-bg: #e7eefc;
+  --shadow: 0 10px 30px rgb(28 29 34 / 0.14);
+  --ic-gray: #6b6f7b; --ic-blue: #1d66c9; --ic-indigo: #4f46d9; --ic-violet: #8b3fd1; --ic-pink: #d4286a; --ic-red: #c93434;
+  --ic-orange: #c94f06; --ic-amber: #946600; --ic-brown: #8d5524; --ic-green: #17804f; --ic-teal: #0b7f73;
+  /* Fundos dos ícones: iguais nos dois temas, com o desenho em branco. */
+  --tile-gray: #5d606b; --tile-blue: #1d66c9; --tile-indigo: #4f46d9; --tile-violet: #8b3fd1; --tile-pink: #d4286a; --tile-red: #c93434;
+  --tile-orange: #c94f06; --tile-amber: #946600; --tile-brown: #8d5524; --tile-green: #17804f; --tile-teal: #0b7f73;
   color-scheme: light;
 }
-
-body:has(.app-ui[data-tema='escuro']) {
-  --bg: #161618;
-  --bg-frame: #0c0c0e;
-  --bg-subtle: #111113;
-  --bg-hover: #202023;
-  --bg-active: #28282c;
-  --bg-elev: #1c1c1f;
-  --border: #2a2a2e;
-  --border-soft: #212124;
-  --border-strong: #3b3b41;
-  --text: #ededef;
-  --text-2: #a8a8b0;
-  --text-3: #8e8e97;
-  --primary: #f4f4f5;
-  --primary-hover: #dcdce0;
-  --on-primary: #111113;
-  --red: #ff5a5e;
-  --red-soft: #3a1517;
-  /* #1d6fe0 fica abaixo de 4,5:1 sobre #161618 */
-  --client: #4d8ff0;
-  --client-soft: #14233a;
-  --sel: #15233a;
-  --focus: #4d8ff0;
-  --focus-ring: rgba(77, 143, 240, .3);
-  --ok: #4ade80;
-  --ok-soft: #12291a;
-  --warn: #fbbf24;
-  --warn-soft: #2d2310;
-  --perigo: #ff5a5e;
-  /* repetidos aqui: no :root já saem calculados com as cores claras */
-  --bg-pagina: color-mix(in srgb, var(--bg-subtle) 52%, var(--bg-frame));
-  --hatch: #34343a;
-  --hachura: var(--hatch);
-  --card-sheen: linear-gradient(155deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 55%);
-  --shadow-pop: 0 10px 28px rgba(0, 0, 0, .55), 0 0 0 1px #2a2a2e;
-  --shadow-panel: -8px 0 24px rgba(0, 0, 0, .4);
-  --skel: #232326;
+[data-theme="dark"] {
+  --ic-gray: #9ba0ad; --ic-blue: #6ea8fe; --ic-indigo: #9d98ff; --ic-violet: #c792f5; --ic-pink: #ff7ab0; --ic-red: #ff8a80;
+  --ic-orange: #ffa057; --ic-amber: #e8b93c; --ic-brown: #d49a6a; --ic-green: #55c995; --ic-teal: #4fd1c1;
+  --bg: #101115;
+  --surface: #17181d;
+  --raised: #1f2027;
+  --subtle: #1d1e25;
+  --hover: #262831;
+  --line: #2b2d37;
+  --line-strong: #40434f;
+  --ink: #edeef2;
+  --muted: #a9adba;
+  --faint: #959aa8;
+  --action: #d9246d;
+  --action-hover: #e63b80;
+  --link: #f583b1;
+  --tint: #3a1827;
+  --tint-ink: #ffa9cb;
+  --ok: #6fd3a5;
+  --ok-bg: #12301f;
+  --warn: #f2bd62;
+  --warn-bg: #33260f;
+  --bad: #ff9a92;
+  --bad-bg: #3a1a18;
+  --info: #9dbbff;
+  --info-bg: #182646;
+  --shadow: 0 12px 34px rgb(0 0 0 / 0.55);
   color-scheme: dark;
 }
 
-/* Animação do círculo de status (preenchimento por --p). */
-@property --p { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
-
-*, *::before, *::after { box-sizing: border-box; }
-html, body { margin: 0; }
-body {
-  font-family: var(--font-ui);
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--text);
-  background: var(--bg-frame);
-  -webkit-font-smoothing: antialiased;
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-subtle: var(--subtle);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-link: var(--link);
+  --color-tint: var(--tint);
+  --color-tint-ink: var(--tint-ink);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-bad: var(--bad);
+  --color-bad-bg: var(--bad-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --shadow-pop: var(--shadow);
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Escala compacta: 12 é o menor texto da interface. */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.125rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.25rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
 }
-:where(button, a, [role='button'], input, textarea, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.tabular { font-variant-numeric: tabular-nums; }
 
-@keyframes srv-pulso { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
-@keyframes srv-pop { 0% { transform: scale(.5); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+@layer base {
+  html, body { height: 100%; }
+  body { @apply bg-bg font-sans text-sm text-ink antialiased; }
+  button:not(:disabled), [role="button"], summary, select { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 6px; }
+  .on-rail:focus-visible { outline-color: #ffffff; }
+  dialog { color: inherit; }
+  dialog::backdrop { background: rgb(15 10 14 / 0.45); }
+}
+
+@utility rail-gradient { background-image: linear-gradient(180deg, var(--rail-1, #cb1a60) 0%, var(--rail-2, #a3174f) 48%, var(--rail-3, #5a1136) 100%); }
+@utility skeleton { border-radius: 6px; background: var(--hover); animation: pulse-soft 1.4s ease-in-out infinite; }
+@keyframes pulse-soft { 50% { opacity: 0.45; } }
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .001s !important; transition-duration: .001s !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Ações que só aparecem ao passar o mouse (ou com foco) na linha: o "⋯" da árvore, das mensagens etc. */
-.ao-passar { display: none; }
-:hover > .ao-passar, :focus-within > .ao-passar, .ao-passar[data-state='open'], .ao-passar[aria-expanded='true'] { display: inline-flex; }
+/* Séries de gráfico, validadas para daltonismo nos dois temas. */
+:root { --s1: #d9246d; --s2: #2a78d6; --s3: #0f9d8a; }
+[data-theme="dark"] { --s1: #e0498a; --s2: #3987e5; --s3: #199e70; }
+@media print { .no-print { display: none !important; } }
+
+/* Texto formatado (documentos e artigos) */
+.rich h2 { font-size: 1.125em; font-weight: 600; margin: 1em 0 0.35em; }
+.rich p { margin: 0.5em 0; }
+.rich ul { list-style: disc; padding-left: 1.4em; }
+.rich ol { list-style: decimal; padding-left: 1.4em; }
+.rich blockquote { border-left: 3px solid var(--action); padding-left: 0.8em; margin: 0.6em 0; }
+.rich a { color: var(--link); text-decoration: underline; }
+.rich img { max-width: 100%; border-radius: 8px; }
+
+/* Animações dos formulários */
+@keyframes surgir { from { opacity: 0 } to { opacity: 1 } }
+@keyframes subir { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: none } }
+@keyframes deslizar { from { opacity: 0; transform: translateX(32px) } to { opacity: 1; transform: none } }
+@keyframes faixa { to { transform: translateX(-50%) } }
+.anim-surgir { animation: surgir 0.4s ease both }
+.anim-subir { animation: subir 0.4s ease both }
+.anim-deslizar { animation: deslizar 0.35s ease both }
+.faixa-trilho { animation: faixa 18s linear infinite }
+.faixa:hover .faixa-trilho { animation-play-state: paused }
+@media (prefers-reduced-motion: reduce) { .anim-surgir, .anim-subir, .anim-deslizar, .faixa-trilho { animation: none } }
+
+/* Imprimir o relatório que está aberto numa janela */
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body:has(dialog[open] [data-print]) * { visibility: hidden; }
+  body:has(dialog[open] [data-print]) dialog[open], body:has(dialog[open] [data-print]) [data-print], body:has(dialog[open] [data-print]) [data-print] * { visibility: visible; }
+  dialog[open]:has([data-print]) { position: absolute; inset: 0; margin: 0; width: 100%; height: auto; max-height: none; border: 0; }
+}
