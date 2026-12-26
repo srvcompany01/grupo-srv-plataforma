@@ -19,6 +19,7 @@ import type { StatusLista } from "@/dominio/tarefas";
 import type { Json } from "@/infra/supabase/tipos";
 import type { Carga } from "@/servicos/interface";
 import { addDays, CLIENTS, daysBetween, definirHoje, PEOPLE, SPACES, SUBTASKS, TASKS, TODAY, type Client, type Entry, type Space, type Task } from "./example";
+import { esquecerPosts, mudarPost, postDoBanco } from "./dados-posts";
 import { DEFAULT_STATUSES, EXAMPLE_FIELDS, newSetup, type CustomField, type FieldKind, type ListSetup, type StatusDef } from "./lists";
 import { definirEu } from "./profile";
 import { update } from "./store";
@@ -40,6 +41,20 @@ let setups: Record<string, ListSetup> = {};
 let valores: Record<string, Record<string, string>> = {};
 let marcas = new Map<string, Set<string>>();
 
+/** Links antigos (avisos, e-mails, favoritos, IA) trazem o identificador do banco; as telas usam número ou nome. */
+export function paramDaTela(tela: string, param: string): string {
+  if (!ligado || !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(param)) return param;
+  if (tela === "tarefa") return tarefaDoBanco(param) ?? param;
+  const mapa = tela === "lista" ? listas : tela === "espaco" ? espacos : null;
+  return (mapa && [...mapa].find(([, r]) => r.id === param)?.[0]) ?? param;
+}
+/** Os botões do post também andam com o status da tarefa; se a lista não tem aquele status, só o post muda. */
+export function semStatusAlheio(id: string, patch: Partial<Task>): Partial<Task> {
+  const lista = tarefas.get(id)?.lista;
+  if (!ligado || !patch.post || !patch.status || !lista || lista.paraBanco.has(patch.status)) return patch;
+  const { status: _, ...resto } = patch;
+  return resto;
+}
 /** Número da tarefa na interface a partir do identificador do banco. */
 export const tarefaDoBanco = (id: string) => [...tarefas].find(([, t]) => t.id === id)?.[0];
 
@@ -235,16 +250,20 @@ export function aplicar(c: Carga): void {
   }
 
   const ids = idsDasTarefas(c.tarefas);
+  esquecerPosts();
+  const postDe = new Map(c.posts.map((p) => [p.tarefaId, p]));
   const falas = new Map<string, Entry[]>();
   for (const x of c.comentarios) falas.set(x.tarefaId, [...(falas.get(x.tarefaId) ?? []), { who: x.autor, text: mencoesParaEdicao(x.texto), when: quando(x.em) }]);
   const todas = c.tarefas.map((t): Task => {
     const id = ids.get(t.id)!, texto = descricaoParaTexto(t.descricao), comments = falas.get(t.id) ?? [], lista = listaPorId.get(t.listaId), pai = t.paiId ? ids.get(t.paiId) : undefined;
+    const post = postDe.get(t.id);
     tarefas.set(id, { id: t.id, lista, pai, segundos: t.tempoSeg, comentarios: comments.length, doc: t.descricao, texto });
     return {
       id, title: t.titulo, client: clientes.has(t.clienteId) ? t.clienteId : "", status: tradutor.get(t.listaId)?.daInterface.get(t.statusId) ?? "pendente", priority: t.prioridade,
       start: t.inicio ?? "", due: t.prazo ?? "", owners: t.responsaveis.map((r) => nomeDe.get(r.id) ?? r.nome), list: lista?.nome ?? "", department: "", tags: t.etiquetas,
       description: texto, recurrence: "Não repete", seconds: t.tempoSeg, format: "", channel: "", parent: pai, estimate: t.estimativaMin ? t.estimativaMin / 60 : undefined,
       comments, history: [{ who: t.criadoPor || "Sistema", text: t.paiId ? "criou a subtarefa" : "criou a tarefa", when: quando(t.criadaEm) }], attachments: [],
+      post: post ? postDoBanco(id, post, t.prazo ?? "") : undefined,
     };
   });
   preencher(TASKS, todas.filter((t) => !t.parent));
@@ -296,7 +315,7 @@ function documento(texto: string, ref: RefTarefa): Json | null {
 const edicoes = new Map<string, Partial<Task>>();
 const LIGADOS = ["title", "status", "priority", "start", "due", "description", "estimate", "owners", "client"] as const;
 const NOMES_SEM_LIGACAO: Partial<Record<keyof Task, string>> = {
-  attachments: "Arquivo na tarefa", checklist: "Checklist", links: "Ligação entre tarefas", recurrence: "Repetição", repeat: "Repetição", kind: "Tipo da tarefa", format: "Formato", channel: "Canal", department: "Departamento", tags: "Etiqueta", post: "Post da tarefa",
+  attachments: "Arquivo na tarefa", checklist: "Checklist", links: "Ligação entre tarefas", recurrence: "Repetição", repeat: "Repetição", kind: "Tipo da tarefa", format: "Formato", channel: "Canal", department: "Departamento", tags: "Etiqueta",
 };
 
 export function gravarTarefa(id: string, patch: Partial<Task>, titulo: string): void {
@@ -309,6 +328,7 @@ export function gravarTarefa(id: string, patch: Partial<Task>, titulo: string): 
     edicoes.set(id, { ...edicoes.get(id), ...meus });
     adiar(`tarefa:${id}`, 700, () => { const e = edicoes.get(id)!; edicoes.delete(id); void gravar(`“${titulo || "Tarefa"}”`, () => enviarEdicao(ref, e)); });
   }
+  if ("post" in patch) mudarPost(id, ref, patch.post);
   if (patch.comments && patch.comments.length > ref.comentarios) {
     const novos = patch.comments.slice(ref.comentarios);
     ref.comentarios = patch.comments.length;
@@ -360,7 +380,6 @@ export function gravarTarefaNova(t: Task): void {
   tarefas.set(t.id, ref);
   if (t.parent) soltar(`tarefa:${t.parent}`);
   if (t.checklist?.length) semLigacao("Checklist");
-  if (t.post) semLigacao("Post da tarefa");
   void gravar(`“${t.title}”`, async () => {
     if (!lista?.id) return { erro: "a lista desta tarefa não está gravada." };
     if (t.parent && !pai?.id) return { erro: "a tarefa principal não está gravada." };
@@ -372,6 +391,7 @@ export function gravarTarefaNova(t: Task): void {
     if (r.id) { ref.id = r.id; ref.doc = descricao; ref.texto = t.description; }
     return r;
   });
+  if (t.post) mudarPost(t.id, ref, t.post);
 }
 
 export function arquivarTarefas(ids: string[]): void {

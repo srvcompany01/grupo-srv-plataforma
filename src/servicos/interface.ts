@@ -9,6 +9,7 @@ import type { Json } from '@/infra/supabase/tipos'
 import { listarCamposCliente, valoresDosClientes } from './clientes-galeria'
 import { atualizarCadastro, listarClientes, marcasDeTrabalhoDesde, type StatusCliente } from './clientes-plataforma'
 import { listarComentarios } from './comentarios'
+import { carregarPosts, type PostCarga } from './interface-posts'
 import { listarArvore } from './espacos'
 import { criarLista } from './estrutura'
 import { statusDasListas } from './listas'
@@ -35,6 +36,7 @@ export type Carga = {
   campos: { id: string; espacoId: string | null; nome: string; tipo: TipoCampoPersonalizado; opcoes: string[] }[]
   camposDasListas: { listaId: string; campoId: string }[]
   valores: { tarefaId: string; campoId: string; valor: Json }[]
+  posts: PostCarga[]
   visoes: { id: string; listaId: string; tipo: string; privada: boolean; fixada: boolean; minha: boolean }[]
 }
 
@@ -92,7 +94,7 @@ export async function carregarDados(sb: Supabase, eu: Perfil, email: string): Pr
   const hoje = dataDeHoje(new Date())
   const semanaPassada = new Date(Date.parse(`${hoje}T00:00:00Z`) - 7 * 864e5).toISOString().slice(0, 10)
   const inicioDoAno = `${hoje.slice(0, 4)}-01-01`
-  const [arvore, tarefas, descricoes, clientes, datas, camposCliente, valoresCliente, pessoas, marcas, favoritas, comentarios, campos, ligacoes, valores, visoes] = await Promise.all([
+  const [arvore, tarefas, descricoes, clientes, datas, camposCliente, valoresCliente, pessoas, marcas, favoritas, comentarios, campos, ligacoes, valores, visoes, posts] = await Promise.all([
     listarArvore(sb),
     listarTarefas(sb, { todas: true }, lerFiltros({}), hoje),
     todas((de, ate) => sb.from('tasks').select('id, description').is('archived_at', null).not('description', 'is', null).order('id').range(de, ate)),
@@ -108,6 +110,7 @@ export async function carregarDados(sb: Supabase, eu: Perfil, email: string): Pr
     todas((de, ate) => sb.from('list_custom_fields').select('list_id, field_id').order('position').order('field_id').order('list_id').range(de, ate)),
     todas((de, ate) => sb.from('task_custom_field_values').select('task_id, field_id, value').order('task_id').order('field_id').range(de, ate)),
     todas((de, ate) => sb.from('list_views').select('id, list_id, kind, is_private, pinned, created_by').order('position').order('id').range(de, ate)),
+    carregarPosts(sb),
   ])
 
   const espacos = achatar(arvore.espacos)
@@ -148,6 +151,7 @@ export async function carregarDados(sb: Supabase, eu: Perfil, email: string): Pr
     }),
     camposDasListas: ligacoes.map((l) => ({ listaId: l.list_id, campoId: l.field_id })),
     valores: valores.map((v) => ({ tarefaId: v.task_id, campoId: v.field_id, valor: v.value })),
+    posts,
     visoes: visoes.map((v) => ({ id: v.id, listaId: v.list_id, tipo: v.kind, privada: v.is_private, fixada: v.pinned, minha: v.created_by === eu.id })),
   }
 }

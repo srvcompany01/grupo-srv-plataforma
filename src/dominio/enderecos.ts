@@ -25,3 +25,17 @@ export const ENDERECOS_ANTIGOS: Record<string, string> = {
   '/config/personalizacao': '/personalizacao',
   '/config/design': '/design',
 }
+
+/** Endereços antigos com identificador. A tela troca o identificador do banco pelo número ou nome dela (paramDaTela). */
+export const ANTIGOS_COM_CODIGO: [string, string][] = [
+  ['/tarefas/:id', '/tarefa~:id'],
+  ['/listas/:id', '/lista~:id'],
+  ['/listas/:id/canal', '/lista~:id'],
+  ['/espacos/:id', '/espaco~:id'],
+  ['/clientes/:id', '/pagina-do-cliente~:id'],
+  ['/chat/:canal', '/chat'],
+  ['/documentos/:id', '/documentos'],
+  ['/quadros/:id', '/quadros-brancos'],
+  ['/funis/:id', '/funis'],
+  ['/redes/:rede', '/rede~:rede'],
+]

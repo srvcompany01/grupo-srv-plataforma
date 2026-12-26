@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next'
-import { ENDERECOS_ANTIGOS } from './src/dominio/enderecos'
+import { ANTIGOS_COM_CODIGO, ENDERECOS_ANTIGOS } from './src/dominio/enderecos'
 import { SLUGS_DAS_LANDINGS } from './src/dominio/landings'
 
 const nextConfig: NextConfig = {
@@ -34,6 +34,7 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       ...Object.entries(ENDERECOS_ANTIGOS).map(([source, destination]) => ({ source, destination, permanent: false })),
+      ...ANTIGOS_COM_CODIGO.map(([source, destination]) => ({ source, destination, permanent: false })),
       { source: '/', has: [{ type: 'host', value: 'www.gruposrv.com.br' }], destination: '/calculadora', permanent: false },
       // O blog mora só no www (um endereço por artigo, para o Google não ver conteúdo duplicado).
       ...['app.gruposrv.com.br', 'gruposrv.com.br', 'conteudo.gruposrv.com.br'].map((host) => ({ source: '/blog/:caminho*', has: [{ type: 'host' as const, value: host }], destination: 'https://www.gruposrv.com.br/blog/:caminho*', permanent: true })),

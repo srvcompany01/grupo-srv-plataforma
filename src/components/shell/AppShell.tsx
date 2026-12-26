@@ -4,7 +4,8 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CLIENTS, PEOPLE, SPACES, SUBTASKS, TASKS, TODAY, type Space, type Task } from "@/lib/example";
 import { ME } from "@/lib/profile";
-import { arquivarCampo, arquivarTarefas, campoNovo, detalhar, espalharCliente, gravarCampo, gravarEspacos, gravarNomeLista, gravarSetup, gravarTarefa, gravarTarefaNova, gravarValor, ouvirAvisos, papelReal, real, semLigacao, setupInicial, valoresIniciais } from "@/lib/dados-reais";
+import { arquivarCampo, arquivarTarefas, campoNovo, detalhar, espalharCliente, gravarCampo, gravarEspacos, gravarNomeLista, gravarSetup, gravarTarefa, gravarTarefaNova, gravarValor, ouvirAvisos, papelReal, paramDaTela, real, semLigacao, semStatusAlheio, setupInicial, valoresIniciais } from "@/lib/dados-reais";
+import { ouvirPosts } from "@/lib/dados-posts";
 import { seedTemplates } from "@/lib/templates";
 import { DEFAULT_STATUSES, EXAMPLE_FIELDS, initialSetup, newSetup, type CustomField, type ListSetup, type StatusDef } from "@/lib/lists";
 import { NewListDialog } from "./NewList";
@@ -91,7 +92,7 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
   const external = EXTERNAL.find((x) => path === x.id || path.startsWith(x.id + "~"));
   const [rawId, rawParam = ""] = path.split("~");
   const current = screenById(rawId) ?? SCREENS[0];
-  const param = safeDecode(rawParam);
+  const param = paramDaTela(current.id, safeDecode(rawParam));
   const navigate = useCallback((id: string, p?: string) => go(p ? `${id}~${encodeURIComponent(p)}` : id), [go]);
   const [theme, setTheme] = useState<Theme>("claro");
   const [role, setRoleState] = useState<Role>(() => (real() ? ROLE_OF[papelReal()] : "Administrador"));
@@ -166,13 +167,16 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
     return () => window.removeEventListener("keydown", onKey);
   }, [navigate, toggleEmma]);
 
-  const patchTask = useCallback((id: string, patch: Partial<Task>, note?: string) => {
+  const patchTask = useCallback((id: string, pedido: Partial<Task>, note?: string) => {
+    const patch = semStatusAlheio(id, pedido);
     gravarTarefa(id, patch, patch.title ?? tasksRef.current.find((t) => t.id === id)?.title ?? "");
     setTasks((list) => {
       const next = list.map((t) => (t.id === id ? { ...t, ...patch, history: note ? [...t.history, { who: ME, text: note, when: "agora" }] : t.history } : t));
       return real() && patch.client !== undefined ? espalharCliente(next, id, patch.client) : next;
     });
   }, []);
+  // Depois de gravar um post, a tela mostra como ele ficou no banco.
+  useEffect(() => ouvirPosts((id, post) => setTasks((list) => list.map((t) => (t.id === id ? { ...t, post } : t)))), []);
   const addTask = (t: Partial<Task> & { title: string }) => {
     const id = `T-${nextId.current++}`;
     const task: Task = { id, client: "", status: "pendente", priority: "normal", start: TODAY, due: "", owners: [ME], list: "Máquina de Conteúdo", department: "Social e conteúdo", tags: [], description: "", recurrence: "Não repete", seconds: 0, format: "Imagem", channel: "Instagram", comments: [], history: [{ who: ME, text: "criou a tarefa", when: "agora" }], attachments: [], ...t };
