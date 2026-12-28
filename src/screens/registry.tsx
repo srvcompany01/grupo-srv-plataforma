@@ -10,6 +10,7 @@ import { AssignedScreen, AllTasksScreen, ChatActivityScreen, DraftsScreen, Mailb
 import { FolderScreen } from "./visoes";
 import { FormsScreen } from "./formularios";
 import { DesignGuide } from "./DesignGuide";
+import { EntryScreen } from "./entrada";
 import { EXTERNAL_SCREENS } from "./externas";
 import { HomeScreen } from "./home";
 import { ListaScreen } from "./lista";
@@ -17,7 +18,7 @@ import { PerformanceScreen } from "./performance";
 import { TarefaScreen } from "./tarefa";
 
 export const VIEWS: Record<string, ComponentType> = {
-  pasta: FolderScreen,
+  entrada: EntryScreen, pasta: FolderScreen,
   "caixa-de-entrada": MailboxScreen, respostas: RepliesScreen, "comentarios-atribuidos": AssignedScreen, "atividade-do-chat": ChatActivityScreen, rascunhos: DraftsScreen, "todas-as-tarefas": AllTasksScreen,
   home: HomeScreen, "minhas-tarefas": MyTasks, espaco: SpaceScreen, lista: ListaScreen, tarefa: TarefaScreen, chat: ChatScreen, agenda: AgendaScreen, reunioes: MeetingsScreen, time: TeamScreen,
   clientes: ClientsScreen, "pagina-do-cliente": ClientPage, "clientes-trabalhados": WorkedScreen, estrategia: StrategyScreen, agendamentos: ScheduleScreen, "caixa-de-videos": VideoInbox, "configuracoes-da-caixa": InboxSettings, "redes-sociais": SocialScreen, rede: NetworkScreen,
@@ -29,7 +30,7 @@ export const EXTERNAL: { id: string; name: string; view: ComponentType<{ param: 
 
 /** Texto do estado vazio de cada tela. */
 export const EMPTY_TEXT: Record<string, string> = {
-  pasta: "Crie uma lista nesta pasta.",
+  entrada: "Comece uma conversa com a Emma.", pasta: "Crie uma lista nesta pasta.",
   "caixa-de-entrada": "Nenhum aviso para você.", respostas: "Ninguém respondeu ainda.", "comentarios-atribuidos": "Nenhum comentário para resolver.", "atividade-do-chat": "Sem menções por enquanto.", rascunhos: "Nenhuma mensagem guardada.", "todas-as-tarefas": "Crie a primeira tarefa.",
   home: "Crie a primeira tarefa para ver suas prioridades.", "minhas-tarefas": "Nenhuma tarefa está com você.", espaco: "Crie uma pasta ou lista neste espaço.", lista: "Crie uma tarefa ou importe um CSV.", tarefa: "Escolha uma tarefa na lista.",
   chat: "Crie um canal ou comece uma conversa direta.", agenda: "Crie um evento ou conecte a Google Agenda.", reunioes: "Grave a primeira reunião para gerar a ata.", time: "Convide pessoas para a equipe.",

@@ -24,7 +24,7 @@ const Moldura = ({ children }: { children: React.ReactNode }) => <main className
 export function Client({ dominioDaBio }: { dominioDaBio?: string }) {
   const pathname = caminhoInterno(usePathname(), dominioDaBio);
   const router = useRouter();
-  const path = decodeURIComponent(pathname.replace(/^\//, "")) || "home";
+  const path = decodeURIComponent(pathname.replace(/^\//, "")) || "entrada";
   const link = doPortal(path);
   const publico = EXEMPLO ? null : doLinkPublico(path);
   // De onde vêm os dados desta tela: do link do cliente, da conta de quem entrou ou de lugar nenhum.
@@ -35,7 +35,7 @@ export function Client({ dominioDaBio }: { dominioDaBio?: string }) {
   const go = useCallback((p: string) => {
     const blog = enderecoDoBlog(p);
     if (blog) window.location.assign(blog);
-    else router.push(noEnderecoDoCliente(slug, p) ?? (p === "home" ? "/" : `/${p}`));
+    else router.push(noEnderecoDoCliente(slug, p) ?? (p === "entrada" ? "/" : `/${p}`));
   }, [router, slug]);
 
   // Outra pessoa pode entrar nesta mesma aba: nada do que foi carregado antes pode sobrar.

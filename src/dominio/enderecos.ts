@@ -5,7 +5,6 @@
 export const ENDERECOS_ANTIGOS: Record<string, string> = {
   '/login': '/entrar',
   '/login/nova-senha': '/nova-senha',
-  '/home': '/',
   '/inicio': '/minhas-tarefas',
   '/clientes/relatorio': '/clientes-trabalhados',
   '/redes': '/redes-sociais',

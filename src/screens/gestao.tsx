@@ -306,10 +306,10 @@ export function BoardsScreen() {
 
 const TOOLS = [["selecionar", "Selecionar e mover", MousePointer2], ["nota", "Nota adesiva", StickyNote], ["caixa", "Retângulo", Square], ["elipse", "Elipse", Circle], ["losango", "Losango", Diamond], ["triangulo", "Triângulo", Triangle], ["texto", "Texto", Type], ["linha", "Ligar dois itens", ArrowRight], ["traco", "Desenho livre", PenLine]] as const;
 const W = 140, H = 80;
-export function BoardEditor() {
+export function BoardEditor({ embedded }: { embedded?: { id: string; name: string } }) {
   const app = useApp();
-  const [first] = useState<BoardDoc>(() => BOARDS.find((b) => b.id === app.param)
-    ?? (app.param === "novo" || !BOARDS.length ? { id: `q${Date.now()}`, name: "Quadro sem título", client: "", updated: TODAY, items: [] } : BOARDS[0]));
+  const [first] = useState<BoardDoc>(() => BOARDS.find((b) => b.id === (embedded?.id ?? app.param))
+    ?? (embedded ? { ...embedded, client: "", updated: TODAY, items: [] } : app.param === "novo" || !BOARDS.length ? { id: `q${Date.now()}`, name: "Quadro sem título", client: "", updated: TODAY, items: [] } : BOARDS[0]));
   const [name, setName] = useState(first.name);
   const [client, setClient] = useState(first.client);
   const [items, setItems] = useState<Item[]>(first.items);
@@ -318,7 +318,7 @@ export function BoardEditor() {
   useEffect(() => {
     const changed = name !== first.name || client !== first.client || items !== first.items;
     const i = BOARDS.findIndex((b) => b.id === first.id);
-    if (i < 0 && !changed) return;
+    if (i < 0 && !changed && !embedded) return;
     const next = { id: first.id, name, client, updated: changed ? TODAY : first.updated, items };
     if (i >= 0) { if (BOARDS[i].name === name && BOARDS[i].client === client && BOARDS[i].items === items) return; BOARDS[i] = next; } else BOARDS.unshift(next);
     touch();
@@ -359,7 +359,7 @@ export function BoardEditor() {
   const center = (id?: number) => { const i = items.find((x) => x.id === id); return i ? { x: i.x + W / 2, y: i.y + H / 2 } : null; };
   return (
     <div className="flex flex-col gap-3">
-      <Toolbar><Input aria-label="Nome do quadro" value={name} onChange={(e) => setName(e.target.value)} className="!w-64 font-semibold" /><span className="w-52"><Select aria-label="Cliente do quadro" value={client} onChange={(e) => setClient(e.target.value)}><option value="">Interno</option>{CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></span><span className="text-xs text-faint">Salvo automaticamente</span><Button variant="ghost" className="ml-auto" onClick={() => app.navigate("quadros-brancos")}>Todos os quadros</Button><IconButton icon={Trash2} label="Excluir quadro" onClick={() => setDrop(true)} /></Toolbar>
+      <Toolbar><Input aria-label="Nome do quadro" value={name} onChange={(e) => setName(e.target.value)} className="!w-64 font-semibold" /><span className="w-52"><Select aria-label="Cliente do quadro" value={client} onChange={(e) => setClient(e.target.value)}><option value="">Interno</option>{CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></span><span className="text-xs text-faint">Salvo automaticamente</span>{embedded ? <Button variant="ghost" className="ml-auto" onClick={() => app.navigate("editor-de-quadro", first.id)}>Abrir em tela cheia</Button> : <><Button variant="ghost" className="ml-auto" onClick={() => app.navigate("quadros-brancos")}>Todos os quadros</Button><IconButton icon={Trash2} label="Excluir quadro" onClick={() => setDrop(true)} /></>}</Toolbar>
       <Confirm open={drop} title="Excluir quadro" text={`Excluir “${name}”? Não dá para desfazer.`} action="Excluir" onClose={() => setDrop(false)} onConfirm={() => { removeFrom(BOARDS, first.id); app.navigate("quadros-brancos"); }} />
       <div role="toolbar" aria-label="Ferramentas do quadro" className="flex flex-wrap items-center gap-1 rounded-xl border border-line bg-surface p-1">
         {TOOLS.map(([id, label, icon]) => <IconButton key={id} icon={icon} label={label} active={tool === id} aria-pressed={tool === id} onClick={() => { setTool(id); link.current = null; }} />)}

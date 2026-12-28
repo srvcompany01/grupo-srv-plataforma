@@ -20,15 +20,13 @@ export interface ListSetup { views: string[]; channel: boolean; fields: string[]
   /** Visualizações fixadas (abrem primeiro) e privadas (só quem criou vê). */
   pinned?: string[]; privateViews?: string[] }
 
-export const ALL_VIEWS = ["lista", "kanban", "calendario", "tabela", "galeria", "linha", "carga", "atividade", "painel", "documentos"];
-
 /** Lista nova: só a visualização Lista, sem canal. */
 export const newSetup = (): ListSetup => ({ views: ["lista"], channel: false, fields: [], favorite: false, messages: [], subMode: "recolhidas", open: [] });
 
-/** “Máquina de Conteúdo” já vem montada, como exemplo de lista configurada. */
+/** “Máquina de Conteúdo” vem com favorito e conversa de exemplo, mas também começa só com a Lista. */
 export const initialSetup = (): Record<string, ListSetup> => ({
   "Máquina de Conteúdo": {
-    views: [...ALL_VIEWS], channel: true, fields: [], favorite: true, subMode: "recolhidas", open: ["T-106"],
+    views: ["lista"], channel: false, fields: [], favorite: true, subMode: "recolhidas", open: ["T-106"],
     messages: [
       { who: "Carla Exemplo", text: "Pessoal, o calendário de janeiro já está na lista.", when: "ontem, 17:10" },
       { who: "Bruno Exemplo", text: "Vou gravar os vídeos na terça de manhã.", when: "hoje, 09:02" },

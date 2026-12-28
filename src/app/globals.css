@@ -32,10 +32,11 @@
   --ic-orange: #c94f06; --ic-amber: #946600; --ic-brown: #8d5524; --ic-green: #17804f; --ic-teal: #0b7f73;
   /* Fundos dos ícones: iguais nos dois temas, com o desenho em branco. */
   --tile-gray: #5d606b; --tile-blue: #1d66c9; --tile-indigo: #4f46d9; --tile-violet: #8b3fd1; --tile-pink: #d4286a; --tile-red: #c93434;
-  --tile-orange: #c94f06; --tile-amber: #946600; --tile-brown: #8d5524; --tile-green: #17804f; --tile-teal: #0b7f73;
+  --tile-orange: #c94f06; --tile-amber: #946600; --tile-brown: #8d5524; --tile-green: #17804f; --tile-teal: #0b7f73; --tile-black: #1f2026; --tile-yellow: #f5c518;
   color-scheme: light;
 }
 [data-theme="dark"] {
+  --tile-black: #4a4d59;
   --ic-gray: #9ba0ad; --ic-blue: #6ea8fe; --ic-indigo: #9d98ff; --ic-violet: #c792f5; --ic-pink: #ff7ab0; --ic-red: #ff8a80;
   --ic-orange: #ffa057; --ic-amber: #e8b93c; --ic-brown: #d49a6a; --ic-green: #55c995; --ic-teal: #4fd1c1;
   --bg: #101115;

@@ -28,18 +28,13 @@ import { StatusPicker, StatusRing } from "@/components/ui/status-ring";
 import type { SubMode } from "@/lib/lists";
 import { FieldIcon, FieldsPanel, FieldValue } from "./campos";
 
-const VIEWS = [
-  ["lista", "Lista", List, "blue", "Tarefas agrupadas em linhas"], ["kanban", "Kanban", Kanban, "indigo", "Cartões em colunas por status"], ["calendario", "Calendário", CalendarDays, "orange", "Por data de vencimento"],
-  ["tabela", "Tabela", Table2, "green", "Planilha com colunas"], ["galeria", "Galeria", Images, "pink", "Capas das peças"], ["linha", "Linha do tempo", GanttChart, "brown", "Início e fim de cada tarefa"],
-  ["carga", "Carga de trabalho", ChartColumn, "teal", "Capacidade da equipe"], ["atividade", "Atividade", History, "red", "O que mudou na lista"], ["painel", "Painel", LayoutDashboard, "violet", "Números e gráficos"],
-  ["documentos", "Documentos", FileText, "amber", "Textos e arquivos da lista"],
-] as const;
 type Filter = { q: string; status: string; priority: string; owner: string; group: string };
 const EMPTY: Filter = { q: "", status: "", priority: "", owner: "", group: "status" };
 const savedFilters = (): [string, Filter][] => [["Tudo", EMPTY], ["Minhas urgentes", { ...EMPTY, priority: "urgente", owner: ME }], ["Aguardando aprovação", { ...EMPTY, status: "aprovacao", group: "cliente" }]];
 const COLS = [["cliente", "Cliente"], ["status", "Status"], ["prioridade", "Prioridade"], ["vence", "Vencimento"], ["responsavel", "Responsável"], ["formato", "Formato"], ["departamento", "Departamento"]] as const;
 
 import { Crumbs, findList } from "./visoes";
+import { AddViewMenu, EXTRA, ExtraView, viewDef, ViewTemplates } from "./visualizacoes";
 
 const SUB_MODES: [SubMode, string][] = [["recolhidas", "Subtarefas recolhidas"], ["expandidas", "Subtarefas expandidas"], ["tarefas", "Ver subtarefas como tarefas"]];
 
@@ -177,7 +172,7 @@ function Gantt({ tasks }: { tasks: Task[] }) {
       <IconButton icon={ChevronLeft} label="Período anterior" onClick={() => setShift(shift - Math.round(span / 2))} />
       <Button size="sm" onClick={() => setShift(0)}>Hoje</Button>
       <IconButton icon={ChevronRight} label="Próximo período" onClick={() => setShift(shift + Math.round(span / 2))} />
-      <span className="w-36"><Select aria-label="Escala da linha do tempo" value={span} onChange={(e) => setSpan(Number(e.target.value))}><option value={14}>2 semanas</option><option value={28}>4 semanas</option><option value={84}>12 semanas</option></Select></span>
+      <span className="w-36"><Select aria-label="Escala do Gantt" value={span} onChange={(e) => setSpan(Number(e.target.value))}><option value={14}>2 semanas</option><option value={28}>4 semanas</option><option value={84}>12 semanas</option></Select></span>
       <span className="text-muted">{dm(from)} a {dm(addDays(from, span - 1))}</span>
     </div>
     <div className="overflow-x-auto rounded-xl border border-line bg-surface">
@@ -242,9 +237,13 @@ export function ListaScreen() {
   const app = useApp();
   const toast = useToast();
   const lists = app.spaces.flatMap((s) => s.folders.flatMap((f) => f.lists));
-  const list = lists.includes(app.param) ? app.param : lists.includes("Máquina de Conteúdo") ? "Máquina de Conteúdo" : lists[0];
+  // O endereço pode pedir uma visualização: “lista|planilha”.
+  const [wanted, wantedView] = app.param.split("|");
+  const list = lists.includes(wanted) ? wanted : lists.includes("Máquina de Conteúdo") ? "Máquina de Conteúdo" : lists[0];
   const setup = app.setupOf(list);
-  const [view, setView] = useState(() => setup.pinned?.[0] ?? "lista");
+  const [view, setView] = useState(() => wantedView ?? setup.pinned?.[0] ?? "lista");
+  useEffect(() => { if (wantedView) setView(wantedView); }, [app.param]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [templates, setTemplates] = useState(false);
   const [f, setF] = useState<Filter>(EMPTY);
   const [saved, setSaved] = useStored("filtrosSalvos", savedFilters());
   const [naming, setNaming] = useState<{ old?: string } | null>(null);
@@ -298,13 +297,21 @@ export function ListaScreen() {
   const chooseMode = (m: SubMode) => { app.setSetup(list, { subMode: m, open: [] }); setSel([]); };
   const subMenu = (close: () => void) => SUB_MODES.map(([m, n]) => <MenuItem key={m} checked={setup.subMode === m} onSelect={() => { close(); chooseMode(m); }}>{n}</MenuItem>);
   const pinned = setup.pinned ?? [], hidden = setup.privateViews ?? [];
-  // Visualização privada só aparece para quem criou; fixada vem primeiro.
-  const views = VIEWS.filter(([id]) => setup.views.includes(id) && (app.role === "Administrador" || !hidden.includes(id)))
-    .sort((a, b) => Number(pinned.includes(b[0])) - Number(pinned.includes(a[0])));
-  const tabs = [...(setup.channel ? [{ id: "canal", name: "Canal", icon: Hash, color: "pink" as const }] : []), ...views.map(([id, name, icon, color]) => ({ id, name, icon, color, mark: <>{pinned.includes(id) ? <Pin size={12} aria-label="fixada" /> : null}{hidden.includes(id) ? <Lock size={12} aria-label="privada" /> : null}</> }))];
-  const current = view === "canal" ? (setup.channel ? "canal" : "lista") : views.some(([id]) => id === view) ? view : "lista";
-  const missing = VIEWS.filter(([id]) => !setup.views.includes(id));
-  const data = current !== "documentos" && current !== "atividade" && current !== "canal";
+  // Na ordem em que foram adicionadas; a privada só aparece para quem criou e a fixada vem primeiro.
+  const views = setup.views.map(viewDef).filter((d) => !!d).filter((d) => app.role === "Administrador" || !hidden.includes(d.id))
+    .sort((a, b) => Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)));
+  const tabs = [...(setup.channel ? [{ id: "canal", name: "Canal", icon: Hash, color: "pink" as const }] : []), ...views.map(({ id, name, icon, color }) => ({ id, name, icon, color, mark: <>{pinned.includes(id) ? <Pin size={12} aria-label="fixada" /> : null}{hidden.includes(id) ? <Lock size={12} aria-label="privada" /> : null}</> }))];
+  const current = view === "canal" ? (setup.channel ? "canal" : "lista") : views.some((d) => d.id === view) ? view : "lista";
+  const data = !["documentos", "atividade", "canal", "whiteboard", "planilha", "formulario", "inserir", "colecao", "arquivos"].includes(current);
+  const addViews = (add: string[], o: { priv: boolean; pin: boolean } = { priv: false, pin: false }) => {
+    const fresh = add.filter((id) => !setup.views.includes(id));
+    app.setSetup(list, {
+      views: [...setup.views, ...fresh],
+      privateViews: o.priv ? [...new Set([...hidden, ...add.filter((id) => id !== "lista")])] : hidden,
+      pinned: o.pin ? [...new Set([...pinned, ...add])] : pinned,
+    });
+    setView(add[0]);
+  };
   const where = findList(app.spaces, list);
   const groupName: Record<string, string> = { status: "Status", prioridade: "Prioridade", responsavel: "Responsável", cliente: "Cliente", "": "Sem agrupamento" };
   const create = () => app.addTask({ title: "Nova tarefa", list, client: app.client === "all" ? "" : app.client });
@@ -338,16 +345,7 @@ export function ListaScreen() {
         <div className="flex items-center gap-1 border-b border-line">
           {setup.channel ? null : <Button size="sm" variant="ghost" className="mr-1 shrink-0 !border-line" onClick={() => { app.setSetup(list, { channel: true }); setView("canal"); toast("Canal criado para esta lista."); }}>Adicionar canal</Button>}
           <div className="min-w-0"><Tabs bare label="Visualizações" value={current} onChange={setView} items={tabs} /></div>
-          {missing.length ? (
-            <Popover label="Adicionar visualização" role="menu" align="end" className="w-72" trigger={(p) => <Button {...p} size="sm" variant="ghost" icon={Plus} aria-label="Adicionar visualização" className="shrink-0"><span className="max-sm:sr-only">Visualização</span></Button>}>
-              {(close) => <><MenuLabel>Adicionar visualização</MenuLabel>{missing.map(([id, name, Icon, color, hint]) => (
-                <button key={id} type="button" role="menuitem" onClick={() => { close(); app.setSetup(list, { views: [...setup.views, id] }); setView(id); }} className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 text-left hover:bg-hover focus-visible:-outline-offset-2">
-                  <IconTile icon={Icon} color={color} size={28} />
-                  <span className="min-w-0"><span className="block font-medium">{name}</span><span className="block truncate text-xs text-faint">{hint}</span></span>
-                </button>
-              ))}</>}
-            </Popover>
-          ) : null}
+          <AddViewMenu added={[...setup.views, "lista"]} onAdd={addViews} onTemplates={() => setTemplates(true)} />
         </div>
       </div>
 
@@ -433,7 +431,8 @@ export function ListaScreen() {
       {current === "kanban" ? <Board columns={statuses.map((s) => ({ id: s.id, label: s.name, name: <StatusPill status={s.id} list={list} /> }))} items={tasks} colOf={(t) => t.status} onMove={(id, s) => app.patchTask(id, { status: s as StatusId }, `moveu para ${statusName(s)}`)} onAdd={(s) => app.addTask({ title: "Nova tarefa", list, status: s as StatusId })} render={(t) => <Card_ t={t} />} /> : null}
       {current === "calendario" ? <Calendar mode={mode} items={tasks.filter((t) => t.due).map((t) => ({ id: t.id, date: t.due, title: t.title, color: clientOf(t.client)?.color, onClick: () => app.openTask(t.id) }))} /> : null}
       {current === "galeria" ? <Grid min="14rem">{tasks.map((t) => <GalleryCard key={t.id} task={t} />)}</Grid> : null}
-      {current === "linha" ? <Gantt tasks={tasks} /> : null}
+      {current === "gantt" ? <Gantt tasks={tasks} /> : null}
+      {EXTRA.includes(current) ? <ExtraView id={current} list={list} tasks={tasks} /> : null}
       {current === "carga" ? (
         <Grid min="18rem">{PEOPLE.map((p) => {
           const mine = tasks.filter((t) => t.owners.includes(p) && t.status !== "publicado");
@@ -464,6 +463,7 @@ export function ListaScreen() {
         </div>
       ) : null}
       {current === "documentos" ? <ListDocs list={list} /> : null}
+      <ViewTemplates open={templates} onClose={() => setTemplates(false)} views={setup.views} onApply={(ids) => addViews(ids)} />
 
       {current === "canal" ? <Channel list={list} /> : null}
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, ChartColumn, ChartNoAxesCombined, ClipboardCheck, Clock, FileText, FolderKanban, Grip, House, Keyboard, MessagesSquare, Orbit, Settings, Sparkles, Signature, Trophy, UserPlus, Users, Video, type LucideIcon } from "lucide-react";
+import { Calendar, ChartColumn, ChartNoAxesCombined, ClipboardCheck, Clock, FileText, FolderKanban, Grip, House, Keyboard, MessagesSquare, Orbit, Settings, Sparkles, Signature, SquarePen, Trophy, UserPlus, Users, Video, type LucideIcon } from "lucide-react";
 import { Fragment } from "react";
 import { MODULES, type ModuleId } from "@/lib/screens";
 import { TODAY } from "@/lib/example";
@@ -11,6 +11,7 @@ type Entry = { name: string; icon: LucideIcon; screens?: string[]; module?: Modu
 
 /** Ordem da barra: módulos e atalhos diretos para as telas mais usadas. */
 const ENTRIES: Entry[] = [
+  { name: "Entrada", icon: SquarePen, screens: ["entrada"] },
   { name: "Início", icon: House, module: "dia" },
   { name: "Espaços", icon: Orbit, screens: ["espaco"] },
   { name: "Chat", icon: MessagesSquare, screens: ["chat"] },

@@ -35,6 +35,7 @@ const group = (module: ModuleId, rows: Row[]): Screen[] =>
 
 export const SCREENS: Screen[] = [
   ...group("dia", [
+    [52, "entrada", "Entrada", Sparkles, "Perguntar à Emma, retomar conversas e criar tarefas, listas e documentos.", 1],
     [1, "home", "Home", Home, "Prioridades, agenda de hoje, resultado do mês e clientes que precisam de atenção.", 2],
     [2, "minhas-tarefas", "Minhas tarefas", CheckSquare, "Em atraso, hoje, próximos 7 dias, depois e sem vencimento."],
     [3, "espaco", "Espaço", LayoutGrid, "Tarefas, pastas, listas e membros do espaço."],

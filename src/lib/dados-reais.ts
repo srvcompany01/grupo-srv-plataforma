@@ -156,6 +156,8 @@ const SEM_TIPO: FieldKind[] = ["rollup", "aggregate"];
 const VALOR_LOCAL: FieldKind[] = ["files", "relation", "tasks", "rollup", "aggregate", "formula", "button", "progressAuto"];
 const VISAO: Record<string, string> = { cronograma: "linha" };
 const visaoBanco = (v: string) => (v === "linha" ? "cronograma" : v);
+/** Tipos que o banco aceita guardar (veja list_views.kind). Os outros valem só até recarregar. */
+const VISOES_GRAVAVEIS = new Set(["lista", "kanban", "calendario", "tabela", "galeria", "linha", "carga", "atividade", "painel", "documentos"]);
 
 function valorParaTela(kind: FieldKind, v: Json, nomes: Map<string, string>): string {
   if (v == null) return "";
@@ -380,6 +382,7 @@ export function gravarTarefaNova(t: Task): void {
   tarefas.set(t.id, ref);
   if (t.parent) soltar(`tarefa:${t.parent}`);
   if (t.checklist?.length) semLigacao("Checklist");
+  if (t.attachments.length) semLigacao("Arquivo na tarefa");
   void gravar(`“${t.title}”`, async () => {
     if (!lista?.id) return { erro: "a lista desta tarefa não está gravada." };
     if (t.parent && !pai?.id) return { erro: "a tarefa principal não está gravada." };
@@ -466,6 +469,7 @@ export function gravarSetup(nome: string, antes: ListSetup, patch: Partial<ListS
   const depois = { ...antes, ...patch };
   if (patch.views) {
     for (const v of patch.views.filter((x) => !antes.views.includes(x))) {
+      if (!VISOES_GRAVAVEIS.has(v)) { semLigacao("Este tipo de visualização"); continue; }
       const ref: Ref = {};
       visoes.set(chave(v), [ref]);
       void gravar("Visualização", async () => {

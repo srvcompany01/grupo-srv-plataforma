@@ -82,7 +82,7 @@ export function SpaceScreen() {
 
 type Msg = { id: number; who: string; text: string; when: string; replies: { who: string; text: string }[] };
 const CHANNELS = ["geral", "conteudo", "trafego", "comercial"];
-const SEED: Record<string, Msg[]> = {
+export const CHAT_SEED: Record<string, Msg[]> = {
   geral: [{ id: 1, who: "Bruno Exemplo", text: "Bom plantão, pessoal. O post de boas festas sai às 10h.", when: "08:12", replies: [{ who: "Carla Exemplo", text: "Fechado, já está na fila." }] }, { id: 2, who: "Carla Exemplo", text: "@Ana Exemplo o carrossel da Móveis Horizonte está esperando o cliente.", when: "09:40", replies: [] }],
   conteudo: [{ id: 3, who: "Diego Exemplo", text: "Subi as fotos novas na caixa de entrada.", when: "ontem", replies: [] }],
 };
@@ -106,7 +106,7 @@ function Composer({ label, onSend }: { label: string; onSend: (t: string) => voi
 
 export function ChatScreen() {
   const [room, setRoom] = useState("geral");
-  const [data, setData] = useStored("chat", SEED);
+  const [data, setData] = useStored("chat", CHAT_SEED);
   const [channels, setChannels] = useStored("canais", CHANNELS);
   const [newChannel, setNewChannel] = useState(false);
   const [dropChannel, setDropChannel] = useState(false);

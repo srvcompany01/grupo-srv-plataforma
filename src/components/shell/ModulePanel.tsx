@@ -58,7 +58,7 @@ function Favorites({ onGo }: { onGo?: () => void }) {
       <h3><button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-7 items-center gap-1 rounded-md px-2 text-xs font-semibold text-muted hover:bg-hover">Favoritos<ChevronRight size={12} aria-hidden className={cn(open && "rotate-90")} /></button></h3>
       {open ? (
         <ul>
-          {app.favorites.map((l) => <Item key={l} icon={CircleStop} name={l} count={open_(l)} on={app.screen === "lista" && (app.param || "Máquina de Conteúdo") === l} onClick={() => { app.navigate("lista", l); onGo?.(); }} />)}
+          {app.favorites.map((l) => <Item key={l} icon={CircleStop} name={l} count={open_(l)} on={app.screen === "lista" && (app.param.split("|")[0] || "Máquina de Conteúdo") === l} onClick={() => { app.navigate("lista", l); onGo?.(); }} />)}
           {pinned.map((s) => <ScreenRow key={s.id} screen={s} onGo={onGo} />)}
         </ul>
       ) : null}
@@ -79,7 +79,7 @@ function Spaces({ onGo }: { onGo?: () => void }) {
   const [folders, setFolders] = useState<Record<string, boolean>>({});
   const go = (id: string, p?: string) => { app.navigate(id, p); onGo?.(); };
   const plus = (label: string) => <button type="button" aria-label={label} title={label} onClick={() => go("espacos")} className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink max-md:size-10"><Plus size={16} aria-hidden /></button>;
-  const currentList = app.screen === "lista" ? app.param || "Máquina de Conteúdo" : "";
+  const currentList = app.screen === "lista" ? app.param.split("|")[0] || "Máquina de Conteúdo" : "";
   return (
     <div className="mt-3">
       <div className="flex items-center justify-between"><h3 className="px-2 text-xs font-semibold text-muted">Espaços</h3>{plus("Novo espaço")}</div>

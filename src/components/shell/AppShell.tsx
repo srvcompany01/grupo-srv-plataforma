@@ -1,7 +1,8 @@
 "use client";
 
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Plus, Sparkles, X } from "lucide-react";
 import { linkAberto } from "@/lib/dados-publicos";
+import { FileDrop } from "../blocks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CLIENTS, PEOPLE, SPACES, SUBTASKS, TASKS, TODAY, type Space, type Task } from "@/lib/example";
 import { ME } from "@/lib/profile";
@@ -22,7 +23,9 @@ import { EmptyState, ErrorState, LoadingRows, NoPermission } from "../ui/states"
 import { ToastProvider, useToast } from "../ui/toast";
 import { AppContext, type AppState, type Role, type Theme } from "./app-context";
 import { CommandPalette } from "./CommandPalette";
-import { Emma, type Message } from "./Emma";
+import { Emma } from "./Emma";
+import { fillTask } from "../emma/brain";
+import type { FileRef } from "@/lib/files";
 import { ModulePanel } from "./ModulePanel";
 import { Workspace } from "./Workspace";
 import { BottomBar, Rail } from "./Rail";
@@ -39,25 +42,45 @@ const SHORTCUTS: [string[], string][] = [
 const SETTINGS = ["usuarios", "espacos", "campos-personalizados", "campos-de-cliente", "integracoes", "armazenamento", "custos-e-usos", "personalizacao"];
 const GO: Record<string, string> = { h: "home", m: "minhas-tarefas", c: "clientes", a: "agenda" };
 
-function CreateTask({ open, onClose, client, onCreate, lists }: { open: boolean; onClose: () => void; client: string; lists: string[]; onCreate: (t: Partial<Task> & { title: string }) => string }) {
+function CreateTask({ open, onClose, client, onCreate, lists, statusesOf, app }: { open: boolean; onClose: () => void; client: string; lists: string[]; onCreate: (t: Partial<Task> & { title: string }) => string; statusesOf: AppState["statusesOf"]; app: AppState }) {
   const toast = useToast();
   const [templates] = useStored("modelos", seedTemplates);
   const [v, setV] = useState({ title: "", client: "", priority: "normal", due: "", list: "", owner: ME, description: "", template: "" });
   const [tried, setTried] = useState(false);
-  useEffect(() => { if (open) { setV({ title: "", client: client === "all" ? "" : client, priority: "normal", due: "", list: lists.includes("Máquina de Conteúdo") ? "Máquina de Conteúdo" : lists[0] ?? "", owner: ME, description: "", template: "" }); setTried(false); } }, [open, client]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [status, setStatus] = useState("");
+  const [subs, setSubs] = useState<string[]>([]);
+  const [sub, setSub] = useState("");
+  const [files, setFiles] = useState<FileRef[]>([]);
+  const [ask, setAsk] = useState("");
+  const [asking, setAsking] = useState(false);
+  const fill = async () => {
+    if (!ask.trim() || asking) return;
+    setAsking(true);
+    const r = await fillTask(app, ask);
+    setAsking(false);
+    setV((c) => ({ ...c, title: r.title ?? c.title, description: r.description || c.description, client: r.client ?? c.client, list: r.list ?? c.list, owner: r.owner ?? c.owner, priority: r.priority ?? c.priority, due: r.due || c.due }));
+    if (r.subtasks?.length) setSubs(r.subtasks);
+    toast("A Emma preencheu a tarefa. Confira antes de criar.");
+  };
+  const addSub = () => { if (sub.trim()) { setSubs((l) => [...l, sub.trim()]); setSub(""); } };
+  useEffect(() => { if (open) { setStatus(""); setSubs([]); setSub(""); setFiles([]); setAsk(""); setAsking(false); setV({ title: "", client: client === "all" ? "" : client, priority: "normal", due: "", list: lists.includes("Máquina de Conteúdo") ? "Máquina de Conteúdo" : lists[0] ?? "", owner: ME, description: "", template: "" }); setTried(false); } }, [open, client]); // eslint-disable-line react-hooks/exhaustive-deps
   const useTemplate = (id: string) => { const t = templates.find((x) => x.id === id); setV((c) => ({ ...c, template: id, ...(t ? { title: c.title || t.title, description: t.description, priority: t.priority } : {}) })); };
   const submit = () => {
     if (!v.title.trim()) { setTried(true); return; }
     const t = templates.find((x) => x.id === v.template);
     const base = { client: v.client, priority: v.priority as Task["priority"], due: v.due, list: v.list, owners: [v.owner] };
-    const id = onCreate({ ...base, title: v.title.trim(), description: v.description, checklist: t?.checklist.map((title, i) => ({ id: `ck${Date.now()}${i}`, title, done: false })) });
-    t?.subtasks.forEach((title) => onCreate({ ...base, title, parent: id }));
+    const id = onCreate({ ...base, ...(status ? { status } : {}), title: v.title.trim(), description: v.description, attachments: files, checklist: t?.checklist.map((title, i) => ({ id: `ck${Date.now()}${i}`, title, done: false })) });
+    [...(t?.subtasks ?? []), ...subs, ...(sub.trim() ? [sub.trim()] : [])].forEach((title) => onCreate({ ...base, title, parent: id }));
     onClose();
     toast(`${real() ? "Tarefa criada" : "Tarefa de exemplo criada"}: ${v.title.trim()}.`);
   };
   return (
     <Dialog open={open} onClose={onClose} title="Nova tarefa" footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={submit}>Criar tarefa</Button></>}>
       <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="flex flex-col gap-3">
+        <div className="flex items-end gap-2 rounded-xl bg-tint p-2.5">
+          <div className="min-w-0 flex-1"><Field label="Descreva e a Emma preenche">{(p) => <Input {...p} placeholder="Ex.: carrossel da Móveis Horizonte para sexta, urgente" value={ask} onChange={(e) => setAsk(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void fill(); } }} />}</Field></div>
+          <Button icon={Sparkles} loading={asking} disabled={!ask.trim()} onClick={() => void fill()}>Preencher</Button>
+        </div>
         <Field label="Modelo">{(p) => <Select {...p} value={v.template} onChange={(e) => useTemplate(e.target.value)}><option value="">Sem modelo</option>{templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>}</Field>
         <Field label="Título" error={tried && !v.title.trim() ? "Dê um título à tarefa." : undefined}>{(p) => <Input {...p} autoFocus value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} />}</Field>
         <div className="grid grid-cols-2 gap-3">
@@ -66,8 +89,16 @@ function CreateTask({ open, onClose, client, onCreate, lists }: { open: boolean;
           <Field label="Responsável">{(p) => <Select {...p} value={v.owner} onChange={(e) => setV({ ...v, owner: e.target.value })}>{PEOPLE.map((x) => <option key={x}>{x}</option>)}</Select>}</Field>
           <Field label="Prioridade">{(p) => <Select {...p} value={v.priority} onChange={(e) => setV({ ...v, priority: e.target.value })}><option value="urgente">Urgente</option><option value="alta">Alta</option><option value="normal">Normal</option><option value="baixa">Baixa</option></Select>}</Field>
           <Field label="Vencimento">{(p) => <Input {...p} type="date" value={v.due} onChange={(e) => setV({ ...v, due: e.target.value })} />}</Field>
+          <Field label="Status">{(p) => <Select {...p} value={status || statusesOf(v.list)[0]?.id} onChange={(e) => setStatus(e.target.value)}>{statusesOf(v.list).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>}</Field>
         </div>
         <Field label="Descrição">{(p) => <Textarea {...p} rows={4} value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} />}</Field>
+        <div>
+          <p className="mb-1 text-sm font-medium">Subtarefas</p>
+          {subs.length ? <ul className="mb-1.5 divide-y divide-line rounded-lg border border-line">{subs.map((s, i) => <li key={`${s}${i}`} className="flex items-center gap-2 pl-3"><span className="min-w-0 flex-1 truncate">{s}</span><IconButton icon={X} label={`Tirar subtarefa ${s}`} size={14} onClick={() => setSubs((l) => l.filter((_, j) => j !== i))} /></li>)}</ul> : null}
+          <div className="flex gap-2"><Input aria-label="Nova subtarefa" placeholder="Escreva e toque em Adicionar" value={sub} onChange={(e) => setSub(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSub(); } }} /><Button icon={Plus} disabled={!sub.trim()} onClick={addSub}>Adicionar</Button></div>
+        </div>
+        <FileDrop label="Anexar arquivos" onFiles={(f) => setFiles((l) => [...l, ...f])} />
+        {files.length ? <ul className="divide-y divide-line rounded-lg border border-line">{files.map((f, i) => <li key={`${f.name}${i}`} className="flex items-center gap-2 pl-3"><span className="min-w-0 flex-1 truncate">{f.name}</span><span className="text-xs text-muted">{f.size}</span><IconButton icon={X} label={`Tirar arquivo ${f.name}`} size={14} onClick={() => setFiles((l) => l.filter((_, j) => j !== i))} /></li>)}</ul> : null}
         <button type="submit" className="sr-only" tabIndex={-1}>Criar tarefa</button>
       </form>
     </Dialog>
@@ -112,7 +143,6 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
   const [help, setHelp] = useState(false);
   const [create, setCreate] = useState(false);
   const [emma, setEmma] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([{ from: "emma", text: "Oi! Sou a Emma. Posso resumir tarefas, clientes e resultados." }]);
   const [tasks, setTasks] = useState<Task[]>(() => [...TASKS, ...SUBTASKS]);
   const [statuses, setStatuses] = useState<StatusDef[]>(DEFAULT_STATUSES);
   const [statusOpen, setStatusOpen] = useState<{ list?: string } | null>(null);
@@ -284,18 +314,18 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
                 <main ref={main} id="conteudo" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto focus-visible:-outline-offset-2">
                   <div className="flex items-center gap-2 px-3 pt-3 md:px-5">
                     <IconButton icon={panel ? PanelLeftClose : PanelLeftOpen} label={panel ? "Ocultar painel lateral" : "Mostrar painel lateral"} onClick={() => setPanel(!panel)} className="-ml-1 max-md:hidden" />
-                    <h1 className={current.id === "lista" ? "sr-only" : "min-w-0 flex-1 text-xl font-semibold leading-tight"}>{current.name}</h1>
+                    {current.id === "entrada" ? null : <h1 className={current.id === "lista" ? "sr-only" : "min-w-0 flex-1 text-xl font-semibold leading-tight"}>{current.name}</h1>}
                     <label className="no-print ml-auto flex shrink-0 items-center gap-1.5 text-xs text-faint"><span className="max-sm:sr-only">Estado da tela (demonstração)</span>
                       <select value={viewState} onChange={(e) => setViewState(e.target.value)} className="h-7 rounded-md border border-line bg-surface px-1 text-muted max-md:h-9">
                         <option value="normal">Normal</option><option value="carregando">Carregando</option><option value="vazio">Vazio</option><option value="erro">Erro</option><option value="permissao">Sem permissão</option>
                       </select>
                     </label>
                   </div>
-                  <div className="p-3 md:px-5">
+                  <div className={current.id === "entrada" ? "flex min-h-[calc(100%-2.5rem)] flex-col px-3 pt-1 md:px-5" : "p-3 md:px-5"}>
                     {body}
                   </div>
                 </main>
-                {emma ? <Emma messages={messages} setMessages={setMessages} onClose={() => setEmma(false)} /> : null}
+                {emma ? <Emma onClose={() => setEmma(false)} /> : null}
               </div>
             </div>
           </div>
@@ -308,7 +338,7 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
         <StatusConfig open={!!statusOpen} list={statusOpen?.list} onClose={() => setStatusOpen(null)} />
         <NewListDialog target={listIn} onClose={() => setListIn(null)} />
         <CommandPalette open={search} onClose={() => setSearch(false)} />
-        <CreateTask open={create} onClose={() => setCreate(false)} client={client} onCreate={addTask} lists={spaces.flatMap((s) => s.folders.flatMap((f) => f.lists))} />
+        <CreateTask open={create} onClose={() => setCreate(false)} client={client} onCreate={addTask} lists={spaces.flatMap((s) => s.folders.flatMap((f) => f.lists))} statusesOf={state.statusesOf} app={state} />
         <Dialog open={windowOpen} onClose={() => setWindowOpen(false)} title="Tarefa" variant="task"><TaskWindow id={taskId} /></Dialog>
         <Dialog open={help} onClose={() => setHelp(false)} title="Atalhos de teclado">
           <dl className="flex flex-col divide-y divide-line">
