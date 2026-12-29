@@ -16,7 +16,7 @@ import { CampoPergunta, FormularioPublico, Midias } from '@/app/f/[token]/Formul
 import { EditorMidias } from './EditorMidias'
 import { BlocoQualificacao, BlocosRecursos, modeloQualificacao } from './EditorRecursos'
 import { Incompletos } from './Incompletos'
-import { respostasFormularioAcao, salvarFormularioAcao } from '@/acoes/config/formularios'
+import { respostasFormularioAcao, salvarFormularioAcao } from './acoes'
 import s from './estudio.module.css'
 
 const nomeTipo = (c: CampoFormulario) => CATALOGO_PERGUNTAS.find((t) => t.tipo === (c.tipo ?? (c.key === 'description' ? 'long_text' : 'text')))?.nome ?? 'Resposta curta'

@@ -2,7 +2,7 @@
 
 import { Check, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useState, useTransition } from 'react'
-import { comentarAcao, excluirComentarioAcao, listarComentariosAcao, resolverComentarioAcao } from '@/acoes/documentos'
+import { comentarAcao, excluirComentarioAcao, listarComentariosAcao, resolverComentarioAcao } from '@/app/(app)/documentos/acoes'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { botaoPrimario, campo } from '@/lib/ui'
 

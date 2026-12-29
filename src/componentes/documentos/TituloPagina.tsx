@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { atualizarPaginaAcao } from '@/acoes/documentos'
+import { atualizarPaginaAcao } from '@/app/(app)/documentos/acoes'
 import { avisar } from '@/componentes/tarefas/avisar'
 
 /** Título da página: salva ao sair do campo. */

@@ -25,23 +25,17 @@ export default async function PaginaDocumentos({ searchParams }: PageProps<'/doc
   const busca = textoParam(sp.busca).slice(0, 100)
   const sb = await criarClienteServidor()
   const [todos, clientes] = await Promise.all([listarDocumentos(sb), listarClientes(sb)])
-  // O cliente vem da caixa seletora do topo (?cliente=).
-  const cliente = textoParam(sp.cliente)
-  const docs = filtrarDocumentos(todos, aba, eu.id, busca).filter((d) => !cliente || !d.clienteId || d.clienteId === cliente)
-  const href = (a: string) => {
-    const q = new URLSearchParams({ ...(a === 'todos' ? {} : { aba: a }), ...(busca && a === aba ? { busca } : {}), ...(cliente ? { cliente } : {}) })
-    return q.size ? `/documentos?${q}` : '/documentos'
-  }
+  const docs = filtrarDocumentos(todos, aba, eu.id, busca)
+  const href = (a: string) => (a === 'todos' ? '/documentos' : `/documentos?aba=${a}`) + (busca && a === aba ? `${a === 'todos' ? '?' : '&'}busca=${encodeURIComponent(busca)}` : '')
 
   return (
     <div className="page-shell">
       <CabecalhoPagina assunto="Conhecimento" titulo="Documentos">
           <form className="flex" action="/documentos">
             {aba !== 'todos' && <input type="hidden" name="aba" value={aba} />}
-            {cliente && <input type="hidden" name="cliente" value={cliente} />}
             <input name="busca" defaultValue={busca} placeholder="Buscar documento, lista ou cliente…" className="campo w-64" />
           </form>
-          <NovoDocumentoDialog key={sp.novo === '1' ? 'novo' : 'lista'} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} clienteInicial={cliente || null} abertoInicial={sp.novo === '1'} />
+          <NovoDocumentoDialog clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} />
       </CabecalhoPagina>
       <nav className="abas" aria-label="Filtro de documentos">
         {ABAS_DOCUMENTOS.map((a) => (

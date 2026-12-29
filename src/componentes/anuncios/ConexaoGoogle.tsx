@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
-import { desconectarGoogleAgenciaAcao } from '@/acoes/anuncios'
+import { desconectarGoogleAgenciaAcao } from '@/app/(app)/anuncios/acoes'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { botaoFantasma, botaoPrimario } from '@/lib/ui'

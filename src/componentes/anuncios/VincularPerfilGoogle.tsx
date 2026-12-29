@@ -3,7 +3,7 @@
 import { MapPin } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { perfisGoogleAcao, vincularPerfilGoogleAcao } from '@/acoes/clientes'
+import { perfisGoogleAcao, vincularPerfilGoogleAcao } from '@/app/(app)/clientes/acoes'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { botaoFantasma, botaoPrimario, botaoSecundario, campo } from '@/lib/ui'
 

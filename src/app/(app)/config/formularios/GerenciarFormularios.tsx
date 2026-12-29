@@ -8,7 +8,7 @@ import { Button } from '@/componentes/ui/button'
 import { Input } from '@/componentes/ui/input'
 import { Interruptor } from '@/componentes/ui/interruptor'
 import type { DadosFormularios, Formulario } from '@/servicos/formularios'
-import { alternarFormularioAcao, arquivarFormularioAcao, duplicarFormularioAcao } from '@/acoes/config/formularios'
+import { alternarFormularioAcao, arquivarFormularioAcao, duplicarFormularioAcao } from './acoes'
 import s from './formularios.module.css'
 import { EstudioFormulario } from './EstudioFormulario'
 

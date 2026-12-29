@@ -3,7 +3,7 @@
 import { Globe, Lock, Share2, Users } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { definirAcessoAcao } from '@/acoes/documentos'
+import { definirAcessoAcao } from '@/app/(app)/documentos/acoes'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/componentes/ui/dialog'
 import { resumoAcesso, type PessoaDocumento, type ResumoDocumento, type Visibilidade } from '@/dominio/documentos'

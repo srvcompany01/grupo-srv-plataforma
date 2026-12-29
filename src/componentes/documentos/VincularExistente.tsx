@@ -3,13 +3,13 @@
 import { Link2, Unlink } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { desvincularListaAcao, vincularListaAcao } from '@/acoes/documentos'
+import { desvincularListaAcao, vincularListaAcao } from '@/app/(app)/documentos/acoes'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/componentes/ui/popover'
 import { botaoSecundario, campo } from '@/lib/ui'
 
 /** Vincula a esta lista um documento que já existe. */
-export function VincularExistente({ listaId, candidatos, aoMudar }: { listaId: string; candidatos: { id: string; titulo: string; donoNome: string }[]; aoMudar?: () => void }) {
+export function VincularExistente({ listaId, candidatos }: { listaId: string; candidatos: { id: string; titulo: string; donoNome: string }[] }) {
   const router = useRouter()
   const [aberto, setAberto] = useState(false)
   const [busca, setBusca] = useState('')
@@ -22,7 +22,7 @@ export function VincularExistente({ listaId, candidatos, aoMudar }: { listaId: s
         <input className={campo} autoFocus value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar documento…" />
         <div className="max-h-56 overflow-y-auto">
           {opcoes.map((c) => (
-            <button key={c.id} type="button" onClick={() => iniciar(async () => { if (avisar(await vincularListaAcao(c.id, listaId), true)) { setAberto(false); router.refresh(); aoMudar?.() } })} className="flex w-full flex-col rounded-md px-2 py-1 text-left hover:bg-hover">
+            <button key={c.id} type="button" onClick={() => iniciar(async () => { if (avisar(await vincularListaAcao(c.id, listaId), true)) { setAberto(false); router.refresh() } })} className="flex w-full flex-col rounded-md px-2 py-1 text-left hover:bg-hover">
               <span className="truncate text-rotulo text-texto">{c.titulo}</span>
               <span className="text-legenda text-texto-3">{c.donoNome}</span>
             </button>
@@ -35,11 +35,11 @@ export function VincularExistente({ listaId, candidatos, aoMudar }: { listaId: s
 }
 
 /** Tira o documento desta lista (ele não é apagado). */
-export function DesvincularDocumento({ listaId, documentoId, aoMudar }: { listaId: string; documentoId: string; aoMudar?: () => void }) {
+export function DesvincularDocumento({ listaId, documentoId }: { listaId: string; documentoId: string }) {
   const router = useRouter()
   const [, iniciar] = useTransition()
   return (
-    <button type="button" title="Desvincular desta lista (o documento continua existindo)" aria-label="Desvincular desta lista" onClick={() => iniciar(async () => { if (avisar(await desvincularListaAcao(documentoId, listaId), true)) { router.refresh(); aoMudar?.() } })} className="botao botao-fantasma botao-icone botao-mini">
+    <button type="button" title="Desvincular desta lista (o documento continua existindo)" aria-label="Desvincular desta lista" onClick={() => iniciar(async () => { if (avisar(await desvincularListaAcao(documentoId, listaId), true)) router.refresh() })} className="botao botao-fantasma botao-icone botao-mini">
       <Unlink className="h-3.5 w-3.5" />
     </button>
   )

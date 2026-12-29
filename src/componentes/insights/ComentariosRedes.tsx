@@ -3,7 +3,7 @@
 import { CircleCheck, EyeOff, Eye, Heart, MessageCircle, RefreshCw, Reply } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { atualizarComentariosAcao, ocultarComentarioAcao, resolverComentarioAcao, responderComentarioAcao } from '@/acoes/insights'
+import { atualizarComentariosAcao, ocultarComentarioAcao, resolverComentarioAcao, responderComentarioAcao } from '@/app/(app)/insights/acoes'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { ROTULO_TOM, type TomComentario } from '@/dominio/comentarios'
 import { botaoFantasma, botaoPrimario, botaoSecundario, campo } from '@/lib/ui'

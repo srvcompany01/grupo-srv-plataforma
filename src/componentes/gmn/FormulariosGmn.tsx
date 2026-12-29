@@ -3,7 +3,7 @@
 import { BellRing, Radar, Search, Star } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { buscarLugaresAcao, definirLugarAcao, monitorarAcao, rodarGeogridAcao } from '@/acoes/gmn'
+import { buscarLugaresAcao, definirLugarAcao, monitorarAcao, rodarGeogridAcao } from '@/app/(app)/gmn/acoes'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { GRADES } from '@/dominio/gmn'
 import { botaoFantasma, botaoPrimario, botaoSecundario, campo, rotulo } from '@/lib/ui'

@@ -2,7 +2,7 @@
 
 import { Check, ChevronRight, Copy, Film, ImagePlus, Pencil, Trash2, X } from 'lucide-react'
 import { useRef, useState, useTransition } from 'react'
-import { alterarAnuncioAcao, decidirPropostaAcao, enviarCriativoAcao, registrarCriativoAcao, removerCriativoAcao } from '@/acoes/anuncios'
+import { alterarAnuncioAcao, decidirPropostaAcao, enviarCriativoAcao, registrarCriativoAcao, removerCriativoAcao } from '@/app/(app)/anuncios/acoes'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { NomeCliente } from '@/componentes/NomeCliente'
 import { ROTULO_STATUS } from '@/dominio/controle-anuncios'

@@ -3,7 +3,7 @@
 import { FilePlus2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { criarDocumentoAcao } from '@/acoes/documentos'
+import { criarDocumentoAcao } from '@/app/(app)/documentos/acoes'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/componentes/ui/dialog'
 import { MODELOS_DOCUMENTO } from '@/dominio/documento-modelos'
@@ -11,9 +11,9 @@ import type { Visibilidade } from '@/dominio/documentos'
 import { botaoPrimario, botaoSecundario, campo } from '@/lib/ui'
 
 /** Cria um documento (em branco ou de um modelo). Com `listaId`, ele já nasce vinculado à lista. */
-export function NovoDocumentoDialog({ listaId, clientes, rotulo = 'Novo documento', clienteInicial, abertoInicial = false }: { listaId?: string; clientes: { id: string; nome: string }[]; rotulo?: string; clienteInicial?: string | null; abertoInicial?: boolean }) {
+export function NovoDocumentoDialog({ listaId, clientes, rotulo = 'Novo documento', clienteInicial }: { listaId?: string; clientes: { id: string; nome: string }[]; rotulo?: string; clienteInicial?: string | null }) {
   const router = useRouter()
-  const [aberto, setAberto] = useState(abertoInicial)
+  const [aberto, setAberto] = useState(false)
   const [titulo, setTitulo] = useState('')
   const [modelo, setModelo] = useState('em-branco')
   const [visibilidade, setVisibilidade] = useState<Visibilidade>('team')
@@ -31,7 +31,7 @@ export function NovoDocumentoDialog({ listaId, clientes, rotulo = 'Novo document
     })
 
   return (
-    <Dialog open={aberto} onOpenChange={(v) => { setAberto(v); if (!v && abertoInicial) router.replace('/documentos') }}>
+    <Dialog open={aberto} onOpenChange={setAberto}>
       <DialogTrigger className={botaoPrimario}>
         <FilePlus2 className="h-3.5 w-3.5" /> {rotulo}
       </DialogTrigger>

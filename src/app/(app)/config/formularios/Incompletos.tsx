@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/componentes/ui/button'
 import { interpolarTexto, numeroWhatsappFormulario, type CampoFormulario, type ConfigFormulario } from '@/dominio/formularios'
 import type { RespostaParcial } from '@/servicos/formularios'
-import { contatarParcialAcao, respostasParciaisAcao } from '@/acoes/config/formularios'
+import { contatarParcialAcao, respostasParciaisAcao } from './acoes'
 import s from './estudio.module.css'
 
 const PADRAO = 'Olá {nome}! Vimos que você começou a preencher nosso formulário e não terminou. Posso te ajudar a concluir?'

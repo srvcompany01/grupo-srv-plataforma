@@ -2,7 +2,7 @@
 
 import { Star } from 'lucide-react'
 import { useOptimistic, useTransition } from 'react'
-import { favoritarAcao } from '@/acoes/documentos'
+import { favoritarAcao } from '@/app/(app)/documentos/acoes'
 import { avisar } from '@/componentes/tarefas/avisar'
 
 export function EstrelaDocumento({ id, favorito }: { id: string; favorito: boolean }) {

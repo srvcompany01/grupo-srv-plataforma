@@ -3,7 +3,7 @@
 import { useTransition } from 'react'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { botaoPrimario } from '@/lib/ui'
-import { configurarProjetosAcao } from '@/acoes/projetos'
+import { configurarProjetosAcao } from './acoes'
 
 export function BotaoConfigurar() {
   const [pendente, iniciar] = useTransition()

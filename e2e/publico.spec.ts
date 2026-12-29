@@ -10,11 +10,11 @@ test('login abre com o formulário da equipe', async ({ page }) => {
 
 test('tela interna sem sessão manda para o login', async ({ page }) => {
   await page.goto('/home')
-  await expect(page).toHaveURL(/\/entrar/)
+  await expect(page).toHaveURL(/\/login/)
 })
 
 test('respostas levam os cabeçalhos de segurança', async ({ request }) => {
-  const h = (await request.get('/entrar')).headers()
+  const h = (await request.get('/login')).headers()
   expect(h['x-frame-options']).toBe('SAMEORIGIN')
   expect(h['x-content-type-options']).toBe('nosniff')
   expect(h['content-security-policy']).toContain('frame-ancestors')

@@ -6,7 +6,7 @@ import Script from 'next/script'
 import { useEffect, useId, useRef, useState, useTransition, type CSSProperties } from 'react'
 import { configuracaoFormulario, type ConfigFormulario, destinoFinalFormulario, destinoWhatsappFormulario, interpolarTexto, leadQualificado, PAISES_TELEFONE, perguntasVisiveis, pontuacaoFormulario, telefoneComMascara, validarResposta, videoEmbutido, type CampoFormulario, type RegraDestino, type MidiaFormulario, type MensagemWhatsappFormulario, type RespostasFormulario, type ValorResposta } from '@/dominio/formularios'
 import type { FormularioPublico as Dados, CampoPublico } from '@/servicos/formularios'
-import { enviarFormularioAcao, salvarEtapaFormularioAcao, type RespostaPublica } from '@/acoes/f/token'
+import { enviarFormularioAcao, salvarEtapaFormularioAcao, type RespostaPublica } from './acoes'
 import s from './formulario-publico.module.css'
 
 export function FormularioPublico({ token, formulario, previa = false }: { token: string; formulario: Dados; previa?: boolean }) {

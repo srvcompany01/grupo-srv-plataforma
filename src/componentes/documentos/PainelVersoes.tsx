@@ -3,7 +3,7 @@
 import type { Editor, JSONContent } from '@tiptap/react'
 import { RotateCcw, X } from 'lucide-react'
 import { useCallback, useEffect, useState, useTransition } from 'react'
-import { listarVersoesAcao, salvarVersaoAcao } from '@/acoes/documentos'
+import { listarVersoesAcao, salvarVersaoAcao } from '@/app/(app)/documentos/acoes'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import type { Json } from '@/infra/supabase/tipos'

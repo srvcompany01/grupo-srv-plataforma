@@ -1,18 +1,19 @@
 import { Briefcase } from 'lucide-react'
-import { redirect } from 'next/navigation'
 import { EstadoVazio } from '@/componentes/EstadoVazio'
 import { exigirEquipe } from '@/infra/supabase/sessao'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
 import { listaDeProjetos } from '@/servicos/painel-projetos'
+import { PaginaLista } from '../listas/PaginaLista'
 import { BotaoConfigurar } from './BotaoConfigurar'
 
 /** Projetos é uma lista: cada tarefa é um projeto (cliente) e as subtarefas, o que está sendo desenvolvido. */
-export default async function Projetos() {
+export default async function Projetos({ searchParams }: PageProps<'/projetos'>) {
+  const sp = await searchParams
   const eu = await exigirEquipe()
   const sb = await criarClienteServidor()
   // Sem a migration (coluna is_projects), a página explica em vez de quebrar.
   const lista = await listaDeProjetos(sb).catch(() => null)
-  if (lista) redirect(`/listas/${lista.id}`)
+  if (lista) return <PaginaLista id={lista.id} caminho="/projetos" sp={sp} rotuloPainel="Projeto" />
 
   return (
     <div className="page-shell relatorio">

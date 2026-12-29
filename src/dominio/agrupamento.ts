@@ -9,7 +9,7 @@ export const ROTULO_AGRUPAMENTO: Record<(typeof AGRUPAMENTOS_BASICOS)[number], s
   status: 'Status',
   prioridade: 'Prioridade',
   mes: 'Mês do prazo',
-  cliente: 'Cliente',
+  cliente: 'Tag do cliente',
   responsavel: 'Responsável',
   etiqueta: 'Etiqueta',
 }

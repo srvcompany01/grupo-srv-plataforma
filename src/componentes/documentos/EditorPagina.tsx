@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as Y from 'yjs'
-import { gravarEstadoAcao } from '@/acoes/documentos'
+import { gravarEstadoAcao } from '@/app/(app)/documentos/acoes'
 import { deBase64, paraBase64 } from '@/dominio/base64'
 import type { Pessoa } from '@/dominio/tarefas'
 import type { Json } from '@/infra/supabase/tipos'
