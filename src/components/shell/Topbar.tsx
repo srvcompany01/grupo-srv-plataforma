@@ -150,7 +150,7 @@ function ProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }
   );
 }
 
-function Profile({ abrirCentral }: { abrirCentral: () => void }) {
+function Profile() {
   const app = useApp();
   const toast = useToast();
   const [me] = useStored("meuPerfil", myProfile);
@@ -158,13 +158,10 @@ function Profile({ abrirCentral }: { abrirCentral: () => void }) {
   return (
     <>
     <ProfileDialog open={editing} onClose={() => setEditing(false)} />
-    <button type="button" onClick={abrirCentral} aria-label="Abrir sua central" title="Sua central" className="flex h-8 shrink-0 items-center rounded-lg px-1 hover:bg-hover max-md:h-10 max-md:px-0">
-      <Avatar name={ME} size={26} online />
-    </button>
     <Popover label="Perfil" align="end" role="menu" className="w-64 max-md:w-auto"
       trigger={(p) => (
-        <button type="button" {...p} aria-label="Seu perfil" className="flex h-8 w-5 items-center justify-center rounded-lg hover:bg-hover max-md:h-10 max-md:w-4">
-          <ChevronDown size={13} aria-hidden className="text-faint" />
+        <button type="button" {...p} aria-label="Seu perfil" className="flex h-8 items-center gap-1 rounded-lg pl-1 pr-1 hover:bg-hover max-md:h-10">
+          <Avatar name={ME} size={26} online /><ChevronDown size={13} aria-hidden className="text-faint max-md:hidden" />
         </button>
       )}>
       {(close) => (
@@ -224,7 +221,7 @@ export function Topbar({ onMenu, onSearch, onEmma, emmaOpen }: { onMenu: () => v
           <Timer />
           <IconButton icon={Sparkles} label="Emma" active={emmaOpen} onClick={onEmma} aria-pressed={emmaOpen} />
           <Atalhos central={central} setCentral={setCentral} />
-          <Profile abrirCentral={() => setCentral("tarefas")} />
+          <Profile />
         </div>
       </div>
       <div className="px-2 pb-2 md:hidden"><ClientSelect /></div>

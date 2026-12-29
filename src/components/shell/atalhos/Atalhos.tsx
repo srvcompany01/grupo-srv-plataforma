@@ -1,6 +1,6 @@
 "use client";
 
-/** Os atalhos do topo, ao lado da foto: nova tarefa, meu trabalho, notas, gravar tela e voz, lembrete e documento. */
+/** Os atalhos do topo, ao lado da foto: nova tarefa, central do usuário, notas, gravar tela e voz, lembrete e documento. */
 import { AlarmClock, Briefcase, CircleCheckBig, ClipboardList, FileText, LayoutGrid, Mic, PlaySquare, Video } from "lucide-react";
 import { useEffect, useState } from "react";
 import { carregarMinhaFoto } from "@/lib/atalhos";
@@ -29,7 +29,7 @@ export function Atalhos({ central, setCentral }: { central: AbaCentral | null; s
       <EmAndamento />
       <div className="flex items-center max-xl:hidden" role="group" aria-label="Atalhos">
         <IconButton icon={CircleCheckBig} label="Nova tarefa" onClick={() => setCriar("tarefa")} />
-        <IconButton icon={Briefcase} label="Meu trabalho" onClick={() => app.navigate("minhas-tarefas")} />
+        <IconButton icon={Briefcase} label="Central do usuário" active={!!central} onClick={() => setCentral(central ? null : "tarefas")} />
         <IconButton icon={ClipboardList} label="Bloco de notas" active={notas} aria-pressed={notas} onClick={() => setNotas(!notas)} />
         <Popover label="Gravar tela" align="end" className="w-80 max-md:w-auto" trigger={(p) => <IconButton {...p} icon={Video} label="Gravar tela" />}>
           {(close) => <PainelTela fechar={close} verClipes={verClipes} />}
@@ -47,7 +47,7 @@ export function Atalhos({ central, setCentral }: { central: AbaCentral | null; s
             return (
               <>
                 <MenuItem icon={CircleCheckBig} onSelect={ir(() => setCriar("tarefa"))}>Nova tarefa</MenuItem>
-                <MenuItem icon={Briefcase} onSelect={ir(() => app.navigate("minhas-tarefas"))}>Meu trabalho</MenuItem>
+                <MenuItem icon={Briefcase} onSelect={ir(() => setCentral("tarefas"))}>Central do usuário</MenuItem>
                 <MenuItem icon={ClipboardList} onSelect={ir(() => setNotas(true))}>Bloco de notas</MenuItem>
                 <MenuItem icon={Video} onSelect={ir(() => setGravar("tela"))}>Gravar tela</MenuItem>
                 <MenuItem icon={Mic} onSelect={ir(() => setGravar("voz"))}>Gravar voz</MenuItem>
