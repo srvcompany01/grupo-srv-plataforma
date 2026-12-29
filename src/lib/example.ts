@@ -39,6 +39,8 @@ export interface Task {
   list: string; department: string; tags: string[]; description: string; recurrence: string; seconds: number; format: string; channel: string;
   /** Preenchido quando a tarefa é subtarefa de outra. */
   parent?: string;
+  /** AAAA-MM-DD em que foi criada. */
+  created?: string;
   kind?: string; estimate?: number; links?: { id: string; type: string }[]; checklist?: { id: string; title: string; done: boolean }[]; comments: Entry[]; history: Entry[]; attachments: { name: string; size: string; url?: string; type?: string }[]; post?: Post;
   repeat?: { every: number; days: number[]; monthDay: number; end: "nunca" | "data" | "vezes"; until: string; times: number; lead?: number; paused?: boolean };
 }

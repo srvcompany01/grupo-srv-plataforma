@@ -97,10 +97,11 @@ export async function criarListaInterface(d: { espacoId: string | null; pastaId:
   }
 }
 
-export async function atualizarCampoInterface(id: string, d: { nome?: string; opcoes?: string[] }): Promise<Resultado> {
+export async function atualizarCampoInterface(id: string, d: { nome?: string; opcoes?: string[]; conta?: { formula: string; formato: 'auto' | 'numero' | 'moeda' | 'percentual'; decimals: number | null } }): Promise<Resultado> {
   await exigirEquipe()
   const sb = await criarClienteServidor()
-  return tentar(() => atualizarCampo(sb, id, { nome: d.nome, configuracao: d.opcoes ? { options: d.opcoes } : undefined }))
+  const configuracao = d.opcoes || d.conta ? { ...(d.opcoes ? { options: d.opcoes } : {}), ...(d.conta ? { formula: String(d.conta.formula).slice(0, 4000), formato: d.conta.formato, decimals: d.conta.decimals as number } : {}) } : undefined
+  return tentar(() => atualizarCampo(sb, id, { nome: d.nome, configuracao }))
 }
 
 export async function arquivarCampoInterface(id: string): Promise<Resultado> {

@@ -42,6 +42,7 @@ import { CelulaCliente, CelulaOpcao, CelulaPrioridade, CelulaResponsavel, Celula
 import { EditarCampo, EditarPadrao, MenuDaColuna, useColunas } from "./colunas";
 import { ExcluirCampo, ExcluirCampoPadrao } from "./excluir-campo";
 import { BotaoSubtarefas, NomeDaMae, OpcoesSubtarefas, usePrefSubtarefas } from "./subtarefas";
+import { ordemDaFormula, textoDaFormula } from "@/lib/formula-tarefa";
 import { PilulasDaTarefa, SeletorEtiquetas } from "./etiquetas";
 import { Crumbs, findList } from "./visoes";
 import { AddViewMenu, EXTRA, ExtraView, viewDef, ViewTemplates } from "./visualizacoes";
@@ -354,7 +355,7 @@ export function ListaScreen() {
 
   const custom = setup.fields.map((id) => app.fields.find((x) => x.id === id)).filter((x) => !!x);
   const byField = custom.find((x) => x.id === f.group);
-  const valueOf = (t: Task, id: string) => app.values[t.id]?.[id] ?? "";
+  const valueOf = (t: Task, id: string) => { const x = custom.find((c) => c.id === id); return x?.kind === "formula" ? textoDaFormula(x, t, app) : app.values[t.id]?.[id] ?? ""; };
   const week = addDays(TODAY, 7);
   const dueBucket = (d: string) => (!d ? "sem" : d < TODAY ? "atrasadas" : d === TODAY ? "hoje" : d <= week ? "semana" : "depois");
   const groupKey = (t: Task): string => (f.group === "status" ? t.status : f.group === "prioridade" ? t.priority : f.group === "responsavel" ? t.owners[0] ?? "" : f.group === "cliente" ? t.client
@@ -375,7 +376,7 @@ export function ListaScreen() {
     ...builtIn.filter((c) => c.id !== "titulo" && !excluida(c.id)),
     ...custom.filter((x) => !colunas.ocultas.includes(x.id)).map((field) => ({
       id: field.id, label: field.name, name: <NomeDaColuna field={field} />, width: "11rem",
-      render: (t: Task) => <FieldValue field={field} task={t} />, sort: (t: Task) => (NUMBERS.includes(field.kind) ? Number(valueOf(t, field.id) || 0) : valueOf(t, field.id)),
+      render: (t: Task) => <FieldValue field={field} task={t} />, sort: (t: Task) => (field.kind === "formula" ? ordemDaFormula(field, t, app) : NUMBERS.includes(field.kind) ? Number(valueOf(t, field.id) || 0) : valueOf(t, field.id)),
     })),
   ];
   const title = builtIn[0];

@@ -19,13 +19,13 @@ export async function criarCampoPersonalizado(dados: {
   cor: string
   icone: string
 }): Promise<ResultadoCampo> {
-  await exigirEquipe()
+  const eu = await exigirEquipe()
   if (!dados.nome.trim()) return { erro: 'Informe o nome do campo.' }
   if (!TIPOS_CAMPO.has(dados.tipo)) return { erro: 'Tipo de campo inválido.' }
   const sb = await criarClienteServidor()
   let id = ''
   const resultado = await tentar(async () => {
-    id = await campos.criarCampo(sb, dados)
+    id = await campos.criarCampo(sb, { ...dados, criadoPor: eu.id })
   }, 'Campo criado e adicionado à lista.')
   revalidatePath('/', 'layout')
   return { ...(resultado ?? {}), id: resultado?.erro ? undefined : id }
@@ -42,15 +42,7 @@ export async function adicionarCampoExistente(listaId: string, campoId: string):
 export async function removerCampoDaLista(listaId: string, campoId: string): Promise<Resultado> {
   await exigirEquipe()
   const sb = await criarClienteServidor()
-  const resultado = await tentar(async () => {
-    const { error, count } = await sb
-      .from('list_custom_fields')
-      .delete({ count: 'exact' })
-      .eq('list_id', listaId)
-      .eq('field_id', campoId)
-    if (error) throw error
-    if (!count) throw { code: '42501' }
-  }, 'Campo removido da lista. Os valores foram preservados caso ele seja adicionado novamente.')
+  const resultado = await tentar(() => campos.desvincularCampoDaLista(sb, listaId, campoId), 'Campo removido da lista. Os valores foram preservados caso ele seja adicionado novamente.')
   revalidatePath(`/listas/${listaId}`)
   return resultado
 }
