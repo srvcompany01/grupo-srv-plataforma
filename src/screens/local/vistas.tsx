@@ -1,7 +1,7 @@
 "use client";
 
 /** As visualizações de tarefas de um espaço ou pasta: as mesmas da lista, juntando tudo que está dentro. */
-import { ChevronLeft, ChevronRight, Network, Plus } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Network, Plus } from "lucide-react";
 import { useState } from "react";
 import { Board, Calendar, Table, type Column } from "@/components/blocks";
 import { Avatar, ClientTag, Priority, Progress, StatusPill } from "@/components/ui/badge";
@@ -278,19 +278,23 @@ export function VistaDeTarefas({ vista, local, dados, chave }: { vista: string; 
         </span>
       </div>
 
-      {emArvore ? (todas.length ? grupos.map((g, i) => {
+      {emArvore ? (todas.length ? <div className={group ? "overflow-x-auto" : undefined}><div className={group ? "flex flex-col gap-4" : undefined}>
+      {group ? <Table limpo cabecalho="so" label="Colunas" tree={tree} columns={tipo === "tabela" ? colunasDaTabela : tipo === "tarefas" ? base : colunas} rows={todas} /> : null}
+      {grupos.map((g, i) => {
         const colunasDaVista = tipo === "tabela" ? colunasDaTabela : tipo === "tarefas" ? base : colunas;
-        const tabela = <Table label={group ? `Tarefas: ${g.chave || "todas"}` : "Tarefas"} tree={tree} columns={colunasDaVista} rows={g.tarefas} onOpen={(t) => app.openTask(t.id)} />;
+        const tabela = <Table limpo cabecalho={group ? "sem" : undefined} label={group ? `Tarefas: ${g.chave || "todas"}` : "Tarefas"} tree={tree} columns={colunasDaVista} rows={g.tarefas} onOpen={(t) => app.openTask(t.id)} />;
         return !group ? <div key="todas">{tabela}</div> : (
-          <details key={group + g.chave} open>
-            <summary className="mb-1.5 flex min-h-8 items-center gap-2">
+          <details key={group + g.chave} className="group/g" open>
+            <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2 pl-3">
+              <ChevronDown size={14} aria-hidden className="shrink-0 -rotate-90 text-muted group-open/g:rotate-0" />
               <span aria-hidden className="size-2.5 rounded-full" style={{ background: dados.cor(group, g.chave, i) }} />
               <span className="font-semibold">{dados.rotulo(group, g.chave)}</span><span className="text-xs text-faint">{g.tarefas.length}</span>
             </summary>
             {tabela}
           </details>
         );
-      }) : vazio) : null}
+      })}
+      </div></div> : vazio) : null}
       {tipo === "kanban" ? <Board columns={chaves.map((k) => ({ id: k, label: dados.rotulo(group, k), name: group === "status" ? <StatusPill status={k} list={listaPara(k)} /> : dados.rotulo(group, k) }))} items={todas} colOf={grupoDe} onMove={moverNoQuadro} onAdd={criarNoGrupo} render={(t) => <Cartaozinho t={t} dados={dados} />} /> : null}
       {tipo === "calendario" ? (
         <>

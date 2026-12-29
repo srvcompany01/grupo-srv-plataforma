@@ -15,7 +15,7 @@ import { Avatar, ClientDot, ClientTag, Priority, Progress, StatusPill } from "@/
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { IconTile } from "@/components/ui/icon-tile";
-import { Field, Input, SearchInput, Select, Switch, Textarea } from "@/components/ui/field";
+import { Checkbox, Field, Input, SearchInput, Select, Switch, Textarea } from "@/components/ui/field";
 import { MenuItem, MenuLabel, MenuSeparator, Popover } from "@/components/ui/menu";
 import { Card, EmptyState, Stat } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
@@ -704,20 +704,25 @@ export function ListaScreen() {
       {ocultos.some((id) => statuses.some((x) => x.id === id)) && (tipo === "kanban" || (tipo === "lista" && f.group === "status")) ? (
         <p className="flex items-center gap-2 text-xs text-muted">Status ocultos: {statuses.filter((x) => ocultos.includes(x.id)).map((x) => x.name).join(", ")}<Button size="sm" variant="ghost" onClick={() => setOcultos([])}>Mostrar</Button></p>
       ) : null}
-      {tipo === "lista" || tipo === "tabela" ? (tasks.length ? secoes.filter(([k]) => !(tipo === "lista" && f.group === "status" && ocultos.includes(k))).map(([k, label]) => {
+      {tipo === "lista" || tipo === "tabela" ? (tasks.length ? <div className={f.group ? "overflow-x-auto" : undefined}><div className={f.group ? "flex flex-col gap-4" : undefined}>
+      {f.group ? <Table {...tableProps(f.group)} limpo cabecalho="so" label="Colunas" tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={tasks} selected={selection(tasks).marcadas} onSelect={(ids) => setSel(selection(tasks).trocar(ids as string[]))} /> : null}
+      {secoes.filter(([k]) => !(tipo === "lista" && f.group === "status" && ocultos.includes(k))).map(([k, label]) => {
         const rows = f.group ? tasks.filter((t) => groupKey(t) === k) : tasks;
-        const tabela = <Table {...tableProps(tipo === "tabela" ? `tabela${k}` : f.group + k)} label={tipo === "tabela" && !f.group ? "Tabela de tarefas" : `Tarefas: ${k || "todas"}`} tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={rows} selected={selection(rows).marcadas} onSelect={(ids) => setSel(selection(rows).trocar(ids as string[]))} onOpen={(t) => app.openTask(t.id)} />;
+        const tabela = <Table {...tableProps(f.group || (tipo === "tabela" ? "tabela" : ""))} limpo cabecalho={f.group ? "sem" : undefined} label={tipo === "tabela" && !f.group ? "Tabela de tarefas" : `Tarefas: ${k || "todas"}`} tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={rows} selected={selection(rows).marcadas} onSelect={(ids) => setSel(selection(rows).trocar(ids as string[]))} onOpen={(t) => app.openTask(t.id)} />;
         if (tipo === "tabela" && !f.group) return <div key="tabela">{tabela}</div>;
         const chave = `${list}:${current}:${k}`;
         return (
-          <details key={f.group + k} open={!recolhidos.includes(chave)} onToggle={(e) => recolhe(chave, !e.currentTarget.open)}>
-            <summary className="mb-1.5 flex min-h-8 items-center gap-2">{f.group === "status"
+          <details key={f.group + k} className="group/g" open={!recolhidos.includes(chave)} onToggle={(e) => recolhe(chave, !e.currentTarget.open)}>
+            <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2">
+              <span className="w-7 shrink-0 pl-3 md:opacity-0 md:focus-within:opacity-100 md:group-hover/g:opacity-100"><Checkbox label="Selecionar o grupo" hideLabel checked={rows.every((t) => selection(rows).marcadas.includes(t.id))} indeterminate={!rows.every((t) => selection(rows).marcadas.includes(t.id)) && selection(rows).marcadas.length > 0} onChange={(v) => setSel(selection(rows).trocar(v ? family(rows) : []))} /></span>
+              <ChevronDown size={14} aria-hidden className="ml-3 shrink-0 -rotate-90 text-muted group-open/g:rotate-0" />{f.group === "status"
               ? <MenuDoStatus nome={statusName(k)} acoes={acoesDoStatus(k)}><span className="font-semibold">{label}</span><span className="text-xs text-faint">{rows.length}</span></MenuDoStatus>
               : <><span className="font-semibold">{label}</span><span className="text-xs text-faint">{rows.length}</span></>}</summary>
             {tabela}
           </details>
         );
-      }) : <div className="rounded-xl border border-line bg-surface"><EmptyState title="Nenhuma tarefa" text={all.length ? "Mude os filtros ou o cliente." : "Esta lista ainda está vazia."} action={<Button variant="primary" icon={Plus} onClick={create}>Criar tarefa</Button>} /></div>) : null}
+      })}
+      </div></div> : <div className="rounded-xl border border-line bg-surface"><EmptyState title="Nenhuma tarefa" text={all.length ? "Mude os filtros ou o cliente." : "Esta lista ainda está vazia."} action={<Button variant="primary" icon={Plus} onClick={create}>Criar tarefa</Button>} /></div>) : null}
       {tipo === "kanban" ? <Board columns={colunasDoQuadro.filter(([k]) => !(f.group === "status" && ocultos.includes(k))).map(([k, label]) => ({ id: k, label: textoDoGrupo(k), name: f.group === "status" ? <MenuDoStatus nome={statusName(k)} acoes={acoesDoStatus(k)}><StatusPill status={k} list={list} /></MenuDoStatus> : label, abrir: f.group === "status" && recolhidos.includes(`${list}:${current}:${k}`) ? () => recolhe(`${list}:${current}:${k}`, false) : undefined }))} marcado={(t) => selected.includes(t.id)} items={tasks} colOf={groupKey} onMove={moverNoQuadro} onAdd={criarNoGrupo} render={(t) => <Card_ t={t} subs={flat || t.parent ? [] : subsOf(t)} aberta={isOpen(t)} alternar={() => toggle(t)} nativas={colunas.nativas} campos={camposVisiveis} />} /> : null}
       {tipo === "calendario" ? (
         <>
