@@ -4,6 +4,7 @@
 import { Copy, Layers, Lock, Pencil, Pin, PinOff, Save, Trash2, X, type LucideIcon } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { extrasOk, real } from "@/lib/dados-reais";
 import type { Task } from "@/lib/example";
 import type { CustomField } from "@/lib/lists";
 import { Button, IconButton } from "@/components/ui/button";
@@ -71,7 +72,7 @@ export function AvisoSalvarVista({ aberto, salvar, reverter, dispensar }: { aber
     <div role="status" aria-label="Salvar visualização" className="fixed bottom-20 right-4 z-30 flex w-72 flex-col gap-2 rounded-xl border border-line bg-raised p-3 shadow-pop max-md:inset-x-2 max-md:w-auto">
       <div className="flex items-start gap-2">
         <Save size={15} aria-hidden className="mt-0.5 shrink-0 text-muted" />
-        <p className="min-w-0 flex-1"><strong className="block">Salvar visualização?</strong><span className="text-xs text-muted">Vira o padrão desta visualização para a equipe toda.</span></p>
+        <p className="min-w-0 flex-1"><strong className="block">Salvar visualização?</strong><span className="text-xs text-muted">Vira o padrão desta visualização {real() && !extrasOk() ? "neste navegador" : "para a equipe toda"}.</span></p>
         <IconButton icon={X} label="Continuar sem salvar" size={14} className="size-6" onClick={dispensar} />
       </div>
       <div className="flex justify-end gap-1.5">

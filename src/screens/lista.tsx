@@ -33,7 +33,7 @@ import { itensComSubtarefas, selecaoDoGrupo, subtarefasSoltas, type PrefSubtaref
 import { FieldIcon, FieldsPanel, FieldValue } from "./campos";
 
 type ConfigDaLista = { group: string; status: string; priority: string; owner: string; closed: boolean; sorts: Record<string, Ordem>; sortAll: Ordem;
-  nativas: string[]; ocultas: string[]; ordem: string[]; larguras: Record<string, number>; subModo: PrefSubtarefas["modo"]; ocultarMae: boolean; periodo: "month" | "week" };
+  nativas: string[]; ocultas: string[]; ordem: string[]; larguras: Record<string, number>; subModo: PrefSubtarefas["modo"]; ocultarMae: boolean; periodo: "month" | "week"; ocultos: string[] };
 type Filter = { q: string; status: string; priority: string; owner: string; group: string };
 const EMPTY: Filter = { q: "", status: "", priority: "", owner: "", group: "status" };
 const savedFilters = (): [string, Filter][] => [["Tudo", EMPTY], ["Minhas urgentes", { ...EMPTY, priority: "urgente", owner: ME }], ["Aguardando aprovação", { ...EMPTY, status: "aprovacao", group: "cliente" }]];
@@ -337,7 +337,7 @@ export function ListaScreen() {
   const vista = useVista<ConfigDaLista>(`${list}|${current}`, {
     group: tipo === "lista" || tipo === "kanban" ? "status" : tipo === "calendario" ? "cliente" : "",
     status: "", priority: "", owner: "", closed: true, sorts: {}, sortAll: null,
-    ...legadoColunas, subModo: legadoSub.modo, ocultarMae: legadoSub.ocultarMae, periodo: "month",
+    ...legadoColunas, subModo: legadoSub.modo, ocultarMae: legadoSub.ocultarMae, periodo: "month", ocultos: [],
   });
   const cfg = vista.config;
   // A busca também é de cada visualização.
@@ -517,7 +517,7 @@ export function ListaScreen() {
   };
   // Grupos e colunas de status: recolher, ocultar, selecionar tudo (o mesmo menu na lista e no quadro).
   const [recolhidos, setRecolhidos] = useState<string[]>([]);
-  const [ocultos, setOcultos] = useStored<string[]>(`statusOcultos:${list}:${current}`, []);
+  const ocultos = cfg.ocultos, setOcultos = (x: string[]) => vista.mudar({ ocultos: x });
   const statusVisiveis = statuses.filter((s) => !ocultos.includes(s.id));
   const recolhe = (k: string, sim: boolean) => setRecolhidos((r) => (sim ? [...new Set([...r, k])] : r.filter((x) => x !== k)));
   const acoesDoStatus = (id: string): AcoesDoGrupo => {

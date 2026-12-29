@@ -378,9 +378,10 @@ export function AppShell({ path, go, pagina }: { path: string; go: (path: string
         <Dialog open={drawer} onClose={() => setDrawer(false)} title="Menu" variant="left">
           <div className="-m-4"><ModulePanel module={module} onGo={() => setDrawer(false)} /></div>
         </Dialog>
-        {real() && statusOpen?.list && idDaLista(statusOpen.list)
-          ? <StatusDaLista listaId={idDaLista(statusOpen.list)!} onClose={() => setStatusOpen(null)} />
-          : <StatusConfig open={!!statusOpen} list={statusOpen?.list} onClose={() => setStatusOpen(null)} />}
+        {/* Com o banco, só a janela que grava; o desenho novo fica para a demonstração. */}
+        {!real() ? <StatusConfig open={!!statusOpen} list={statusOpen?.list} onClose={() => setStatusOpen(null)} />
+          : statusOpen?.list && idDaLista(statusOpen.list) ? <StatusDaLista listaId={idDaLista(statusOpen.list)!} onClose={() => setStatusOpen(null)} />
+            : <Dialog open={!!statusOpen} onClose={() => setStatusOpen(null)} title="Status das tarefas"><p className="text-muted">Recarregue a página para mudar os status desta lista.</p></Dialog>}
         <NewListDialog target={listIn} onClose={() => setListIn(null)} />
         <CommandPalette open={search} onClose={() => setSearch(false)} />
         <CreateTask open={create} onClose={() => setCreate(false)} client={client} onCreate={addTask} lists={spaces.flatMap((s) => s.folders.flatMap((f) => f.lists))} statusesOf={state.statusesOf} app={state} initialList={createList} />
