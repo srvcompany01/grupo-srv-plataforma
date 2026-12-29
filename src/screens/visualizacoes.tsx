@@ -54,7 +54,8 @@ export const VIEW_DEFS: ViewDef[] = [
   v("colecao", "Coleção", Folder, "orange", "arquivos", "Itens guardados com etiquetas", "biblioteca referências catálogo produtos itens"),
   v("arquivos", "Arquivos", Paperclip, "brown", "personalizados", "Anexos das tarefas e da lista", "anexos fotos pdf upload", true),
 ];
-export const viewDef = (id: string) => VIEW_DEFS.find((x) => x.id === id);
+/** "lista#2" é outra visualização do mesmo tipo. */
+export const viewDef = (id: string) => VIEW_DEFS.find((x) => x.id === id.split("#")[0]);
 
 const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const STOP = new Set(["quero", "ver", "das", "dos", "uma", "para", "com", "por", "minha", "meu", "que", "tarefa", "tarefas", "visualizacao", "visualizar", "mostrar", "como", "cada"]);
@@ -121,8 +122,8 @@ export function AddViewMenu({ added, onAdd, onTemplates }: { added: string[]; on
   return (
     <>
       <button ref={button} type="button" aria-label="Adicionar visualização" aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? close() : show())}
-        className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-muted hover:bg-hover hover:text-ink max-md:h-10">
-        <Plus size={15} aria-hidden /><span className="max-sm:sr-only">Visualização</span>
+        className="flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-[13px] text-muted hover:bg-hover hover:text-ink max-md:h-10">
+        <Plus size={14} aria-hidden /><span className="max-sm:sr-only">Visualização</span>
       </button>
       {open ? (
         <div ref={panel} role="dialog" aria-label="Adicionar visualização" onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } }}
@@ -300,7 +301,7 @@ function MindMap({ list, tasks, subtarefas }: { list: string; tasks: Task[]; sub
 
 /* ---------- Equipe ---------- */
 
-function TeamBoard({ list, tasks }: { list: string; tasks: Task[] }) {
+function TeamBoard({ list, tasks, campos }: { list: string; tasks: Task[]; campos?: (t: Task) => ReactNode }) {
   const app = useApp();
   return (
     <div className="flex gap-3 overflow-x-auto pb-1">
@@ -316,6 +317,7 @@ function TeamBoard({ list, tasks }: { list: string; tasks: Task[] }) {
               <article key={t.id} className="rounded-lg border border-line bg-surface p-2">
                 <button type="button" onClick={() => app.openTask(t.id)} className="block w-full text-left font-medium hover:text-link">{t.title}</button>
                 <div className="my-1.5 flex flex-wrap items-center gap-1.5">{t.client ? <ClientTag id={t.client} /> : null}<StatusPill status={t.status} list={list} />{t.due ? <span className="text-xs tabular-nums text-muted">{dm(t.due)}</span> : null}</div>
+                {campos?.(t)}
                 <Select aria-label={`Responsável de ${t.title}`} value={t.owners[0] ?? ""} onChange={(e) => app.patchTask(t.id, { owners: e.target.value ? [e.target.value] : [] }, "mudou o responsável")}><option value="">Sem responsável</option>{PEOPLE.map((p) => <option key={p}>{p}</option>)}</Select>
               </article>
             ))}
@@ -634,10 +636,10 @@ function ListFiles({ list, tasks }: { list: string; tasks: Task[] }) {
 }
 
 /** Visualizações novas. As que já existiam continuam na tela da lista. */
-export function ExtraView({ id, list, tasks, subtarefas }: { id: string; list: string; tasks: Task[]; subtarefas?: SubtarefasDaTela }) {
+export function ExtraView({ id, list, tasks, subtarefas, campos }: { id: string; list: string; tasks: Task[]; subtarefas?: SubtarefasDaTela; campos?: (t: Task) => ReactNode }) {
   if (id === "linha") return <Timeline tasks={tasks} />;
   if (id === "mapamental") return <MindMap list={list} tasks={tasks} subtarefas={subtarefas} />;
-  if (id === "equipe") return <TeamBoard list={list} tasks={tasks} />;
+  if (id === "equipe") return <TeamBoard list={list} tasks={tasks} campos={campos} />;
   if (id === "mapa") return <TaskMap key={list} list={list} tasks={tasks} />;
   if (id === "whiteboard") return <BoardEditor key={list} embedded={{ id: `lista:${list}`, name: `Quadro de ${list}` }} />;
   if (id === "planilha") return <Sheet key={list} list={list} />;
