@@ -646,7 +646,15 @@ export function salvarAparencia(chave: string, a: Aparencia | null): void {
 export type Alvo = { tipo: "espaco" | "pasta" | "lista"; espaco: string; pasta?: string; lista?: string };
 /** Identificador no banco, cor e ícone de um espaço, pasta ou lista (o mesmo objeto: mudar aqui vale na tela). */
 export function refDoAlvo(a: Alvo): { id?: string; cor?: string; icone?: string } | undefined {
-  return a.tipo === "espaco" ? espacos.get(a.espaco) : a.tipo === "pasta" ? pastas.get(a.espaco + SEP + a.pasta) : listas.get(a.lista!);
+  return (a.tipo === "espaco" ? espacos.get(a.espaco) : a.tipo === "pasta" ? pastas.get(a.espaco + SEP + a.pasta) : listas.get(a.lista!)) ?? visuaisDeExemplo.get(chaveDeExemplo(a));
+}
+/** Só na demonstração, sem banco: guarda a cor e o ícone escolhidos para aparecerem na tela. */
+const visuaisDeExemplo = new Map<string, { id?: string; cor?: string; icone?: string }>();
+const chaveDeExemplo = (a: Alvo) => [a.tipo, a.espaco, a.pasta ?? "", a.lista ?? ""].join(SEP);
+export function refDeExemplo(a: Alvo): { id?: string; cor?: string; icone?: string } {
+  const ref = visuaisDeExemplo.get(chaveDeExemplo(a)) ?? {};
+  visuaisDeExemplo.set(chaveDeExemplo(a), ref);
+  return ref;
 }
 /** Deixa o espaço pronto para receber lista solta (sem criar uma pasta no banco). */
 export function prepararSemPasta(espaco: string): void {

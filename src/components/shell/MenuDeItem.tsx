@@ -16,7 +16,7 @@ import { Toaster } from "@/componentes/ui/sonner";
 import { foiEscolhido, ICONE_PADRAO, type Aparencia } from "@/dominio/aparencia";
 import { aparenciaDe } from "@/lib/aparencia";
 import { alternarNaBarra, type Barra } from "@/lib/barra-lateral";
-import { aposGravar, etiquetaCriada, etiquetasDoEspaco, mudarEtiquetaDoEspaco, prepararSemPasta, real, refDoAlvo, salvarAparencia, subEspacos, type Alvo } from "@/lib/dados-reais";
+import { aposGravar, etiquetaCriada, etiquetasDoEspaco, mudarEtiquetaDoEspaco, prepararSemPasta, real, refDeExemplo, refDoAlvo, salvarAparencia, subEspacos, type Alvo } from "@/lib/dados-reais";
 import { touch, useVersion } from "@/lib/store";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
@@ -312,12 +312,14 @@ function JanelaVisual({ alvo, icone, fechar, executar, ocupado, erro }: { alvo: 
   }));
   const salvar = () => {
     const novo = foiEscolhido(valor.icone) || valor.icone === "nenhum" ? valor.icone : ICONE_PADRAO;
-    void executar((id) => mudarVisualAcao(alvo.tipo, id, valor.cor, novo), () => {
-      Object.assign(refDoAlvo(alvo)!, { cor: valor.cor, icone: novo });
+    const aplicar = () => {
+      Object.assign(real() ? refDoAlvo(alvo)! : refDeExemplo(alvo), { cor: valor.cor, icone: novo });
       salvarAparencia(chave, valor.aparencia);
       touch();
       fechar();
-    });
+    };
+    if (!real()) return aplicar();
+    void executar((id) => mudarVisualAcao(alvo.tipo, id, valor.cor, novo), aplicar);
   };
   return (
     <Dialog open onClose={fechar} title={`Cor e ícone de ${alvo.lista ?? alvo.pasta ?? alvo.espaco}`} footer={<><Button onClick={fechar}>Cancelar</Button><Button variant="primary" loading={ocupado} onClick={salvar}>Salvar</Button></>}>

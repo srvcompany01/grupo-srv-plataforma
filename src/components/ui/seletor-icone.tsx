@@ -2,7 +2,7 @@
 
 /** Banco de ícones (lucide, gratuito). A lista e cada desenho são carregados só quando aparecem. */
 import { Ban, type LucideIcon } from "lucide-react";
-import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
+import { lazy, Suspense, useEffect, useState, type ComponentType, type CSSProperties } from "react";
 import { estiloPreenchido, foiEscolhido, ICONE_PADRAO, nomeDoIcone, type Aparencia } from "@/dominio/aparencia";
 import { cn } from "@/lib/cn";
 import { SeletorDeCor } from "./seletor-cor";
@@ -20,11 +20,16 @@ export function IconeEscolhido({ icone, padrao: Padrao, size = 16, className, st
   );
 }
 
+/** Proporção do desenho dentro do quadrado, a mesma da janela "Cor e ícone" (16 px em 40 px), com um mínimo legível. */
+export const tamanhoDoGlifo = (quadrado: number) => Math.max(10, Math.round(quadrado * 0.4));
+
 /** Quadrado colorido com o ícone em cima, com o efeito escolhido. */
 export function MarcaVisual({ cor, aparencia, icone, padrao, size = 24, className }: { cor: string; aparencia?: Aparencia | null; icone?: string | null; padrao: LucideIcon; size?: number; className?: string }) {
+  const glifo = tamanhoDoGlifo(size);
   return (
-    <span aria-hidden className={cn("inline-flex shrink-0 items-center justify-center", className)} style={{ width: size, height: size, borderRadius: size * 0.28, ...estiloPreenchido(cor, aparencia, false) }}>
-      {icone === "nenhum" ? null : <IconeEscolhido icone={icone} padrao={padrao} size={Math.round(size * 0.62)} strokeWidth={2.3} />}
+    // O tamanho vai por CSS: a folha antiga fixa todo ícone em 16 px e passaria por cima do atributo do SVG.
+    <span aria-hidden className={cn("inline-flex shrink-0 items-center justify-center [&_svg]:!size-[var(--glifo)]", className)} style={{ width: size, height: size, borderRadius: size * 0.28, "--glifo": `${glifo}px`, ...estiloPreenchido(cor, aparencia, false) } as CSSProperties}>
+      {icone === "nenhum" ? null : <IconeEscolhido icone={icone} padrao={padrao} size={glifo} strokeWidth={2.3} />}
     </span>
   );
 }
