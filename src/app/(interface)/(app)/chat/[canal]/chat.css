@@ -1,8 +1,9 @@
 /* Chat (Leva 1): só vale para esta tela (prefixo ch-). Trocar o design = trocar este arquivo e as classes ch-*. */
-.ch { position: absolute; inset: 0; display: flex; min-height: 0; }
+/* Ocupa só o miolo da interface: presa à tela inteira, cobria o menu lateral e o topo. */
+.ch { position: relative; display: flex; height: calc(100dvh - var(--altura-topo, 8rem)); min-height: 24rem; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 
 /* coluna de conversas 240 */
-.ch-lado { width: 240px; flex: none; flex-direction: column; min-height: 0; background: var(--bg-subtle); }
+.ch-lado { width: 240px; flex: none; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
 .ch-lado-cab { height: 40px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 16px; }
 .ch-lado-cab p { flex: 1; margin: 0; font-size: 14px; font-weight: 600; }
 .ch-lado-cab button, .ch-faixa > button, .ch-faixa [data-slot$='trigger'] {
@@ -37,7 +38,7 @@
 
 /* conversa */
 .ch-conversa { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.ch-cab { height: 40px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+.ch-cab { height: 40px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line); }
 .ch-cab > div:first-child { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; }
 .ch-cab h1 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .ch-cab h1 svg { width: 14px; height: 14px; color: var(--text-3); }
@@ -85,13 +86,16 @@
 .ch-msg-fio > span:first-child > .avatar:first-child { margin-left: 0; }
 .ch-msg-fio > span:nth-child(2) { color: var(--client); font-weight: 600; }
 .ch-msg-fio > span:last-child:not(:nth-child(2)) { color: var(--text-3); }
-.ch-msg-acoes { position: absolute; top: -12px; right: 8px; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-elev); box-shadow: var(--shadow-pop); }
+.ch-msg-acoes { position: absolute; top: -12px; right: 8px; display: none; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-elev); box-shadow: var(--shadow-pop); }
 .ch-msg-acoes :is(a, button) { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); cursor: pointer; }
 .ch-msg-acoes :is(a, button):hover { background: var(--bg-hover); color: var(--text); }
 .ch-msg-acoes svg { width: 15px; height: 15px; }
+/* Responder, editar e excluir: em linha, só na mensagem apontada (no toque, sempre). */
+.ch-msg:hover > .ch-msg-acoes, .ch-msg:focus-within > .ch-msg-acoes { display: flex; }
+@media (hover: none) { .ch-msg-acoes { display: flex; } }
 
 /* compositor */
-.ch-compositor { flex: none; padding: 0 16px 8px; }
+.ch-compositor { flex: none; padding: 8px 16px; border-top: 1px solid var(--line); }
 .ch-caixa > [role='tablist'] { display: inline-flex; gap: 2px; margin-bottom: 6px; padding: 2px; border-radius: var(--r-ctl); background: var(--bg-active); }
 .ch-caixa > [role='tablist'] > button { height: 24px; padding: 0 11px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); font-size: 12px; cursor: pointer; }
 .ch-caixa > [role='tablist'] > button[aria-selected='true'] { background: var(--bg); color: var(--text); font-weight: 600; }

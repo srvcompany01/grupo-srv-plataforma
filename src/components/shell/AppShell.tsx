@@ -129,12 +129,16 @@ export function AppShell({ path, go, pagina }: { path: string; go: (path: string
   const [rawId, rawParam = ""] = path.split("~");
   const current = screenById(rawId) ?? SCREENS[0];
   const param = paramDaTela(current.id, safeDecode(rawParam));
-  const navigate = useCallback((id: string, p?: string) => go(p ? `${id}~${encodeURIComponent(p)}` : id), [go]);
   const [theme, setTheme] = useState<Theme>("claro");
   const [role, setRoleState] = useState<Role>(() => (real() ? ROLE_OF[papelReal()] : "Administrador"));
   // Ver como outro papel só vale para baixo: ninguém enxerga mais do que o papel que tem.
   const setRole = (r: Role) => setRoleState(real() && ROLE_ORDER.indexOf(r) < ROLE_ORDER.indexOf(ROLE_OF[papelReal()]) ? ROLE_OF[papelReal()] : r);
   const [client, setClient] = useState("all");
+  // "Página do cliente" e "Página de cada rede" pelo menu chegam sem dizer qual: abrem a escolhida (ou a primeira).
+  const navigate = useCallback((id: string, p?: string) => {
+    const alvo = p || (id === "pagina-do-cliente" ? (client !== "all" ? client : CLIENTS[0]?.id) : id === "rede" ? "Instagram" : undefined);
+    go(alvo ? `${id}~${encodeURIComponent(alvo)}` : id);
+  }, [go, client]);
   const [pins, setPins] = useState<string[]>(["performance"]);
   const [panel, setPanel] = useState(true);
   const [ready, setReady] = useState(false);
@@ -180,6 +184,9 @@ export function AppShell({ path, go, pagina }: { path: string; go: (path: string
   }, [theme]);
 
   useEffect(() => { setModule(current.module); setViewState("normal"); setWindowOpen(false); main.current?.scrollTo(0, 0); if (!linkAberto()) document.title = `${external?.name ?? current.name} · Grupo SRV`; }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Na Página do cliente, a caixa seletora mostra o cliente do endereço.
+  useEffect(() => { if (current.id === "pagina-do-cliente" && CLIENTS.some((c) => c.id === param)) setClient(param); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Para o cartão "Recentes" do painel.
   useEffect(() => { if (current.id === "espaco" || current.id === "pasta" || current.id === "lista" || current.id === "tarefa") registrarRecente(current.id, current.id === "lista" ? param.split("|")[0] : param); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -241,7 +248,9 @@ export function AppShell({ path, go, pagina }: { path: string; go: (path: string
   };
 
   const state: AppState = {
-    screen: current.id, param, navigate, theme, setTheme, role, setRole, client, setClient, pins,
+    screen: current.id, param, navigate, theme, setTheme, role, setRole, client, pins,
+    // Trocar o cliente na caixa seletora, dentro da Página do cliente, leva para a página dele.
+    setClient: (id) => { setClient(id); if (current.id === "pagina-do-cliente" && id !== "all" && id !== param) navigate("pagina-do-cliente", id); },
     togglePin: (id) => setPins((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])),
     openEmma: () => setEmma(true), openHelp: () => setHelp(true), openCreate: (list) => { setCreateList(typeof list === "string" ? list : undefined); setCreate(true); },
     tasks: tasks.filter((t) => !t.parent), allTasks: tasks, childrenOf: (id) => tasks.filter((t) => t.parent === id).sort((a, b) => (!real() || (taskNumber(a) >= FIRST_NEW_ID && taskNumber(b) >= FIRST_NEW_ID) ? a.id.localeCompare(b.id, "pt-BR", { numeric: true }) : Number(taskNumber(a) >= FIRST_NEW_ID) - Number(taskNumber(b) >= FIRST_NEW_ID))),

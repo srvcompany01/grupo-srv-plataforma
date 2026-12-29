@@ -3,7 +3,7 @@
 import { ME } from "@/lib/profile";
 import { corpoImportado, excluirArtigo, salvarArtigo } from "@/lib/dados-blog";
 import { seisMeses } from "@/lib/dados-gerais";
-import { real } from "@/lib/dados-reais";
+import { idDaLista, real } from "@/lib/dados-reais";
 import { Diamond, Triangle } from "lucide-react";
 import { download, toCsv } from "@/lib/files";
 import { ArrowRight, Copy, FileText, MousePointer2, Pencil, PenLine, Plus, Square, StickyNote, Trash2, Type, History, Share2, Circle, CircleCheck } from "lucide-react";
@@ -79,7 +79,41 @@ function ProjectsReport({ open, onClose, list }: { open: boolean; onClose: () =>
   );
 }
 
-export function ProjectsScreen() {
+/**
+ * Com o banco, cada tarefa da lista de projetos é um projeto e as subtarefas são as etapas.
+ * Foco, entrega por área e situação escolhida à mão ainda não têm onde ser gravados.
+ */
+function ProjetosGravados({ listaId }: { listaId: string }) {
+  const app = useApp();
+  const [report, setReport] = useState(false);
+  const nome = app.spaces.flatMap((s) => s.folders.flatMap((f) => f.lists)).find((l) => idDaLista(l) === listaId);
+  const list: Project[] = app.tasks.filter((t) => t.list === nome && (app.client === "all" || t.client === app.client)).map((t) => {
+    const subs = app.childrenOf(t.id), feitas = subs.filter((s) => s.status === "publicado").length;
+    const progress = t.status === "publicado" ? 100 : subs.length ? Math.round((feitas / subs.length) * 100) : 0;
+    const seconds = [t, ...subs].reduce((a, x) => a + x.seconds, 0);
+    return { id: t.id, name: t.title, client: t.client, progress, focus: "", owner: t.owners[0] ?? "", hours: [Math.round(seconds / 360) / 10], due: t.due, state: progress === 100 ? "Concluído" : t.due && t.due < TODAY ? "Atrasado" : "No prazo", steps: subs.map((s) => ({ title: s.title, done: s.status === "publicado" })) };
+  });
+  return (
+    <div className="flex flex-col gap-3">
+      <ClientBar><Button variant="primary" icon={Plus} className="ml-auto" onClick={() => app.openCreate(nome)}>Novo projeto</Button><Button onClick={() => setReport(true)}>Relatório de projetos</Button>{nome ? <Button onClick={() => app.navigate("lista", nome)}>Abrir como lista</Button> : null}</ClientBar>
+      <ProjectsReport open={report} onClose={() => setReport(false)} list={list} />
+      {list.length === 0 ? <Card><EmptyState title="Sem projetos" text="Crie um projeto ou mude o cliente escolhido." /></Card> : <Grid min="18rem">{list.map((p) => (
+        <Card key={p.id} title={p.name} action={<Badge tone={stateTone(p.state)}>{p.state}</Badge>}>
+          <div className="flex items-center justify-between">{p.client ? <ClientTag id={p.client} /> : <span className="text-muted">Sem cliente</span>}{p.owner ? <Avatar name={p.owner} /> : null}</div>
+          <div className="mt-2 flex items-center gap-2"><Progress value={p.progress} label={`Andamento de ${p.name}`} /><span className="tabular-nums">{p.progress}%</span></div>
+          <p className="mt-2 text-xs text-muted">{p.due ? `Entrega ${dm(p.due)}, ` : ""}{hm(p.hours[0] * 3600)} investidas</p>
+          <Button size="sm" className="mt-2" onClick={() => app.openTask(p.id)}>Abrir projeto</Button>
+        </Card>
+      ))}</Grid>}
+    </div>
+  );
+}
+
+export function ProjectsScreen({ listaId }: { listaId?: string }) {
+  return listaId ? <ProjetosGravados listaId={listaId} /> : <ProjetosDeExemplo />;
+}
+
+function ProjetosDeExemplo() {
   const app = useApp();
   const [report, setReport] = useState(false);
   const [projects, setProjects] = useStored("projetos", PROJECTS);

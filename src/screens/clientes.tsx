@@ -18,7 +18,7 @@ import { Segmented, Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { useApp } from "@/components/shell/app-context";
 import { ClientSelect } from "@/components/shell/ClientSelect";
-import { AiAnalysis, Calendar, FileDrop, FormDialog, Grid, NeedClient, NetLogo, PostPreview, Table, Toolbar } from "@/components/blocks";
+import { AiAnalysis, Calendar, FileDrop, FormDialog, Grid, NetLogo, PostPreview, Table, Toolbar } from "@/components/blocks";
 import { Chart, HBars } from "@/components/blocks/chart";
 import { Strategy, strategyFill } from "./estrategia";
 import { ApprovalBadge } from "./tarefa";
@@ -236,6 +236,31 @@ function NetworkBody({ net, id }: { net: string; id: string }) {
   );
 }
 
+const REDE_FAZ: Record<string, [string, string, string][]> = {
+  Instagram: [["Agendar posts", "Agende, publique e acompanhe a fila", "agendamentos"], ["Insights", "Alcance, seguidores e melhores posts", "insights"], ["Caixa de entrada de vídeos", "Vídeos que viram posts agendados", "caixa-de-videos"], ["Relatório do orgânico", "Resultados mês a mês, com projeção", "performance"], ["Link da bio", "Página da bio e quiz de cada cliente", "biolytics"]],
+  "Google Meu Negócio": [["Presença e métricas", "Ligações, rotas, buscas e mapa", "google-meu-negocio"], ["Posts no Google", "Agende junto com as outras redes", "agendamentos"], ["Relatórios", "Resultados do perfil local no mês", "performance"]],
+  Blog: [["Editor do blog", "Escrever, validar SEO e publicar", "blog"]],
+};
+
+/** Funções da rede e, sem cliente escolhido, a lista de clientes: a página nunca abre vazia. */
+function NetworkOverview({ net }: { net: string }) {
+  const app = useApp();
+  return (
+    <>
+      <Grid min="14rem">{(REDE_FAZ[net] ?? []).map(([nome, texto, tela]) => (
+        <button key={nome} type="button" onClick={() => app.navigate(tela)} className="rounded-xl border border-line bg-surface p-3 text-left hover:border-line-strong"><span className="block font-semibold">{nome}</span><span className="text-xs text-muted">{texto}</span></button>
+      ))}</Grid>
+      {app.client === "all" ? (
+        <Card title="Clientes">
+          <ul className="divide-y divide-line">{CLIENTS.map((c) => (
+            <li key={c.id} className="flex items-center gap-2 py-1.5"><ClientDot id={c.id} /><span className="min-w-0 flex-1 truncate">{c.name}</span><Badge tone="ok">Conectado (exemplo)</Badge><Button size="sm" onClick={() => app.setClient(c.id)}>Ver resultados</Button></li>
+          ))}</ul>
+        </Card>
+      ) : <NetworkBody key={app.client + net} id={app.client} net={net} />}
+    </>
+  );
+}
+
 export function NetworkScreen() {
   const app = useApp();
   const net = NETWORKS.some(([n]) => n === app.param) ? app.param : "Instagram";
@@ -243,7 +268,7 @@ export function NetworkScreen() {
   return (
     <div className="flex flex-col gap-3">
       <Toolbar><NetLogo name={net} size={32} /><span className="w-56"><Select aria-label="Rede" value={net} onChange={(e) => app.navigate("rede", e.target.value)}>{NETWORKS.map(([n, on]) => <option key={n} value={n}>{n}{on ? "" : " (em breve)"}</option>)}</Select></span><span className="ml-auto w-64 max-sm:w-full"><ClientSelect /></span></Toolbar>
-      {!active ? <Card><EmptyState title={`${net}: em breve`} text="Esta rede ainda não está disponível na plataforma." action={<Button onClick={() => app.navigate("redes-sociais")}>Ver as redes ativas</Button>} /></Card> : <NeedClient>{(id) => <NetworkBody key={id + net} id={id} net={net} />}</NeedClient>}
+      {!active ? <Card><EmptyState title={`${net}: em breve`} text="Esta rede ainda não está disponível na plataforma." action={<Button onClick={() => app.navigate("redes-sociais")}>Ver as redes ativas</Button>} /></Card> : <NetworkOverview net={net} />}
     </div>
   );
 }

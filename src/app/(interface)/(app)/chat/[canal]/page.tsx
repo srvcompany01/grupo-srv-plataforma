@@ -64,7 +64,6 @@ export default async function PaginaCanal({ params, searchParams }: PageProps<'/
     return { id: p.id, nome: p.nome, situacao: presenca.get(p.id) ?? 'offline', canal: dm?.nome, naoLidas: dm?.naoLidas ?? 0, aberta: dm?.id === canal.id }
   })
   const interlocutor = ehDm(canal.nome) ? outros.find((p) => nomeDm(p.id) === canal.nome) : undefined
-  const tituloCanal = interlocutor?.nome ?? canal.nome
   const kinds = new Map(tipos.map((t) => [t.id, t.kind]))
   const listas: ListaChat[] = []
   const coletar = (e: NonNullable<typeof arvore>['espacos'][number], prefixo: string) => {
@@ -74,6 +73,13 @@ export default async function PaginaCanal({ params, searchParams }: PageProps<'/
   }
   for (const e of arvore?.espacos ?? []) coletar(e, '')
   for (const l of arvore?.listasRaiz ?? []) listas.push({ id: l.id, nome: l.nome, post: kinds.get(l.id) === 'conteudo' })
+  // O canal criado para uma lista se chama "lista-<início do código>": na tela aparece o nome da lista.
+  const nomeDoCanal = (c: Pick<Canal, 'nome'>) => {
+    const codigo = /^lista-([0-9a-f]{8})$/.exec(c.nome)?.[1]
+    return (codigo && listas.find((l) => l.id.startsWith(codigo))?.nome.split(' › ').pop()) || c.nome
+  }
+  const nomeAberto = nomeDoCanal(canal)
+  const tituloCanal = interlocutor?.nome ?? nomeAberto
 
   const lista = (msgs: Mensagem[], comFio: boolean) =>
     msgs.map((m, i) => {
@@ -97,7 +103,7 @@ export default async function PaginaCanal({ params, searchParams }: PageProps<'/
     <div className="ch">
       <aside className="hidden md:flex ch-lado" aria-label="Canais">
         <div className="ch-lado-cab">
-          <p>Chat</p>
+          <p>Conversas</p>
           <NovoCanal equipe={outros} />
         </div>
         <nav className="ch-lado-nav">
@@ -105,7 +111,7 @@ export default async function PaginaCanal({ params, searchParams }: PageProps<'/
           {canaisComuns.map((c) => (
             <Link key={c.id} href={`/chat/${c.nome}`} data-ativo={c.id === canal.id ? '' : undefined} data-nao-lida={c.naoLidas > 0 && c.id !== canal.id ? '' : undefined}>
               <IconeCanal c={c} />
-              <span>{c.nome}</span>
+              <span>{nomeDoCanal(c)}</span>
               {c.naoLidas > 0 && c.id !== canal.id && <span>{c.naoLidas > 99 ? '99+' : c.naoLidas}</span>}
             </Link>
           ))}
@@ -114,7 +120,7 @@ export default async function PaginaCanal({ params, searchParams }: PageProps<'/
         </nav>
       </aside>
 
-      <section aria-label={`Canal ${canal.nome}`} className="ch-conversa">
+      <section aria-label={`Canal ${nomeAberto}`} className="ch-conversa">
         <header className="ch-cab">
           <div>
             <h1>{!interlocutor && <IconeCanal c={canal} />}{tituloCanal}</h1>
@@ -126,14 +132,14 @@ export default async function PaginaCanal({ params, searchParams }: PageProps<'/
         <nav aria-label="Canais" className="ch-faixa">
           {canaisComuns.map((c) => (
             <Link key={c.id} href={`/chat/${c.nome}`}>
-              <IconeCanal c={c} /> {c.nome}{c.naoLidas > 0 && c.id !== canal.id ? ` (${c.naoLidas})` : ''}
+              <IconeCanal c={c} /> {nomeDoCanal(c)}{c.naoLidas > 0 && c.id !== canal.id ? ` (${c.naoLidas})` : ''}
             </Link>
           ))}
           <NovoCanal equipe={outros} />
         </nav>
         <AoVivo className="ch-mensagens" canalId={canal.id} total={mensagens.length + (fio?.respostas.length ?? 0)}>
           {mensagens.length === 0 ? (
-            <p>Nenhuma mensagem em #{canal.nome} ainda. Comece a conversa!</p>
+            <p>Nenhuma mensagem em #{nomeAberto} ainda. Comece a conversa!</p>
           ) : (
             lista(mensagens, true)
           )}
@@ -151,7 +157,7 @@ export default async function PaginaCanal({ params, searchParams }: PageProps<'/
       {fio && (
         <aside aria-label="Tópico" className="ch-fio">
           <header>
-            <p>Tópico <span>· #{canal.nome}</span></p>
+            <p>Tópico <span>· #{nomeAberto}</span></p>
             <Link href={base} scroll={false} aria-label="Fechar tópico"><X /></Link>
           </header>
           <div className="ch-fio-corpo">
@@ -163,7 +169,7 @@ export default async function PaginaCanal({ params, searchParams }: PageProps<'/
             {lista(fio.respostas, false)}
           </div>
           <div className="ch-compositor">
-            <CaixaChat canalId={canal.id} paiId={fio.principal.id} canalNome={canal.nome} pessoas={pessoas} />
+            <CaixaChat canalId={canal.id} paiId={fio.principal.id} canalNome={nomeAberto} pessoas={pessoas} />
           </div>
         </aside>
       )}

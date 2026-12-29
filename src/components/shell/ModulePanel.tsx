@@ -216,7 +216,7 @@ const semAssinar = () => () => {};
 export function ModulePanel({ module, onGo }: { module: ModuleId; onGo?: () => void }) {
   const app = useApp();
   const info = MODULES.find((m) => m.id === module)!;
-  const screens = SCREENS.filter((s) => s.module === module && (!s.adminOnly || app.role === "Administrador"));
+  const screens = SCREENS.filter((s) => s.module === module && s.id !== "editor-de-documento" && (!s.adminOnly || app.role === "Administrador"));
   const home = module === "dia";
   useVersion();
   const [pedido, setPedido] = useState<Pedido | null>(null);

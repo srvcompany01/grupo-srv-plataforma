@@ -184,6 +184,32 @@ function Registration({ id }: { id: string }) {
   );
 }
 
+/** O que a página atual do cliente já tem e precisa continuar: link do cliente, capa, logo, entregas e anúncios. Dados de exemplo. */
+function ExtrasDoCliente({ id }: { id: string }) {
+  const app = useApp();
+  const toast = useToast();
+  const [on, setOn] = useStored(`link-cliente:${id}`, true);
+  const link = `https://app.gruposrv.com.br/cliente/${id}`;
+  const tasks = app.tasks.filter((t) => t.client === id && t.due);
+  const week = (t: Task) => Math.min(4, Math.ceil(Number(t.due.slice(8, 10)) / 7));
+  return (
+    <Grid min="22rem">
+      <Card title="Link do cliente">
+        <p className="text-muted">Sem login: o cliente aprova os posts e vê anúncios e documentos por este link.</p>
+        <p className="mt-2 truncate rounded-lg bg-subtle px-2 py-1.5">{on ? link : "Link desativado"}</p>
+        <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" icon={Copy} disabled={!on} onClick={() => copyText(link, toast)}>Copiar link</Button><Button size="sm" disabled={!on} onClick={() => app.navigate("portal")}>Abrir portal</Button><Button size="sm" variant="ghost" onClick={() => setOn(!on)}>{on ? "Desativar link" : "Ativar link"}</Button></div>
+      </Card>
+      <Card title="Capa e logo">
+        <p className="mb-2 text-muted">Aparecem no topo desta página e no cartão da galeria.</p>
+        <FileDrop label="Trocar capa" onFiles={(f) => toast(`Capa escolhida: ${f[0]?.name ?? ""} (exemplo).`)} />
+        <div className="mt-2"><FileDrop label="Trocar logo" onFiles={(f) => toast(`Logo escolhida: ${f[0]?.name ?? ""} (exemplo).`)} /></div>
+      </Card>
+      <Card title="Entregas por semana"><Chart title="Entregas do mês por semana" type="bar" labels={["S1", "S2", "S3", "S4"]} series={[{ name: "Planejado", values: [1, 2, 3, 4].map((n) => tasks.filter((t) => week(t) === n).length) }, { name: "Entregue", values: [1, 2, 3, 4].map((n) => tasks.filter((t) => week(t) === n && t.status === "publicado").length) }]} /></Card>
+      <Card title="Anúncios ativos"><ul className="divide-y divide-line">{["Meta Ads: campanha de mensagens (exemplo)", "Meta Ads: alcance na região (exemplo)", "Google Ads: pesquisa local (exemplo)"].map((n) => <li key={n} className="py-1.5">{n}</li>)}</ul><Button size="sm" className="mt-2" onClick={() => app.navigate("anuncios")}>Abrir Anúncios</Button></Card>
+    </Grid>
+  );
+}
+
 function Page({ id }: { id: string }) {
   const app = useApp();
   const toast = useToast();
@@ -213,6 +239,7 @@ function Page({ id }: { id: string }) {
             <Card title="Próximas entregas">{open.length === 0 ? <EmptyState title="Nada aberto" text="Nenhuma entrega pendente." /> : <ul className="divide-y divide-line">{[...open].sort((a, b) => (a.due || "9").localeCompare(b.due || "9")).slice(0, 5).map((t) => <li key={t.id} className="flex items-center gap-2 py-1.5"><button type="button" onClick={() => app.openTask(t.id)} className="min-w-0 flex-1 truncate text-left hover:text-link">{t.title}</button><StatusPill status={t.status} list={t.list} /><span className="tabular-nums text-muted">{dm(t.due)}</span></li>)}</ul>}</Card>
             <Card title="Contato"><dl className="flex flex-col gap-1">{[["Responsável no cliente", c.contact || "—"], ["E-mail", real() ? read<Record<string, string>>(`cliente-extra:${id}`, {})["E-mail"] || "—" : `contato@${id}.exemplo.com.br`], ["Telefone", real() ? read<Record<string, string>>(`cliente-extra:${id}`, {})["Telefone"] || "—" : "(91) 90000-0000"]].map(([k, v]) => <div key={k} className="flex gap-2"><dt className="w-40 shrink-0 text-muted">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div>)}<div className="flex gap-2"><dt className="w-40 shrink-0 text-muted">Equipe</dt><dd className="flex gap-1">{(real() ? [...new Set(open.flatMap((t) => t.owners))] : PEOPLE).slice(0, 3).map((p) => <Avatar key={p} name={p} />)}</dd></div></dl></Card>
           </Grid>
+          <ExtrasDoCliente id={id} />
         </>
       ) : null}
       {tab === "tarefas" ? <><Toolbar><Button variant="primary" icon={Plus} onClick={app.openCreate}>Nova tarefa</Button></Toolbar><Table label="Tarefas do cliente" columns={taskColumns(["status", "prioridade", "vence", "responsavel"])} rows={tasks} onOpen={(t) => app.openTask(t.id)} /></> : null}
