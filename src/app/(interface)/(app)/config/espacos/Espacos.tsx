@@ -7,6 +7,7 @@ import { avisar } from '../usuarios/ControlesUsuario'
 import { botaoFantasma, botaoPrimario, botaoSecundario, campo, rotulo } from '@/lib/ui'
 import type { EspacoComMembros } from '@/servicos/espacos'
 import { adicionarMembroEspaco, arquivarEspaco, criarEspaco, moverEspaco, removerMembroEspaco, renomearEspaco } from '@/acoes/config/espacos'
+import { CorDoFormulario } from '@/components/ui/cor-do-formulario'
 
 type Pessoa = { id: string; nome: string }
 
@@ -31,7 +32,7 @@ export function FormNovoEspaco({ pais }: { pais: Pessoa[] }) {
       </label>
       <label className="space-y-1">
         <span className={rotulo}>Cor</span>
-        <input name="cor" type="color" defaultValue="#7c3aed" className="block h-9 w-12 rounded border border-borda" />
+        <CorDoFormulario name="cor" padrao="#7c3aed" rotulo="Cor do espaço" />
       </label>
       <button disabled={enviando} className={botaoPrimario}>
         Criar
@@ -84,12 +85,12 @@ export function CartaoEspaco({ espaco, equipe, fixo = false }: { espaco: EspacoC
   )
 }
 
-export function MembrosEspaco({ espaco, equipe, podePromover }: { espaco: EspacoComMembros; equipe: Pessoa[]; podePromover: boolean }) {
+export function MembrosEspaco({ espaco, equipe, podePromover, aoMudar }: { espaco: EspacoComMembros; equipe: Pessoa[]; podePromover: boolean; aoMudar?: () => void }) {
   const [pendente, iniciar] = useTransition()
   const [novo, setNovo] = useState('')
   const [papelNovo, setPapelNovo] = useState<'membro' | 'gestor'>('membro')
   const fora = equipe.filter((p) => !espaco.membros.some((m) => m.id === p.id))
-  const rodar = (fn: () => Promise<Parameters<typeof avisar>[0]>) => iniciar(async () => avisar(await fn()))
+  const rodar = (fn: () => Promise<Parameters<typeof avisar>[0]>) => iniciar(async () => { avisar(await fn()); aoMudar?.() })
   return (
     <>
       <div className="mt-2 flex flex-wrap gap-1.5">

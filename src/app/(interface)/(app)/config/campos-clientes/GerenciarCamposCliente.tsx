@@ -4,6 +4,7 @@ import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import { Plus, Trash2 } from 'lucide-react'
 import { useState, useTransition } from 'react'
 import { avisar } from '@/componentes/tarefas/avisar'
+import { BotaoCor } from '@/components/ui/seletor-cor'
 import { COR_OPCAO_PADRAO, TIPOS_CAMPO_CLIENTE, type OpcaoCampoCliente } from '@/dominio/clientes-galeria'
 import type { CampoCliente } from '@/servicos/clientes-galeria'
 import { atualizarCampoClienteAcao, criarCampoClienteAcao, excluirCampoClienteAcao } from '@/acoes/config/campos-clientes'
@@ -22,7 +23,7 @@ function EditorOpcoes({ campo }: { campo: CampoCliente }) {
       {opcoes.length === 0 && <p className="text-legenda text-texto-3">Nenhuma opção ainda. Adicione a primeira.</p>}
       {opcoes.map((o, i) => (
         <div key={i} className="flex items-center gap-2">
-          <input type="color" value={o.cor} onChange={(e) => trocar(i, { cor: e.target.value })} aria-label={`Cor de ${o.nome || 'opção'}`} className="h-8 w-8 cursor-pointer rounded border border-borda bg-white p-0.5" />
+          <BotaoCor rotulo={`Cor de ${o.nome || 'opção'}`} cor={o.cor} aparencia={o.aparencia} aoMudar={(cor, aparencia) => trocar(i, { cor, aparencia: aparencia ?? undefined })} />
           <input value={o.nome} onChange={(e) => trocar(i, { nome: e.target.value })} maxLength={40} placeholder="Nome da opção" autoComplete="off" className="campo min-w-0 flex-1" />
           <button type="button" aria-label="Remover opção" onClick={() => setOpcoes(opcoes.filter((_, k) => k !== i))} className="botao botao-fantasma botao-icone botao-mini botao-excluir"><Trash2 className="h-3.5 w-3.5" /></button>
         </div>

@@ -63,10 +63,19 @@ export type ConfigCampo = {
   options?: string[]
   /** Cor (#rrggbb) de cada opção, pelo texto da opção. Sem entrada, usa a cor padrão da paleta. */
   optionColors?: Record<string, string>
+  /** Efeito (vidro ou degradê) de cada opção que tiver um. */
+  optionEffects?: Record<string, import('./aparencia').Aparencia>
   max?: number
   buttonLabel?: string
   buttonUrl?: string
+  /** Texto da fórmula (veja src/dominio/formulas.ts). */
   formula?: string
+  /** Como mostrar o resultado numérico da fórmula. */
+  formato?: 'auto' | 'numero' | 'moeda' | 'percentual'
+  /** Onde o campo aparece (veja src/dominio/alcance.ts). */
+  alcance?: import('./alcance').Alcance
+  /** Quem criou (id do perfil). */
+  criadoPor?: string
   operation?: 'sum' | 'average' | 'difference' | 'product'
   sourceFields?: string[]
   placeholder?: string
@@ -106,7 +115,7 @@ export const CATALOGO_CAMPOS: ItemCatalogoCampo[] = [
   { tipo: 'checkbox', nome: 'Caixa de seleção', descricao: 'Sim ou não', icone: 'square-check-big', cor: '#d11a22' },
   { tipo: 'money', nome: 'Dinheiro', descricao: 'Valor monetário com moeda e casas decimais', icone: 'badge-dollar-sign', cor: '#111111' },
   { tipo: 'email', nome: 'E-mail', descricao: 'Endereço validado e clicável', icone: 'mail', cor: '#e73578' },
-  { tipo: 'formula', nome: 'Fórmula', descricao: 'Resultado numérico calculado', icone: 'function-square', cor: '#111111' },
+  { tipo: 'formula', nome: 'Fórmula', descricao: 'Cálculo com datas, números e textos', icone: 'function-square', cor: '#111111' },
   { tipo: 'location', nome: 'Localização', descricao: 'Endereço ou coordenadas', icone: 'map-pin', cor: '#e73578' },
   { tipo: 'people', nome: 'Pessoas', descricao: 'Uma ou mais pessoas da equipe', icone: 'users', cor: '#e73578' },
   { tipo: 'progress_auto', nome: 'Progresso automático', descricao: 'Percentual calculado pelas subtarefas', icone: 'list-checks', cor: '#f05a00' },

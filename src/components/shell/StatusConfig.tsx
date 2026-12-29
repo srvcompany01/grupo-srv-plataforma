@@ -5,11 +5,13 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { FIXED_STATUS, type StatusDef } from "@/lib/lists";
 import { Button, IconButton } from "../ui/button";
 import { Dialog } from "../ui/dialog";
-import { Input, Select, Switch } from "../ui/field";
+import { Input, Switch } from "../ui/field";
+import { BotaoCor } from "../ui/seletor-cor";
 import { StatusRing } from "../ui/status-ring";
 import { useApp } from "./app-context";
 
-const COLORS: [StatusDef["color"], string][] = [["gray", "Cinza"], ["blue", "Azul"], ["indigo", "Roxo"], ["violet", "Lilás"], ["pink", "Rosa"], ["red", "Vermelho"], ["orange", "Laranja"], ["amber", "Amarelo"], ["brown", "Marrom"], ["green", "Verde"], ["teal", "Turquesa"]];
+/** Ponto de partida do seletor para quem ainda usa uma das cores nomeadas. */
+const HEX: Record<StatusDef["color"], string> = { gray: "#6b7280", blue: "#2563eb", indigo: "#4f46e5", violet: "#7c3aed", pink: "#db2777", red: "#dc2626", orange: "#ea580c", amber: "#d97706", brown: "#92400e", green: "#16a34a", teal: "#0d9488" };
 
 export function StatusConfig({ open, onClose, list }: { open: boolean; onClose: () => void; list?: string }) {
   const app = useApp();
@@ -38,7 +40,7 @@ export function StatusConfig({ open, onClose, list }: { open: boolean; onClose: 
           <li key={s.id} className="flex flex-wrap items-center gap-2">
             <StatusRing status={s.id} size={18} list={list} />
             <Input aria-label={`Nome do status ${i + 1}`} value={s.name} onChange={(e) => patch(s.id, { name: e.target.value })} className="!w-auto min-w-28 flex-1" />
-            <span className="w-32"><Select aria-label={`Cor de ${s.name}`} value={s.color} onChange={(e) => patch(s.id, { color: e.target.value as StatusDef["color"] })}>{COLORS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</Select></span>
+            <BotaoCor rotulo={`Cor de ${s.name}`} cor={s.cor ?? HEX[s.color]} aparencia={s.aparencia} aoConcluir={(cor, aparencia) => patch(s.id, { cor, aparencia: aparencia ?? undefined })} />
             <span className="flex">
               <IconButton icon={ArrowUp} label={`Subir ${s.name}`} size={14} disabled={i <= 1 || i === last} onClick={() => move(i, -1)} className="disabled:opacity-30" />
               <IconButton icon={ArrowDown} label={`Descer ${s.name}`} size={14} disabled={i === 0 || i >= last - 1} onClick={() => move(i, 1)} className="disabled:opacity-30" />

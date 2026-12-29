@@ -43,6 +43,8 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react'
+import { IconeEscolhido } from '@/components/ui/seletor-icone'
+import { nomeDoIcone } from '@/dominio/aparencia'
 
 const ICONES: Record<string, LucideIcon> = {
   'arrow-up-right': ArrowUpRight,
@@ -93,6 +95,8 @@ const ICONES: Record<string, LucideIcon> = {
 export function IconeVisual({ icone, emoji, className = 'h-4 w-4' }: { icone: string; emoji?: string | null; className?: string }) {
   if (emoji) return <span className="leading-none">{emoji}</span>
   if (icone === 'nenhum') return null
+  // Ícone escolhido no banco de ícones ("lc-<nome>").
+  if (nomeDoIcone(icone)) return <IconeEscolhido icone={icone} padrao={Layers3} className={className} />
   const Componente = ICONES[icone] ?? Layers3
   return <Componente className={className} />
 }

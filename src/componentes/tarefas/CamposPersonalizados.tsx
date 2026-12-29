@@ -4,6 +4,7 @@ import { Ic } from '@/componentes/app/Ic'
 import { ChevronDown, ExternalLink, Save } from 'lucide-react'
 import { useState, useTransition, type ReactNode } from 'react'
 import { salvarValorCampo } from '@/acoes/campos'
+import { estiloPreenchido, type Aparencia } from '@/dominio/aparencia'
 import { IconeVisual } from '@/componentes/IconeVisual'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { Avatar } from '@/componentes/Avatar'
@@ -31,11 +32,11 @@ const ICONE_OPCAO: Record<string, [string, string]> = {
 const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 const ICONE_POR_CHAVE = new Map(Object.entries(ICONE_OPCAO).map(([k, v]) => [semAcento(k), v]))
 
-function Pilula({ nome, cor }: { nome: string; cor: string }) {
+function Pilula({ nome, cor, efeito }: { nome: string; cor: string; efeito?: Aparencia }) {
   const ic = ICONE_POR_CHAVE.get(semAcento(nome))
   return (
     <span className="pilula-opcao">
-      {ic ? <Ic n={ic[0]} s={15} fill style={{ color: ic[1] }} /> : <span className="pilula-opcao-ponto" style={{ background: cor }} />}
+      {ic ? <Ic n={ic[0]} s={15} fill style={{ color: ic[1] }} /> : <span className="pilula-opcao-ponto" style={{ background: estiloPreenchido(cor, efeito, false).background }} />}
       <span>{nome}</span>
     </span>
   )
@@ -57,7 +58,7 @@ function SeletorOpcoes({ definicao, valor, multiplo, compacto, pendente, onChang
   return (
     <Popover open={aberto} onOpenChange={setAberto}>
       <PopoverTrigger disabled={pendente} className={compacto ? undefined : `${campo} flex items-center gap-1 py-1 text-left`}>
-        <span className={compacto ? undefined : 'flex min-w-0 flex-1 flex-wrap gap-1'}>{atuais.length ? atuais.map((o) => <Pilula key={o} nome={o} cor={corDaOpcao(definicao.configuracao, o)} />) : <span className="text-texto-3">{compacto ? '—' : 'Sem seleção'}</span>}</span>
+        <span className={compacto ? undefined : 'flex min-w-0 flex-1 flex-wrap gap-1'}>{atuais.length ? atuais.map((o) => <Pilula key={o} nome={o} cor={corDaOpcao(definicao.configuracao, o)} efeito={definicao.configuracao.optionEffects?.[o]} />) : <span className="text-texto-3">{compacto ? '—' : 'Sem seleção'}</span>}</span>
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-texto-3" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 p-1.5">

@@ -24,6 +24,8 @@ export async function gravarExtraAcao(escopo: LinhaExtra['escopo'], alvo: string
   const { eu, sb } = await banco()
   const id = escopo === 'pessoa' ? eu.id : escopo === 'equipe' ? EQUIPE : (alvo ?? '')
   if (!['tarefa', 'lista', 'equipe', 'pessoa'].includes(escopo) || !UUID.test(id) || !CHAVE.test(chave) || valor === undefined) return INVALIDO
+  // Organograma, foto e lembrete têm regra própria de quem pode gravar (veja acoes/atalhos.ts).
+  if (escopo === 'equipe' && (chave === 'organograma' || chave.startsWith('foto:') || chave.startsWith('lembrete:'))) return INVALIDO
   return tentar(async () => {
     const { error } = await sb.from('interface_dados').upsert({ escopo, alvo: id, chave, valor, atualizado_em: new Date().toISOString(), atualizado_por: eu.id })
     if (error) throw error

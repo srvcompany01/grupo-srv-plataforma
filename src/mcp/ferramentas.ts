@@ -1,6 +1,10 @@
 import { EntradaFormularioSchema } from '@/dominio/formularios'
 import { definirChecklist, lerAutomacoes, lerChecklist } from '@/servicos/interface-extras'
+import * as atalhos from '@/servicos/atalhos'
+import { ANTECEDENCIAS } from '@/dominio/atalhos'
 import * as formularios from '@/servicos/formularios'
+import { lerPainel, salvarCartao } from '@/servicos/painel'
+import { FORMAS, MODELOS, OPERACOES, PERIODOS, SERVICOS, TIPOS_CARTAO, urlDeInsercao } from '@/dominio/painel'
 import { ESTRATEGIA_POR_NOME } from '@/dominio/publicacao'
 import * as z from 'zod'
 import { descricaoParaTexto, textoParaDescricao } from '@/dominio/descricao'
@@ -45,6 +49,10 @@ const periodoDaIA = (a: { dias?: 7 | 30; de?: string; ate?: string }) => lerPeri
 import { ROTULO_STATUS_TIME, STATUS_TIME, duracao, minutosDesde, situacao } from '@/dominio/time'
 import * as time from '@/servicos/time'
 import * as campos from '@/servicos/campos-personalizados'
+import { definirLocais } from '@/servicos/campos-alcance'
+import { cobre, lerAlcance, listasDoAlcance } from '@/dominio/alcance'
+import { conferirFormula } from '@/dominio/formulas'
+import { campoCitado, formulaParaGravar, nativoCitado } from '@/dominio/formula-campos'
 import { dadosGestaoCampos } from '@/servicos/campos-gestao'
 import { criarComentario } from '@/servicos/comentarios'
 import { listarArvore } from '@/servicos/espacos'
@@ -53,6 +61,7 @@ import { buscarLista, listarTags } from '@/servicos/listas'
 import * as status from '@/servicos/status'
 import * as tarefas from '@/servicos/tarefas'
 import * as etiquetas from '@/servicos/etiquetas'
+import * as aparencia from '@/servicos/aparencia'
 import * as documentos from '@/servicos/documentos'
 import { anexarTexto, conteudoAtual } from '@/servicos/documentos-yjs'
 import { arvoreDePaginas } from '@/dominio/documentos'
@@ -93,14 +102,27 @@ const configCampo = z
   .object({
     options: z.array(z.string().min(1)).max(100).optional().describe('Opções (lista suspensa e rótulos)'),
     optionColors: z.record(z.string(), z.string()).optional().describe('Cor #RRGGBB por texto de opção'),
+    optionEffects: z.record(z.string(), z.object({ efeito: z.enum(['vidro', 'degrade']), cor2: z.string().optional() })).optional().describe('Efeito da cor por texto de opção (degrade usa cor2)'),
     currency: z.string().optional(),
     decimals: z.number().int().min(0).max(8).optional(),
     max: z.number().optional(),
     placeholder: z.string().optional(),
     buttonLabel: z.string().optional(),
     buttonUrl: z.string().optional(),
+    formula: z.string().max(4000).optional().describe('Só no tipo formula. Estilo ClickUp, ex.: DAYS(field("Vencimento"), TODAY()) ou IF(field("Valor") > 1000, "Alto", "Baixo")'),
+    formato: z.enum(['auto', 'numero', 'moeda', 'percentual']).optional().describe('Só no tipo formula: como mostrar o número'),
   })
   .describe('Configuração do campo (só as chaves que o tipo usa)')
+
+/** Confere a fórmula e troca os nomes dos campos por ids, para renomear não quebrar a conta. */
+async function conferirConfigFormula(sb: Contexto['sb'], c: z.infer<typeof configCampo> | undefined, proprio?: string) {
+  if (!c?.formula?.trim()) return c
+  const g = await dadosGestaoCampos(sb)
+  const outros = g.campos.filter((x) => x.id !== proprio)
+  const erro = conferirFormula(c.formula, (r) => !!campoCitado(outros, r) || !!nativoCitado(r))
+  if (erro) throw new Error(`Fórmula inválida: ${erro}`)
+  return { ...c, formula: formulaParaGravar(c.formula, outros) }
+}
 
 const valorCampo = z
   .union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.null()])
@@ -241,12 +263,16 @@ export const FERRAMENTAS: Ferramenta[] = [
         'Caixa de entrada de vídeos (aba Caixa de entrada): vídeos que chegam por upload na plataforma, pelo computador de quem usa a IA (preparar_envio_caixa + PUT + confirmar_envio_caixa) ou do Google Drive do cliente (buscar_videos_drive + importar_video_drive). Vencimento das tarefas = data + horário opcional (horario HH:MM); nos posts de conteúdo, agendar_post grava o vencimento da tarefa com o mesmo dia e horário do agendamento. Hashtags fixas por cliente e plataforma (hoje Instagram): hashtags_cliente / definir_hashtags_cliente (as cadastradas nas configurações do cliente). Ao criar ou atualizar o post (criar_post_da_caixa, atualizar_conteudo_post) a plataforma acrescenta sozinha, no fim da legenda e depois de uma linha em branco, as hashtags da plataforma do post (reels, feed e stories = Instagram): não as escreva na legenda. O post não pode ir sem legenda (a descrição da tarefa não é publicada). Fluxo de publicação em lote: ficha_conteudo_cliente (tom, hashtags) → listar_caixa_de_entrada → transcricao_video_caixa (texto já transcrito pelo Whisper; se "processando", espere e chame de novo; ouvir_video_caixa e audio_do_video_caixa entregam o áudio como alternativa) → sugerir_horarios_publicacao → criar_post_da_caixa (legenda + descrição da tarefa + vídeo no post) → MOSTRAR a tabela (vídeo, legenda, dia e hora) e esperar o OK da pessoa → agendar_post. Nunca agende sem a confirmação. Para subir o vídeo como ANÚNCIO: guia_publicacao (tipo anuncio_meta) → importar_video_drive com paraBiblioteca=true (ou criativo_da_caixa para vídeo já na caixa) → criar_campanha_meta / adicionar_anuncio_meta com texto, título, descrição e botão. Anúncio do Google é só de Pesquisa (texto); vídeo no Google precisa estar no YouTube e ainda não é suportado.',
         'Estratégia do cliente (aba Estratégia e aba Estratégia na página do cliente): 5 métodos por cliente — publico (persona, mapa de empatia, dores/problemas/desafios/medos/desejos/objeções, jobs to be done, nível de consciência de Schwartz, gatilhos, canais, linguagem), jornada (Descoberta → Atração → Consideração → Ação → Apologia: como acontece, como influenciar, conversão entre etapas e checklists simples/complexo), posicionamento (big idea, círculo dourado, declaração de posicionamento, proposta de valor, slogan, manifesto, arquétipos, tom de voz em 4 escalas 0–4, valores, somos/não somos, pilares, mensagens, universo de palavras), receita (Arquitetura de Receita/bowtie: Consciência, Educação, Seleção, Compromisso, Onboarding, Impacto, Expansão com volume, conversão, tempo e ações, mais ticket, CAC, LTV, churn, receita e meta) e swot (forças, fraquezas, oportunidades, ameaças e a matriz cruzada TOWS). estrategia_cliente lê tudo com o rótulo de cada chave; salvar_estrategia_cliente altera só as chaves enviadas (texto ou lista vazia apaga). Use a estratégia (público, tom de voz, palavras) ao escrever conteúdo e anúncios do cliente. Na seção receita, a tela oferece copiar para a gravata os números reais do último mês fechado (impressões, leads, vendas, CAC e ticket); pela IA, os mesmos números vêm de performance_cliente e entram com salvar_estrategia_cliente.',
         'Avisos automáticos no sino (não há ferramenta para dispará-los): toda segunda, admins e gestores recebem o resumo da semana de cada cliente com anúncios (leads, investido, custo por lead e conversão de clique para lead contra a semana anterior; começa com "Atenção" se os leads caíram ou o custo por lead subiu 25% ou mais); todo dia, campanha ligada sem gasto há 2 dias; e, só para admins, token da Meta inválido ou a 10 dias de vencer e erros do servidor em produção.',
+        'Painel de espaço e de pasta: a tela do espaço ou da pasta tem Visão geral em cartões (lista de tarefas, portfólio, listas, pastas, cálculo, gráficos de linha/barras/pizza/anel/bateria, tempo, notas, discussão, recursos, documentos, favoritos, recentes, atividade, inserções por endereço https) e as mesmas visualizações de uma lista, juntando tudo que está dentro. ver_painel_local mostra os cartões; salvar_cartao_painel cria ou ajusta um. Excluir, mover e redimensionar arrastando é na tela. Precisa da migração 20261229000094.',
         'Subtarefa é uma tarefa com paiId. Ela herda a lista e o cliente da tarefa mãe.',
         'Status são por lista, em 3 categorias: todo (a fazer), in_progress (em andamento), done (concluído). Uma lista nova já vem com status padrão.',
         'Formulários públicos (Configurações → Formulários): listar_formularios traz formulários, listas e campos disponíveis; salvar_formulario cria ou edita perguntas (tipos próprios com key q_<uuid>, nomes, descrições, opções, ordem, pontuação e condição baseada em pergunta anterior), aparência e modo de preenchimento conversa/pagina; configuracao.destinoFinal=whatsapp com whatsappFinal e protocoloFinal configura o botão de WhatsApp com resumo das respostas e protocolo no rodapé; aba Rastreamento: configuracao.metaPixelId (Pixel da Meta: PageView ao abrir, Lead ao enviar), metaApiToken (API de Conversões da Meta, enviada pelo servidor com o mesmo event_id para deduplicar; nunca vai ao navegador), metaCodigoTeste, googleTagId (AW- ou G-; generate_lead ao enviar) e googleRotuloConversao (conversão do Google Ads); configuracao.usarDominioBiolytics usa o endereço Biolytics do cliente selecionado (requer página criada). publicar=false salva rascunho; publicar_formulario libera o último rascunho. duplicar_formulario copia sem respostas e sem landing; respostas_formulario traz os novos envios com tarefa e UTMs; alternar_formulario controla o link; arquivar_formulario preserva as tarefas. Só admin. Cada envio cria uma tarefa com responsável. Não confundir com formulários instantâneos da Meta.',
-        'Campos personalizados pertencem a um espaço e são ligados a listas; o valor de cada tarefa vai em definir_valor_campo (ou em valoresCampos ao criar em lote). Gestão: listar_campos_do_espaco, criar_campo, atualizar_campo (nome, cor, ícone, opções), ligar_campo_a_lista, desligar_campo_da_lista e arquivar_campo (nunca exclui; os valores ficam). Só gestor do espaço altera campos.',
+        'Campos personalizados aparecem em uma lista, numa pasta, num espaço ou em todos os espaços (definir_local_campo, ou Configurações → Campos personalizados); o valor de cada tarefa vai em definir_valor_campo (ou em valoresCampos ao criar em lote). Gestão: listar_campos_do_espaco, criar_campo, atualizar_campo (nome, cor, ícone, opções, fórmula), definir_local_campo, ligar_campo_a_lista, desligar_campo_da_lista e arquivar_campo (nunca exclui; os valores ficam). Excluir um campo de vez, apagando os valores, só o administrador faz, na própria plataforma (menu da coluna ou Configurações → Campos personalizados). Só gestor do espaço altera campos; mudar o alcance é só do admin.',
+        'Campo fórmula (tipo formula): o resultado é calculado na leitura e não se grava com definir_valor_campo. Escreva configuracao.formula como no ClickUp: campos com field("Nome do campo") (também Vencimento, Início, Status, Prioridade, Título e Cliente da tarefa), operadores + - * / % ^ & = != > >= < <=, e funções como IF, IFS, AND, OR, SUM, AVERAGE, MIN, MAX, ROUND, DAYS(fim, inicio), DATEDIF, TODAY, NETWORKDAYS e CONCATENATE.',
         'Automações da lista (botão "Automatizar"): o banco as executa ao criar tarefa, mudar status, concluir, o cliente aprovar o post ou no dia do vencimento; podem avisar, mudar status, atribuir, criar subtarefa ou escrever no canal da lista. Atenção: criar ou mover tarefas pela IA também dispara essas regras. Checklist: checklist_tarefa / definir_checklist.',
         'Descrições e comentários são texto simples; use quebras de linha para parágrafos.',
+        'Atalhos do topo da plataforma (ao lado da foto): nova tarefa, central do usuário, bloco de notas pessoal (listar_notas / criar_nota: só o dono lê), gravar tela e voz (clipes, só pela tela), lembrete (listar_lembretes / criar_lembrete / concluir_lembrete: aparece na hora para quem recebe e entra no sino quando a plataforma está aberta; não há e-mail nem push no celular) e documento. A central do usuário (ícone de maleta) tem atividade, tarefas, comentários, calendário e gráfico organizacional (ver_organograma; cargo e chefe são editados pelo administrador na tela).',
+        'Aparência: toda cor aceita Hex e um efeito (sólido, vidro ou degradê com segunda cor); espaços, pastas, listas e campos aceitam também um ícone (personalizar_aparencia). Na plataforma: botão direito ou "…" num espaço, pasta ou lista da barra lateral abre o menu dele (favorito, renomear, copiar link, criar, cor e ícone, automações, status, etiquetas, mover, importar, modelos, ocultar, duplicar, arquivar, compartilhamento). Não há exclusão definitiva: excluir e arquivar tiram das telas e os dados continuam no banco.',
         'Financeiro (só o admin): lançamentos de entrada e despesa (equipe, tráfego pago, ferramentas…) com valor em reais, data, categoria, cliente opcional e situação paga/pendente. Use listar_lancamentos e resumir_financeiro (que traz também a margem de lucro do mês: líquida e de contribuição, pelo que está lançado, pago ou não, sem separar mensalidade de projeto e avulso; a de contribuição desconta só tráfego pago, freelancers e equipe; impostos entram na líquida); criar_lancamento grava um lançamento (repetirMeses repete todo mês). Para LER um item já subido (inclusive ativo, com texto, público e criativo) use detalhar_objeto_meta; para EDITAR nome, texto, título, descrição, botão, link, faixa etária ou fim use editar_objeto_meta (mostre o antes e o depois e confirme com a pessoa; item ativo exige confirmarAlteracaoEmAtivo). Status e orçamento continuam só por pausar_anuncio e propor_alteracao_anuncio. Não há exclusão por aqui.',
         'Funis: desenhos de funil (tráfego → página → lead → venda) com taxa de conversão em cada ligação. calcular_funil devolve visitantes por etapa, leads, vendas, receita, custo por lead/venda e ROAS. Quadros brancos são desenhados só na tela (listar_quadros mostra os nomes).',
         'Agenda: cada pessoa vê os próprios compromissos, os da equipe toda e os em que foi selecionada. visibilidade: privado (só quem criou), equipe (todos) ou selecionados (quem criou + pessoas, ids de listar_equipe); só admin e gestor criam para outras pessoas. Compromisso fixo = repetir diario/semanal/mensal (repetirAte opcional). Horários no fuso de Belém (HH:MM). Compromisso pode ter uma categoria (listar_categorias_agenda / criar_categoria_agenda; a cor dela pinta o compromisso), um cliente (clienteId) e tags da equipe (listar_tags_agenda / criar_tag_agenda). Quem conectou o Google Agenda recebe os compromissos lá automaticamente. Não há exclusão por aqui.',
@@ -1389,11 +1415,12 @@ export const FERRAMENTAS: Ferramenta[] = [
       icone: z.string().optional(),
       configuracao: configCampo.optional(),
     },
-    executar: async ({ sb }, a) => {
+    executar: async ({ sb, userId }, a) => {
       const lista = await buscarLista(sb, a.listaId)
       if (!lista) throw new Error('Lista não encontrada ou sem acesso.')
-      const configuracao = { ...a.configuracao, ...(a.opcoes ? { options: a.opcoes } : {}) }
-      const campoId = await campos.criarCampo(sb, { espacoId: lista.espaco.id, listaId: a.listaId, nome: a.nome, tipo: a.tipo, configuracao, cor: a.cor ?? '#70262d', icone: a.icone ?? 'type' })
+      const conferida = a.tipo === 'formula' ? await conferirConfigFormula(sb, a.configuracao) : a.configuracao
+      const configuracao = { ...conferida, ...(a.opcoes ? { options: a.opcoes } : {}) }
+      const campoId = await campos.criarCampo(sb, { espacoId: lista.espaco.id, listaId: a.listaId, nome: a.nome, tipo: a.tipo, configuracao, cor: a.cor ?? '#70262d', icone: a.icone ?? 'type', criadoPor: userId })
       return { campoId }
     },
   }),
@@ -1478,20 +1505,25 @@ export const FERRAMENTAS: Ferramenta[] = [
 
   definir({
     nome: 'listar_campos_do_espaco',
-    descricao: 'Campos personalizados (não arquivados) de um espaço, com tipo, opções, cor e ícone, e as listas em que cada um está ligado. Use para achar o campoId antes de atualizar_campo, ligar_campo_a_lista ou arquivar_campo. Sem espacoId, traz os campos da raiz.',
+    descricao: 'Campos personalizados (não arquivados) de um espaço, com tipo, opções, cor e ícone, e as listas em que cada um está ligado. Inclui os campos de outros alcances que aparecem no espaço (alcance: todos, espacos, pastas, listas e fora, que são as listas de onde foi tirado). Use para achar o campoId antes de atualizar_campo, definir_local_campo, ligar_campo_a_lista ou arquivar_campo. Sem espacoId, traz os campos da raiz.',
     escrita: false,
     entrada: { espacoId: id('Id do espaço (de listar_arvore)').optional() },
     executar: async ({ sb }, a) => {
       const g = await dadosGestaoCampos(sb)
+      const doEspaco = a.espacoId ? listasDoAlcance(g.listas, g.espacos).filter((l) => l.espacos.includes(a.espacoId!)) : []
       return g.campos
-        .filter((c) => c.espacoId === (a.espacoId ?? null))
-        .map((c) => ({ id: c.id, nome: c.nome, tipo: c.tipo, configuracao: c.configuracao, cor: c.cor, icone: c.icone, listas: c.listaIds.map((l) => g.listas.find((x) => x.id === l)?.caminho ?? l) }))
+        .filter((c) => {
+          if (c.espacoId === (a.espacoId ?? null)) return true
+          const alcance = lerAlcance(c.configuracao)
+          return !!a.espacoId && (!!alcance.todos || !!alcance.espacos?.includes(a.espacoId) || doEspaco.some((l) => c.listaIds.includes(l.id) || cobre(alcance, l)))
+        })
+        .map((c) => ({ id: c.id, nome: c.nome, tipo: c.tipo, configuracao: c.configuracao, alcance: lerAlcance(c.configuracao), cor: c.cor, icone: c.icone, listas: c.listaIds.map((l) => g.listas.find((x) => x.id === l)?.caminho ?? l) }))
     },
   }),
 
   definir({
     nome: 'atualizar_campo',
-    descricao: 'Edita um campo personalizado: nome, cor (#RRGGBB), ícone e/ou configuracao (opções de lista suspensa e rótulos, optionColors, moeda, casas decimais, etc.; é mesclada com a atual: ao mexer em options, envie a lista COMPLETA). Só o que for informado muda. O tipo não muda (crie outro campo). Valores já preenchidos nas tarefas não são alterados; remover uma opção não limpa tarefas que já a usam. Exige ser gestor do espaço.',
+    descricao: 'Edita um campo personalizado: nome, cor (#RRGGBB), ícone e/ou configuracao (opções de lista suspensa e rótulos, optionColors, moeda, casas decimais, formula e formato, etc.; é mesclada com a atual: ao mexer em options, envie a lista COMPLETA). Só o que for informado muda. O tipo não muda (crie outro campo). Valores já preenchidos nas tarefas não são alterados; remover uma opção não limpa tarefas que já a usam. Exige ser gestor do espaço.',
     escrita: true,
     entrada: {
       campoId: id('Id do campo (de listar_campos_do_espaco ou listar_campos_da_lista)'),
@@ -1501,14 +1533,14 @@ export const FERRAMENTAS: Ferramenta[] = [
       configuracao: configCampo.optional(),
     },
     executar: async ({ sb }, { campoId, ...d }) => {
-      await campos.atualizarCampo(sb, campoId, d)
+      await campos.atualizarCampo(sb, campoId, { ...d, configuracao: await conferirConfigFormula(sb, d.configuracao, campoId) })
       return { ok: true }
     },
   }),
 
   definir({
     nome: 'ligar_campo_a_lista',
-    descricao: 'Liga um campo existente a outra lista (a lista precisa ser do mesmo espaço do campo). O campo passa a aparecer nas tarefas dessa lista.',
+    descricao: 'Liga um campo existente a outra lista. O campo passa a aparecer nas tarefas dessa lista. Levar um campo para lista de outro espaço é só para admin.',
     escrita: true,
     entrada: { listaId: id('Id da lista'), campoId: id('Id do campo') },
     executar: async ({ sb }, a) => {
@@ -1525,6 +1557,25 @@ export const FERRAMENTAS: Ferramenta[] = [
     entrada: { listaId: id('Id da lista'), campoId: id('Id do campo') },
     executar: async ({ sb }, a) => {
       await campos.desvincularCampoDaLista(sb, a.listaId, a.campoId)
+      return { ok: true }
+    },
+  }),
+
+  definir({
+    nome: 'definir_local_campo',
+    descricao: 'Define onde um campo personalizado aparece, como em "Localizações" no gerenciador de campos: todos os espaços (todos=true) ou os espaços, pastas e listas informados (ids de listar_arvore). SUBSTITUI as localizações atuais: informe todas as que devem ficar (veja alcance e listas em listar_campos_do_espaco). Espaço e pasta valem também para listas criadas depois. Valores já preenchidos ficam guardados. Só admin.',
+    escrita: true,
+    entrada: {
+      campoId: id('Id do campo'),
+      todos: z.boolean().optional().describe('Em todos os espaços'),
+      espacoIds: z.array(z.string().uuid()).max(200).optional(),
+      pastaIds: z.array(z.string().uuid()).max(500).optional(),
+      listaIds: z.array(z.string().uuid()).max(1000).optional(),
+      excetoListaIds: z.array(z.string().uuid()).max(1000).optional().describe('Listas onde o campo NÃO aparece mesmo estando no alcance (o "fora" atual)'),
+    },
+    executar: async ({ sb, papel }, a) => {
+      if (papel !== 'admin') throw new Error('Só admin muda onde o campo aparece.')
+      await definirLocais(sb, a.campoId, { todos: a.todos, espacos: a.espacoIds, pastas: a.pastaIds, listas: a.listaIds, fora: a.excetoListaIds })
       return { ok: true }
     },
   }),
@@ -1994,6 +2045,24 @@ export const FERRAMENTAS: Ferramenta[] = [
   }),
 
   definir({
+    nome: 'personalizar_aparencia',
+    descricao: 'Muda cor (#RRGGBB), efeito (solido, vidro ou degrade com cor2) e ícone de um espaço, pasta, lista, etiqueta, status, campo personalizado ou cliente, como o seletor de cor e ícone da plataforma. Ícone é o nome no lucide (ex.: rocket) ou "nenhum"; só espaço, pasta, lista e campo têm ícone. Só o que for informado muda.',
+    escrita: true,
+    entrada: {
+      tipo: z.enum(['espaco', 'pasta', 'lista', 'etiqueta', 'status', 'campo', 'cliente']),
+      id: id('Id do item'),
+      cor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+      efeito: z.enum(['solido', 'vidro', 'degrade']).optional(),
+      cor2: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('Segunda cor do degradê'),
+      icone: z.string().max(37).optional(),
+    },
+    executar: async ({ sb, userId }, a) => {
+      await aparencia.personalizar(sb, userId, a)
+      return { ok: true }
+    },
+  }),
+
+  definir({
     nome: 'lancar_tempo',
     descricao: 'Lança tempo trabalhado numa tarefa, em nome da pessoa dona do token (igual ao lançamento manual na tarefa). Entra no foco de relatorio_projetos. Dia AAAA-MM-DD; minutos de 1 a 1440.',
     escrita: true,
@@ -2173,11 +2242,121 @@ export const FERRAMENTAS: Ferramenta[] = [
     },
   }),
   definir({
+    nome: 'listar_lembretes',
+    descricao: 'Lembretes da pessoa dona do token: os que são para ela e os que ela criou para outras. Datas em ISO.',
+    escrita: false,
+    entrada: {},
+    executar: async ({ sb, userId }) => atalhos.listarLembretes(sb, userId),
+  }),
+  definir({
+    nome: 'criar_lembrete',
+    descricao: 'Cria um lembrete com dia e hora (fuso de Belém), para quem está usando ou para outra pessoa da equipe (ids em listar_equipe).',
+    escrita: true,
+    entrada: {
+      titulo: z.string().min(1).max(200),
+      descricao: z.string().max(4000).optional(),
+      dia: data('Dia do lembrete'),
+      hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).describe('Hora (HH:MM)'),
+      paraId: id('Quem recebe (padrão: a própria pessoa)').optional(),
+      avisarAntesMinutos: z.union([z.literal(0), z.literal(10), z.literal(60), z.literal(1440)]).optional().describe(ANTECEDENCIAS.map(([m, n]) => `${m} = ${n}`).join(', ')),
+    },
+    executar: async ({ sb, userId }, a) => {
+      const l = await atalhos.criarLembrete(sb, userId, { titulo: a.titulo, descricao: a.descricao, quando: instante(a.dia, a.hora).toISOString(), antes: a.avisarAntesMinutos, para: a.paraId })
+      return { lembreteId: l.id }
+    },
+  }),
+  definir({
+    nome: 'concluir_lembrete',
+    descricao: 'Marca um lembrete como concluído (não apaga).',
+    escrita: true,
+    entrada: { lembreteId: id('Id do lembrete (listar_lembretes)') },
+    executar: async ({ sb, userId }, a) => {
+      await atalhos.alterarLembrete(sb, userId, a.lembreteId, { feitoEm: new Date().toISOString() })
+      return { ok: true }
+    },
+  }),
+  definir({
+    nome: 'listar_notas',
+    descricao: 'Notas do bloco de notas pessoal de quem está usando.',
+    escrita: false,
+    entrada: {},
+    executar: async ({ sb, userId }) => atalhos.lerMinhasNotas(sb, userId),
+  }),
+  definir({
+    nome: 'criar_nota',
+    descricao: 'Cria uma nota no bloco de notas pessoal de quem está usando.',
+    escrita: true,
+    entrada: { titulo: z.string().max(200), texto: z.string().max(20_000) },
+    executar: async ({ sb, userId }, a) => {
+      const nota = { id: crypto.randomUUID(), titulo: a.titulo, texto: a.texto, em: new Date().toISOString() }
+      await atalhos.gravarMinhasNotas(sb, userId, [nota, ...(await atalhos.lerMinhasNotas(sb, userId))])
+      return { notaId: nota.id }
+    },
+  }),
+  definir({
+    nome: 'ver_organograma',
+    descricao: 'Equipe ativa com o cargo de cada pessoa e a quem responde.',
+    escrita: false,
+    entrada: {},
+    executar: async ({ sb }) => {
+      const { pessoas, organograma } = await atalhos.lerPerfis(sb)
+      return pessoas.map((p) => ({ id: p.id, nome: p.nome, cargo: organograma[p.id]?.cargo ?? '', respondeA: organograma[p.id]?.chefe ?? null }))
+    },
+  }),
+  definir({
     nome: 'automacoes_lista',
     descricao: 'Regras de automação de uma lista e se estão ligadas. Criar e mudar regras é só na tela (botão "Automatizar" da lista).',
     escrita: false,
     entrada: { listaId: id('Id da lista') },
     executar: async ({ sb }, a) => ({ regras: await lerAutomacoes(sb, a.listaId) }),
+  }),
+
+  definir({
+    nome: 'ver_painel_local',
+    descricao: 'Cartões da Visão geral de um espaço ou de uma pasta (ids de listar_arvore) e os modelos de cartão disponíveis. salvo=false: ninguém mexeu ainda e os cartões são os padrão.',
+    escrita: false,
+    entrada: { tipo: z.enum(['espaco', 'pasta']), localId: id('Id do espaço ou da pasta') },
+    executar: async ({ sb }, a) => ({
+      ...(await lerPainel(sb, { tipo: a.tipo, id: a.localId })),
+      modelos: MODELOS.map((m) => ({ nome: m.nome, descricao: m.descricao, cartao: m.cartao })),
+    }),
+  }),
+  definir({
+    nome: 'salvar_cartao_painel',
+    descricao: 'Cria um cartão no painel de um espaço ou pasta, ou ajusta um existente (informe o id de ver_painel_local; só o que você mandar muda). Gráfico: tipo "grafico" com forma, dimensao (status, prioridade, responsavel, cliente, etiqueta, lista, data ou campo:<id>), op e medida (tarefas, tempo, estimativa ou campo:<id>). No filtro, status usa os ids da tela (pendente, progresso, aprovacao, publicado), cliente o id e lista o nome. Não exclui cartões.',
+    escrita: true,
+    entrada: {
+      tipo: z.enum(['espaco', 'pasta']),
+      localId: id('Id do espaço ou da pasta'),
+      cartao: z.object({
+        id: z.string().max(40).optional().describe('Só para ajustar um cartão que já existe'),
+        tipo: z.enum(TIPOS_CARTAO).optional().describe('Obrigatório num cartão novo'),
+        titulo: z.string().max(120).optional(),
+        w: z.union([z.literal(3), z.literal(4), z.literal(6), z.literal(8), z.literal(12)]).optional().describe('Largura em 12 colunas'),
+        h: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional().describe('Altura: baixa, média, alta'),
+        forma: z.enum(FORMAS).optional(),
+        dimensao: z.string().max(80).optional(),
+        dataCampo: z.enum(['due', 'start', 'criada']).optional(),
+        intervalo: z.enum(['dia', 'semana', 'mes']).optional(),
+        op: z.enum(OPERACOES).optional(),
+        medida: z.string().max(80).optional(),
+        ordem: z.enum(['prazo', 'prioridade', 'criacao']).optional(),
+        texto: z.string().max(20000).optional().describe('Texto do cartão de notas'),
+        servico: z.enum(SERVICOS).optional(),
+        url: z.string().max(2000).optional().describe('Endereço https do cartão de inserção'),
+        filtro: z.object({
+          lista: z.string().optional(), cliente: z.string().optional(), status: z.string().optional(), prioridade: z.enum(PRIORIDADES).optional(),
+          responsavel: z.string().optional(), etiqueta: z.string().optional(), periodo: z.enum(PERIODOS).optional(), concluidas: z.boolean().optional(), subtarefas: z.boolean().optional(),
+        }).optional(),
+      }),
+    },
+    executar: async ({ sb, userId }, a) => {
+      if (a.cartao.url) {
+        const r = urlDeInsercao(a.cartao.servico ?? 'url', a.cartao.url)
+        if ('erro' in r) throw new Error(r.erro)
+      }
+      return { cartao: await salvarCartao(sb, userId, { tipo: a.tipo, id: a.localId }, a.cartao) }
+    },
   }),
 
   definir({

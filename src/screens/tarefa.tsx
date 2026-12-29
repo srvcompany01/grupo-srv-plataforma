@@ -428,7 +428,7 @@ export function TaskDetail({ task, page }: { task: Task; page?: boolean }) {
   const computed = ["rollup", "aggregate", "formula", "progressAuto", "button"];
   const empties = custom.filter((f) => !computed.includes(f.kind) && !app.values[task.id]?.[f.id]).map((f) => f.id);
   const standard = read("opcoesPadrao", STANDARD_OPTIONS);
-  const builtIn: [string, string, string[]][] = Object.entries(standard).map(([key, v]) => [key, v.name, v.options.includes(String(task[key as "format"])) ? v.options : [...v.options, String(task[key as "format"])]]);
+  const builtIn: [string, string, string[]][] = Object.entries(standard).filter(([, v]) => !v.excluido).map(([key, v]) => [key, v.name, v.options.includes(String(task[key as "format"])) ? v.options : [...v.options, String(task[key as "format"])]]);
   const row = "grid min-h-11 grid-cols-[minmax(8rem,13rem)_minmax(0,1fr)] items-center gap-3 border-b border-line px-2";
   const action = "flex min-h-9 items-center gap-2.5 rounded-md text-left hover:bg-hover max-md:min-h-11";
 
@@ -530,7 +530,7 @@ export function TaskDetail({ task, page }: { task: Task; page?: boolean }) {
 
             <Section title="Campos" open={open.campos} onToggle={() => setOpen({ ...open, campos: !open.campos })}>
               <div className="border-t border-line">
-                {custom.filter((f) => !hideEmpty || !empties.includes(f.id)).map((f) => <div key={f.id} className={row}><span className="flex min-w-0 items-center gap-2"><FieldIcon kind={f.kind} size={20} /><span className="truncate">{f.name}</span></span><FieldValue field={f} task={task} /></div>)}
+                {custom.filter((f) => !hideEmpty || !empties.includes(f.id)).map((f) => <div key={f.id} className={row}><span className="flex min-w-0 items-center gap-2"><FieldIcon kind={f.kind} field={f} size={20} /><span className="truncate">{f.name}</span></span><FieldValue field={f} task={task} /></div>)}
                 {builtIn.map(([key, name, options]) => (
                   <div key={key} className={row}>
                     <span className="flex items-center gap-2"><FieldIcon kind="dropdown" size={20} />{name}</span>

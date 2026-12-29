@@ -10,6 +10,7 @@ import { clientesTrabalhadosEm, listarClientes } from '@/servicos/clientes-plata
 import { dataDeHoje } from '@/dominio/filtros'
 import './clientes.css'
 import { criarCliente } from '@/acoes/clientes'
+import { lerEfeitos } from '@/servicos/aparencia'
 import { CartaoCliente } from './CartaoCliente'
 import { FormCliente } from './FormCliente'
 import { GaleriaOrdenavel } from './GaleriaOrdenavel'
@@ -25,6 +26,7 @@ export default async function Clientes() {
   const trabalhados = await clientesTrabalhadosEm(sb, hoje).catch(() => new Set<string>())
   const podeCriar = eu.papel === 'admin' || eu.papel === 'gestor'
   const camposNaCapa = campos.filter((c) => c.naCapa)
+  const efeitos = await lerEfeitos(sb)
   return (
     <div className="cl page-shell">
       <CabecalhoPagina assunto="Relacionamento" titulo="Clientes">
@@ -47,9 +49,10 @@ export default async function Clientes() {
         itens={ordenarGaleriaClientes(clientes).map((c) => {
           const info = camposNaCapa.flatMap((campo) => {
             const valor = valores[c.id]?.[campo.id]
-            return valor ? [{ id: campo.id, nome: campo.nome, texto: formatarCampoCliente(campo.tipo, valor), cor: campo.tipo === 'selecao' ? campo.opcoes.find((o) => o.nome === valor)?.cor : undefined }] : []
+            const opcao = campo.tipo === 'selecao' ? campo.opcoes.find((o) => o.nome === valor) : undefined
+            return valor ? [{ id: campo.id, nome: campo.nome, texto: formatarCampoCliente(campo.tipo, valor), cor: opcao?.cor, aparencia: opcao?.aparencia }] : []
           })
-          return { id: c.id, no: <CartaoCliente cliente={c} capa={capas[c.id]} info={info} trabalhadoHoje={trabalhados.has(c.id)} /> }
+          return { id: c.id, no: <CartaoCliente cliente={c} capa={capas[c.id]} info={info} trabalhadoHoje={trabalhados.has(c.id)} aparencia={efeitos[`cliente:${c.id}`]} /> }
         })}
       />
     </div>

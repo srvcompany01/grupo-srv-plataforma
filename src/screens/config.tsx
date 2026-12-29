@@ -25,6 +25,7 @@ import { ClientSelect } from "@/components/shell/ClientSelect";
 import { Confirm, Crud, FormDialog, Grid, Table, Toolbar } from "@/components/blocks";
 import { Chart, HBars } from "@/components/blocks/chart";
 import { copyText } from "./cliente";
+import { BotaoCor } from "@/components/ui/seletor-cor";
 
 const AdminOnly = ({ children }: { children: React.ReactNode }) => <div className="flex flex-col gap-3">{children}</div>;
 
@@ -127,11 +128,11 @@ export function CustomFieldsScreen() {
     <AdminOnly>
       <Toolbar><Input aria-label="Buscar campo" type="search" placeholder="Buscar campo" value={q} onChange={(e) => setQ(e.target.value)} className="!w-56 max-sm:!w-full" /><Button variant="primary" icon={Plus} className="ml-auto" onClick={() => setEdit("novo")}>Adicionar campo</Button></Toolbar>
       <Table label="Campos personalizados" rows={app.fields.filter((f) => f.name.toLowerCase().includes(q.toLowerCase()))} onOpen={(f) => setEdit(f.id)} empty="Nenhum campo criado." columns={[
-        { id: "n", name: "Nome", render: (f) => <span className="flex items-center gap-2"><FieldIcon kind={f.kind} />{f.name}</span>, sort: (f) => f.name }, { id: "t", name: "Tipo", render: (f) => kindName(f.kind), sort: (f) => kindName(f.kind) },
+        { id: "n", name: "Nome", render: (f) => <span className="flex items-center gap-2"><FieldIcon kind={f.kind} field={f} />{f.name}</span>, sort: (f) => f.name }, { id: "t", name: "Tipo", render: (f) => kindName(f.kind), sort: (f) => kindName(f.kind) },
         { id: "o", name: "Aparece em", render: (f) => where(f.id) }, { id: "x", name: "Ações", align: "right", render: (f) => <span className="inline-flex gap-0.5"><IconButton icon={Pencil} label={`Editar ${f.name}`} onClick={() => setEdit(f.id)} /><IconButton icon={Trash2} label={`Excluir ${f.name}`} onClick={() => setDrop(f)} /></span> },
       ]} />
       <Card title="Campos padrão da tarefa">
-        <ul className="divide-y divide-line">{(Object.keys(standard) as (keyof typeof STANDARD_OPTIONS)[]).map((k) => <li key={k} className="flex flex-wrap items-center gap-2 py-2"><strong className="w-32">{standard[k].name}</strong><span className="flex min-w-40 flex-1 flex-wrap gap-1">{standard[k].options.map((o) => <Badge key={o}>{o}</Badge>)}</span><Button size="sm" onClick={() => setStd(k)}>Editar opções</Button></li>)}</ul>
+        <ul className="divide-y divide-line">{(Object.keys(standard) as (keyof typeof STANDARD_OPTIONS)[]).filter((k) => !standard[k].excluido).map((k) => <li key={k} className="flex flex-wrap items-center gap-2 py-2"><strong className="w-32">{standard[k].name}</strong><span className="flex min-w-40 flex-1 flex-wrap gap-1">{standard[k].options.map((o) => <Badge key={o}>{o}</Badge>)}</span><Button size="sm" onClick={() => setStd(k)}>Editar opções</Button></li>)}</ul>
       </Card>
       <FormDialog open={edit !== null} title={field ? "Editar campo" : "Adicionar campo"} onClose={() => setEdit(null)}
         initial={field ? { nome: field.name, tipo: kindName(field.kind), onde: where(field.id), opcoes: field.options.join("\n") } : { tipo: "Texto", onde: "Máquina de Conteúdo", opcoes: "" }}
@@ -224,7 +225,7 @@ export function AppearanceScreen() {
     ? (fundoLegivel(v[key]) ? undefined : "Cor escura demais para o texto. Escolha uma mais clara.")
     : (contrasteComBranco(v[key]) < 4.5 ? "Cor clara demais para texto branco. Escolha uma mais escura." : undefined);
   const picker = (label: string, key: keyof Cores) => (
-    <Field label={label} hint={v[key]} error={erroDaCor(key)}>{(p) => <input {...p} type="color" value={v[key]} onChange={(e) => setV({ ...v, [key]: e.target.value })} className="h-9 w-24 cursor-pointer rounded border border-line-strong bg-surface" />}</Field>
+    <Field label={label} hint={v[key]} error={erroDaCor(key)}>{(p) => <BotaoCor semEfeito rotulo={label} cor={v[key]} aoMudar={(cor) => setV((atual) => ({ ...atual, [key]: cor }))} />}</Field>
   );
   return (
     <AdminOnly>

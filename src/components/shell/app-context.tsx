@@ -22,7 +22,8 @@ export interface AppState {
   togglePin: (id: string) => void;
   openEmma: () => void;
   openHelp: () => void;
-  openCreate: () => void;
+  /** Abre a janela de tarefa nova, se quiser já numa lista. */
+  openCreate: (list?: unknown) => void;
   /** Só as tarefas principais. */
   tasks: Task[];
   /** Tarefas e subtarefas. */
@@ -53,6 +54,8 @@ export interface AppState {
   addField: (f: Omit<CustomField, "id">) => CustomField;
   updateField: (id: string, patch: Partial<Omit<CustomField, "id">>) => void;
   removeField: (id: string) => void;
+  /** Exclui o campo de vez: o campo e os valores saem de todas as listas. Devolve false se não deu (o aviso já foi mostrado). */
+  deleteField: (id: string) => Promise<boolean>;
   /** Troca o nome da lista e leva junto tarefas e configurações. */
   renameList: (from: string, to: string) => void;
   values: Record<string, Record<string, string>>;

@@ -3,7 +3,7 @@
 import { ME } from "@/lib/profile";
 import {
   Bot, CalendarDays, CalendarPlus, ChartColumn, ChevronDown, CircleCheck, Columns3, CornerDownRight, FileText, GanttChart, Hash, History, Images, Kanban, LayoutDashboard, Layers, Link2, List,
-  ListFilter, ListTree, Mic, MicOff, Phone, PhoneOff, Plus, Save, Search, Send, Settings, Settings2, Star, Table2, Trash2, Upload, Users, Video, VideoOff,
+  ListFilter, Mic, MicOff, Phone, PhoneOff, Plus, Save, Search, Send, Settings, Settings2, Star, Table2, Trash2, Upload, Users, Video, VideoOff,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { touch, useStored, update } from "@/lib/store";
@@ -27,8 +27,10 @@ import { DocumentosDaLista } from "@/components/blocks/documentos-da-lista";
 import { abrirCanalDaLista } from "@/lib/dados-gerais";
 import { idDaLista, real } from "@/lib/dados-reais";
 import { PRIORITIES } from "./tarefa";
+import { estiloPreenchido } from "@/dominio/aparencia";
 import { StatusPicker, StatusRing } from "@/components/ui/status-ring";
-import type { SubMode } from "@/lib/lists";
+import { STANDARD_OPTIONS, type CustomField, type FieldKind } from "@/lib/lists";
+import { itensComSubtarefas, selecaoDoGrupo, subtarefasSoltas, type PrefSubtarefas } from "@/dominio/subtarefas";
 import { FieldIcon, FieldsPanel, FieldValue } from "./campos";
 
 type Filter = { q: string; status: string; priority: string; owner: string; group: string };
@@ -39,11 +41,17 @@ const COLS = [["cliente", "Cliente"], ["status", "Status"], ["prioridade", "Prio
 import { AutomacoesReais } from "./automacoes";
 import { CelulaCliente, CelulaOpcao, CelulaPrioridade, CelulaResponsavel, CelulaStatus, CelulaVencimento } from "./celulas";
 import { EditarCampo, EditarPadrao, MenuDaColuna, useColunas } from "./colunas";
+import { ExcluirCampo, ExcluirCampoPadrao } from "./excluir-campo";
+import { BotaoSubtarefas, NomeDaMae, OpcoesSubtarefas, usePrefSubtarefas } from "./subtarefas";
+import { ordemDaFormula, textoDaFormula } from "@/lib/formula-tarefa";
 import { PilulasDaTarefa, SeletorEtiquetas } from "./etiquetas";
 import { Crumbs, findList } from "./visoes";
 import { AddViewMenu, EXTRA, ExtraView, viewDef, ViewTemplates } from "./visualizacoes";
 
-const SUB_MODES: [SubMode, string][] = [["recolhidas", "Subtarefas recolhidas"], ["expandidas", "Subtarefas expandidas"], ["tarefas", "Ver subtarefas como tarefas"]];
+/** Nome do campo no cabeçalho da coluna. */
+const NomeDaColuna = ({ field }: { field: CustomField }) => <span className="inline-flex items-center gap-1.5"><FieldIcon kind={field.kind} field={field} size={18} />{field.name}</span>;
+/** Visualizações que mostram tarefas: nelas vale a escolha de subtarefas. */
+const COM_SUBTAREFAS = ["lista", "tabela", "kanban", "calendario", "gantt", "galeria", "linha", "mapamental", "equipe", "mapa", "carga", "atividade", "painel", "arquivos"];
 
 const RULES = ["Avisar o responsável no dia do vencimento", "Mover para Em aprovação quando o post for enviado", "Criar a tarefa de publicação quando o cliente aprovar"];
 
@@ -169,13 +177,20 @@ export function taskColumns(visible: string[], order: string[] = ["pendente", "p
   return all.filter((c) => c.id === "titulo" || visible.includes(c.id));
 }
 
-const Card_ = ({ t }: { t: Task }) => {
+const Card_ = ({ t, subs, aberta, alternar }: { t: Task; subs: Task[]; aberta: boolean; alternar: () => void }) => {
   const app = useApp();
   return (
     <>
       <button type="button" onClick={() => app.openTask(t.id)} className="block w-full text-left font-medium hover:text-link">{t.title}</button>
+      <NomeDaMae task={t} />
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">{t.client ? <ClientTag id={t.client} /> : null}<PilulasDaTarefa task={t} /><Priority level={t.priority} /></div>
       <div className="mt-1.5 flex items-center justify-between text-xs text-muted"><span className="tabular-nums">{dm(t.due)}</span><span className="flex gap-1">{t.owners.map((o) => <Avatar key={o} name={o} size={20} />)}</span></div>
+      {subs.length ? (
+        <div className="mt-1.5">
+          <button type="button" aria-expanded={aberta} onClick={alternar} className="flex items-center gap-1 rounded text-xs text-muted hover:text-ink max-md:min-h-9"><ChevronRight size={12} aria-hidden className={cn(aberta && "rotate-90")} />{subs.length} {subs.length === 1 ? "subtarefa" : "subtarefas"}</button>
+          {aberta ? <ul className="mt-1 flex flex-col gap-1">{subs.map((c) => <li key={c.id} className="flex items-center gap-1.5 text-xs"><StatusRing status={c.status} list={c.list} size={12} /><button type="button" onClick={() => app.openTask(c.id)} className="min-w-0 flex-1 truncate text-left hover:text-link">{c.title}</button><span className="tabular-nums text-faint">{dm(c.due)}</span></li>)}</ul> : null}
+        </div>
+      ) : null}
     </>
   );
 };
@@ -191,7 +206,7 @@ function parseCsv(text: string) {
   return lines.slice(1).map((l) => { const c = cells(l); return { title: c[at] ?? "", due: /^\d{4}-\d\d-\d\d$/.test(c[due] ?? "") ? c[due] : "", client: CLIENTS.find((x) => x.name.toLowerCase() === (c[cli] ?? "").toLowerCase())?.id ?? "" }; }).filter((r) => r.title);
 }
 
-function ImportCsv({ open, onClose, list }: { open: boolean; onClose: () => void; list: string }) {
+export function ImportCsv({ open, onClose, list }: { open: boolean; onClose: () => void; list: string }) {
   const app = useApp();
   const toast = useToast();
   const [text, setText] = useState("");
@@ -231,7 +246,7 @@ function Gantt({ tasks }: { tasks: Task[] }) {
           const a = pos(t.start || t.due || TODAY), b = pos(addDays(t.due || t.start || TODAY, 1));
           return (
             <div key={t.id} className="flex items-center border-b border-line last:border-0">
-              <button type="button" onClick={() => app.openTask(t.id)} className="w-56 shrink-0 truncate px-3 py-2 text-left hover:text-link">{t.title}</button>
+              <button type="button" onClick={() => app.openTask(t.id)} className={cn("w-56 shrink-0 truncate px-3 py-2 text-left hover:text-link", t.parent && "pl-7 text-muted")}>{t.title}</button>
               <div className="relative h-8 flex-1">
                 <span aria-hidden className="absolute inset-y-0 w-px bg-action" style={{ left: `${pos(TODAY)}%` }} />
                 <button type="button" onClick={() => app.openTask(t.id)} aria-label={`${t.title}: de ${dm(t.start)} a ${dm(t.due)}`} title={`${dm(t.start)} a ${dm(t.due)}`} className="absolute top-2 h-4 rounded" style={{ left: `${a}%`, width: `${Math.max(2, b - a)}%`, background: clientOf(t.client)?.color ?? "var(--s1)" }} />
@@ -258,7 +273,7 @@ function GalleryCard({ task: t }: { task: Task }) {
     <article className="overflow-hidden rounded-xl border border-line bg-surface">
       <button type="button" onClick={() => app.openTask(t.id)} aria-label={`Abrir ${t.title}`} className="block h-40 w-full text-left">
         {media?.url ? (media.type?.startsWith("video") ? <video src={media.url} muted className="size-full object-cover" /> : <img src={media.url} alt={`Arte de ${t.title}`} className="size-full object-cover" />)
-          : <span className="flex size-full items-end p-3 text-white" style={{ background: `linear-gradient(140deg, ${clientOf(t.client)?.color ?? "#d9246d"}, #1c1d22 130%)` }}><span className="text-xs">{t.format}, sem arte</span></span>}
+          : <span className="flex size-full items-end p-3 text-white" style={{ background: `linear-gradient(140deg, ${clientOf(t.client)?.color ?? "#d9246d"}, #1c1d22 130%)` }}><span className="text-xs">{t.format ? `${t.format}, sem arte` : "Sem arte"}</span></span>}
       </button>
       <div className="flex flex-col gap-1.5 p-3">
         <p className="font-medium">{t.title}</p><div className="flex flex-wrap gap-1.5">{t.client ? <ClientTag id={t.client} /> : null}<StatusPill status={t.status} list={t.list} /></div>
@@ -305,6 +320,10 @@ export function ListaScreen() {
   const [sortAll, setSortAll] = useState<Ordem>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [standardEdit, setStandardEdit] = useState<"format" | "department" | null>(null);
+  const [apagar, setApagar] = useState<string | null>(null);
+  const [apagarPadrao, setApagarPadrao] = useState<"format" | "department" | null>(null);
+  const [padrao, setPadrao] = useStored("opcoesPadrao", STANDARD_OPTIONS);
+  const excluida = (col: string) => (col === "formato" && !!padrao.format.excluido) || (col === "departamento" && !!padrao.department.excluido);
   const [rules, setRules] = useState<string | null>(null);
   const [dropField, setDropField] = useState<string | null>(null);
   const [rename, setRename] = useState<Task | null>(null);
@@ -319,50 +338,63 @@ export function ListaScreen() {
   const [call, setCall] = useState(false);
   const [closed, setClosed] = useState(true);
   const [search, setSearch] = useState(false);
-  const flat = setup.subMode === "tarefas";
+  const [subPref, setSubPref] = usePrefSubtarefas(idDaLista(list) ?? list, setup.subMode);
+  const flat = subtarefasSoltas(subPref);
   const statuses = app.statusesOf(list);
   const ids = statuses.map((s) => s.id);
   const statusName = (id: string) => statuses.find((s) => s.id === id)?.name ?? id;
-  const all = (flat ? app.allTasks : app.tasks).filter((t) => t.list === list && (app.client === "all" || t.client === app.client));
-  const tasks = all.filter((t) => (closed || t.status !== "publicado") && (!f.status || t.status === f.status) && (!f.priority || t.priority === f.priority) && (!f.owner || t.owners.includes(f.owner))
-    && (t.title.toLowerCase().includes(f.q.toLowerCase()) || (!flat && app.childrenOf(t.id).some((c) => c.title.toLowerCase().includes(f.q.toLowerCase())))));
+  const daLista = app.allTasks.filter((t) => t.list === list && (app.client === "all" || t.client === app.client));
+  const all = flat ? itensComSubtarefas(daLista, app.childrenOf, subPref) : app.tasks.filter((t) => t.list === list && (app.client === "all" || t.client === app.client));
+  const passa = (t: Task) => (closed || t.status !== "publicado") && (!f.status || t.status === f.status) && (!f.priority || t.priority === f.priority) && (!f.owner || t.owners.includes(f.owner))
+    && (t.title.toLowerCase().includes(f.q.toLowerCase()) || (!flat && !t.parent && app.childrenOf(t.id).some((c) => c.title.toLowerCase().includes(f.q.toLowerCase()))));
+  const tasks = all.filter(passa);
+  // Calendário, gantt, galeria e afins não têm árvore: com as subtarefas expandidas, elas entram logo depois da mãe.
+  const itens = flat || subPref.modo !== "expandidas" ? tasks : itensComSubtarefas(daLista, app.childrenOf, subPref, passa);
   const subsOf = (t: Task) => app.childrenOf(t.id).filter((c) => closed || c.status !== "publicado");
   const selected = sel.filter((id) => app.allTasks.some((t) => t.id === id && t.list === list));
   const bulk = (patch: Partial<Task>, what: string) => { selected.forEach((id) => app.patchTask(id, patch, `mudou ${what} em lote`)); toast(`${selected.length} tarefas atualizadas.`); };
 
   const custom = setup.fields.map((id) => app.fields.find((x) => x.id === id)).filter((x) => !!x);
   const byField = custom.find((x) => x.id === f.group);
-  const valueOf = (t: Task, id: string) => app.values[t.id]?.[id] ?? "";
+  const valueOf = (t: Task, id: string) => { const x = custom.find((c) => c.id === id); return x?.kind === "formula" ? textoDaFormula(x, t, app) : app.values[t.id]?.[id] ?? ""; };
   const week = addDays(TODAY, 7);
   const dueBucket = (d: string) => (!d ? "sem" : d < TODAY ? "atrasadas" : d === TODAY ? "hoje" : d <= week ? "semana" : "depois");
   const groupKey = (t: Task): string => (f.group === "status" ? t.status : f.group === "prioridade" ? t.priority : f.group === "responsavel" ? t.owners[0] ?? "" : f.group === "cliente" ? t.client
     : f.group === "vence" ? dueBucket(t.due) : f.group === "formato" ? t.format : f.group === "departamento" ? t.department : byField ? valueOf(t, byField.id).split("\n")[0] : "");
   const plain = (keys: string[], empty: string): [string, React.ReactNode][] => [...new Set([...keys.filter(Boolean), ""])].map((k) => [k, k || empty]);
-  const groups: [string, React.ReactNode][] = f.group === "status" ? statuses.map((s) => [s.id, <span key={s.id} className="inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs font-bold uppercase text-white" style={{ background: `var(--tile-${s.color})` }}><StatusRing status={s.id} size={14} inverse list={list} />{s.name}</span>]) : f.group === "prioridade" ? PRIORITIES.map(([p]) => [p, <Priority key={p} level={p} />])
+  const groups: [string, React.ReactNode][] = f.group === "status" ? statuses.map((s) => [s.id, <span key={s.id} className="inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs font-bold uppercase text-white" style={s.cor ? estiloPreenchido(s.cor, s.aparencia) : { background: `var(--tile-${s.color})` }}><StatusRing status={s.id} size={14} inverse list={list} />{s.name}</span>]) : f.group === "prioridade" ? PRIORITIES.map(([p]) => [p, <Priority key={p} level={p} />])
     : f.group === "responsavel" ? plain(PEOPLE, "Sem responsável") : f.group === "cliente" ? [...CLIENTS.map((c): [string, React.ReactNode] => [c.id, <ClientTag key={c.id} id={c.id} />]), ["", "Sem cliente"]]
       : f.group === "vence" ? [["atrasadas", "Atrasadas"], ["hoje", "Hoje"], ["semana", "Próximos 7 dias"], ["depois", "Depois"], ["sem", "Sem vencimento"]]
         : f.group ? plain([...(byField?.options ?? []), ...all.map(groupKey)], "Sem valor") : [["", "Todas"]];
   const family = (rows: Task[]) => rows.flatMap((t) => [t.id, ...(flat ? [] : subsOf(t).map((c) => c.id))]);
-  const select = (picked: (string | number)[], inGroup: Task[]) => { const ids = family(inGroup); setSel([...selected.filter((i) => !ids.includes(i)), ...(picked as string[])]); };
+  // A tabela do grupo recebe (e devolve) também as subtarefas marcadas; sem isso a caixa delas não marcava nem desmarcava.
+  const selection = (inGroup: Task[]) => selecaoDoGrupo(selected, family(inGroup));
   const selFilter = (label: string, key: keyof Filter, options: [string, string][]) => <span className="w-full"><Select aria-label={label} value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })}>{options.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</Select></span>;
 
   const NUMBERS = ["number", "money", "rating", "progress", "voting"];
   const builtIn = taskColumns(colunas.nativas, ids);
   const available: Column<Task>[] = [
-    ...builtIn.filter((c) => c.id !== "titulo"),
+    ...builtIn.filter((c) => c.id !== "titulo" && !excluida(c.id)),
     ...custom.filter((x) => !colunas.ocultas.includes(x.id)).map((field) => ({
-      id: field.id, label: field.name, name: <span className="inline-flex items-center gap-1.5"><FieldIcon kind={field.kind} size={18} />{field.name}</span>, width: "11rem",
-      render: (t: Task) => <FieldValue field={field} task={t} />, sort: (t: Task) => (NUMBERS.includes(field.kind) ? Number(valueOf(t, field.id) || 0) : valueOf(t, field.id)),
+      id: field.id, label: field.name, name: <NomeDaColuna field={field} />, width: "11rem",
+      render: (t: Task) => <FieldValue field={field} task={t} />, sort: (t: Task) => (field.kind === "formula" ? ordemDaFormula(field, t, app) : NUMBERS.includes(field.kind) ? Number(valueOf(t, field.id) || 0) : valueOf(t, field.id)),
     })),
   ];
-  const place = (id: string) => { const i = colunas.ordem.indexOf(id); return i < 0 ? colunas.ordem.length : i; };
-  const ordered = [...available].sort((a, b) => place(a.id) - place(b.id));
   const title = builtIn[0];
+  // A coluna Tarefa também muda de lugar; enquanto ninguém mexer, ela é a primeira.
+  const place = (id: string) => { const i = colunas.ordem.indexOf(id); return i >= 0 ? i : id === "titulo" ? -1 : colunas.ordem.length; };
   const columns: Column<Task>[] = [
-    flat ? { ...title, render: (t: Task) => <span className="block py-1">{t.title}{t.parent ? <span className="flex items-center gap-1 text-xs font-normal text-muted"><CornerDownRight size={11} aria-hidden />{app.allTasks.find((x) => x.id === t.parent)?.title}</span> : null}</span> } : title,
-    ...ordered,
-  ];
-  const move = (id: string, end: boolean) => { const rest = ordered.map((c) => c.id).filter((x) => x !== id); setColunas({ ordem: end ? [...rest, id] : [id, ...rest] }); };
+    flat ? { ...title, render: (t: Task) => <span className="block py-1">{t.title}<NomeDaMae task={t} /></span> } : title,
+    ...available,
+  ].sort((a, b) => place(a.id) - place(b.id));
+  const saveOrder = (ids: string[]) => setColunas({ ordem: [...ids, ...colunas.ordem.filter((x) => !ids.includes(x))] });
+  const move = (id: string, end: boolean) => { const rest = columns.map((c) => c.id).filter((x) => x !== id); saveOrder(end ? [...rest, id] : [id, ...rest]); };
+  const reorder = (from: string, to: string) => {
+    const ids = columns.map((c) => c.id), a = ids.indexOf(from), b = ids.indexOf(to);
+    if (a < 0 || b < 0) return;
+    ids.splice(a, 1); ids.splice(b, 0, from); saveOrder(ids);
+  };
+  const widths = { valores: colunas.larguras, mudar: (id: string, px: number) => setColunas({ larguras: { ...colunas.larguras, [id]: px } }) };
   const hide = (id: string) => {
     if (custom.some((x) => x.id === id)) setColunas({ ocultas: [...colunas.ocultas, id] });
     else setColunas({ nativas: colunas.nativas.filter((x) => x !== id) });
@@ -381,16 +413,17 @@ export function ListaScreen() {
         agrupar: isTitle ? undefined : () => { setF({ ...f, group: id }); setView("lista"); },
         editar: field ? () => setEditing(field.id) : id === "status" ? () => app.openStatuses(list) : standard ? () => setStandardEdit(standard) : undefined,
         permissoes: field ? () => setRules(field.name) : undefined,
-        inicio: isTitle ? undefined : () => move(id, false), fim: isTitle ? undefined : () => move(id, true),
+        inicio: () => move(id, false), fim: () => move(id, true),
         automatizar: isTitle ? undefined : () => setAuto(true),
         ocultar: isTitle ? undefined : () => hide(id),
         duplicar: field ? () => { app.duplicateField(list, field.id); toast(`Campo “${field.name}” duplicado.`); } : undefined,
-        excluir: field ? () => setDropField(field.id) : undefined,
+        remover: field ? () => setDropField(field.id) : undefined,
+        excluir: field ? () => setApagar(field.id) : standard ? () => setApagarPadrao(standard) : undefined,
       }} />
     );
   };
-  const tableProps = (groupId: string) => ({ sort: sorts[groupId] !== undefined ? sorts[groupId] : sortAll, onSort: (s: Ordem) => setSorts((x) => ({ ...x, [groupId]: s })), columnMenu: columnMenu(groupId) });
-  const isOpen = (t: Task) => setup.open.includes(t.id) !== (setup.subMode === "expandidas");
+  const tableProps = (groupId: string) => ({ onReorder: reorder, larguras: widths, sort: sorts[groupId] !== undefined ? sorts[groupId] : sortAll, onSort: (s: Ordem) => setSorts((x) => ({ ...x, [groupId]: s })), columnMenu: columnMenu(groupId) });
+  const isOpen = (t: Task) => setup.open.includes(t.id) !== (subPref.modo === "expandidas");
   const toggle = (t: Task) => app.setSetup(list, { open: setup.open.includes(t.id) ? setup.open.filter((x) => x !== t.id) : [...setup.open, t.id] });
   const addSub = (t: Task) => { app.addTask({ title: "Nova subtarefa", parent: t.id, list, client: t.client }); if (!isOpen(t)) toggle(t); };
   const tree: Tree<Task> = {
@@ -398,7 +431,8 @@ export function ListaScreen() {
     leading: (t) => <StatusPicker status={t.status} label={`Status de ${t.title}`} list={list} onChange={(v) => app.patchTask(t.id, { status: v }, `mudou o status para ${statusName(v)}`)} />,
     trailing: (t, depth) => {
       const kids = flat || depth ? [] : app.childrenOf(t.id);
-      const reveal = "size-6 md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100";
+      // Os botões que só aparecem ao passar o mouse não ocupam lugar, para o nome caber na coluna.
+      const reveal = "size-6 md:w-0 md:overflow-hidden md:opacity-0 md:focus-visible:w-6 md:focus-visible:opacity-100 md:group-hover:w-6 md:group-hover:opacity-100";
       return (
         <span className="ml-1 flex items-center gap-1">
           {kids.length ? <span className="flex items-center gap-0.5 text-xs tabular-nums text-faint" title="Subtarefas concluídas"><Workflow size={12} aria-hidden />{kids.filter((c) => c.status === "publicado").length}/{kids.length}</span> : null}
@@ -412,8 +446,7 @@ export function ListaScreen() {
       );
     },
   };
-  const chooseMode = (m: SubMode) => { app.setSetup(list, { subMode: m, open: [] }); setSel([]); };
-  const subMenu = (close: () => void) => SUB_MODES.map(([m, n]) => <MenuItem key={m} checked={setup.subMode === m} onSelect={() => { close(); chooseMode(m); }}>{n}</MenuItem>);
+  const chooseSubs = (m: Partial<PrefSubtarefas>) => { setSubPref(m); app.setSetup(list, { subMode: m.modo ?? subPref.modo, open: [] }); setSel([]); };
   const pinned = setup.pinned ?? [], hidden = setup.privateViews ?? [];
   // Na ordem em que foram adicionadas; a privada só aparece para quem criou e a fixada vem primeiro.
   const views = setup.views.map(viewDef).filter((d) => !!d).filter((d) => app.role === "Administrador" || !hidden.includes(d.id))
@@ -432,6 +465,7 @@ export function ListaScreen() {
   };
   const where = findList(app.spaces, list);
   const groupName: Record<string, string> = { status: "Status", prioridade: "Prioridade", responsavel: "Responsável", cliente: "Cliente", vence: "Vencimento", formato: "Formato", departamento: "Departamento", ...Object.fromEntries(custom.map((x) => [x.id, x.name])), "": "Sem agrupamento" };
+  for (const id of ["formato", "departamento"]) if (excluida(id)) delete groupName[id];
   const create = () => app.addTask({ title: "Nova tarefa", list, client: app.client === "all" ? "" : app.client });
   const filtering = !!(f.status || f.priority);
 
@@ -470,12 +504,10 @@ export function ListaScreen() {
       <div className="flex flex-wrap items-center gap-1.5">
         {current === "lista" ? (
           <Popover label="Agrupar por" role="menu" trigger={(p) => <button type="button" {...p} aria-label={`Agrupar por: ${groupName[f.group]}`} className="flex h-7 items-center gap-1.5 rounded-full bg-tint px-2.5 text-xs font-semibold text-tint-ink max-md:h-10"><Layers size={14} aria-hidden />{groupName[f.group]}</button>}>
-            {(close) => <><MenuLabel>Agrupar por</MenuLabel>{Object.entries(groupName).map(([id, n]) => <MenuItem key={id} checked={f.group === id} onSelect={() => { close(); setF({ ...f, group: id }); }}>{n}</MenuItem>)}<MenuSeparator /><MenuLabel>Subtarefas</MenuLabel>{subMenu(close)}<MenuSeparator /><MenuItem icon={Settings2} onSelect={() => { close(); app.openStatuses(list); }}>Configurar status</MenuItem></>}
+            {(close) => <><MenuLabel>Agrupar por</MenuLabel>{Object.entries(groupName).map(([id, n]) => <MenuItem key={id} checked={f.group === id} onSelect={() => { close(); setF({ ...f, group: id }); }}>{n}</MenuItem>)}<MenuSeparator /><MenuLabel>Subtarefas</MenuLabel><OpcoesSubtarefas pref={subPref} mudar={chooseSubs} fechar={close} /><MenuSeparator /><MenuItem icon={Settings2} onSelect={() => { close(); app.openStatuses(list); }}>Configurar status</MenuItem></>}
           </Popover>
         ) : null}
-        {current === "lista" || current === "tabela" ? (
-          <Popover label="Exibição das subtarefas" role="menu" trigger={(p) => <IconButton {...p} icon={ListTree} label="Exibição das subtarefas" active={setup.subMode !== "recolhidas"} />}>{(close) => <>{subMenu(close)}</>}</Popover>
-        ) : null}
+        {COM_SUBTAREFAS.includes(current) ? <BotaoSubtarefas pref={subPref} mudar={chooseSubs} /> : null}
         {current === "calendario" ? <span className="w-32"><Select aria-label="Período do calendário" value={mode} onChange={(e) => setMode(e.target.value as "month" | "week")}><option value="month">Mês</option><option value="week">Semana</option></Select></span> : null}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-0.5">
           {data ? (
@@ -541,19 +573,19 @@ export function ListaScreen() {
         return (
           <details key={f.group + k} open className="group">
             <summary className="mb-1.5 flex min-h-8 items-center gap-2"><span className="font-semibold">{label}</span><span className="text-xs text-faint">{rows.length}</span></summary>
-            <Table {...tableProps(f.group + k)} label={`Tarefas: ${k || "todas"}`} tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={rows} selected={selected.filter((i) => rows.some((t) => t.id === i))} onSelect={(ids) => select(ids, rows)} onOpen={(t) => app.openTask(t.id)} />
+            <Table {...tableProps(f.group + k)} label={`Tarefas: ${k || "todas"}`} tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={rows} selected={selection(rows).marcadas} onSelect={(ids) => setSel(selection(rows).trocar(ids as string[]))} onOpen={(t) => app.openTask(t.id)} />
           </details>
         );
       }) : <div className="rounded-xl border border-line bg-surface"><EmptyState title="Nenhuma tarefa" text={all.length ? "Mude os filtros ou o cliente." : "Esta lista ainda está vazia."} action={<Button variant="primary" icon={Plus} onClick={create}>Criar tarefa</Button>} /></div>) : null}
       {current === "tabela" ? <Table {...tableProps("tabela")} label="Tabela de tarefas" tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={tasks} selected={selected} onSelect={(picked) => setSel(picked as string[])} onOpen={(t) => app.openTask(t.id)} /> : null}
-      {current === "kanban" ? <Board columns={statuses.map((s) => ({ id: s.id, label: s.name, name: <StatusPill status={s.id} list={list} /> }))} items={tasks} colOf={(t) => t.status} onMove={(id, s) => app.patchTask(id, { status: s as StatusId }, `moveu para ${statusName(s)}`)} onAdd={(s) => app.addTask({ title: "Nova tarefa", list, status: s as StatusId })} render={(t) => <Card_ t={t} />} /> : null}
-      {current === "calendario" ? <Calendar mode={mode} items={tasks.filter((t) => t.due).map((t) => ({ id: t.id, date: t.due, title: t.title, color: clientOf(t.client)?.color, onClick: () => app.openTask(t.id) }))} /> : null}
-      {current === "galeria" ? <Grid min="14rem">{tasks.map((t) => <GalleryCard key={t.id} task={t} />)}</Grid> : null}
-      {current === "gantt" ? <Gantt tasks={tasks} /> : null}
-      {EXTRA.includes(current) ? <ExtraView id={current} list={list} tasks={tasks} /> : null}
+      {current === "kanban" ? <Board columns={statuses.map((s) => ({ id: s.id, label: s.name, name: <StatusPill status={s.id} list={list} /> }))} items={tasks} colOf={(t) => t.status} onMove={(id, s) => app.patchTask(id, { status: s as StatusId }, `moveu para ${statusName(s)}`)} onAdd={(s) => app.addTask({ title: "Nova tarefa", list, status: s as StatusId })} render={(t) => <Card_ t={t} subs={flat || t.parent ? [] : subsOf(t)} aberta={isOpen(t)} alternar={() => toggle(t)} />} /> : null}
+      {current === "calendario" ? <Calendar mode={mode} items={itens.filter((t) => t.due).map((t) => ({ id: t.id, date: t.due, title: t.parent && !flat ? `↳ ${t.title}` : t.title, color: clientOf(t.client)?.color, onClick: () => app.openTask(t.id) }))} /> : null}
+      {current === "galeria" ? <Grid min="14rem">{itens.map((t) => <GalleryCard key={t.id} task={t} />)}</Grid> : null}
+      {current === "gantt" ? <Gantt tasks={itens} /> : null}
+      {EXTRA.includes(current) ? <ExtraView id={current} list={list} tasks={current === "mapamental" ? tasks : itens} subtarefas={{ soltas: flat, aberta: isOpen, alternar: toggle }} /> : null}
       {current === "carga" ? (
         <Grid min="18rem">{PEOPLE.map((p) => {
-          const mine = tasks.filter((t) => t.owners.includes(p) && t.status !== "publicado");
+          const mine = itens.filter((t) => t.owners.includes(p) && t.status !== "publicado");
           return (
             <Card key={p} title={p} action={<span className="text-xs text-muted">{mine.length} de 5</span>}>
               <Progress value={Math.min(100, mine.length * 20)} label={`Carga de ${p}`} />
@@ -565,18 +597,18 @@ export function ListaScreen() {
       ) : null}
       {current === "atividade" ? (
         <Card title="Atividade da lista">
-          <ol className="flex flex-col divide-y divide-line">{app.tasks.filter((t) => t.list === list).flatMap((t) => [...t.history, ...t.comments.map((c) => ({ ...c, text: `comentou: ${c.text}` }))].map((h, i) => ({ ...h, t, i }))).sort((a, b) => (a.when === "agora" ? -1 : b.when === "agora" ? 1 : 0)).slice(0, 20).map((h) => (
+          <ol className="flex flex-col divide-y divide-line">{itensComSubtarefas(app.allTasks.filter((t) => t.list === list), app.childrenOf, subPref).flatMap((t) => [...t.history, ...t.comments.map((c) => ({ ...c, text: `comentou: ${c.text}` }))].map((h, i) => ({ ...h, t, i }))).sort((a, b) => (a.when === "agora" ? -1 : b.when === "agora" ? 1 : 0)).slice(0, 20).map((h) => (
             <li key={h.t.id + h.i + h.text} className="flex items-start gap-2 py-2"><Avatar name={h.who} /><p className="min-w-0 flex-1"><strong>{h.who}</strong> {h.text} em <button type="button" onClick={() => app.openTask(h.t.id)} className="text-link hover:underline">{h.t.title}</button></p><span className="text-xs text-faint">{h.when}</span></li>
           ))}</ol>
         </Card>
       ) : null}
       {current === "painel" ? (
         <div className="flex flex-col gap-3">
-          <Grid min="10rem"><Stat label="Tarefas" value={String(tasks.length)} /><Stat label="Atrasadas" value={String(tasks.filter((t) => t.due && t.due < TODAY && t.status !== "publicado").length)} /><Stat label="Em aprovação" value={String(tasks.filter((t) => t.status === "aprovacao").length)} /><Stat label="Publicadas" value={String(tasks.filter((t) => t.status === "publicado").length)} /></Grid>
+          <Grid min="10rem"><Stat label="Tarefas" value={String(itens.length)} /><Stat label="Atrasadas" value={String(itens.filter((t) => t.due && t.due < TODAY && t.status !== "publicado").length)} /><Stat label="Em aprovação" value={String(itens.filter((t) => t.status === "aprovacao").length)} /><Stat label="Publicadas" value={String(itens.filter((t) => t.status === "publicado").length)} /></Grid>
           <Grid min="22rem">
-            <Card title="Por status"><HBars rows={statuses.map((s) => ({ label: s.name, value: tasks.filter((t) => t.status === s.id).length }))} /></Card>
-            <Card title="Por cliente"><HBars rows={CLIENTS.map((c) => ({ label: c.name, value: tasks.filter((t) => t.client === c.id).length })).filter((r) => r.value)} /></Card>
-            <Card title="Vencimentos nos próximos 7 dias"><Chart title="Vencimentos por dia" type="bar" labels={Array.from({ length: 7 }, (_, i) => dm(addDays(TODAY, i)))} series={[{ name: "Tarefas", values: Array.from({ length: 7 }, (_, i) => tasks.filter((t) => t.due === addDays(TODAY, i)).length) }]} /></Card>
+            <Card title="Por status"><HBars rows={statuses.map((s) => ({ label: s.name, value: itens.filter((t) => t.status === s.id).length }))} /></Card>
+            <Card title="Por cliente"><HBars rows={CLIENTS.map((c) => ({ label: c.name, value: itens.filter((t) => t.client === c.id).length })).filter((r) => r.value)} /></Card>
+            <Card title="Vencimentos nos próximos 7 dias"><Chart title="Vencimentos por dia" type="bar" labels={Array.from({ length: 7 }, (_, i) => dm(addDays(TODAY, i)))} series={[{ name: "Tarefas", values: Array.from({ length: 7 }, (_, i) => itens.filter((t) => t.due === addDays(TODAY, i)).length) }]} /></Card>
           </Grid>
         </div>
       ) : null}
@@ -585,16 +617,19 @@ export function ListaScreen() {
 
       {current === "canal" ? <Channel list={list} /> : null}
 
-      <FieldsPanel open={panel} onClose={() => setPanel(false)} list={list} columns={[...COLS, ...custom.map((x): [string, string] => [x.id, x.name])]}
+      <FieldsPanel open={panel} onClose={() => setPanel(false)} list={list} columns={[...COLS.filter(([id]) => !excluida(id)), ...custom.map((x): [string, string] => [x.id, x.name])]}
+        excluidas={COLS.filter(([id]) => excluida(id)).map(([id, n]): [string, string] => [id, n])} onRestaurar={(id) => { const k = id === "formato" ? "format" : "department"; setPadrao({ ...padrao, [k]: { ...padrao[k], excluido: false } }); }}
         visible={[...colunas.nativas, ...custom.map((x) => x.id).filter((id) => !colunas.ocultas.includes(id))]}
         onColumns={(v) => setColunas({ nativas: COLS.map(([id]) => id as string).filter((id) => v.includes(id)), ocultas: custom.map((x) => x.id).filter((id) => !v.includes(id)) })} />
       <EditarCampo campo={custom.find((x) => x.id === editing) ?? null} fechar={() => setEditing(null)} />
       <EditarPadrao campo={standardEdit} fechar={() => setStandardEdit(null)} />
+      <ExcluirCampo campo={custom.find((x) => x.id === apagar) ?? null} fechar={() => setApagar(null)} />
+      <ExcluirCampoPadrao campo={apagarPadrao} fechar={() => setApagarPadrao(null)} />
       <Dialog open={rules !== null} onClose={() => setRules(null)} title="Privacidade e permissões" footer={<Button variant="primary" onClick={() => setRules(null)}>Entendi</Button>}>
         <p>Hoje, quem pode ver e editar uma tarefa também vê e edita o campo “{rules}”. O banco de dados garante essa regra.</p>
         <p className="mt-2 text-muted">Restringir um campo só a algumas pessoas ainda não existe nesta plataforma.</p>
       </Dialog>
-      <Confirm open={dropField !== null} title="Excluir campo" text={`Tirar o campo “${custom.find((x) => x.id === dropField)?.name ?? ""}” desta lista? Os valores ficam guardados e voltam se você adicionar o campo de novo.`} action="Excluir campo" onClose={() => setDropField(null)} onConfirm={() => app.setSetup(list, { fields: setup.fields.filter((x) => x !== dropField) })} />
+      <Confirm open={dropField !== null} title="Remover desta lista" text={`Tirar o campo “${custom.find((x) => x.id === dropField)?.name ?? ""}” desta lista? Os valores ficam guardados e voltam se você adicionar o campo de novo.`} action="Remover" onClose={() => setDropField(null)} onConfirm={() => app.setSetup(list, { fields: setup.fields.filter((x) => x !== dropField) })} />
       <FormDialog open={!!rename} title="Renomear tarefa" onClose={() => setRename(null)} initial={{ name: rename?.title ?? "" }} fields={[{ key: "name", label: "Nome da tarefa", required: true }]}
         onSave={({ name }) => rename && app.patchTask(rename.id, { title: name.trim() }, "renomeou a tarefa")} />
       <Share open={share} onClose={() => setShare(false)} list={list} />

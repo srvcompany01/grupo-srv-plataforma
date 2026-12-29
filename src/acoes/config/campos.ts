@@ -39,7 +39,7 @@ function validar(e: Entrada): { erro: string } | { nome: string; cor: string; ic
 }
 
 export async function criarCampoGestaoAcao(espacoId: string | null, tipo: TipoCampoPersonalizado, entrada: Entrada): Promise<Resultado> {
-  await exigirAdmin()
+  const eu = await exigirAdmin()
   if (!TIPOS_CAMPO.has(tipo)) return { erro: 'Tipo de campo inválido.' }
   if (espacoId !== null && !UUID.test(espacoId)) return { erro: 'Espaço inválido.' }
   const v = validar(entrada)
@@ -56,7 +56,7 @@ export async function criarCampoGestaoAcao(espacoId: string | null, tipo: TipoCa
         space_id: espacoId,
         name: v.nome,
         type: tipo,
-        config: limparOpcoes({ ...configuracaoPadrao(tipo), ...entrada.configuracao }) as Json,
+        config: limparOpcoes({ ...configuracaoPadrao(tipo), ...entrada.configuracao, criadoPor: eu.id }) as Json,
         color: v.cor,
         icon: v.icone,
         position: posicaoEntre(ultimos[0]?.position ?? null, null),
@@ -77,7 +77,12 @@ export async function atualizarCampoGestaoAcao(id: string, entrada: Entrada): Pr
   if ('erro' in v) return v
   const sb = await criarClienteServidor()
   const r = await tentar(async () => {
-    const { error } = await sb.from('custom_fields').update({ name: v.nome, color: v.cor, icon: v.icone, config: limparOpcoes(entrada.configuracao) as Json, updated_at: new Date().toISOString() }).eq('id', id)
+    // O local do campo e quem criou não vêm do formulário: ficam como estavam.
+    const { data: antigo, error: e0 } = await sb.from('custom_fields').select('config').eq('id', id).single()
+    if (e0) throw e0
+    const { alcance, criadoPor } = (antigo.config ?? {}) as ConfigCampo
+    const config = { ...entrada.configuracao, ...(alcance ? { alcance } : {}), ...(criadoPor ? { criadoPor } : {}) }
+    const { error } = await sb.from('custom_fields').update({ name: v.nome, color: v.cor, icon: v.icone, config: limparOpcoes(config) as Json, updated_at: new Date().toISOString() }).eq('id', id)
     if (error) throw error
     const { data: atuais, error: e2 } = await sb.from('list_custom_fields').select('list_id').eq('field_id', id)
     if (e2) throw e2

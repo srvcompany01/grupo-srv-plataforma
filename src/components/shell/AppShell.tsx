@@ -7,7 +7,8 @@ import { useCallback, useEffect, useRef, useState, Suspense } from "react";
 import { ClienteNoEndereco } from "./ClienteNoEndereco";
 import { CLIENTS, PEOPLE, SPACES, SUBTASKS, TASKS, TODAY, type Space, type Task } from "@/lib/example";
 import { ME } from "@/lib/profile";
-import { arquivarCampo, arquivarTarefas, avisar, campoNovo, detalhar, espalharCliente, gravarCampo, gravarEspacos, gravarNomeLista, gravarSetup, gravarTarefa, gravarTarefaNova, gravarValor, idDaLista, ouvirAvisos, papelReal, paramDaTela, real, semLigacao, semStatusAlheio, setupInicial, valoresIniciais } from "@/lib/dados-reais";
+import { arquivarCampo, excluirCampoDeVez, arquivarTarefas, avisar, campoNovo, detalhar, espalharCliente, gravarCampo, gravarEspacos, gravarNomeLista, gravarSetup, gravarTarefa, gravarTarefaNova, gravarValor, idDaLista, chaveDoCampo, ouvirAvisos, papelReal, paramDaTela, real, semLigacao, semStatusAlheio, setupInicial, valoresIniciais } from "@/lib/dados-reais";
+import { aparenciaDe } from "@/lib/aparencia";
 import { ouvirPosts } from "@/lib/dados-posts";
 import { seedTemplates } from "@/lib/templates";
 import { DEFAULT_STATUSES, EXAMPLE_FIELDS, initialSetup, newSetup, type CustomField, type ListSetup, type StatusDef } from "@/lib/lists";
@@ -16,6 +17,7 @@ import { StatusConfig } from "./StatusConfig";
 import { StatusDaLista } from "@/components/blocks/status-da-lista";
 import { screenById, SCREENS, type ModuleId } from "@/lib/screens";
 import { load, save } from "@/lib/storage";
+import { registrarRecente } from "@/lib/recentes";
 import { useStored, useVersion } from "@/lib/store";
 import { Kbd } from "../ui/badge";
 import { Button, IconButton } from "../ui/button";
@@ -44,7 +46,7 @@ const SHORTCUTS: [string[], string][] = [
 const SETTINGS = ["usuarios", "espacos", "campos-personalizados", "campos-de-cliente", "integracoes", "armazenamento", "custos-e-usos", "personalizacao"];
 const GO: Record<string, string> = { h: "home", m: "minhas-tarefas", c: "clientes", a: "agenda" };
 
-function CreateTask({ open, onClose, client, onCreate, lists, statusesOf, app }: { open: boolean; onClose: () => void; client: string; lists: string[]; onCreate: (t: Partial<Task> & { title: string }) => string; statusesOf: AppState["statusesOf"]; app: AppState }) {
+function CreateTask({ open, onClose, client, onCreate, lists, statusesOf, app, initialList }: { initialList?: string; open: boolean; onClose: () => void; client: string; lists: string[]; onCreate: (t: Partial<Task> & { title: string }) => string; statusesOf: AppState["statusesOf"]; app: AppState }) {
   const toast = useToast();
   const [templates] = useStored("modelos", seedTemplates);
   const [v, setV] = useState({ title: "", client: "", priority: "normal", due: "", list: "", owner: ME, description: "", template: "" });
@@ -65,7 +67,7 @@ function CreateTask({ open, onClose, client, onCreate, lists, statusesOf, app }:
     toast("A Emma preencheu a tarefa. Confira antes de criar.");
   };
   const addSub = () => { if (sub.trim()) { setSubs((l) => [...l, sub.trim()]); setSub(""); } };
-  useEffect(() => { if (open) { setStatus(""); setSubs([]); setSub(""); setFiles([]); setAsk(""); setAsking(false); setV({ title: "", client: client === "all" ? "" : client, priority: "normal", due: "", list: lists.includes("Máquina de Conteúdo") ? "Máquina de Conteúdo" : lists[0] ?? "", owner: ME, description: "", template: "" }); setTried(false); } }, [open, client]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) { setStatus(""); setSubs([]); setSub(""); setFiles([]); setAsk(""); setAsking(false); setV({ title: "", client: client === "all" ? "" : client, priority: "normal", due: "", list: initialList && lists.includes(initialList) ? initialList : lists.includes("Máquina de Conteúdo") ? "Máquina de Conteúdo" : lists[0] ?? "", owner: ME, description: "", template: "" }); setTried(false); } }, [open, client]); // eslint-disable-line react-hooks/exhaustive-deps
   const useTemplate = (id: string) => { const t = templates.find((x) => x.id === id); setV((c) => ({ ...c, template: id, ...(t ? { title: c.title || t.title, description: t.description || c.description, priority: t.priority } : {}) })); };
   const submit = () => {
     if (!v.title.trim()) { setTried(true); return; }
@@ -141,6 +143,7 @@ export function AppShell({ path, go, pagina }: { path: string; go: (path: string
   const [search, setSearch] = useState(false);
   const [help, setHelp] = useState(false);
   const [create, setCreate] = useState(false);
+  const [createList, setCreateList] = useState<string>();
   const [emma, setEmma] = useState(false);
   const [tasks, setTasks] = useState<Task[]>(() => [...TASKS, ...SUBTASKS]);
   const [statuses, setStatuses] = useState<StatusDef[]>(DEFAULT_STATUSES);
@@ -178,6 +181,9 @@ export function AppShell({ path, go, pagina }: { path: string; go: (path: string
 
   useEffect(() => { setModule(current.module); setViewState("normal"); setWindowOpen(false); main.current?.scrollTo(0, 0); if (!linkAberto()) document.title = `${external?.name ?? current.name} · Grupo SRV`; }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Para o cartão "Recentes" do painel.
+  useEffect(() => { if (current.id === "espaco" || current.id === "pasta" || current.id === "lista" || current.id === "tarefa") registrarRecente(current.id, current.id === "lista" ? param.split("|")[0] : param); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const toggleEmma = useCallback(() => setEmma((v) => !v), []);
 
   useEffect(() => {
@@ -190,7 +196,7 @@ export function AppShell({ path, go, pagina }: { path: string; go: (path: string
       if (Date.now() - chord.current < 1200 && GO[key]) { chord.current = 0; e.preventDefault(); navigate(GO[key]); return; }
       chord.current = 0;
       if (key === "g") chord.current = Date.now();
-      else if (key === "c") { e.preventDefault(); setCreate(true); }
+      else if (key === "c") { e.preventDefault(); setCreateList(undefined); setCreate(true); }
       else if (key === "e") { e.preventDefault(); toggleEmma(); }
       else if (e.key === "[") setPanel((v) => !v);
       else if (e.key === "?") setHelp(true);
@@ -231,12 +237,13 @@ export function AppShell({ path, go, pagina }: { path: string; go: (path: string
     // Aviso que não é de tarefa leva para a tela dele.
     if (id.startsWith("ir:")) { const [tela, p] = id.slice(3).split("~"); navigate(tela, p); return; }
     setTaskId(id); setWindowOpen(true);
+    registrarRecente("tarefa", id);
   };
 
   const state: AppState = {
     screen: current.id, param, navigate, theme, setTheme, role, setRole, client, setClient, pins,
     togglePin: (id) => setPins((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])),
-    openEmma: () => setEmma(true), openHelp: () => setHelp(true), openCreate: () => setCreate(true),
+    openEmma: () => setEmma(true), openHelp: () => setHelp(true), openCreate: (list) => { setCreateList(typeof list === "string" ? list : undefined); setCreate(true); },
     tasks: tasks.filter((t) => !t.parent), allTasks: tasks, childrenOf: (id) => tasks.filter((t) => t.parent === id).sort((a, b) => (!real() || (taskNumber(a) >= FIRST_NEW_ID && taskNumber(b) >= FIRST_NEW_ID) ? a.id.localeCompare(b.id, "pt-BR", { numeric: true }) : Number(taskNumber(a) >= FIRST_NEW_ID) - Number(taskNumber(b) >= FIRST_NEW_ID))),
     patchTask, addTask, removeTasks: (ids) => { arquivarTarefas(ids); setTasks((l) => l.filter((t) => !ids.includes(t.id) && !ids.includes(t.parent ?? ""))); }, openTask, taskId,
     statuses, openStatuses: (list) => setStatusOpen({ list }),
@@ -258,6 +265,13 @@ export function AppShell({ path, go, pagina }: { path: string; go: (path: string
     fields, addField: (f) => { const field = { ...f, id: `c${nextField.current++}` }; campoNovo(field); setFields((all) => [...all, field]); return field; },
     updateField: (id, patch) => { gravarCampo(fields.find((f) => f.id === id), patch); setFields((all) => all.map((f) => (f.id === id ? { ...f, ...patch } : f))); },
     removeField: (id) => { arquivarCampo(id); setFields((all) => all.filter((f) => f.id !== id)); setSetups((all) => Object.fromEntries(Object.entries(all).map(([k, s]) => [k, { ...s, fields: s.fields.filter((x) => x !== id) }]))); },
+    deleteField: async (id) => {
+      if (!(await excluirCampoDeVez(id))) return false;
+      setFields((all) => all.filter((f) => f.id !== id));
+      setSetups((all) => Object.fromEntries(Object.entries(all).map(([k, s]) => [k, { ...s, fields: s.fields.filter((x) => x !== id) }])));
+      setValues((all) => Object.fromEntries(Object.entries(all).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).filter(([campo]) => campo !== id))])));
+      return true;
+    },
     renameList: (from, to) => {
       gravarNomeLista(from, to);
       setSpaces((all) => all.map((s) => ({ ...s, folders: s.folders.map((f) => ({ ...f, lists: f.lists.map((l) => (l === from ? to : l)) })) })));
@@ -271,7 +285,7 @@ export function AppShell({ path, go, pagina }: { path: string; go: (path: string
       const names = new Set(fields.map((f) => f.name));
       let name = `${from.name} (cópia)`;
       for (let i = 2; names.has(name); i++) name = `${from.name} (cópia ${i})`;
-      const field = { ...from, id: `c${nextField.current++}`, name, options: [...from.options] };
+      const field = { ...from, id: `c${nextField.current++}`, name, options: [...from.options], aparencia: from.aparencia ?? aparenciaDe(chaveDoCampo(from.id)) };
       campoNovo(field);
       setFields((all) => [...all, field]);
       const before = setups[list] ?? newSetup(), patch = { fields: [...before.fields, field.id] };
@@ -360,7 +374,7 @@ export function AppShell({ path, go, pagina }: { path: string; go: (path: string
           : <StatusConfig open={!!statusOpen} list={statusOpen?.list} onClose={() => setStatusOpen(null)} />}
         <NewListDialog target={listIn} onClose={() => setListIn(null)} />
         <CommandPalette open={search} onClose={() => setSearch(false)} />
-        <CreateTask open={create} onClose={() => setCreate(false)} client={client} onCreate={addTask} lists={spaces.flatMap((s) => s.folders.flatMap((f) => f.lists))} statusesOf={state.statusesOf} app={state} />
+        <CreateTask open={create} onClose={() => setCreate(false)} client={client} onCreate={addTask} lists={spaces.flatMap((s) => s.folders.flatMap((f) => f.lists))} statusesOf={state.statusesOf} app={state} initialList={createList} />
         <Dialog open={windowOpen} onClose={() => setWindowOpen(false)} title="Tarefa" variant="task"><TaskWindow id={taskId} /></Dialog>
         <Dialog open={help} onClose={() => setHelp(false)} title="Atalhos de teclado">
           <dl className="flex flex-col divide-y divide-line">

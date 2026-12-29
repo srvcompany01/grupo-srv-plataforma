@@ -5,7 +5,7 @@ import { dataDeHoje } from '@/dominio/filtros'
 import { exigirEquipe } from '@/infra/supabase/sessao'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
 import { tentar, type Resultado } from '@/servicos/acao'
-import { arquivarCampo, atualizarCampo } from '@/servicos/campos-personalizados'
+import { arquivarCampo, atualizarCampo, excluirCampo } from '@/servicos/campos-personalizados'
 import type { StatusCliente } from '@/servicos/clientes-plataforma'
 import { criarPasta } from '@/servicos/estrutura'
 import * as interfaceNova from '@/servicos/interface'
@@ -97,16 +97,24 @@ export async function criarListaInterface(d: { espacoId: string | null; pastaId:
   }
 }
 
-export async function atualizarCampoInterface(id: string, d: { nome?: string; opcoes?: string[] }): Promise<Resultado> {
+export async function atualizarCampoInterface(id: string, d: { nome?: string; opcoes?: string[]; cor?: string; icone?: string; conta?: { formula: string; formato: 'auto' | 'numero' | 'moeda' | 'percentual'; decimals: number | null } }): Promise<Resultado> {
   await exigirEquipe()
   const sb = await criarClienteServidor()
-  return tentar(() => atualizarCampo(sb, id, { nome: d.nome, configuracao: d.opcoes ? { options: d.opcoes } : undefined }))
+  const configuracao = d.opcoes || d.conta ? { ...(d.opcoes ? { options: d.opcoes } : {}), ...(d.conta ? { formula: String(d.conta.formula).slice(0, 4000), formato: d.conta.formato, decimals: d.conta.decimals as number } : {}) } : undefined
+  return tentar(() => atualizarCampo(sb, id, { nome: d.nome, cor: d.cor, icone: d.icone, configuracao }))
 }
 
 export async function arquivarCampoInterface(id: string): Promise<Resultado> {
   await exigirEquipe()
   const sb = await criarClienteServidor()
   return tentar(() => arquivarCampo(sb, id))
+}
+
+export async function excluirCampoInterface(id: string): Promise<Resultado> {
+  const eu = await exigirEquipe()
+  if (eu.papel !== 'admin') return { erro: 'Só o administrador pode excluir um campo de vez.' }
+  const sb = await criarClienteServidor()
+  return tentar(() => excluirCampo(sb, id))
 }
 
 export async function favoritarListaInterface(listaId: string, favorita: boolean): Promise<Resultado> {

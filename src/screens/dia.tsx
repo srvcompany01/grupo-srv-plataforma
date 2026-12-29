@@ -21,9 +21,8 @@ import { Card, EmptyState, Stat } from "@/components/ui/states";
 import { Segmented, Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { useApp } from "@/components/shell/app-context";
-import { Calendar, Check, Confirm, Crud, DeleteButton, FormDialog, Grid, Table, Toolbar, type Rec } from "@/components/blocks";
-import { Crumbs, Overview } from "./visoes";
-import { taskColumns } from "./lista";
+import { Calendar, Check, Confirm, DeleteButton, FormDialog, Grid, Table, Toolbar, type Rec } from "@/components/blocks";
+import { BotaoCor } from "@/components/ui/seletor-cor";
 
 export function MyTasks() {
   const app = useApp();
@@ -46,7 +45,7 @@ export function MyTasks() {
               <ul className="divide-y divide-line border-t border-line">
                 {list.map((t) => (
                   <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
-                    <Checkbox hideLabel label={`Concluir ${t.title}`} checked={t.status === "publicado"} onChange={(v) => app.patchTask(t.id, { status: v ? "publicado" : "progresso" }, v ? "concluiu a tarefa" : "reabriu a tarefa")} />
+                    <Checkbox hideLabel label={`Concluir ${t.title}`} checked={t.status === "publicado"} onChange={(v) => { const st = app.statusesOf(t.list); app.patchTask(t.id, { status: v ? "publicado" : ((st.find((x) => x.id === "progresso") ?? st[0]).id as Task["status"]) }, v ? "concluiu a tarefa" : "reabriu a tarefa"); }} />
                     <button type="button" onClick={() => app.openTask(t.id)} className="min-h-8 min-w-40 flex-1 text-left font-medium hover:text-link">{t.title}</button>
                     {t.client ? <ClientTag id={t.client} /> : null}<Priority level={t.priority} /><StatusPill status={t.status} list={t.list} /><span className="w-20 text-right tabular-nums text-muted">{dm(t.due)}</span>
                   </li>
@@ -56,26 +55,6 @@ export function MyTasks() {
           </details>
         );
       })}
-    </div>
-  );
-}
-
-export function SpaceScreen() {
-  const app = useApp();
-  const s = app.spaces.find((x) => x.name === app.param) ?? app.spaces.find((x) => x.name === "Operação") ?? app.spaces[0];
-  const [tab, setTab] = useState("geral");
-  const lists = s.folders.flatMap((f) => f.lists.map((l) => ({ list: l, folder: f.name })));
-  const tasks = app.tasks.filter((t) => lists.some((l) => l.list === t.list) && (app.client === "all" || t.client === app.client));
-  return (
-    <div className="flex flex-col gap-3">
-      <Crumbs space={s.name} />
-      <Toolbar><span className="w-56 max-sm:w-full"><Select aria-label="Espaço" value={s.name} onChange={(e) => app.navigate("espaco", e.target.value)}>{app.spaces.map((x) => <option key={x.name}>{x.name}</option>)}</Select></span><Button icon={Plus} className="ml-auto" onClick={() => app.navigate("espacos")}>Nova pasta ou lista</Button></Toolbar>
-      <Tabs label="Seções do espaço" value={tab} onChange={setTab} items={[{ id: "geral", name: "Visão geral" }, { id: "tarefas", name: "Tarefas", count: tasks.length }, { id: "pastas", name: "Pastas e listas", count: lists.length }, { id: "membros", name: "Membros" }]} />
-      {tab === "geral" ? <Overview space={s.name} folders={s.folders} lists={lists} tasks={tasks} showFolders /> : null}
-      {tab === "tarefas" ? <Table label="Tarefas do espaço" columns={taskColumns(["cliente", "status", "prioridade", "vence", "responsavel"])} rows={tasks} onOpen={(t) => app.openTask(t.id)} empty="Nenhuma tarefa neste espaço." /> : null}
-      {tab === "pastas" && !s.folders.length ? <Card><EmptyState title="Sem pastas" text="Crie pastas e listas em Configurações, em Espaços." /></Card> : null}
-      {tab === "pastas" && s.folders.length ? <Grid>{s.folders.map((f) => <Card key={f.name} title={f.name} action={<Button size="sm" variant="ghost" onClick={() => app.navigate("pasta", `${s.name}|${f.name}`)}>Abrir pasta</Button>}><ul className="divide-y divide-line">{f.lists.map((l) => <li key={l}><button type="button" onClick={() => app.navigate("lista", l)} className="flex min-h-10 w-full items-center gap-2 text-left hover:text-link"><span className="min-w-0 flex-1 truncate">{l}</span><Badge>{app.tasks.filter((t) => t.list === l).length} tarefas</Badge></button></li>)}</ul></Card>)}</Grid> : null}
-      {tab === "membros" ? <Crud key={s.name} store={`membros:${s.name}`} noun="membro" fields={[{ key: "nome", label: "Nome", type: "select", options: PEOPLE }, { key: "acesso", label: "Acesso", type: "select", options: ["Pode editar", "Pode comentar", "Só leitura"] }]} initial={PEOPLE.map((p, i) => ({ nome: p, acesso: i === 3 ? "Pode comentar" : "Pode editar" }))} /> : null}
     </div>
   );
 }
@@ -196,7 +175,7 @@ export function AgendaScreen() {
         {shownEvent ? <dl className="flex flex-col gap-1.5">{[["Quando", `${dm(shownEvent.date)} às ${shownEvent.time}`], ["Categoria", shownEvent.category], ["Tag", shownEvent.tag], ["Cliente", clientOf(shownEvent.client)?.name ?? "Sem cliente"]].map(([k, v]) => <div key={k} className="flex gap-2"><dt className="w-24 shrink-0 text-muted">{k}</dt><dd>{v}</dd></div>)}</dl> : null}
       </Dialog>
       <Dialog open={manage} onClose={() => setManage(false)} title="Categorias da agenda" footer={<Button variant="primary" onClick={() => setManage(false)}>Concluir</Button>}>
-        <ul className="flex flex-col gap-2">{Object.entries(colors).map(([c, color], i) => <li key={i} className="flex items-center gap-2"><input type="color" aria-label={`Cor de ${c}`} value={color.startsWith("#") ? color : "#2455b8"} onChange={(e) => setColors({ ...colors, [c]: e.target.value })} className="h-8 w-10 shrink-0 rounded border border-line-strong" /><Input aria-label={`Nome da categoria ${i + 1}`} defaultValue={c} onBlur={(e) => renameCat(c, e.target.value)} /><DeleteButton label={`Excluir categoria ${c}`} disabled={Object.keys(colors).length < 2} onConfirm={() => { const rest = Object.fromEntries(Object.entries(colors).filter(([k]) => k !== c)); setColors(rest); setEvents(events.map((e) => (e.category === c ? { ...e, category: Object.keys(rest)[0] } : e))); }} /></li>)}</ul>
+        <ul className="flex flex-col gap-2">{Object.entries(colors).map(([c, color], i) => <li key={i} className="flex items-center gap-2"><BotaoCor semEfeito rotulo={`Cor de ${c}`} cor={color.startsWith("#") ? color : "#2455b8"} aoMudar={(nova) => setColors({ ...colors, [c]: nova })} /><Input aria-label={`Nome da categoria ${i + 1}`} defaultValue={c} onBlur={(e) => renameCat(c, e.target.value)} /><DeleteButton label={`Excluir categoria ${c}`} disabled={Object.keys(colors).length < 2} onConfirm={() => { const rest = Object.fromEntries(Object.entries(colors).filter(([k]) => k !== c)); setColors(rest); setEvents(events.map((e) => (e.category === c ? { ...e, category: Object.keys(rest)[0] } : e))); }} /></li>)}</ul>
         <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (newCat.trim() && !colors[newCat.trim()]) { setColors({ ...colors, [newCat.trim()]: "#7c3aed" }); setNewCat(""); } }}><Input aria-label="Nova categoria" placeholder="Nova categoria" value={newCat} onChange={(e) => setNewCat(e.target.value)} /><Button type="submit">Adicionar</Button></form>
       </Dialog>
       <Dialog open={connect} onClose={() => setConnect(false)} title="Google Agenda" footer={<>{google ? <Button variant="danger" onClick={() => { saveLink(false); setAccount({ ...account, email: "" }); setConnect(false); toast("Google Agenda desconectada."); }}>Desconectar</Button> : <Button onClick={() => setConnect(false)}>Cancelar</Button>}<Button variant="primary" disabled={!account.email} onClick={() => { saveLink(true); setConnect(false); toast(!real() ? "Demonstração: nenhuma conta Google é conectada de verdade." : google ? "Conta conectada. A escolha de agendas ainda não fica gravada." : "Abrindo a autorização do Google…"); }}>{google ? "Salvar" : real() ? "Autorizar" : "Autorizar (exemplo)"}</Button></>}>
