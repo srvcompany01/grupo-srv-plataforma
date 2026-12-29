@@ -19,6 +19,8 @@ import { Field, Input, Select } from "../ui/field";
 import { useToast } from "../ui/toast";
 import { useApp, type Role, type Theme } from "./app-context";
 import { ClientSelect } from "./ClientSelect";
+import { Atalhos } from "./atalhos/Atalhos";
+import type { AbaCentral } from "./atalhos/Central";
 
 const clock = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, "0")).join(":");
 
@@ -148,7 +150,7 @@ function ProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }
   );
 }
 
-function Profile() {
+function Profile({ abrirCentral }: { abrirCentral: () => void }) {
   const app = useApp();
   const toast = useToast();
   const [me] = useStored("meuPerfil", myProfile);
@@ -156,10 +158,13 @@ function Profile() {
   return (
     <>
     <ProfileDialog open={editing} onClose={() => setEditing(false)} />
+    <button type="button" onClick={abrirCentral} aria-label="Abrir sua central" title="Sua central" className="flex h-8 shrink-0 items-center rounded-lg px-1 hover:bg-hover max-md:h-10 max-md:px-0">
+      <Avatar name={ME} size={26} online />
+    </button>
     <Popover label="Perfil" align="end" role="menu" className="w-64 max-md:w-auto"
       trigger={(p) => (
-        <button type="button" {...p} aria-label="Seu perfil" className="flex h-8 items-center gap-1 rounded-lg pl-1 pr-1 hover:bg-hover max-md:h-10">
-          <Avatar name={ME} size={26} online /><ChevronDown size={13} aria-hidden className="text-faint max-md:hidden" />
+        <button type="button" {...p} aria-label="Seu perfil" className="flex h-8 w-5 items-center justify-center rounded-lg hover:bg-hover max-md:h-10 max-md:w-4">
+          <ChevronDown size={13} aria-hidden className="text-faint" />
         </button>
       )}>
       {(close) => (
@@ -203,6 +208,7 @@ function CreateMenu() {
 }
 
 export function Topbar({ onMenu, onSearch, onEmma, emmaOpen }: { onMenu: () => void; onSearch: () => void; onEmma: () => void; emmaOpen: boolean }) {
+  const [central, setCentral] = useState<AbaCentral | null>(null);
   return (
     <header className="shrink-0 border-b border-line bg-surface">
       <div className="flex h-12 items-center gap-1 px-2 md:gap-1.5 md:px-3">
@@ -217,7 +223,8 @@ export function Topbar({ onMenu, onSearch, onEmma, emmaOpen }: { onMenu: () => v
           <Bells />
           <Timer />
           <IconButton icon={Sparkles} label="Emma" active={emmaOpen} onClick={onEmma} aria-pressed={emmaOpen} />
-          <Profile />
+          <Atalhos central={central} setCentral={setCentral} />
+          <Profile abrirCentral={() => setCentral("tarefas")} />
         </div>
       </div>
       <div className="px-2 pb-2 md:hidden"><ClientSelect /></div>

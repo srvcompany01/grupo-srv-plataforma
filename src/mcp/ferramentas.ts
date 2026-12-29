@@ -1,5 +1,7 @@
 import { EntradaFormularioSchema } from '@/dominio/formularios'
 import { definirChecklist, lerAutomacoes, lerChecklist } from '@/servicos/interface-extras'
+import * as atalhos from '@/servicos/atalhos'
+import { ANTECEDENCIAS } from '@/dominio/atalhos'
 import * as formularios from '@/servicos/formularios'
 import { ESTRATEGIA_POR_NOME } from '@/dominio/publicacao'
 import * as z from 'zod'
@@ -247,6 +249,7 @@ export const FERRAMENTAS: Ferramenta[] = [
         'Campos personalizados pertencem a um espaço e são ligados a listas; o valor de cada tarefa vai em definir_valor_campo (ou em valoresCampos ao criar em lote). Gestão: listar_campos_do_espaco, criar_campo, atualizar_campo (nome, cor, ícone, opções), ligar_campo_a_lista, desligar_campo_da_lista e arquivar_campo (nunca exclui; os valores ficam). Só gestor do espaço altera campos.',
         'Automações da lista (botão "Automatizar"): o banco as executa ao criar tarefa, mudar status, concluir, o cliente aprovar o post ou no dia do vencimento; podem avisar, mudar status, atribuir, criar subtarefa ou escrever no canal da lista. Atenção: criar ou mover tarefas pela IA também dispara essas regras. Checklist: checklist_tarefa / definir_checklist.',
         'Descrições e comentários são texto simples; use quebras de linha para parágrafos.',
+        'Atalhos do topo da plataforma (ao lado da foto): nova tarefa, meu trabalho, bloco de notas pessoal (listar_notas / criar_nota: só o dono lê), gravar tela e voz (clipes, só pela tela), lembrete (listar_lembretes / criar_lembrete / concluir_lembrete: aparece na hora para quem recebe e entra no sino quando a plataforma está aberta; não há e-mail nem push no celular) e documento. A foto abre a central da pessoa (atividade, tarefas, comentários, calendário e gráfico organizacional: ver_organograma; cargo e chefe são editados pelo administrador na tela).',
         'Financeiro (só o admin): lançamentos de entrada e despesa (equipe, tráfego pago, ferramentas…) com valor em reais, data, categoria, cliente opcional e situação paga/pendente. Use listar_lancamentos e resumir_financeiro (que traz também a margem de lucro do mês: líquida e de contribuição, pelo que está lançado, pago ou não, sem separar mensalidade de projeto e avulso; a de contribuição desconta só tráfego pago, freelancers e equipe; impostos entram na líquida); criar_lancamento grava um lançamento (repetirMeses repete todo mês). Para LER um item já subido (inclusive ativo, com texto, público e criativo) use detalhar_objeto_meta; para EDITAR nome, texto, título, descrição, botão, link, faixa etária ou fim use editar_objeto_meta (mostre o antes e o depois e confirme com a pessoa; item ativo exige confirmarAlteracaoEmAtivo). Status e orçamento continuam só por pausar_anuncio e propor_alteracao_anuncio. Não há exclusão por aqui.',
         'Funis: desenhos de funil (tráfego → página → lead → venda) com taxa de conversão em cada ligação. calcular_funil devolve visitantes por etapa, leads, vendas, receita, custo por lead/venda e ROAS. Quadros brancos são desenhados só na tela (listar_quadros mostra os nomes).',
         'Agenda: cada pessoa vê os próprios compromissos, os da equipe toda e os em que foi selecionada. visibilidade: privado (só quem criou), equipe (todos) ou selecionados (quem criou + pessoas, ids de listar_equipe); só admin e gestor criam para outras pessoas. Compromisso fixo = repetir diario/semanal/mensal (repetirAte opcional). Horários no fuso de Belém (HH:MM). Compromisso pode ter uma categoria (listar_categorias_agenda / criar_categoria_agenda; a cor dela pinta o compromisso), um cliente (clienteId) e tags da equipe (listar_tags_agenda / criar_tag_agenda). Quem conectou o Google Agenda recebe os compromissos lá automaticamente. Não há exclusão por aqui.',
@@ -2170,6 +2173,68 @@ export const FERRAMENTAS: Ferramenta[] = [
     executar: async ({ sb, userId }, a) => {
       await definirChecklist(sb, userId, a.tarefaId, a.itens)
       return { ok: true }
+    },
+  }),
+  definir({
+    nome: 'listar_lembretes',
+    descricao: 'Lembretes da pessoa dona do token: os que são para ela e os que ela criou para outras. Datas em ISO.',
+    escrita: false,
+    entrada: {},
+    executar: async ({ sb, userId }) => atalhos.listarLembretes(sb, userId),
+  }),
+  definir({
+    nome: 'criar_lembrete',
+    descricao: 'Cria um lembrete com dia e hora (fuso de Belém), para quem está usando ou para outra pessoa da equipe (ids em listar_equipe).',
+    escrita: true,
+    entrada: {
+      titulo: z.string().min(1).max(200),
+      descricao: z.string().max(4000).optional(),
+      dia: data('Dia do lembrete'),
+      hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).describe('Hora (HH:MM)'),
+      paraId: id('Quem recebe (padrão: a própria pessoa)').optional(),
+      avisarAntesMinutos: z.union([z.literal(0), z.literal(10), z.literal(60), z.literal(1440)]).optional().describe(ANTECEDENCIAS.map(([m, n]) => `${m} = ${n}`).join(', ')),
+    },
+    executar: async ({ sb, userId }, a) => {
+      const l = await atalhos.criarLembrete(sb, userId, { titulo: a.titulo, descricao: a.descricao, quando: instante(a.dia, a.hora).toISOString(), antes: a.avisarAntesMinutos, para: a.paraId })
+      return { lembreteId: l.id }
+    },
+  }),
+  definir({
+    nome: 'concluir_lembrete',
+    descricao: 'Marca um lembrete como concluído (não apaga).',
+    escrita: true,
+    entrada: { lembreteId: id('Id do lembrete (listar_lembretes)') },
+    executar: async ({ sb, userId }, a) => {
+      await atalhos.alterarLembrete(sb, userId, a.lembreteId, { feitoEm: new Date().toISOString() })
+      return { ok: true }
+    },
+  }),
+  definir({
+    nome: 'listar_notas',
+    descricao: 'Notas do bloco de notas pessoal de quem está usando.',
+    escrita: false,
+    entrada: {},
+    executar: async ({ sb, userId }) => atalhos.lerMinhasNotas(sb, userId),
+  }),
+  definir({
+    nome: 'criar_nota',
+    descricao: 'Cria uma nota no bloco de notas pessoal de quem está usando.',
+    escrita: true,
+    entrada: { titulo: z.string().max(200), texto: z.string().max(20_000) },
+    executar: async ({ sb, userId }, a) => {
+      const nota = { id: crypto.randomUUID(), titulo: a.titulo, texto: a.texto, em: new Date().toISOString() }
+      await atalhos.gravarMinhasNotas(sb, userId, [nota, ...(await atalhos.lerMinhasNotas(sb, userId))])
+      return { notaId: nota.id }
+    },
+  }),
+  definir({
+    nome: 'ver_organograma',
+    descricao: 'Equipe ativa com o cargo de cada pessoa e a quem responde.',
+    escrita: false,
+    entrada: {},
+    executar: async ({ sb }) => {
+      const { pessoas, organograma } = await atalhos.lerPerfis(sb)
+      return pessoas.map((p) => ({ id: p.id, nome: p.nome, cargo: organograma[p.id]?.cargo ?? '', respondeA: organograma[p.id]?.chefe ?? null }))
     },
   }),
   definir({
