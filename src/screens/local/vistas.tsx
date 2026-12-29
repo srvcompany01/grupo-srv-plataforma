@@ -11,11 +11,11 @@ import { MenuItem, MenuLabel, Popover } from "@/components/ui/menu";
 import { Card, EmptyState } from "@/components/ui/states";
 import { StatusPicker, StatusRing } from "@/components/ui/status-ring";
 import { useToast } from "@/components/ui/toast";
-import { itensComSubtarefas, subtarefasSoltas } from "@/dominio/subtarefas";
+import { itensComSubtarefas, subtarefasSoltas, type ModoSubtarefas, type PrefSubtarefas } from "@/dominio/subtarefas";
 import { agrupar, atrasada, concluida, filtrar, filtroVazio, NOME_PERIODO, PERIODOS, type Filtro } from "@/dominio/painel";
 import { addDays, clientOf, CLIENTS, daysBetween, dm, PEOPLE, TODAY, type StatusId } from "@/lib/example";
 import { ME } from "@/lib/profile";
-import { load, save } from "@/lib/storage";
+import { load } from "@/lib/storage";
 import { read, update, useVersion } from "@/lib/store";
 import { FieldValue } from "../campos";
 import { PilulasDaTarefa } from "../etiquetas";
@@ -24,12 +24,15 @@ import { PRIORITIES } from "../tarefa";
 import { BotaoSubtarefas, NomeDaMae, usePrefSubtarefas } from "../subtarefas";
 import { ExtraView } from "../visualizacoes";
 import type { DadosLocal, Local, Task } from "./comum";
+import { tipoDaVista, useVista } from "@/lib/vistas";
+import { AvisoSalvarVista, BotaoAgrupar, Legenda } from "../vista-config";
 
 const BAIRROS = ["Icoaraci", "Val-de-Cans", "Marambaia", "Pedreira", "Marco", "Umarizal", "Reduto", "Nazaré", "São Brás", "Campina", "Batista Campos", "Cidade Velha", "Jurunas", "Guamá"];
 /** Visualizações que mostram tarefas e por isso têm a barra de filtros. */
 export const VISTAS_DE_TAREFAS = ["lista", "tabela", "kanban", "calendario", "gantt", "galeria", "linha", "atividade", "carga", "mapamental", "equipe", "mapa"];
 
 type Preferencias = { agrupar: string };
+type ConfigDoLocal = { group: string; filtro: Filtro; subModo: ModoSubtarefas; ocultarMae: boolean; periodo: "month" | "week" };
 
 function Cartaozinho({ t, dados }: { t: Task; dados: DadosLocal }) {
   return (
@@ -137,21 +140,27 @@ function Mapa({ dados, tarefas }: { dados: DadosLocal; tarefas: Task[] }) {
 export function VistaDeTarefas({ vista, local, dados, chave }: { vista: string; local: Local; dados: DadosLocal; chave: string }) {
   const { app } = dados;
   const toast = useToast();
-  const [f, setF] = useState<Filtro>(() => filtroVazio({ concluidas: true, subtarefas: false }));
+  const tipo = tipoDaVista(vista);
   const [busca, setBusca] = useState("");
-  const [sel, setSel] = useState<Preferencias>(() => load<Preferencias>(`local-pref:${chave}`, { agrupar: "status" }));
-  const [pref, mudarPref] = usePrefSubtarefas(`local:${chave}`);
+  const [legado] = useState<Preferencias>(() => load<Preferencias>(`local-pref:${chave}`, { agrupar: "status" }));
+  const [legadoSub] = usePrefSubtarefas(`local:${chave}`);
+  // Cada visualização guarda o seu agrupamento, filtros e subtarefas.
+  const v = useVista<ConfigDoLocal>(`local:${chave}|${vista}`, {
+    group: tipo === "lista" ? legado.agrupar : tipo === "kanban" ? "status" : tipo === "calendario" ? "cliente" : "",
+    filtro: filtroVazio({ concluidas: true, subtarefas: false }), subModo: legadoSub.modo, ocultarMae: legadoSub.ocultarMae, periodo: "month",
+  });
+  const { group, filtro: f, periodo: modo } = v.config;
+  const setF = (filtro: Filtro) => v.mudar({ filtro });
+  const pref: PrefSubtarefas = { modo: v.config.subModo, ocultarMae: v.config.ocultarMae };
   const [abertas, setAbertas] = useState<string[]>([]);
-  const [modo, setModo] = useState<"month" | "week">("month");
-  const preferir = (p: Partial<Preferencias>) => setSel((s) => { const n = { ...s, ...p }; save(`local-pref:${chave}`, n); return n; });
   const separadas = subtarefasSoltas(pref);
   const q = busca.trim().toLocaleLowerCase("pt-BR");
   const bate = (t: Task) => !q || t.title.toLocaleLowerCase("pt-BR").includes(q) || (!separadas && app.childrenOf(t.id).some((c) => c.title.toLocaleLowerCase("pt-BR").includes(q)));
   const passam = filtrar(dados.tarefas, { ...f, subtarefas: true }, TODAY).filter(bate);
   const ids = new Set(passam.map((t) => t.id));
-  const emArvore = vista === "lista" || vista === "tabela";
+  const emArvore = tipo === "lista" || tipo === "tabela" || tipo === "tarefas";
   // Lista e tabela abrem as subtarefas dentro da tarefa; as outras mostram cada item conforme a exibição escolhida.
-  const tarefas = emArvore && !separadas ? passam.filter((t) => !t.parent) : itensComSubtarefas(dados.tarefas, app.childrenOf, pref, (t) => ids.has(t.id));
+  const todas = emArvore && !separadas ? passam.filter((t) => !t.parent) : itensComSubtarefas(dados.tarefas, app.childrenOf, pref, (t) => ids.has(t.id));
 
   const subsDe = (t: Task) => app.childrenOf(t.id).filter((c) => f.concluidas || !concluida(c));
   const aberta = (t: Task) => abertas.includes(t.id) !== (pref.modo === "expandidas");
@@ -176,7 +185,25 @@ export function VistaDeTarefas({ vista, local, dados, chave }: { vista: string; 
   const colunasDaTabela: Column<Task>[] = [...colunas, ...dados.campos.map((c): Column<Task> => ({ id: c.id, name: c.name, width: "11rem", render: (t) => (app.setupOf(t.list).fields.includes(c.id) ? <FieldValue field={c} task={t} /> : <span className="text-faint">—</span>), sort: (t) => dados.ctx.valor(t.id, c.id) }))];
 
   const opcoesDeGrupo: [string, string][] = [...dados.dimensoes.filter((d) => d[0] !== "data"), ["", "Sem agrupamento"]];
-  const grupos = sel.agrupar ? agrupar(tarefas, sel.agrupar, dados.ctx, { ordem: dados.ordem(sel.agrupar) }) : [{ chave: "", tarefas }];
+  const grupos = group ? agrupar(todas, group, dados.ctx, { ordem: dados.ordem(group) }) : [{ chave: "", tarefas: todas }];
+  const grupoDe = (t: Task) => grupos.find((g) => g.tarefas.some((x) => x.id === t.id))?.chave ?? "";
+  const corDoGrupo = (k: string) => dados.cor(group, k, grupos.findIndex((g) => g.chave === k));
+  // No quadro o agrupamento define as colunas.
+  const chaves = group === "status" ? dados.status.map((s) => s.id) : [...new Set([...(group === "prioridade" || group === "responsavel" || group.startsWith("campo:") ? dados.ordem(group) : []), ...grupos.map((g) => g.chave)])];
+  const moverNoQuadro = (id: string, k: string) => {
+    const nome = dados.rotulo(group, k);
+    if (group === "status") mudarStatus(id, k);
+    else if (group === "prioridade" && k) app.patchTask(id, { priority: k as Task["priority"] }, `mudou a prioridade para ${nome}`);
+    else if (group === "responsavel") app.patchTask(id, { owners: k ? [k] : [] }, `mudou o responsável para ${nome}`);
+    else if (group === "cliente") app.patchTask(id, { client: k }, `mudou o cliente para ${nome}`);
+    else if (group.startsWith("campo:")) app.setValue(id, group.slice(6), k);
+    else toast("Neste agrupamento os cartões não mudam de coluna.");
+  };
+  const criarNoGrupo = (k: string) => {
+    const l = listaPara(group === "status" ? k : undefined);
+    if (group === "lista" && k) criar(k);
+    else if (l) criar(l, group === "status" ? { status: k as StatusId } : group === "prioridade" && k ? { priority: k as Task["priority"] } : group === "responsavel" ? { owners: k ? [k] : [] } : group === "cliente" ? { client: k } : {});
+  };
   const vazio = <div className="rounded-xl border border-line bg-surface"><EmptyState title="Nenhuma tarefa" text={dados.tarefas.length ? "Mude os filtros ou o cliente." : "Ainda não há tarefas aqui dentro."} /></div>;
 
   const escolha = (rotulo: string, valor: string, opcoes: [string, string][], parte: (v: string) => Partial<Filtro>) => (
@@ -190,42 +217,12 @@ export function VistaDeTarefas({ vista, local, dados, chave }: { vista: string; 
   /** Coluna do quadro: cria na lista filtrada ou na primeira que tem aquele status. */
   const listaPara = (status?: string) => (f.lista || local.listas.find((l) => !status || app.statusesOf(l).some((s) => s.id === status)));
 
-  return (
-    <div className="flex flex-col gap-3">
-      <div role="group" aria-label="Filtros" className="flex flex-wrap items-center gap-2">
-        {vista === "lista" ? <span className="w-48 max-sm:w-full"><Select aria-label="Agrupar por" value={sel.agrupar} onChange={(e) => preferir({ agrupar: e.target.value })}>{opcoesDeGrupo.map(([v, n]) => <option key={v} value={v}>{v ? `Agrupar: ${n}` : n}</option>)}</Select></span> : null}
-        {escolha("Filtrar por cliente", f.cliente ?? "", [["", "Todos os clientes"], ...CLIENTS.map((c): [string, string] => [c.id, c.name])], (v) => ({ cliente: v }))}
-        {escolha("Filtrar por status", f.status ?? "", [["", "Todos os status"], ...dados.status.map((s): [string, string] => [s.id, s.name])], (v) => ({ status: v }))}
-        {escolha("Filtrar por lista", f.lista ?? "", [["", "Todas as listas"], ...local.listas.map((l): [string, string] => [l, l])], (v) => ({ lista: v }))}
-        {escolha("Filtrar por responsável", f.responsavel ?? "", [["", "Toda a equipe"], ...PEOPLE.map((p): [string, string] => [p, p])], (v) => ({ responsavel: v }))}
-        {escolha("Filtrar por prioridade", f.prioridade ?? "", [["", "Toda prioridade"], ...PRIORITIES], (v) => ({ prioridade: v }))}
-        {dados.etiquetas.length ? escolha("Filtrar por etiqueta", f.etiqueta ?? "", [["", "Todas as etiquetas"], ...dados.etiquetas.map((e): [string, string] => [e, e])], (v) => ({ etiqueta: v })) : null}
-        {escolha("Filtrar por prazo", f.periodo ?? "", PERIODOS.map((p) => [p, NOME_PERIODO[p]]), (v) => ({ periodo: v as Filtro["periodo"] }))}
-        <label className="flex min-h-8 items-center gap-1.5"><input type="checkbox" checked={f.concluidas} onChange={(e) => setF({ ...f, concluidas: e.target.checked })} className="size-4 accent-[var(--action)]" />Concluídas</label>
-        <label className="flex min-h-8 items-center gap-1.5"><input type="checkbox" checked={f.responsavel === ME} onChange={(e) => setF({ ...f, responsavel: e.target.checked ? ME : "" })} className="size-4 accent-[var(--action)]" />Só minhas</label>
-        <BotaoSubtarefas pref={pref} mudar={(m) => { setAbertas([]); mudarPref(m); }} />
-        <span className="ml-auto flex items-center gap-2 max-sm:w-full">
-          {vista === "calendario" ? <span className="w-28"><Select aria-label="Período do calendário" value={modo} onChange={(e) => setModo(e.target.value as "month" | "week")}><option value="month">Mês</option><option value="week">Semana</option></Select></span> : null}
-          <SearchInput aria-label="Buscar tarefa" placeholder="Buscar tarefa" className="w-44 max-sm:flex-1" value={busca} onChange={(e) => setBusca(e.target.value)} />
-          {menuDeListas()}
-        </span>
-      </div>
-
-      {vista === "lista" ? (tarefas.length ? grupos.map((g, i) => (
-        <details key={sel.agrupar + g.chave} open>
-          <summary className="mb-1.5 flex min-h-8 items-center gap-2">
-            <span aria-hidden className="size-2.5 rounded-full" style={{ background: dados.cor(sel.agrupar, g.chave, i) }} />
-            <span className="font-semibold">{sel.agrupar ? dados.rotulo(sel.agrupar, g.chave) : "Todas"}</span><span className="text-xs text-faint">{g.tarefas.length}</span>
-          </summary>
-          <Table label={`Tarefas: ${g.chave || "todas"}`} tree={tree} columns={colunas} rows={g.tarefas} onOpen={(t) => app.openTask(t.id)} />
-        </details>
-      )) : vazio) : null}
-      {vista === "tabela" ? <Table label="Tabela de tarefas" tree={tree} columns={colunasDaTabela} rows={tarefas} onOpen={(t) => app.openTask(t.id)} empty="Nenhuma tarefa para os filtros escolhidos." /> : null}
-      {vista === "kanban" ? <Board columns={dados.status.map((s) => ({ id: s.id, label: s.name, name: <StatusPill status={s.id} list={listaPara(s.id)} /> }))} items={tarefas} colOf={(t) => t.status} onMove={mudarStatus} onAdd={(s) => { const l = listaPara(s); if (l) criar(l, { status: s }); }} render={(t) => <Cartaozinho t={t} dados={dados} />} /> : null}
-      {vista === "equipe" ? <Board columns={[...PEOPLE, ""].map((p) => ({ id: p, label: p || "Sem responsável", name: p || "Sem responsável" }))} items={tarefas} colOf={(t) => t.owners[0] ?? ""} onMove={(id, p) => app.patchTask(id, { owners: p ? [p] : [] }, p ? `passou a tarefa para ${p}` : "tirou o responsável")} onAdd={(p) => { const l = listaPara(); if (l) criar(l, { owners: p ? [p] : [] }); }} render={(t) => <Cartaozinho t={t} dados={dados} />} /> : null}
-      {vista === "calendario" ? <Calendar mode={modo} items={tarefas.filter((t) => t.due).map((t) => ({ id: t.id, date: t.due, title: t.title, color: clientOf(t.client)?.color, onClick: () => app.openTask(t.id) }))} /> : null}
-      {vista === "gantt" ? <Gantt tarefas={tarefas} abrir={app.openTask} /> : null}
-      {vista === "galeria" ? (tarefas.length ? (
+  /** As visualizações que, agrupadas, se repetem uma vez por grupo. */
+  const visao = (tarefas: Task[]) => (
+    <>
+      {tipo === "equipe" ? <Board columns={[...PEOPLE, ""].map((p) => ({ id: p, label: p || "Sem responsável", name: p || "Sem responsável" }))} items={tarefas} colOf={(t) => t.owners[0] ?? ""} onMove={(id, p) => app.patchTask(id, { owners: p ? [p] : [] }, p ? `passou a tarefa para ${p}` : "tirou o responsável")} onAdd={(p) => { const l = listaPara(); if (l) criar(l, { owners: p ? [p] : [] }); }} render={(t) => <Cartaozinho t={t} dados={dados} />} /> : null}
+      {tipo === "gantt" ? <Gantt tarefas={tarefas} abrir={app.openTask} /> : null}
+      {tipo === "galeria" ? (tarefas.length ? (
         <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(14rem,1fr))" }}>
           {tarefas.map((t) => {
             const arte = t.post?.media?.find((m) => m.url) ?? t.attachments.find((a) => a.url && /^(image|video)/.test(a.type ?? ""));
@@ -241,8 +238,8 @@ export function VistaDeTarefas({ vista, local, dados, chave }: { vista: string; 
           })}
         </div>
       ) : vazio) : null}
-      {vista === "linha" ? <ExtraView id="linha" list="" tasks={tarefas} /> : null}
-      {vista === "carga" ? (
+      {tipo === "linha" ? <ExtraView id="linha" list="" tasks={tarefas} /> : null}
+      {tipo === "carga" ? (
         <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(18rem,1fr))" }}>{PEOPLE.map((p) => {
           const minhas = tarefas.filter((t) => t.owners.includes(p) && !concluida(t));
           return (
@@ -254,9 +251,60 @@ export function VistaDeTarefas({ vista, local, dados, chave }: { vista: string; 
           );
         })}</div>
       ) : null}
-      {vista === "atividade" ? <Card title="Atividade">{atividadeDe(tarefas, dados)}</Card> : null}
-      {vista === "mapamental" ? <MapaMental local={local} dados={dados} tarefas={tarefas} soltas={separadas} /> : null}
-      {vista === "mapa" ? <Mapa dados={dados} tarefas={tarefas} /> : null}
+      {tipo === "atividade" ? <Card title="Atividade">{atividadeDe(tarefas, dados)}</Card> : null}
+      {tipo === "mapamental" ? <MapaMental local={local} dados={dados} tarefas={tarefas} soltas={separadas} /> : null}
+      {tipo === "mapa" ? <Mapa dados={dados} tarefas={tarefas} /> : null}
+    </>
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div role="group" aria-label="Filtros" className="flex flex-wrap items-center gap-2">
+        <BotaoAgrupar valor={group} opcoes={opcoesDeGrupo.filter(([id]) => id || tipo !== "kanban")} mudar={(group) => v.mudar({ group })} />
+        {escolha("Filtrar por cliente", f.cliente ?? "", [["", "Todos os clientes"], ...CLIENTS.map((c): [string, string] => [c.id, c.name])], (v) => ({ cliente: v }))}
+        {escolha("Filtrar por status", f.status ?? "", [["", "Todos os status"], ...dados.status.map((s): [string, string] => [s.id, s.name])], (v) => ({ status: v }))}
+        {escolha("Filtrar por lista", f.lista ?? "", [["", "Todas as listas"], ...local.listas.map((l): [string, string] => [l, l])], (v) => ({ lista: v }))}
+        {escolha("Filtrar por responsável", f.responsavel ?? "", [["", "Toda a equipe"], ...PEOPLE.map((p): [string, string] => [p, p])], (v) => ({ responsavel: v }))}
+        {escolha("Filtrar por prioridade", f.prioridade ?? "", [["", "Toda prioridade"], ...PRIORITIES], (v) => ({ prioridade: v }))}
+        {dados.etiquetas.length ? escolha("Filtrar por etiqueta", f.etiqueta ?? "", [["", "Todas as etiquetas"], ...dados.etiquetas.map((e): [string, string] => [e, e])], (v) => ({ etiqueta: v })) : null}
+        {escolha("Filtrar por prazo", f.periodo ?? "", PERIODOS.map((p) => [p, NOME_PERIODO[p]]), (v) => ({ periodo: v as Filtro["periodo"] }))}
+        <label className="flex min-h-8 items-center gap-1.5"><input type="checkbox" checked={f.concluidas} onChange={(e) => setF({ ...f, concluidas: e.target.checked })} className="size-4 accent-[var(--action)]" />Concluídas</label>
+        <label className="flex min-h-8 items-center gap-1.5"><input type="checkbox" checked={f.responsavel === ME} onChange={(e) => setF({ ...f, responsavel: e.target.checked ? ME : "" })} className="size-4 accent-[var(--action)]" />Só minhas</label>
+        <BotaoSubtarefas pref={pref} mudar={(m) => { setAbertas([]); v.mudar({ subModo: m.modo ?? pref.modo, ocultarMae: m.ocultarMae ?? pref.ocultarMae }); }} />
+        <span className="ml-auto flex items-center gap-2 max-sm:w-full">
+          {tipo === "calendario" ? <span className="w-28"><Select aria-label="Período do calendário" value={modo} onChange={(e) => v.mudar({ periodo: e.target.value as "month" | "week" })}><option value="month">Mês</option><option value="week">Semana</option></Select></span> : null}
+          <SearchInput aria-label="Buscar tarefa" placeholder="Buscar tarefa" className="w-44 max-sm:flex-1" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          {menuDeListas()}
+        </span>
+      </div>
+
+      {emArvore ? (todas.length ? grupos.map((g, i) => {
+        const colunasDaVista = tipo === "tabela" ? colunasDaTabela : tipo === "tarefas" ? base : colunas;
+        const tabela = <Table label={group ? `Tarefas: ${g.chave || "todas"}` : "Tarefas"} tree={tree} columns={colunasDaVista} rows={g.tarefas} onOpen={(t) => app.openTask(t.id)} />;
+        return !group ? <div key="todas">{tabela}</div> : (
+          <details key={group + g.chave} open>
+            <summary className="mb-1.5 flex min-h-8 items-center gap-2">
+              <span aria-hidden className="size-2.5 rounded-full" style={{ background: dados.cor(group, g.chave, i) }} />
+              <span className="font-semibold">{dados.rotulo(group, g.chave)}</span><span className="text-xs text-faint">{g.tarefas.length}</span>
+            </summary>
+            {tabela}
+          </details>
+        );
+      }) : vazio) : null}
+      {tipo === "kanban" ? <Board columns={chaves.map((k) => ({ id: k, label: dados.rotulo(group, k), name: group === "status" ? <StatusPill status={k} list={listaPara(k)} /> : dados.rotulo(group, k) }))} items={todas} colOf={grupoDe} onMove={moverNoQuadro} onAdd={criarNoGrupo} render={(t) => <Cartaozinho t={t} dados={dados} />} /> : null}
+      {tipo === "calendario" ? (
+        <>
+          {group ? <Legenda titulo={opcoesDeGrupo.find(([id]) => id === group)?.[1] ?? ""} itens={grupos.filter((g) => g.tarefas.some((t) => t.due)).map((g) => ({ id: g.chave, nome: dados.rotulo(group, g.chave), cor: corDoGrupo(g.chave) }))} /> : null}
+          <Calendar mode={modo} items={todas.filter((t) => t.due).map((t) => ({ id: t.id, date: t.due, title: t.title, color: group ? corDoGrupo(grupoDe(t)) : clientOf(t.client)?.color, onClick: () => app.openTask(t.id) }))} />
+        </>
+      ) : null}
+      {!emArvore && tipo !== "kanban" && tipo !== "calendario" ? (group && todas.length ? grupos.map((g) => (
+        <details key={group + g.chave} open>
+          <summary className="mb-1.5 flex min-h-8 items-center gap-2"><span aria-hidden className="size-2.5 rounded-full" style={{ background: corDoGrupo(g.chave) }} /><span className="font-semibold">{dados.rotulo(group, g.chave)}</span><span className="text-xs text-faint">{g.tarefas.length}</span></summary>
+          {visao(g.tarefas)}
+        </details>
+      )) : visao(todas)) : null}
+      <AvisoSalvarVista aberto={v.perguntar} salvar={() => { v.salvar(); toast("Visualização salva."); }} reverter={v.reverter} dispensar={v.dispensar} />
     </div>
   );
 }

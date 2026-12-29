@@ -162,12 +162,12 @@ export function Board<T extends { id: string }>({ columns, items, colOf, render,
 }
 
 /* ---------- Calendário ---------- */
-export interface CalItem { id: string | number; date: string; title: string; color?: string; onClick?: () => void }
+export interface CalItem { id: string | number; date: string; title: string; color?: string; detail?: string; onClick?: () => void }
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 export const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const Chip = ({ it }: { it: CalItem }) => (
   <button type="button" onClick={it.onClick} title={it.title} className="flex w-full min-w-0 items-center gap-1 rounded bg-subtle px-1 py-0.5 text-left text-xs hover:bg-hover">
-    <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: it.color ?? "var(--action)" }} /><span className="truncate">{it.title}</span>
+    <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: it.color ?? "var(--action)" }} /><span className="min-w-0 truncate">{it.title}{it.detail ? <span className="block truncate text-faint">{it.detail}</span> : null}</span>
   </button>
 );
 
