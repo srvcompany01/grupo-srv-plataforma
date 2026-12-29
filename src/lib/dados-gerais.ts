@@ -13,7 +13,7 @@ import { definirStatusAcao } from "@/acoes/time";
 import { extrairMencoes, mencoesDaEdicao } from "@/dominio/mencoes";
 import type { StatusTime } from "@/dominio/time";
 import type { Geral, MudancaEvento, Vivo } from "@/servicos/interface-geral";
-import { adiar, aplicar, avisar, clientes, gravar, listas, ociosa, pessoas, quando, semRepetir, soltar, tarefaDoBanco } from "./dados-reais";
+import { adiar, aplicar, avisar, clientes, gravar, idDaLista, listas, ociosa, pessoas, quando, semRepetir, soltar, tarefaDoBanco } from "./dados-reais";
 import { aplicarBlog } from "./dados-blog";
 import { aplicarEstrategia } from "./dados-estrategia";
 import { aplicarMarketing } from "./dados-marketing";
@@ -199,11 +199,24 @@ function porChat(c: NonNullable<Vivo["chat"]>): void {
 async function sala(nome: string): Promise<ComId> {
   const ref = salas.get(nome);
   if (ref?.id) return ref as ComId;
-  const outro = pessoas.get(nome);
+  const outro = pessoas.get(nome), lista = idDaLista(nome);
+  if (!outro && lista) {
+    const c = await criarCanalInterface(`lista-${lista.slice(0, 8)}`);
+    if (c.id) salas.set(nome, { id: c.id });
+    return c;
+  }
   if (!outro) return { erro: "este canal não está gravado." };
   const r = await conversaComInterface(outro);
   if (r.id) salas.set(nome, { id: r.id });
   return r;
+}
+/** O canal de uma lista se chama `lista-<início do id>` no banco; no chat ele aparece com o nome da lista. */
+export function abrirCanalDaLista(lista: string): void {
+  const conversas = read<Conversas>("chat", {});
+  if (conversas[lista]) return;
+  definir("chat", { ...conversas, [lista]: [] });
+  definir("canais", [...read<string[]>("canais", []), lista]);
+  void gravar(`Canal da lista ${lista}`, () => sala(lista));
 }
 function enviar(nome: string, texto: string, pai: Ref | null, ref: Ref, local?: number): void {
   const corpo = mencoesDaEdicao(texto, [...pessoas].map(([n, id]) => ({ nome: n, id })));

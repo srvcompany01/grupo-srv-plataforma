@@ -7,6 +7,7 @@ import { exigirEquipe } from '@/infra/supabase/sessao'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
 import { tentar, type Resultado } from '@/servicos/acao'
 import * as docs from '@/servicos/documentos'
+import { listarClientes } from '@/servicos/clientes-plataforma'
 import { mensagemErro } from '@/dominio/erros-banco'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -155,4 +156,17 @@ export async function resolverComentarioAcao(id: string, resolvido: boolean): Pr
 export async function excluirComentarioAcao(id: string): Promise<Resultado> {
   if (!ehId(id)) return { erro: 'Comentário inválido.' }
   return executar((sb) => docs.excluirComentario(sb, id), undefined, false)
+}
+
+/** O que a visualização "Documentos" de uma lista mostra: os ligados a ela e os que dá para vincular. */
+export async function documentosDaListaAcao(listaId: string) {
+  await exigirEquipe()
+  if (!ehId(listaId)) return null
+  const sb = await criarClienteServidor()
+  const [daLista, todos, clientes] = await Promise.all([docs.listarDocumentosDaLista(sb, listaId), docs.listarDocumentos(sb), listarClientes(sb)])
+  return {
+    docs: daLista,
+    candidatos: todos.filter((d) => !d.arquivadoEm && !daLista.some((x) => x.id === d.id)).map((d) => ({ id: d.id, titulo: d.titulo, donoNome: d.donoNome })),
+    clientes: clientes.map((c) => ({ id: c.id, nome: c.nome })),
+  }
 }

@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next'
-import { ANTIGOS_COM_CODIGO, ENDERECOS_ANTIGOS } from './src/dominio/enderecos'
+import { ANTIGOS_COM_CODIGO, APELIDOS_DAS_PAGINAS, ENDERECOS_ANTIGOS } from './src/dominio/enderecos'
 import { SLUGS_DAS_LANDINGS } from './src/dominio/landings'
 
 const nextConfig: NextConfig = {
@@ -35,6 +35,7 @@ const nextConfig: NextConfig = {
     return [
       ...Object.entries(ENDERECOS_ANTIGOS).map(([source, destination]) => ({ source, destination, permanent: false })),
       ...ANTIGOS_COM_CODIGO.map(([source, destination]) => ({ source, destination, permanent: false })),
+      ...APELIDOS_DAS_PAGINAS.map(([source, destination]) => ({ source, destination, permanent: false })),
       { source: '/', has: [{ type: 'host', value: 'www.gruposrv.com.br' }], destination: '/calculadora', permanent: false },
       // O blog mora só no www (um endereço por artigo, para o Google não ver conteúdo duplicado).
       // No app, "/blog" sozinho é a tela da equipe.

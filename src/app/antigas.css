@@ -1,0 +1,133 @@
+/*
+ * Telas que já existiam na plataforma (Documentos, Quadros, Funis, Projetos, Performance, Insights, Redes,
+ * Armazenamento e Custos) rodando dentro da interface nova. Elas continuam usando os nomes de cor antigos;
+ * aqui cada nome aponta para a cor da interface nova, então claro e escuro valem nas duas.
+ */
+@import "./relatorios.css";
+@import "./conteudo.css";
+@import "../componentes/ui/base.css";
+
+@theme inline {
+  --color-fundo: var(--bg-subtle);
+  --color-suave: var(--bg-subtle);
+  --color-suave-hover: var(--bg-hover);
+  --color-suave-ativo: var(--bg-active);
+  --color-areia: var(--bg-subtle);
+  --color-texto: var(--text);
+  --color-texto-2: var(--text-2);
+  --color-texto-3: var(--text-3);
+  --color-carbon: var(--primary-hover);
+  --color-trilho: var(--primary);
+  --color-claro: var(--on-primary);
+  --color-borda: var(--border);
+  --color-borda-forte: var(--border-strong);
+  --color-borda-fraca: var(--border-soft);
+  --color-marca: var(--red);
+  --color-marca-escura: var(--action-hover);
+  --color-marca-clara: color-mix(in srgb, var(--action) 30%, var(--surface));
+  --color-marca-fundo: var(--tint);
+  --color-petroleo: var(--primary);
+  --color-petroleo-700: var(--primary-hover);
+  --color-petroleo-100: var(--bg-active);
+  --color-azul: var(--info);
+  --color-azul-fundo: var(--info-bg);
+  --color-cliente: var(--info);
+  --color-cliente-fundo: var(--info-bg);
+  --color-perigo: var(--bad);
+  --color-perigo-forte: var(--bad);
+  --color-perigo-borda: color-mix(in srgb, var(--bad) 28%, var(--surface));
+  --color-perigo-fundo: var(--bad-bg);
+  --color-sucesso: var(--ok);
+  --color-sucesso-forte: var(--ok);
+  --color-sucesso-fundo: var(--ok-bg);
+  --color-aviso: var(--warn);
+  --color-aviso-forte: var(--warn);
+  --color-aviso-fundo: var(--warn-bg);
+  --color-st-rascunho: var(--st-pendente);
+  --color-st-aguardando: var(--st-aprovacao);
+  --color-st-ajuste: var(--warn);
+  --color-st-aprovado: var(--st-aprovado);
+  --color-popover: var(--raised);
+  --color-card: var(--surface);
+  --color-primary: var(--action);
+  --color-primary-foreground: #ffffff;
+  --color-background: var(--surface);
+  --color-foreground: var(--ink);
+  --color-border: var(--line);
+  --color-input: var(--line-strong);
+  --color-ring: var(--action);
+
+  --text-micro: 11px;
+  --text-legenda: 11.5px;
+  --text-rotulo: 12.5px;
+  --text-corpo: 13px;
+  --text-destaque: 14px;
+  --tracking-rotulo: .04em;
+  --radius-cartao: 16px;
+  --radius-bloco: 20px;
+  --radius-pilula: 999px;
+  --shadow-cartao: none;
+  --shadow-flutuante: var(--shadow);
+  --shadow-vidro: var(--shadow);
+}
+
+:root {
+  --st-pendente: #8b8b94; --st-progresso: #5b5bd6; --st-aprovacao: #8b5cf6; --st-aprovado: #16a34a; --st-publicado: #0d9488;
+  --pr-urgente: #d80d12; --pr-alta: #e08a00; --pr-normal: #1d6fe0; --pr-baixa: #8b8b94;
+  --r-check: 3px; --r-tag: 8px; --r-ctl: 8px; --r-cartao: 12px; --r-linha: 8px; --r-painel: 12px; --r-kpi: 14px; --r-secao: 16px; --r-conteudo: 20px; --r-pill: 999px;
+  --h-topo: 40px; --h-cabecalho: 40px; --h-abas: 52px; --h-barra: 44px; --h-linha: 36px; --h-ctl: 28px; --h-botao: 32px;
+  --t-rapido: 120ms; --t-medio: 180ms; --t-largura: 250ms;
+}
+
+/* Menus, janelas e avisos abrem fora da tela: precisam das mesmas cores. */
+.tela-antiga, [data-slot$="-content"], [data-slot$="-overlay"], [data-sonner-toaster] {
+  --bg: var(--surface);
+  --bg-frame: var(--surface);
+  --bg-subtle: var(--subtle);
+  --bg-hover: var(--hover);
+  --bg-active: color-mix(in srgb, var(--hover) 82%, var(--ink) 6%);
+  --bg-elev: var(--raised);
+  --bg-pagina: transparent;
+  --border: var(--line);
+  --border-soft: var(--line);
+  --border-strong: var(--line-strong);
+  --text: var(--ink);
+  --text-2: var(--muted);
+  --text-3: var(--faint);
+  --primary: var(--action);
+  --primary-hover: var(--action-hover);
+  --on-primary: #ffffff;
+  --red: var(--action);
+  --red-soft: var(--tint);
+  --client: var(--info);
+  --client-soft: var(--info-bg);
+  --sel: var(--tint);
+  --focus: var(--action);
+  --focus-ring: color-mix(in srgb, var(--action) 24%, transparent);
+  --ok-soft: var(--ok-bg);
+  --warn-soft: var(--warn-bg);
+  --perigo: var(--bad);
+  --hatch: var(--line-strong);
+  --hachura: var(--line-strong);
+  --shadow-pop: var(--shadow);
+  --anu-trilho: var(--bg-active);
+}
+.tela-antiga .bg-white { background-color: var(--surface); }
+/* O espaço das laterais já é o da interface nova. */
+.tela-antiga .page-shell { padding: 8px 0 32px; min-height: 0; }
+/* O título da tela já aparece no topo da interface nova. */
+.tela-antiga :is(.page-title, .eyebrow) { display: none; }
+[data-theme="dark"] {
+  --anu-verde: #4ade80; --anu-amarelo: #fbbf24; --anu-laranja: #ff5a5e; --anu-azul: #4d8ff0; --anu-roxo: #a78bfa; --anu-hach: #5c5c64;
+}
+
+@property --p { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+@keyframes srv-pulso { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes srv-pop { 0% { transform: scale(.5); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+.tabular { font-variant-numeric: tabular-nums; }
+@keyframes srv-entra { from { opacity: 0; } to { opacity: 1; } }
+/* Editores de tela cheia: descontam o topo (e, no celular, a barra de baixo) da interface nova. */
+.tela-antiga { --altura-topo: 8rem; }
+@media (max-width: 767px) { .tela-antiga { --altura-topo: 13.25rem; } }
+/* Anúncios tem cabeçalho próprio: o título já está no topo da interface nova. */
+.tela-antiga .an-cab :is(h1, .an-eyebrow) { display: none; }

@@ -23,6 +23,9 @@ import { useToast } from "@/components/ui/toast";
 import { useApp } from "@/components/shell/app-context";
 import { Board, Calendar, Check, Confirm, DeleteButton, FormDialog, Grid, Table, Toolbar, type Column, type Tree } from "@/components/blocks";
 import { Chart, HBars } from "@/components/blocks/chart";
+import { DocumentosDaLista } from "@/components/blocks/documentos-da-lista";
+import { abrirCanalDaLista } from "@/lib/dados-gerais";
+import { idDaLista, real } from "@/lib/dados-reais";
 import { PRIORITIES } from "./tarefa";
 import { StatusPicker, StatusRing } from "@/components/ui/status-ring";
 import type { SubMode } from "@/lib/lists";
@@ -44,8 +47,16 @@ const RULES = ["Avisar o responsável no dia do vencimento", "Mover para Em apro
 function Channel({ list }: { list: string }) {
   const app = useApp();
   const [text, setText] = useState("");
-  const { messages } = app.setupOf(list);
-  const send = () => { if (!text.trim()) return; app.setSetup(list, { messages: [...messages, { who: ME, text: text.trim(), when: "agora" }] }); setText(""); };
+  const [chat, setChat] = useStored<Record<string, { id: number; who: string; text: string; when: string; replies: { who: string; text: string }[] }[]>>("chat", {});
+  // Com dados reais, é o mesmo canal que aparece no Chat.
+  const messages = real() ? chat[list] ?? [] : app.setupOf(list).messages;
+  const send = () => {
+    if (!text.trim()) return;
+    const nova = { who: ME, text: text.trim(), when: "agora" };
+    if (real()) setChat({ ...chat, [list]: [...(chat[list] ?? []), { ...nova, id: Date.now(), replies: [] }] });
+    else app.setSetup(list, { messages: [...app.setupOf(list).messages, nova] });
+    setText("");
+  };
   return (
     <section aria-label={`Canal de ${list}`} className="flex max-w-3xl flex-col rounded-xl border border-line bg-surface">
       <div className="flex min-h-64 flex-col gap-3 p-3">
@@ -241,6 +252,8 @@ export function ListaScreen() {
   const [wanted, wantedView] = app.param.split("|");
   const list = lists.includes(wanted) ? wanted : lists.includes("Máquina de Conteúdo") ? "Máquina de Conteúdo" : lists[0];
   const setup = app.setupOf(list);
+  const [conversas] = useStored<Record<string, unknown[]>>("chat", {});
+  const temCanal = setup.channel || (real() && !!conversas[list]);
   const [view, setView] = useState(() => wantedView ?? setup.pinned?.[0] ?? "lista");
   useEffect(() => { if (wantedView) setView(wantedView); }, [app.param]); // eslint-disable-line react-hooks/exhaustive-deps
   const [templates, setTemplates] = useState(false);
@@ -300,8 +313,8 @@ export function ListaScreen() {
   // Na ordem em que foram adicionadas; a privada só aparece para quem criou e a fixada vem primeiro.
   const views = setup.views.map(viewDef).filter((d) => !!d).filter((d) => app.role === "Administrador" || !hidden.includes(d.id))
     .sort((a, b) => Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)));
-  const tabs = [...(setup.channel ? [{ id: "canal", name: "Canal", icon: Hash, color: "pink" as const }] : []), ...views.map(({ id, name, icon, color }) => ({ id, name, icon, color, mark: <>{pinned.includes(id) ? <Pin size={12} aria-label="fixada" /> : null}{hidden.includes(id) ? <Lock size={12} aria-label="privada" /> : null}</> }))];
-  const current = view === "canal" ? (setup.channel ? "canal" : "lista") : views.some((d) => d.id === view) ? view : "lista";
+  const tabs = [...(temCanal ? [{ id: "canal", name: "Canal", icon: Hash, color: "pink" as const }] : []), ...views.map(({ id, name, icon, color }) => ({ id, name, icon, color, mark: <>{pinned.includes(id) ? <Pin size={12} aria-label="fixada" /> : null}{hidden.includes(id) ? <Lock size={12} aria-label="privada" /> : null}</> }))];
+  const current = view === "canal" ? (temCanal ? "canal" : "lista") : views.some((d) => d.id === view) ? view : "lista";
   const data = !["documentos", "atividade", "canal", "whiteboard", "planilha", "formulario", "inserir", "colecao", "arquivos"].includes(current);
   const addViews = (add: string[], o: { priv: boolean; pin: boolean } = { priv: false, pin: false }) => {
     const fresh = add.filter((id) => !setup.views.includes(id));
@@ -343,7 +356,7 @@ export function ListaScreen() {
           </div>
         </div>
         <div className="flex items-center gap-1 border-b border-line">
-          {setup.channel ? null : <Button size="sm" variant="ghost" className="mr-1 shrink-0 !border-line" onClick={() => { app.setSetup(list, { channel: true }); setView("canal"); toast("Canal criado para esta lista."); }}>Adicionar canal</Button>}
+          {temCanal ? null : <Button size="sm" variant="ghost" className="mr-1 shrink-0 !border-line" onClick={() => { if (real()) abrirCanalDaLista(list); else app.setSetup(list, { channel: true }); setView("canal"); toast("Canal criado para esta lista."); }}>Adicionar canal</Button>}
           <div className="min-w-0"><Tabs bare label="Visualizações" value={current} onChange={setView} items={tabs} /></div>
           <AddViewMenu added={[...setup.views, "lista"]} onAdd={addViews} onTemplates={() => setTemplates(true)} />
         </div>
@@ -394,7 +407,7 @@ export function ListaScreen() {
                 {current !== "canal" ? <MenuItem icon={Pin} onSelect={() => { close(); app.setSetup(list, { pinned: pinned.includes(current) ? pinned.filter((v) => v !== current) : [...pinned, current] }); }}>{pinned.includes(current) ? "Desafixar esta visualização" : "Fixar esta visualização"}</MenuItem> : null}
                 {current !== "canal" && current !== "lista" ? <MenuItem icon={Lock} onSelect={() => { close(); app.setSetup(list, { privateViews: hidden.includes(current) ? hidden.filter((v) => v !== current) : [...hidden, current] }); }}>{hidden.includes(current) ? "Tornar visível para a equipe" : "Tornar privada"}</MenuItem> : null}
                 {current !== "lista" && current !== "canal" ? <MenuItem icon={Trash2} onSelect={() => { close(); app.setSetup(list, { views: setup.views.filter((v) => v !== current) }); setView("lista"); }}>Remover esta visualização</MenuItem> : null}
-                {setup.channel ? <MenuItem icon={Trash2} onSelect={() => { close(); app.setSetup(list, { channel: false }); setView("lista"); }}>Remover o canal</MenuItem> : null}
+                {setup.channel && !real() ? <MenuItem icon={Trash2} onSelect={() => { close(); app.setSetup(list, { channel: false }); setView("lista"); }}>Remover o canal</MenuItem> : null}
               </>
             )}
           </Popover>
@@ -462,7 +475,7 @@ export function ListaScreen() {
           </Grid>
         </div>
       ) : null}
-      {current === "documentos" ? <ListDocs list={list} /> : null}
+      {current === "documentos" ? (real() && idDaLista(list) ? <DocumentosDaLista key={list} listaId={idDaLista(list)!} /> : <ListDocs list={list} />) : null}
       <ViewTemplates open={templates} onClose={() => setTemplates(false)} views={setup.views} onApply={(ids) => addViews(ids)} />
 
       {current === "canal" ? <Channel list={list} /> : null}

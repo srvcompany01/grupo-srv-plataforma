@@ -1,5 +1,6 @@
 'use server'
 
+import { buscarLista } from '@/servicos/listas'
 import { horarioValido } from '@/dominio/prazo'
 import { revalidatePath } from 'next/cache'
 import { normalizarMime, validarAnexo, validarAnexosComentario } from '@/dominio/anexos'
@@ -220,4 +221,12 @@ export async function importarTarefasAcao(listaId: string, linhas: { titulo: str
       if (l.prazo) await tarefas.atualizarTarefa(sb, id, { prazo: l.prazo })
     }
   }, `${validas.length} ${validas.length === 1 ? 'tarefa importada' : 'tarefas importadas'}.`)
+}
+
+/** Os status da lista, como estão no banco, e se a pessoa pode mudá-los (gestor do espaço ou admin). */
+export async function statusDaListaAcao(listaId: string) {
+  await exigirEquipe()
+  const sb = await criarClienteServidor()
+  const lista = await buscarLista(sb, listaId)
+  return lista && { status: lista.status, podeGerir: lista.podeGerir }
 }

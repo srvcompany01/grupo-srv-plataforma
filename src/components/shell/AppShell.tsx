@@ -3,15 +3,17 @@
 import { PanelLeftClose, PanelLeftOpen, Plus, Sparkles, X } from "lucide-react";
 import { linkAberto } from "@/lib/dados-publicos";
 import { FileDrop } from "../blocks";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, Suspense } from "react";
+import { ClienteNoEndereco } from "./ClienteNoEndereco";
 import { CLIENTS, PEOPLE, SPACES, SUBTASKS, TASKS, TODAY, type Space, type Task } from "@/lib/example";
 import { ME } from "@/lib/profile";
-import { arquivarCampo, arquivarTarefas, avisar, campoNovo, detalhar, espalharCliente, gravarCampo, gravarEspacos, gravarNomeLista, gravarSetup, gravarTarefa, gravarTarefaNova, gravarValor, ouvirAvisos, papelReal, paramDaTela, real, semLigacao, semStatusAlheio, setupInicial, valoresIniciais } from "@/lib/dados-reais";
+import { arquivarCampo, arquivarTarefas, avisar, campoNovo, detalhar, espalharCliente, gravarCampo, gravarEspacos, gravarNomeLista, gravarSetup, gravarTarefa, gravarTarefaNova, gravarValor, idDaLista, ouvirAvisos, papelReal, paramDaTela, real, semLigacao, semStatusAlheio, setupInicial, valoresIniciais } from "@/lib/dados-reais";
 import { ouvirPosts } from "@/lib/dados-posts";
 import { seedTemplates } from "@/lib/templates";
 import { DEFAULT_STATUSES, EXAMPLE_FIELDS, initialSetup, newSetup, type CustomField, type ListSetup, type StatusDef } from "@/lib/lists";
 import { NewListDialog } from "./NewList";
 import { StatusConfig } from "./StatusConfig";
+import { StatusDaLista } from "@/components/blocks/status-da-lista";
 import { screenById, SCREENS, type ModuleId } from "@/lib/screens";
 import { load, save } from "@/lib/storage";
 import { useStored, useVersion } from "@/lib/store";
@@ -112,9 +114,6 @@ function SaveNotices() {
   return null;
 }
 
-/** Telas que ainda mostram o exemplo do desenho, mesmo com os dados reais ligados. */
-const SO_EXEMPLO = new Set(["redes-sociais", "rede", "performance", "insights", "funis", "editor-de-funil", "projetos", "documentos", "editor-de-documento", "quadros-brancos", "editor-de-quadro", "custos-e-usos", "armazenamento"]);
-
 const ROLE_OF = { admin: "Administrador", gestor: "Gestor", membro: "Membro" } as const;
 const ROLE_ORDER: Role[] = ["Administrador", "Gestor", "Membro", "Cliente"];
 const FIRST_NEW_ID = 20_000_000;
@@ -122,7 +121,7 @@ const taskNumber = (t: Task) => Number(t.id.slice(2));
 
 const safeDecode = (v: string) => { try { return decodeURIComponent(v); } catch { return v; } };
 
-export function AppShell({ path, go }: { path: string; go: (path: string) => void }) {
+export function AppShell({ path, go, pagina }: { path: string; go: (path: string) => void; pagina?: React.ReactNode }) {
   useVersion();
   const external = EXTERNAL.find((x) => path === x.id || path.startsWith(x.id + "~"));
   const [rawId, rawParam = ""] = path.split("~");
@@ -178,8 +177,6 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
   }, [theme]);
 
   useEffect(() => { setModule(current.module); setViewState("normal"); setWindowOpen(false); main.current?.scrollTo(0, 0); if (!linkAberto()) document.title = `${external?.name ?? current.name} · Grupo SRV`; }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => { if (real() && !external && SO_EXEMPLO.has(current.id)) avisar(`${current.name}: esta tela ainda mostra dados de exemplo.`, `exemplo:${current.id}`, 60_000); }, [current.id, current.name, external]);
 
   const toggleEmma = useCallback(() => setEmma((v) => !v), []);
 
@@ -283,6 +280,11 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
                 <p role="note" className="rounded-lg bg-warn-bg px-3 py-2 text-warn">Como membro, você só pode consultar esta tela. Gestores e administradores podem alterar.</p>
                 <fieldset disabled className="min-w-0 [&_button]:disabled:opacity-55"><View key={`${current.id}~${param}`} /></fieldset>
               </div>
+            ) : pagina ? (
+              <div className="tela-antiga" key={`${current.id}~${param}`}>
+                {["performance", "insights", "documentos", "anuncios", "google-meu-negocio"].includes(current.id) ? <Suspense><ClienteNoEndereco key={current.id} client={client} setClient={setClient} paginaEscolhe={current.id !== "documentos"} /></Suspense> : null}
+                {pagina}
+              </div>
             ) : <View key={`${current.id}~${param}`} />;
 
   if (external) {
@@ -315,11 +317,11 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
                   <div className="flex items-center gap-2 px-3 pt-3 md:px-5">
                     <IconButton icon={panel ? PanelLeftClose : PanelLeftOpen} label={panel ? "Ocultar painel lateral" : "Mostrar painel lateral"} onClick={() => setPanel(!panel)} className="-ml-1 max-md:hidden" />
                     {current.id === "entrada" ? null : <h1 className={current.id === "lista" ? "sr-only" : "min-w-0 flex-1 text-xl font-semibold leading-tight"}>{current.name}</h1>}
-                    <label className="no-print ml-auto flex shrink-0 items-center gap-1.5 text-xs text-faint"><span className="max-sm:sr-only">Estado da tela (demonstração)</span>
+                    {real() ? null : <label className="no-print ml-auto flex shrink-0 items-center gap-1.5 text-xs text-faint"><span className="max-sm:sr-only">Estado da tela (demonstração)</span>
                       <select value={viewState} onChange={(e) => setViewState(e.target.value)} className="h-7 rounded-md border border-line bg-surface px-1 text-muted max-md:h-9">
                         <option value="normal">Normal</option><option value="carregando">Carregando</option><option value="vazio">Vazio</option><option value="erro">Erro</option><option value="permissao">Sem permissão</option>
                       </select>
-                    </label>
+                    </label>}
                   </div>
                   <div className={current.id === "entrada" ? "flex min-h-[calc(100%-2.5rem)] flex-col px-3 pt-1 md:px-5" : "p-3 md:px-5"}>
                     {body}
@@ -335,7 +337,9 @@ export function AppShell({ path, go }: { path: string; go: (path: string) => voi
         <Dialog open={drawer} onClose={() => setDrawer(false)} title="Menu" variant="left">
           <div className="-m-4"><ModulePanel module={module} onGo={() => setDrawer(false)} /></div>
         </Dialog>
-        <StatusConfig open={!!statusOpen} list={statusOpen?.list} onClose={() => setStatusOpen(null)} />
+        {real() && statusOpen?.list && idDaLista(statusOpen.list)
+          ? <StatusDaLista listaId={idDaLista(statusOpen.list)!} onClose={() => setStatusOpen(null)} />
+          : <StatusConfig open={!!statusOpen} list={statusOpen?.list} onClose={() => setStatusOpen(null)} />}
         <NewListDialog target={listIn} onClose={() => setListIn(null)} />
         <CommandPalette open={search} onClose={() => setSearch(false)} />
         <CreateTask open={create} onClose={() => setCreate(false)} client={client} onCreate={addTask} lists={spaces.flatMap((s) => s.folders.flatMap((f) => f.lists))} statusesOf={state.statusesOf} app={state} />

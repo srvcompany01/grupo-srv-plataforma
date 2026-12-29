@@ -12,7 +12,8 @@ import {
 } from "@/acoes/interface";
 import { criarEspacoNavegacao, excluirItemNavegacao, renomearItemNavegacao } from "@/acoes/navegacao";
 import { definirTagClienteDaTarefa } from "@/acoes/tags-clientes";
-import { arquivarTarefasAcao, atualizarTarefaAcao, comentarAcao, definirResponsaveisAcao, lancarTempoAcao } from "@/acoes/tarefas";
+import { arquivarTarefasAcao, atualizarTarefaAcao, comentarAcao, definirResponsaveisAcao, lancarTempoAcao, prepararEnvioAnexoAcao } from "@/acoes/tarefas";
+import { MAX_ANEXOS } from "@/dominio/anexos";
 import { descricaoParaTexto } from "@/dominio/descricao";
 import { extrairMencoes, mencoesDaEdicao, mencoesParaEdicao } from "@/dominio/mencoes";
 import type { StatusLista } from "@/dominio/tarefas";
@@ -21,6 +22,7 @@ import type { Carga } from "@/servicos/interface";
 import { addDays, CLIENTS, daysBetween, definirHoje, PEOPLE, SPACES, SUBTASKS, TASKS, TODAY, type Client, type Entry, type Space, type Task } from "./example";
 import { esquecerPosts, mudarPost, postDoBanco } from "./dados-posts";
 import { DEFAULT_STATUSES, EXAMPLE_FIELDS, newSetup, type CustomField, type FieldKind, type ListSetup, type StatusDef } from "./lists";
+import { enviarAnexo } from "./envios/anexo";
 import { definirEu } from "./profile";
 import { update } from "./store";
 
@@ -34,6 +36,8 @@ let papel: Carga["eu"]["papel"] = "membro";
 let campoSegmento: string | null = null;
 const espacos = new Map<string, Ref>(), pastas = new Map<string, Ref>();
 export const listas = new Map<string, RefLista>();
+/** Identificador da lista no banco, pelo nome que a interface usa. */
+export const idDaLista = (nome: string) => listas.get(nome)?.id;
 export const pessoas = new Map<string, string>(), clientes = new Map<string, Ref>();
 const campos = new Map<string, Ref & { novo?: CustomField; ligado?: boolean }>();
 const tarefas = new Map<string, RefTarefa>(), visoes = new Map<string, Ref[]>();
@@ -255,7 +259,7 @@ export function aplicar(c: Carga): void {
   esquecerPosts();
   const postDe = new Map(c.posts.map((p) => [p.tarefaId, p]));
   const falas = new Map<string, Entry[]>();
-  for (const x of c.comentarios) falas.set(x.tarefaId, [...(falas.get(x.tarefaId) ?? []), { who: x.autor, text: mencoesParaEdicao(x.texto), when: quando(x.em) }]);
+  for (const x of c.comentarios) falas.set(x.tarefaId, [...(falas.get(x.tarefaId) ?? []), { who: x.autor, text: mencoesParaEdicao(x.texto) || "Arquivo anexado", when: quando(x.em) }]);
   const todas = c.tarefas.map((t): Task => {
     const id = ids.get(t.id)!, texto = descricaoParaTexto(t.descricao), comments = falas.get(t.id) ?? [], lista = listaPorId.get(t.listaId), pai = t.paiId ? ids.get(t.paiId) : undefined;
     const post = postDe.get(t.id);
@@ -317,8 +321,31 @@ function documento(texto: string, ref: RefTarefa): Json | null {
 const edicoes = new Map<string, Partial<Task>>();
 const LIGADOS = ["title", "status", "priority", "start", "due", "description", "estimate", "owners", "client"] as const;
 const NOMES_SEM_LIGACAO: Partial<Record<keyof Task, string>> = {
-  attachments: "Arquivo na tarefa", checklist: "Checklist", links: "Ligação entre tarefas", recurrence: "Repetição", repeat: "Repetição", kind: "Tipo da tarefa", format: "Formato", channel: "Canal", department: "Departamento", tags: "Etiqueta",
+  checklist: "Checklist", links: "Ligação entre tarefas", recurrence: "Repetição", repeat: "Repetição", kind: "Tipo da tarefa", format: "Formato", channel: "Canal", department: "Departamento", tags: "Etiqueta",
 };
+
+/* ---------- Arquivos da tarefa ---------- */
+const enviados = new Set<string>();
+/** No banco, o arquivo de uma tarefa mora num comentário só da equipe. Só sobem os escolhidos agora (endereço "blob:"). */
+function enviarArquivos(ref: RefTarefa, arquivos: Task["attachments"]): number {
+  const novos = arquivos.filter((a) => a.url?.startsWith("blob:") && !enviados.has(a.url));
+  novos.forEach((a) => enviados.add(a.url!));
+  for (let i = 0; i < novos.length; i += MAX_ANEXOS) {
+    const lote = novos.slice(i, i + MAX_ANEXOS);
+    void gravar(lote.length > 1 ? "Arquivos da tarefa" : `Arquivo “${lote[0].name}”`, async () => {
+      if (!ref.id) return { erro: "a tarefa não está gravada." };
+      avisar(lote.length > 1 ? `Enviando ${lote.length} arquivos.` : `Enviando “${lote[0].name}”.`);
+      try {
+        const anexos = [];
+        for (const a of lote) anexos.push(await enviarAnexo((d) => prepararEnvioAnexoAcao(ref.id!, d), await (await fetch(a.url!)).blob(), a.name, () => {}));
+        const r = await comentarAcao(ref.id, "", true, [], anexos);
+        if (!r?.erro) avisar(lote.length > 1 ? "Arquivos enviados." : `“${lote[0].name}” enviado.`);
+        return r;
+      } catch (e) { return { erro: (e as Error).message }; }
+    });
+  }
+  return novos.length;
+}
 
 export function gravarTarefa(id: string, patch: Partial<Task>, titulo: string): void {
   const ref = tarefas.get(id);
@@ -330,6 +357,8 @@ export function gravarTarefa(id: string, patch: Partial<Task>, titulo: string): 
     edicoes.set(id, { ...edicoes.get(id), ...meus });
     adiar(`tarefa:${id}`, 700, () => { const e = edicoes.get(id)!; edicoes.delete(id); void gravar(`“${titulo || "Tarefa"}”`, () => enviarEdicao(ref, e)); });
   }
+  // Sem arquivo novo na lista, a mudança foi uma exclusão, que ainda não vai para o banco.
+  if (patch.attachments && !enviarArquivos(ref, patch.attachments)) semLigacao("Excluir arquivo da tarefa");
   if ("post" in patch) mudarPost(id, ref, patch.post);
   if (patch.comments && patch.comments.length > ref.comentarios) {
     const novos = patch.comments.slice(ref.comentarios);
@@ -382,7 +411,6 @@ export function gravarTarefaNova(t: Task): void {
   tarefas.set(t.id, ref);
   if (t.parent) soltar(`tarefa:${t.parent}`);
   if (t.checklist?.length) semLigacao("Checklist");
-  if (t.attachments.length) semLigacao("Arquivo na tarefa");
   void gravar(`“${t.title}”`, async () => {
     if (!lista?.id) return { erro: "a lista desta tarefa não está gravada." };
     if (t.parent && !pai?.id) return { erro: "a tarefa principal não está gravada." };
@@ -394,6 +422,7 @@ export function gravarTarefaNova(t: Task): void {
     if (r.id) { ref.id = r.id; ref.doc = descricao; ref.texto = t.description; }
     return r;
   });
+  enviarArquivos(ref, t.attachments);
   if (t.post) mudarPost(t.id, ref, t.post);
 }
 
@@ -458,7 +487,6 @@ export function gravarSetup(nome: string, antes: ListSetup, patch: Partial<ListS
   const lista = listas.get(nome);
   if (!ligado || !lista) return;
   if (patch.statuses) semLigacao("Mudança nos status da lista");
-  if (patch.channel !== undefined && patch.channel !== antes.channel) semLigacao("Canal da lista");
   if (patch.messages) semLigacao("Mensagem no canal");
   if (patch.favorite !== undefined && patch.favorite !== antes.favorite) void gravar("Favorito", async () => (lista.id ? favoritarListaInterface(lista.id, patch.favorite!) : undefined));
   if (patch.fields) {
