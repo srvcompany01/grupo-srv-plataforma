@@ -15,13 +15,15 @@ export function HashtagsCliente({ clienteId, iniciais }: { clienteId: string; in
   const lista = lerHashtags(textos[plataforma], atual.limite)
   return (
     <div className="max-w-[720px] space-y-3">
-      <div role="tablist" className="flex gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+      <div role="tablist" className="segmentos">
         {PLATAFORMAS_HASHTAGS.map((p) => (
-          <button key={p.id} type="button" role="tab" aria-selected={plataforma === p.id} onClick={() => setPlataforma(p.id)} className="botao botao-mini">{p.rotulo}</button>
+          <button key={p.id} type="button" role="tab" aria-selected={plataforma === p.id} onClick={() => setPlataforma(p.id)}>{p.rotulo}</button>
         ))}
-        <span className="flex items-center px-2 text-legenda text-texto-3">TikTok, YouTube e outras entram aqui quando forem conectadas</span>
       </div>
-      <form className="space-y-2 rounded-lg border border-borda p-3" onSubmit={(e) => { e.preventDefault(); iniciar(async () => void avisar(await salvarHashtagsClienteAcao(clienteId, plataforma, textos[plataforma]), true)) }}>
+        <span className="text-xs text-faint">TikTok, YouTube e outras entram aqui quando forem conectadas</span>
+      </div>
+      <form className="space-y-2 rounded-xl border border-line bg-surface p-3" onSubmit={(e) => { e.preventDefault(); iniciar(async () => void avisar(await salvarHashtagsClienteAcao(clienteId, plataforma, textos[plataforma]), true)) }}>
         <label className="block space-y-1">
           <span className="text-rotulo font-semibold">Hashtags fixas do {atual.rotulo}</span>
           <textarea className={`${campo} min-h-24`} value={textos[plataforma]} onChange={(e) => setTextos((t) => ({ ...t, [plataforma]: e.target.value }))} maxLength={2000} placeholder="#marca #cidade #nicho (separe por espaço, vírgula ou linha)" />

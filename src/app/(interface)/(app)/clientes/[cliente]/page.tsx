@@ -1,4 +1,3 @@
-import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import { BarChart3, ExternalLink, IdCard, KeyRound, LayoutGrid, ListChecks, MapPin, Megaphone, MessageCircle, Search, Send } from 'lucide-react'
 import Link from 'next/link'
 import { Ic } from '@/componentes/app/Ic'
@@ -102,19 +101,16 @@ export default async function Cliente({ params, searchParams }: PageProps<'/clie
     return { l: `S${n}`, plan: sem.length, feitas: sem.filter((t) => t.concluidaEm || categoria(t) === 'done').length }
   })
   const indicadores = [
-    { rotulo: 'Posts no mês', valor: doMes.length, vermelho: false, icone: 'photo_library', cor: '#7c3aed' },
-    { rotulo: 'Aprovados ou publicados', valor: doMes.filter((t) => t.concluidaEm || categoria(t) === 'done').length, vermelho: false, icone: 'check_circle', cor: '#16a34a' },
-    { rotulo: 'Em atraso', valor: emAtraso, vermelho: emAtraso > 0, icone: 'schedule', cor: '#d80d12' },
+    { rotulo: 'Posts no mês', valor: doMes.length, vermelho: false },
+    { rotulo: 'Aprovados ou publicados', valor: doMes.filter((t) => t.concluidaEm || categoria(t) === 'done').length, vermelho: false },
+    { rotulo: 'Em atraso', valor: emAtraso, vermelho: emAtraso > 0 },
   ]
 
   return (
     <div className="cd page-shell">
-      <CabecalhoPagina assunto={<Link href="/clientes" className="hover:underline">Clientes</Link>} titulo={cliente.nome}>
-        <span className="ins-selo" data-tom="neutro">{ROTULO_STATUS_CLIENTE[cliente.status]}</span>
-      </CabecalhoPagina>
-      <div className="cd-corpo">
       <div className="cd-grade">
         <aside className="hidden lg:block cd-lista" aria-label="Clientes">
+          <Link href="/clientes" className="cd-lista-titulo">Clientes</Link>
           {lista.map((c) => (
             <Link key={c.id} href={`/clientes/${c.id}${aba === 'visao' ? '' : `?aba=${aba}`}`} aria-current={c.id === id ? 'page' : undefined}>
               <span>{c.nome}</span>
@@ -123,7 +119,30 @@ export default async function Cliente({ params, searchParams }: PageProps<'/clie
           ))}
         </aside>
         <div className="cd-main">
-          <nav aria-label="Seções do cliente" className="abas mb-4">
+          <header className="cd-topo">
+            {capa?.url && (
+              <div className="cd-topo-capa">
+                {/* eslint-disable-next-line @next/next/no-img-element -- origem externa (Unsplash) ou URL assinada do R2 */}
+                <img src={capa.url} alt="" width={1600} height={400} />
+                {capa.credito && <span>{capa.credito}</span>}
+              </div>
+            )}
+            <div className="cd-topo-linha">
+              {capa?.logo ? (
+                // eslint-disable-next-line @next/next/no-img-element -- URL assinada do R2
+                <img src={capa.logo} alt={`Logo de ${cliente.nome}`} width={48} height={48} className="cd-topo-marca" />
+              ) : (
+                <span aria-hidden="true" className="cd-topo-marca" style={{ background: cliente.cor }}>{iniciais(cliente.nome)}</span>
+              )}
+              <div className="cd-topo-nome">
+                <h1>{cliente.nome}</h1>
+                {cliente.razaoSocial && <p>{cliente.razaoSocial}</p>}
+              </div>
+              <span className={`inline-flex h-5 items-center rounded-md px-1.5 text-xs font-medium ${cliente.status === 'ativo' ? 'bg-ok-bg text-ok' : 'bg-subtle text-muted'}`}>{ROTULO_STATUS_CLIENTE[cliente.status]}</span>
+              {podeGerir && <div className="cd-topo-acoes"><SeletorCapa clienteId={id} temCapa={!!capa?.url} /><SeletorLogo clienteId={id} temLogo={!!capa?.logo} /></div>}
+            </div>
+          </header>
+          <nav aria-label="Seções do cliente" className="abas">
             {ABAS.map((a) => (
               <Link key={a.id} href={a.id === 'visao' ? `/clientes/${id}` : `/clientes/${id}?aba=${a.id}`} className="aba" aria-current={aba === a.id ? 'page' : undefined}>{a.rotulo}</Link>
             ))}
@@ -136,37 +155,11 @@ export default async function Cliente({ params, searchParams }: PageProps<'/clie
                 </Suspense>
                 {indicadores.map((i) => (
                   <div key={i.rotulo} className="cd-kpi" data-vermelho={i.vermelho ? '' : undefined}>
-                    <p><span style={{ background: i.cor }}><Ic n={i.icone} s={14} fill /></span><span>{i.rotulo}</span></p>
+                    <p>{i.rotulo}</p>
                     <p>{i.valor}</p>
                   </div>
                 ))}
               </div>
-      <header className="cd-capa">
-        <div style={{ background: cliente.cor }}>
-          {capa?.url ? (
-            // eslint-disable-next-line @next/next/no-img-element -- origem externa (Unsplash) ou URL assinada do R2
-            <img src={capa.url} alt="" width={1600} height={400} />
-          ) : (
-            <span aria-hidden="true" className="cd-capa-iniciais">{iniciais(cliente.nome)}</span>
-          )}
-          <span />
-                    <div>
-            <div>
-              {capa?.logo && (
-                // eslint-disable-next-line @next/next/no-img-element -- URL assinada do R2
-                <img src={capa.logo} alt={`Logo de ${cliente.nome}`} width={72} height={72} />
-              )}
-              <div>
-              <h1>{cliente.nome}</h1>
-              {cliente.razaoSocial && <p>{cliente.razaoSocial}</p>}
-              </div>
-            </div>
-            
-          </div>
-          {capa?.credito && <span>{capa.credito}</span>}
-        </div>
-        {podeGerir && <div><SeletorCapa clienteId={id} temCapa={!!capa?.url} /><SeletorLogo clienteId={id} temLogo={!!capa?.logo} /></div>}
-      </header>
               <div className="cd-cols">
                 <div className="cd-col1">
                   <section className="cd-card">
@@ -184,14 +177,14 @@ export default async function Cliente({ params, searchParams }: PageProps<'/clie
                   <section className="cd-card">
                     <div>
                       <span>Entregas por semana</span>
-                      <span><span><span style={{ width: 8, height: 8, borderRadius: 2, background: 'repeating-linear-gradient(135deg, var(--hachura) 0 2px, transparent 2px 6px)' }} />Planejado</span><span><span style={{ width: 8, height: 8, borderRadius: 2, background: 'var(--text)' }} />Entregue</span></span>
+                      <span><span><span style={{ width: 8, height: 8, borderRadius: 2, background: 'repeating-linear-gradient(135deg, var(--hachura) 0 2px, transparent 2px 6px)' }} />Planejado</span><span><span style={{ width: 8, height: 8, borderRadius: 2, background: 'var(--ink)' }} />Entregue</span></span>
                     </div>
                     <div className="cd-barras" style={{ height: 140 }}>
                       {semanasDoMes.map((w) => (
                         <div key={w.l}>
                           <div style={{ height: 90 }}>
                             <span style={{ width: 18, height: Math.min(90, w.plan * 20), borderRadius: '6px 6px 0 0', background: 'repeating-linear-gradient(135deg, var(--hachura) 0 2px, transparent 2px 6px)' }} />
-                            <span style={{ width: 18, height: Math.min(90, w.feitas * 20), borderRadius: '6px 6px 0 0', background: 'linear-gradient(180deg, #e8262b, #d80d12)' }} />
+                            <span style={{ width: 18, height: Math.min(90, w.feitas * 20), borderRadius: '6px 6px 0 0', background: 'var(--action)' }} />
                           </div>
                           <span>{w.l} · {w.feitas}/{w.plan}</span>
                         </div>
@@ -218,17 +211,17 @@ export default async function Cliente({ params, searchParams }: PageProps<'/clie
           {departamentos.length === 0 ? (
             <p>Nenhuma tarefa com a tag deste cliente ainda.</p>
           ) : (
-            <div>
+            <div className="flex flex-col gap-4">
               {departamentos.map(([listaId, listaNome]) => {
                 const raizes = arvore.filter((t) => t.listaId === listaId)
                 return (
                   <div key={listaId}>
-                    <div>
-                      <h3>
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <h3 className="flex items-center gap-2">
                         <span>{listaNome}</span>
-                        <span>{raizes.length}</span>
+                        <span className="rounded bg-subtle px-1 text-xs text-muted">{raizes.length}</span>
                       </h3>
-                      <Link href={`/listas/${listaId}`}>Abrir lista →</Link>
+                      <Link href={`/listas/${listaId}`} className="text-xs text-link hover:underline">Abrir lista →</Link>
                     </div>
                     <div>
                       <VisaoLista grupos={CATEGORIAS.map((c) => ({ ...c, id: `${listaId}-${c.id}`, tarefas: raizes.filter((t) => categoria(t) === c.id) })).filter((g) => g.tarefas.length)} ctx={ctx} euId={eu.id} />
@@ -313,7 +306,7 @@ export default async function Cliente({ params, searchParams }: PageProps<'/clie
           </div>}
           {aba === 'acessos' && <div>
           <Modulo icone={IdCard} titulo="Cadastro" descricao="Dados do cliente e as ligações com o Meta e o Google Ads">
-            <FormCliente acao={editarCliente.bind(null, id)} cliente={cliente} podeEditar={podeGerir} embutido />
+            <FormCliente acao={editarCliente.bind(null, id)} cliente={cliente} podeEditar={podeGerir} />
           </Modulo>
           {!cliente.interno && linkSlug && (
             <Modulo icone={KeyRound} titulo="Link do cliente" descricao="Sem login: o cliente aprova os posts e vê anúncios e documentos por este link">
@@ -323,7 +316,6 @@ export default async function Cliente({ params, searchParams }: PageProps<'/clie
           {admin && !cliente.interno && <ExcluirCliente clienteId={id} nome={cliente.nome} />}
           </div>}
         </div>
-      </div>
       </div>
     </div>
   )
@@ -335,7 +327,7 @@ async function AlcanceIndicador({ paginaId, hoje }: { paginaId: string | null; h
   const valor = r && !('erro' in r) ? r.alcance.toLocaleString('pt-BR') : '—'
   return (
     <div className="cd-kpi">
-      <p><span style={{ background: '#1d6fe0' }}><Ic n="donut_large" s={14} fill /></span><span>Alcance 30 dias</span></p>
+      <p>Alcance 30 dias</p>
       <p>{valor}</p>
     </div>
   )
@@ -347,22 +339,22 @@ async function RelatoriosGerados({ clienteId, whatsapp }: { clienteId: string; w
   if (!lista.length) return null
   const data = (d: string) => d.split('-').reverse().slice(0, 2).join('/')
   return (
-    <div>
-      <p>Gerados</p>
+    <div className="mt-3">
+      <p className="mb-1 text-xs font-medium text-muted">Gerados</p>
       <ul>
         {lista.map((r) => (
-          <li key={r.id}>
-            <span>
+          <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               {data(r.de)} a {data(r.ate)}
-              {r.automatico && <span>automático</span>}
-              {r.desatualizado && <span title="Há uma versão mais nova do cálculo e da separação entre pago e orgânico. Gere novamente antes de enviar.">desatualizado</span>}
-              {r.revogado && <span>revogado</span>}
-              {r.avisos.length > 0 && <span title={r.avisos.join('\n')}>{r.avisos.length} aviso(s)</span>}
+              {r.automatico && <span className="rounded-md bg-subtle px-1.5 text-xs text-muted">automático</span>}
+              {r.desatualizado && <span className="rounded-md bg-warn-bg px-1.5 text-xs text-warn" title="Há uma versão mais nova do cálculo e da separação entre pago e orgânico. Gere novamente antes de enviar.">desatualizado</span>}
+              {r.revogado && <span className="rounded-md bg-bad-bg px-1.5 text-xs text-bad">revogado</span>}
+              {r.avisos.length > 0 && <span className="rounded-md bg-warn-bg px-1.5 text-xs text-warn" title={r.avisos.join('\n')}>{r.avisos.length} aviso(s)</span>}
             </span>
-            <span>{new Date(r.em).toLocaleDateString('pt-BR', { timeZone: 'America/Belem' })}</span>
-            {!r.revogado && <a href={r.whatsapp ?? `https://wa.me/?text=${encodeURIComponent(r.texto)}`} target="_blank" rel="noreferrer" title={r.whatsapp ? 'Para o WhatsApp do cadastro' : 'Sem WhatsApp no cadastro: escolha o contato'}><MessageCircle /> WhatsApp</a>}
-            <a href={r.url} target="_blank" rel="noreferrer"><ExternalLink /> Abrir</a>
-            {!r.revogado && <a href={`${r.url}?imprimir=1`} target="_blank" rel="noreferrer" title="Abre o relatório já na impressão: escolha Salvar como PDF">PDF</a>}
+            <span className="text-xs text-faint">{new Date(r.em).toLocaleDateString('pt-BR', { timeZone: 'America/Belem' })}</span>
+            {!r.revogado && <a href={r.whatsapp ?? `https://wa.me/?text=${encodeURIComponent(r.texto)}`} target="_blank" rel="noreferrer" className="botao botao-mini" title={r.whatsapp ? 'Para o WhatsApp do cadastro' : 'Sem WhatsApp no cadastro: escolha o contato'}><MessageCircle /> WhatsApp</a>}
+            <a href={r.url} target="_blank" rel="noreferrer" className="botao botao-mini"><ExternalLink /> Abrir</a>
+            {!r.revogado && <a href={`${r.url}?imprimir=1`} target="_blank" rel="noreferrer" className="botao botao-mini" title="Abre o relatório já na impressão: escolha Salvar como PDF">PDF</a>}
           </li>
         ))}
       </ul>
@@ -374,25 +366,27 @@ async function RelatoriosGerados({ clienteId, whatsapp }: { clienteId: string; w
 async function EstrategiaDoCliente({ clienteId }: { clienteId: string }) {
   const est = await estrategiaDoCliente(await criarClienteServidor(), clienteId)
   return (
-    <div>
-      <nav aria-label="Seções da estratégia">
+    <div className="flex flex-col gap-3">
+      <nav aria-label="Seções da estratégia" className="flex flex-wrap gap-2">
         {METODOS.map((m) => (
-          <a key={m.id} href={`#est-${m.id}`}>
-            <Ic n={m.icone} s={15} /> {m.curto} <span>{Math.round(preenchimento(m.id, est[m.id]) * 100)}%</span>
+          <a key={m.id} href={`#est-${m.id}`} className="botao botao-mini">
+            <Ic n={m.icone} s={15} /> {m.curto} <span className="text-faint">{Math.round(preenchimento(m.id, est[m.id]) * 100)}%</span>
           </a>
         ))}
       </nav>
       {METODOS.map((m) => (
-        <section key={m.id} id={`est-${m.id}`}>
-          <div>
-            <h3><Ic n={m.icone} s={18} /> {m.rotulo}</h3>
-            <Link href={`/estrategia?secao=${m.id}&cliente=${clienteId}`}>Editar</Link>
+        <section key={m.id} id={`est-${m.id}`} className="min-w-0 rounded-xl border border-line bg-surface">
+          <div className="flex min-h-10 items-center justify-between gap-2 border-b border-line px-3">
+            <h3 className="flex items-center gap-2 font-semibold"><Ic n={m.icone} s={18} /> {m.rotulo}</h3>
+            <Link href={`/estrategia?secao=${m.id}&cliente=${clienteId}`} className="text-xs text-link hover:underline">Editar</Link>
           </div>
-          {preenchimento(m.id, est[m.id]) > 0 || est[m.id].marcados.length ? (
-            <QuadroEstrategia metodo={m.id} clienteId={clienteId} inicial={est[m.id]} leitura />
-          ) : (
-            <p>Ainda não preenchido. <Link href={`/estrategia?secao=${m.id}&cliente=${clienteId}`}>Começar</Link></p>
-          )}
+          <div className="p-3">
+            {preenchimento(m.id, est[m.id]) > 0 || est[m.id].marcados.length ? (
+              <QuadroEstrategia metodo={m.id} clienteId={clienteId} inicial={est[m.id]} leitura />
+            ) : (
+              <p className="text-muted">Ainda não preenchido. <Link href={`/estrategia?secao=${m.id}&cliente=${clienteId}`} className="text-link hover:underline">Começar</Link></p>
+            )}
+          </div>
         </section>
       ))}
     </div>

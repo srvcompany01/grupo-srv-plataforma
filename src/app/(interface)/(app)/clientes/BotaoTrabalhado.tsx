@@ -3,15 +3,17 @@
 import { Check } from 'lucide-react'
 import { useOptimistic, useTransition } from 'react'
 import { avisar } from '@/componentes/tarefas/avisar'
+import { Button } from '@/components/ui/button'
 import { marcarTrabalhadoHojeAcao } from '@/acoes/clientes'
 
-/** Botão pequeno do cartão: "já trabalhei neste cliente hoje". Zera à meia-noite (a marca vale só para o dia). */
+/** Botão do cartão: "já trabalhei neste cliente hoje". Zera à meia-noite (a marca vale só para o dia). */
 export function BotaoTrabalhado({ clienteId, nome, marcado }: { clienteId: string; nome: string; marcado: boolean }) {
   const [exibido, definir] = useOptimistic(marcado)
   const [, iniciar] = useTransition()
   return (
-    <button
-      type="button"
+    <Button
+      variant={exibido ? 'secondary' : 'primary'}
+      icon={exibido ? Check : undefined}
       aria-pressed={exibido}
       aria-label={exibido ? `Tirar a marca de hoje em ${nome}` : `Marcar que trabalhei hoje em ${nome}`}
       title={exibido ? 'Você já trabalhou neste cliente hoje (clique para desmarcar)' : 'Marcar: já trabalhei neste cliente hoje'}
@@ -21,9 +23,9 @@ export function BotaoTrabalhado({ clienteId, nome, marcado }: { clienteId: strin
         definir(!exibido)
         avisar(await marcarTrabalhadoHojeAcao(clienteId, !exibido))
       })}
-      className={`absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full shadow-sm transition ${exibido ? 'bg-sucesso text-claro' : 'bg-white/90 text-texto-3 hover:bg-white hover:text-sucesso'}`}
+      className="mx-3 mb-3"
     >
-      <Check className="h-3.5 w-3.5" strokeWidth={3} />
-    </button>
+      {exibido ? 'Trabalhado hoje' : 'Trabalhei hoje'}
+    </Button>
   )
 }
