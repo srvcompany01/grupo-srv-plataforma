@@ -264,7 +264,7 @@ export function aplicarMarketing(m: Marketing): void {
   const soNaTela: Record<string, string> = {
     assinantes: "Assinantes", envios: "Edição da newsletter", edicao: "Edição da newsletter", prospeccao: "Prospecção", "saude:": "Saúde do perfil", "perfilGoogle:": "Perfil do Google", "avaliacoes:": "Resposta de avaliação",
     reunioes: "Reunião", campanhas: "Campanha", criativos: "Criativo",
-    "planilha:": "Planilha da lista", "mapa:": "Mapa da lista", "inserir:": "Conteúdo inserido na lista", "colecao:": "Coleção da lista", "arquivos:": "Arquivos da lista", modelosVisualizacao: "Modelo de visualização", agentesEmma: "Agente da Emma",
+    "arquivos:": "Arquivos da lista",
   };
   for (const [chave, nome] of Object.entries(soNaTela)) aoMudar(chave, () => semLigacao(nome));
   for (const [nome, parte] of [["O Biolytics", m.bio], ["Os formulários", m.formularios], ["Os comentários", m.comentarios], ["O Google Meu Negócio", m.google], ["A caixa de vídeos", m.videos]] as const) if (!parte) window.setTimeout(() => avisar(`${nome}: não foi possível carregar. Recarregue a página.`), 1_500);

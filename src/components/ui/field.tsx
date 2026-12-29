@@ -62,8 +62,8 @@ export function Checkbox({ checked, indeterminate, onChange, label, hideLabel }:
 
 export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="inline-flex items-center gap-2 max-md:min-h-10">
-      <span aria-hidden className={cn("flex h-5 w-9 items-center rounded-full p-0.5", checked ? "bg-action" : "bg-line-strong")}>
+    <button type="button" role="switch" data-novo="" aria-checked={checked} onClick={() => onChange(!checked)} className="inline-flex min-w-0 items-center gap-2 text-left max-md:min-h-10">
+      <span aria-hidden className={cn("flex h-5 w-9 shrink-0 items-center rounded-full p-0.5", checked ? "bg-action" : "bg-line-strong")}>
         <span className={cn("size-4 rounded-full bg-white transition-transform", checked && "translate-x-4")} />
       </span>
       {label}

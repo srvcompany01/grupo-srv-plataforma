@@ -13,19 +13,20 @@ import { carregarGeral, type Geral } from '@/servicos/interface-geral'
 import { carregarEstrategias, type EstrategiaCarga } from '@/servicos/interface-estrategia'
 import { carregarBlogDaEquipe, type BlogEquipe } from '@/servicos/interface-blog'
 import { carregarMarketing, type Marketing } from '@/servicos/interface-marketing'
+import { carregarExtras, type Extras } from '@/servicos/interface-extras'
 
 // Ligação da interface com o banco. Tudo usa a sessão da pessoa: a RLS decide o que ela vê e altera.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export type ComId = { id?: string; erro?: string }
 
-export async function carregarInterface(): Promise<interfaceNova.Carga & { geral: Geral; marketing: Marketing; blog: BlogEquipe | null; estrategias: Record<string, EstrategiaCarga> | null }> {
+export async function carregarInterface(): Promise<interfaceNova.Carga & { geral: Geral; marketing: Marketing; blog: BlogEquipe | null; estrategias: Record<string, EstrategiaCarga> | null; extras: Extras }> {
   const eu = await exigirEquipe()
   const sb = await criarClienteServidor()
   const { data } = await sb.auth.getClaims()
   const hoje = dataDeHoje(new Date())
-  const [base, geral, marketing, blog, estrategias] = await Promise.all([interfaceNova.carregarDados(sb, eu, String(data?.claims?.email ?? '')), carregarGeral(sb, eu, hoje), carregarMarketing(sb, hoje), carregarBlogDaEquipe(sb), carregarEstrategias(sb)])
-  return { ...base, geral, marketing, blog, estrategias }
+  const [base, geral, marketing, blog, estrategias, extras] = await Promise.all([interfaceNova.carregarDados(sb, eu, String(data?.claims?.email ?? '')), carregarGeral(sb, eu, hoje), carregarMarketing(sb, hoje), carregarBlogDaEquipe(sb), carregarEstrategias(sb), carregarExtras(sb, eu.id)])
+  return { ...base, geral, marketing, blog, estrategias, extras }
 }
 
 export async function detalhesTarefa(id: string): Promise<interfaceNova.DetalhesTarefa | null> {

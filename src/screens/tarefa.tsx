@@ -2,8 +2,9 @@
 
 import { ME } from "@/lib/profile";
 import { FileDrop } from "@/components/blocks";
-import { useStored } from "@/lib/store";
+import { useStored, useVersion } from "@/lib/store";
 import { seedTemplates } from "@/lib/templates";
+import { Gravador } from "@/componentes/tarefas/tela/Gravador";
 import { downloadFile, type FileRef } from "@/lib/files";
 import { CopyPlus, Download, LayoutTemplate } from "lucide-react";
 import { DeleteButton, FilePreview } from "@/components/blocks";
@@ -11,11 +12,11 @@ import {
   Activity, AlarmClock, ArrowLeftRight, ArrowRight, AtSign, Bell, Calendar, Check as CheckIcon, ChevronDown, ChevronsLeft, ChevronsRight, CircleDot, Clock, Flag, Hourglass, LayoutGrid, ListChecks, ListFilter, Maximize2,
   MessageSquare, Mic, Paperclip, Play, Plus, Repeat, ScanLine, Search, Send, SmilePlus, Square, Tag, Trash2, User, UserRoundPlus, Video, Workflow, type LucideIcon,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type ChangeEvent } from "react";
 import { cn } from "@/lib/cn";
 import { CLIENTS, EXEMPLO, clientOf, daysBetween, dm, hm, PEOPLE, TODAY, type Post, type PriorityId, type StatusId, type Task } from "@/lib/example";
 import { duplicarTarefasAcao } from "@/acoes/tarefas";
-import { aposGravar, real, refDaTarefa } from "@/lib/dados-reais";
+import { aposGravar, extrasOk, real, refDaTarefa, segueTarefa, seguirTarefa } from "@/lib/dados-reais";
 import { read } from "@/lib/store";
 import { STANDARD_OPTIONS } from "@/lib/lists";
 import { Avatar, Badge, ClientDot, Priority, StatusPill } from "@/components/ui/badge";
@@ -175,7 +176,9 @@ function CommentsPanel({ task, filter, setFilter, onNewSub, onNewCheck }: { task
   const toast = useToast();
   const [d, setD] = useState<Draft>(EMPTY_DRAFT);
   const [q, setQ] = useState<string | null>(null);
-  const [follow, setFollow] = useState(true);
+  const [seguindo, setFollow] = useState(true);
+  useVersion();
+  const follow = real() ? segueTarefa(task.id) : seguindo;
   const feed = useRef<HTMLDivElement>(null);
   const items = [
     ...(filter !== "comentarios" ? task.history.map((h) => ({ ...h, type: "atividade" as const })) : []),
@@ -185,16 +188,29 @@ function CommentsPanel({ task, filter, setFilter, onNewSub, onNewCheck }: { task
   useEffect(() => { if (feed.current) feed.current.scrollTop = feed.current.scrollHeight; }, [task.comments.length, task.history.length]);
   const created = when(task.history[0]?.when ?? "hoje").day.replace(/ de (\w{3})\w*/, " $1");
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
+  const [gravando, setGravando] = useState<"audio" | "video" | null>(null);
+  const anexar = (arquivos: { blob: Blob; nome: string }[]) => {
+    const f = arquivos.map(({ blob, nome }) => ({ name: nome, size: `${Math.max(1, Math.round(blob.size / 1e3))} KB`, url: URL.createObjectURL(blob), type: blob.type }));
+    if (f.length) app.patchTask(task.id, { attachments: [...task.attachments, ...f] }, f.length > 1 ? `anexou ${f.length} arquivos` : "anexou um arquivo");
+  };
+  const escolher = (e: ChangeEvent<HTMLInputElement>) => { anexar(Array.from(e.target.files ?? []).map((x) => ({ blob: x, nome: x.name }))); e.target.value = ""; };
   const send = (finish?: boolean) => {
     if (!d.text.trim()) return;
+    if (d.kind === "email") {
+      const para = d.to.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(para)) { toast("Informe o e-mail de quem vai receber."); return; }
+      // A plataforma não tem serviço de envio: a mensagem abre pronta no programa de e-mail da pessoa.
+      window.location.href = `mailto:${encodeURIComponent(para).replace("%40", "@")}?subject=${encodeURIComponent(task.title)}&body=${encodeURIComponent(d.text.trim())}`;
+      app.patchTask(task.id, { comments: [...task.comments, { who: ME, text: `E-mail para ${para}, aberto no programa de e-mail:\n${d.text.trim()}`, when: "agora" }] });
+      setD(EMPTY_DRAFT);
+      return;
+    }
     app.patchTask(task.id, {
-      comments: [...task.comments, { who: ME, text: d.text.trim(), when: "agora", kind: d.kind === "comentario" ? undefined : d.kind, to: d.kind === "email" ? d.to : undefined, assignee: d.assignee || undefined }],
+      comments: [...task.comments, { who: ME, text: d.text.trim(), when: "agora", kind: d.kind === "comentario" ? undefined : d.kind, assignee: d.assignee || undefined }],
       ...(finish ? { status: "publicado" } : {}),
     }, finish ? "concluiu a tarefa" : undefined);
-    if (d.kind === "email") toast("E-mail de exemplo. Nada é enviado nesta demonstração.");
     setD(EMPTY_DRAFT);
   };
-  const demo = (t: string) => () => toast(`${t}: apenas demonstração.`);
   const up = "!top-auto bottom-full mb-1";
   const mention = /@\S*$/.test(d.text);
   return (
@@ -203,7 +219,7 @@ function CommentsPanel({ task, filter, setFilter, onNewSub, onNewCheck }: { task
         <h3 className="text-base font-semibold">{filter === "atividade" ? "Atividade" : "Comentários"}</h3>
         <span className="min-w-0 flex-1 truncate text-xs text-faint">Criada em {created}</span>
         <IconButton icon={Search} label="Buscar nos comentários" aria-pressed={q !== null} active={q !== null} onClick={() => setQ(q === null ? "" : null)} />
-        {EXEMPLO ? <IconButton icon={Bell} label={follow ? "Deixar de seguir a tarefa" : "Seguir a tarefa"} aria-pressed={follow} badge={task.comments.length || undefined} onClick={() => { setFollow(!follow); toast(follow ? "Você deixou de seguir a tarefa." : "Você está seguindo a tarefa."); }} /> : null}
+        {EXEMPLO || extrasOk() ? <IconButton icon={Bell} label={follow ? "Deixar de seguir a tarefa" : "Seguir a tarefa"} aria-pressed={follow} badge={task.comments.length || undefined} onClick={() => { setFollow(!follow); if (real()) seguirTarefa(task.id, !follow); toast(follow ? "Você deixou de seguir a tarefa." : "Você está seguindo a tarefa."); }} /> : null}
         <Popover label="Filtrar comentários e atividade" role="menu" align="end" trigger={(p) => <IconButton {...p} icon={ListFilter} label="Filtrar" active={filter !== "tudo"} />}>
           {(close) => <>{PANEL_FILTERS.map(([v, n]) => <MenuItem key={v} checked={filter === v} onSelect={() => { close(); setFilter(v); }}>{n}</MenuItem>)}</>}
         </Popover>
@@ -233,29 +249,30 @@ function CommentsPanel({ task, filter, setFilter, onNewSub, onNewCheck }: { task
         </div>
       </div>
       <div className="m-2 rounded-xl border border-line bg-subtle p-1.5">
-        <Segmented label="Tipo de mensagem" value={d.kind} onChange={(v) => set({ kind: v as Draft["kind"] })} items={[{ id: "comentario", name: "Comentário" }, { id: "publicacao", name: "Publicação" }, ...(EXEMPLO ? [{ id: "email", name: "E-mail" }] : [])]} />
+        <Segmented label="Tipo de mensagem" value={d.kind} onChange={(v) => set({ kind: v as Draft["kind"] })} items={[{ id: "comentario", name: "Comentário" }, { id: "publicacao", name: "Publicação" }, { id: "email", name: "E-mail" }]} />
         <div className="mt-1 rounded-lg border border-line bg-surface">
           {d.kind === "email" ? <input type="email" aria-label="Para" placeholder="Para: nome@exemplo.com.br" value={d.to} onChange={(e) => set({ to: e.target.value })} className="h-9 w-full border-b border-line bg-transparent px-3" /> : null}
           <textarea aria-label="Novo comentário" placeholder={d.kind === "email" ? "Escreva o e-mail" : d.kind === "publicacao" ? "Escreva uma publicação" : "Escreva um comentário"} rows={2} value={d.text} onChange={(e) => set({ text: e.target.value })}
             onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send(); }} className="block w-full resize-none rounded-lg bg-transparent px-3 py-2 placeholder:text-faint max-md:text-[16px]" />
           {mention ? <div className="flex flex-wrap gap-1 px-2 pb-1">{PEOPLE.map((p) => <Button key={p} size="sm" onClick={() => set({ text: d.text.replace(/@\S*$/, `@${p} `) })}>{p}</Button>)}</div> : null}
           {d.assignee ? <p className="flex items-center gap-2 px-3 pb-1 text-xs text-muted">Atribuir a {d.assignee}<button type="button" onClick={() => set({ assignee: "" })} className="text-link underline">remover</button></p> : null}
+          {gravando ? <div className="px-2 pb-1"><Gravador key={gravando} modo={gravando} aoCancelar={() => setGravando(null)} aoConcluir={(blob, nome) => { setGravando(null); anexar([{ blob, nome }]); }} /></div> : null}
           <div className="flex flex-wrap items-center px-1 pb-1">
             <Popover label="Adicionar" role="menu" className={up} trigger={(p) => <IconButton {...p} icon={Plus} label="Adicionar" size={15} className="md:!size-7" />}>
               {(close) => <>{onNewSub ? <MenuItem icon={Workflow} onSelect={() => { close(); onNewSub(); }}>Subtarefa</MenuItem> : null}<MenuItem icon={ListChecks} onSelect={() => { close(); onNewCheck(); }}>Item de checklist</MenuItem></>}
             </Popover>
-            <label className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-hover focus-within:outline-2 focus-within:outline-action max-md:size-10"><Paperclip size={15} aria-hidden /><input type="file" multiple aria-label="Anexar arquivo ao comentário" className="sr-only" onChange={(e) => { const f = Array.from(e.target.files ?? []).map((x) => ({ name: x.name, size: `${Math.max(1, Math.round(x.size / 1e3))} KB`, url: URL.createObjectURL(x), type: x.type })); if (f.length) app.patchTask(task.id, { attachments: [...task.attachments, ...f] }, "anexou um arquivo"); e.target.value = ""; }} /></label>
+            <label className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-hover focus-within:outline-2 focus-within:outline-action max-md:size-10"><Paperclip size={15} aria-hidden /><input type="file" multiple aria-label="Anexar arquivo ao comentário" className="sr-only" onChange={escolher} /></label>
             <Popover label="Emojis" className={cn(up, "!min-w-0")} trigger={(p) => <IconButton {...p} icon={SmilePlus} label="Emoji" size={15} className="md:!size-7" />}>
               {(close) => <div className="flex gap-1">{["👍", "👏", "🎉", "✅", "👀", "❤️"].map((x) => <button key={x} type="button" aria-label={`Inserir ${x}`} onClick={() => { close(); set({ text: d.text + x }); }} className="size-9 rounded-lg text-lg hover:bg-hover">{x}</button>)}</div>}
             </Popover>
-            {EXEMPLO ? <button type="button" onClick={demo("Busca de GIF")} className="flex size-7 items-center justify-center rounded-lg text-[10px] font-bold text-muted hover:bg-hover max-md:size-10">GIF</button> : null}
+            <label title="Anexar um GIF" className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-[10px] font-bold text-muted hover:bg-hover focus-within:outline-2 focus-within:outline-action max-md:size-10">GIF<input type="file" accept="image/gif" aria-label="Anexar um GIF" className="sr-only" onChange={escolher} /></label>
             <Popover label="Atribuir comentário" role="menu" className={up} trigger={(p) => <IconButton {...p} icon={UserRoundPlus} label="Atribuir comentário" size={15} className="md:!size-7" />}>
               {(close) => <>{PEOPLE.map((x) => <MenuItem key={x} checked={d.assignee === x} onSelect={() => { close(); set({ assignee: x }); }}>{x}</MenuItem>)}</>}
             </Popover>
             <IconButton icon={AtSign} label="Mencionar alguém" size={15} className="md:!size-7" onClick={() => set({ text: `${d.text}${d.text && !d.text.endsWith(" ") ? " " : ""}@` })} />
-            {EXEMPLO ? <IconButton icon={Video} label="Gravar vídeo" size={15} className="md:!size-7" onClick={demo("Gravação de vídeo")} /> : null}
+            <IconButton icon={Video} label="Gravar vídeo ou tela" size={15} className="md:!size-7" aria-pressed={gravando === "video"} onClick={() => setGravando(gravando === "video" ? null : "video")} />
             <span className="ml-auto flex items-center">
-              {EXEMPLO ? <IconButton icon={Mic} label="Gravar áudio" size={15} className="md:!size-7" onClick={demo("Gravação de áudio")} /> : null}
+              <IconButton icon={Mic} label="Gravar áudio" size={15} className="md:!size-7" aria-pressed={gravando === "audio"} onClick={() => setGravando(gravando === "audio" ? null : "audio")} />
               <IconButton icon={Send} label="Enviar" size={15} className="md:!size-7" disabled={!d.text.trim()} onClick={() => send()} />
               <Popover label="Opções de envio" role="menu" align="end" className={up} trigger={(p) => <IconButton {...p} icon={ChevronDown} label="Opções de envio" size={13} className="md:!size-6" />}>
                 {(close) => <MenuItem icon={CheckIcon} onSelect={() => { close(); send(true); }}>Enviar e concluir a tarefa</MenuItem>}
