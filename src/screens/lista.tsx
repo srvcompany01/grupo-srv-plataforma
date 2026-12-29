@@ -44,10 +44,14 @@ import { EditarCampo, EditarPadrao, MenuDaColuna, useColunas } from "./colunas";
 import { ExcluirCampo, ExcluirCampoPadrao } from "./excluir-campo";
 import { BotaoSubtarefas, NomeDaMae, OpcoesSubtarefas, usePrefSubtarefas } from "./subtarefas";
 import { ordemDaFormula, textoDaFormula } from "@/lib/formula-tarefa";
-import { PilulasDaTarefa, SeletorEtiquetas } from "./etiquetas";
+import { PilulasDaTarefa } from "./etiquetas";
+import { MenuDaTarefa } from "./menu-tarefa";
+import { MenuDoStatus, type AcoesDoGrupo } from "./menu-status";
 import { Crumbs, findList } from "./visoes";
 import { AddViewMenu, EXTRA, ExtraView, viewDef, ViewTemplates } from "./visualizacoes";
 
+/** Botões da linha que só aparecem ao passar o mouse; o lugar fica reservado para a linha não pular. */
+const ACAO_DA_LINHA = "!size-5 shrink-0 max-md:!size-9 md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100";
 /** Nome do campo no cabeçalho da coluna. */
 const NomeDaColuna = ({ field }: { field: CustomField }) => <span className="inline-flex items-center gap-1.5"><FieldIcon kind={field.kind} field={field} size={18} />{field.name}</span>;
 /** Visualizações que mostram tarefas: nelas vale a escolha de subtarefas. */
@@ -429,19 +433,18 @@ export function ListaScreen() {
   const tree: Tree<Task> = {
     childrenOf: (t) => (flat || t.parent ? [] : subsOf(t)), isOpen: (t) => !flat && isOpen(t), toggle,
     leading: (t) => <StatusPicker status={t.status} label={`Status de ${t.title}`} list={list} onChange={(v) => app.patchTask(t.id, { status: v }, `mudou o status para ${statusName(v)}`)} />,
+    // Ordem da linha: setinha, botão de subtarefa, status, renomear, nome e etiquetas.
+    antes: (t, depth) => (flat ? null : depth ? <span aria-hidden className="size-5 shrink-0 max-md:size-9" />
+      : <IconButton icon={Plus} label={`Adicionar subtarefa em ${t.title}`} size={14} onClick={() => addSub(t)} className={ACAO_DA_LINHA} />),
+    depois: (t) => <IconButton icon={Pencil} label={`Renomear ${t.title}`} size={14} onClick={() => setRename(t)} className={ACAO_DA_LINHA} />,
     trailing: (t, depth) => {
       const kids = flat || depth ? [] : app.childrenOf(t.id);
-      // Os botões que só aparecem ao passar o mouse não ocupam lugar, para o nome caber na coluna.
-      const reveal = "size-6 md:w-0 md:overflow-hidden md:opacity-0 md:focus-visible:w-6 md:focus-visible:opacity-100 md:group-hover:w-6 md:group-hover:opacity-100";
       return (
         <span className="ml-1 flex items-center gap-1">
           {kids.length ? <span className="flex items-center gap-0.5 text-xs tabular-nums text-faint" title="Subtarefas concluídas"><Workflow size={12} aria-hidden />{kids.filter((c) => c.status === "publicado").length}/{kids.length}</span> : null}
           {t.description ? <span title="Tem descrição" className="text-faint"><AlignLeft size={13} aria-hidden /></span> : null}
           {t.client && !colunas.nativas.includes("cliente") ? <ClientTag id={t.client} /> : null}
           <PilulasDaTarefa task={t} />
-          {flat || depth ? null : <IconButton icon={Plus} label={`Adicionar subtarefa em ${t.title}`} size={14} onClick={() => addSub(t)} className={reveal} />}
-          <SeletorEtiquetas task={t} />
-          <IconButton icon={Pencil} label={`Renomear ${t.title}`} size={14} onClick={() => setRename(t)} className={reveal} />
         </span>
       );
     },
@@ -462,6 +465,23 @@ export function ListaScreen() {
       pinned: o.pin ? [...new Set([...pinned, ...add])] : pinned,
     });
     setView(add[0]);
+  };
+  // Grupos e colunas de status: recolher, ocultar, selecionar tudo (o mesmo menu na lista e no quadro).
+  const [recolhidos, setRecolhidos] = useState<string[]>([]);
+  const [ocultos, setOcultos] = useStored<string[]>(`statusOcultos:${list}:${current}`, []);
+  const visiveis = statuses.filter((s) => !ocultos.includes(s.id));
+  const recolhe = (k: string, sim: boolean) => setRecolhidos((r) => (sim ? [...new Set([...r, k])] : r.filter((x) => x !== k)));
+  const acoesDoStatus = (id: string): AcoesDoGrupo => {
+    const chave = `${list}:${current}:${id}`;
+    const todas = visiveis.filter((s) => tasks.some((t) => t.status === s.id)).map((s) => `${list}:${current}:${s.id}`);
+    const todosRecolhidos = todas.length > 0 && todas.every((k) => recolhidos.includes(k));
+    return {
+      recolhido: recolhidos.includes(chave), todosRecolhidos,
+      recolher: () => recolhe(chave, !recolhidos.includes(chave)),
+      recolherTodos: () => setRecolhidos((r) => (todosRecolhidos ? r.filter((x) => !todas.includes(x)) : [...new Set([...r, ...todas])])),
+      selecionarTudo: () => setSel((s) => [...new Set([...s, ...family(tasks.filter((t) => t.status === id))])]),
+      editar: () => app.openStatuses(list), ocultar: () => setOcultos([...ocultos, id]), automatizar: () => setAuto(true),
+    };
   };
   const where = findList(app.spaces, list);
   const groupName: Record<string, string> = { status: "Status", prioridade: "Prioridade", responsavel: "Responsável", cliente: "Cliente", vence: "Vencimento", formato: "Formato", departamento: "Departamento", ...Object.fromEntries(custom.map((x) => [x.id, x.name])), "": "Sem agrupamento" };
@@ -568,17 +588,22 @@ export function ListaScreen() {
         </div>
       ) : null}
 
-      {current === "lista" ? (tasks.length ? groups.filter(([k]) => !f.group || tasks.some((t) => groupKey(t) === k)).map(([k, label]) => {
+      {ocultos.some((id) => statuses.some((s) => s.id === id)) && (current === "kanban" || (current === "lista" && f.group === "status")) ? (
+        <p className="flex items-center gap-2 text-xs text-muted">Status ocultos: {statuses.filter((s) => ocultos.includes(s.id)).map((s) => s.name).join(", ")}<Button size="sm" variant="ghost" onClick={() => setOcultos([])}>Mostrar</Button></p>
+      ) : null}
+      {current === "lista" ? (tasks.length ? groups.filter(([k]) => !f.group || (tasks.some((t) => groupKey(t) === k) && !(f.group === "status" && ocultos.includes(k)))).map(([k, label]) => {
         const rows = f.group ? tasks.filter((t) => groupKey(t) === k) : tasks;
         return (
-          <details key={f.group + k} open className="group">
-            <summary className="mb-1.5 flex min-h-8 items-center gap-2"><span className="font-semibold">{label}</span><span className="text-xs text-faint">{rows.length}</span></summary>
+          <details key={f.group + k} open={!recolhidos.includes(`${list}:${current}:${k}`)} onToggle={(e) => recolhe(`${list}:${current}:${k}`, !e.currentTarget.open)}>
+            <summary className="mb-1.5 flex min-h-8 items-center gap-2">{f.group === "status"
+              ? <MenuDoStatus nome={statusName(k)} acoes={acoesDoStatus(k)}><span className="font-semibold">{label}</span><span className="text-xs text-faint">{rows.length}</span></MenuDoStatus>
+              : <><span className="font-semibold">{label}</span><span className="text-xs text-faint">{rows.length}</span></>}</summary>
             <Table {...tableProps(f.group + k)} label={`Tarefas: ${k || "todas"}`} tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={rows} selected={selection(rows).marcadas} onSelect={(ids) => setSel(selection(rows).trocar(ids as string[]))} onOpen={(t) => app.openTask(t.id)} />
           </details>
         );
       }) : <div className="rounded-xl border border-line bg-surface"><EmptyState title="Nenhuma tarefa" text={all.length ? "Mude os filtros ou o cliente." : "Esta lista ainda está vazia."} action={<Button variant="primary" icon={Plus} onClick={create}>Criar tarefa</Button>} /></div>) : null}
       {current === "tabela" ? <Table {...tableProps("tabela")} label="Tabela de tarefas" tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={tasks} selected={selected} onSelect={(picked) => setSel(picked as string[])} onOpen={(t) => app.openTask(t.id)} /> : null}
-      {current === "kanban" ? <Board columns={statuses.map((s) => ({ id: s.id, label: s.name, name: <StatusPill status={s.id} list={list} /> }))} items={tasks} colOf={(t) => t.status} onMove={(id, s) => app.patchTask(id, { status: s as StatusId }, `moveu para ${statusName(s)}`)} onAdd={(s) => app.addTask({ title: "Nova tarefa", list, status: s as StatusId })} render={(t) => <Card_ t={t} subs={flat || t.parent ? [] : subsOf(t)} aberta={isOpen(t)} alternar={() => toggle(t)} />} /> : null}
+      {current === "kanban" ? <Board columns={visiveis.map((s) => ({ id: s.id, label: s.name, name: <MenuDoStatus nome={s.name} acoes={acoesDoStatus(s.id)}><StatusPill status={s.id} list={list} /></MenuDoStatus>, abrir: recolhidos.includes(`${list}:${current}:${s.id}`) ? () => recolhe(`${list}:${current}:${s.id}`, false) : undefined }))} marcado={(t) => selected.includes(t.id)} items={tasks} colOf={(t) => t.status} onMove={(id, s) => app.patchTask(id, { status: s as StatusId }, `moveu para ${statusName(s)}`)} onAdd={(s) => app.addTask({ title: "Nova tarefa", list, status: s as StatusId })} render={(t) => <Card_ t={t} subs={flat || t.parent ? [] : subsOf(t)} aberta={isOpen(t)} alternar={() => toggle(t)} />} /> : null}
       {current === "calendario" ? <Calendar mode={mode} items={itens.filter((t) => t.due).map((t) => ({ id: t.id, date: t.due, title: t.parent && !flat ? `↳ ${t.title}` : t.title, color: clientOf(t.client)?.color, onClick: () => app.openTask(t.id) }))} /> : null}
       {current === "galeria" ? <Grid min="14rem">{itens.map((t) => <GalleryCard key={t.id} task={t} />)}</Grid> : null}
       {current === "gantt" ? <Gantt tasks={itens} /> : null}
@@ -632,6 +657,7 @@ export function ListaScreen() {
       <Confirm open={dropField !== null} title="Remover desta lista" text={`Tirar o campo “${custom.find((x) => x.id === dropField)?.name ?? ""}” desta lista? Os valores ficam guardados e voltam se você adicionar o campo de novo.`} action="Remover" onClose={() => setDropField(null)} onConfirm={() => app.setSetup(list, { fields: setup.fields.filter((x) => x !== dropField) })} />
       <FormDialog open={!!rename} title="Renomear tarefa" onClose={() => setRename(null)} initial={{ name: rename?.title ?? "" }} fields={[{ key: "name", label: "Nome da tarefa", required: true }]}
         onSave={({ name }) => rename && app.patchTask(rename.id, { title: name.trim() }, "renomeou a tarefa")} />
+      <MenuDaTarefa renomear={setRename} subtarefa={addSub} />
       <Share open={share} onClose={() => setShare(false)} list={list} />
       <Automations key={list} open={auto} onClose={() => setAuto(false)} list={list} />
       <Call open={call} onClose={() => setCall(false)} list={list} />

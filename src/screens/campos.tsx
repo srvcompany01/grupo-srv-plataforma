@@ -188,7 +188,7 @@ export function FieldValue({ field, task }: { field: CustomField; task: Task }) 
       const options = field.kind === "people" ? PEOPLE : field.options;
       return (
         <>
-          <button type="button" aria-label={`${label}: ${many.join(", ") || "vazio"}`} onClick={() => setPick(true)} className={cn(cell, "flex items-center gap-1 text-left")}>{many.length ? many.map((m) => <Badge key={m}>{m}</Badge>) : <span className="text-faint">—</span>}</button>
+          <button type="button" aria-label={`${label}: ${many.join(", ") || "vazio"}`} onClick={() => setPick(true)} className={cn(cell, "flex items-center gap-1 text-left")}>{many.length ? many.map((m) => (field.coresDasOpcoes?.[m] ? <span key={m} className="inline-flex h-5 items-center whitespace-nowrap rounded-full px-2 text-xs font-medium" style={estiloPreenchido(field.coresDasOpcoes[m], field.efeitosDasOpcoes?.[m])}>{m}</span> : <Badge key={m}>{m}</Badge>)) : <span className="text-faint">—</span>}</button>
           <Dialog open={pick} onClose={() => setPick(false)} title={field.name} footer={<Button variant="primary" onClick={() => setPick(false)}>Concluir</Button>}>
             {options.map((o) => <div key={o} className="flex min-h-9 items-center"><Checkbox label={o} checked={many.includes(o)} onChange={(v) => set((v ? [...many, o] : many.filter((x) => x !== o)).join("\n"))} /></div>)}
           </Dialog>

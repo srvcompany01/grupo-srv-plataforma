@@ -36,7 +36,7 @@ export function Crumbs({ space, folder, list, current }: { space: string; folder
             <Fragment key={i}>
               {i ? <li aria-hidden><ChevronRight size={14} className="text-faint" /></li> : null}
               <li>{last && current ? current : last ? <span aria-current="page" className="flex min-h-8 items-center gap-1.5 px-1 text-base font-semibold">{p.marca ?? <Icon size={16} aria-hidden />}{p.name}</span>
-                : <button type="button" onClick={p.go} className="flex min-h-8 items-center gap-1.5 rounded-md px-1 text-muted hover:bg-hover hover:text-ink max-md:min-h-10">{p.marca ?? (p.square ? <span aria-hidden className="flex size-5 items-center justify-center rounded bg-[#d93a40] text-white"><Icon size={12} strokeWidth={2.4} /></span> : <Icon size={14} aria-hidden />)}{p.name}</button>}</li>
+                : <button type="button" onClick={p.go} className="flex min-h-8 items-center gap-1.5 rounded-md px-1 text-muted hover:bg-hover hover:text-ink max-md:min-h-10">{p.marca ?? (p.square ? <span aria-hidden className="flex size-5 items-center justify-center rounded bg-[#d93a40] text-white [&_svg]:!size-2.5"><Icon size={10} strokeWidth={2.4} /></span> : <Icon size={14} aria-hidden />)}{p.name}</button>}</li>
             </Fragment>
           );
         })}
