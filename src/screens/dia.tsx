@@ -44,7 +44,7 @@ export function MyTasks() {
               <ul className="divide-y divide-line border-t border-line">
                 {list.map((t) => (
                   <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
-                    <Checkbox hideLabel label={`Concluir ${t.title}`} checked={t.status === "publicado"} onChange={(v) => app.patchTask(t.id, { status: v ? "publicado" : "progresso" }, v ? "concluiu a tarefa" : "reabriu a tarefa")} />
+                    <Checkbox hideLabel label={`Concluir ${t.title}`} checked={t.status === "publicado"} onChange={(v) => { const st = app.statusesOf(t.list); app.patchTask(t.id, { status: v ? "publicado" : ((st.find((x) => x.id === "progresso") ?? st[0]).id as Task["status"]) }, v ? "concluiu a tarefa" : "reabriu a tarefa"); }} />
                     <button type="button" onClick={() => app.openTask(t.id)} className="min-h-8 min-w-40 flex-1 text-left font-medium hover:text-link">{t.title}</button>
                     {t.client ? <ClientTag id={t.client} /> : null}<Priority level={t.priority} /><StatusPill status={t.status} list={t.list} /><span className="w-20 text-right tabular-nums text-muted">{dm(t.due)}</span>
                   </li>

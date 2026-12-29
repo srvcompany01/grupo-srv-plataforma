@@ -2,8 +2,9 @@
 
 /** Espaço e pasta: a visão geral em cartões e as mesmas visualizações de uma lista, com tudo que está dentro. */
 import { Check, Plus, Search } from "lucide-react";
+import { TabelaDeTarefas } from "../subtarefas";
 import { useEffect, useState } from "react";
-import { Crud, Table } from "@/components/blocks";
+import { Crud } from "@/components/blocks";
 import { useApp } from "@/components/shell/app-context";
 import { Button } from "@/components/ui/button";
 import { SearchInput, Select } from "@/components/ui/field";
@@ -120,7 +121,7 @@ function TelaDoLocal({ local, pastaDoEspaco }: { local: Local; pastaDoEspaco: bo
       {atual === "geral" ? painel(chaves.painel, () => cartoesPadrao(pastaDoEspaco)) : null}
       {atual === "painel" ? painel(chaves.graficos, PAINEL_INICIAL) : null}
       {VISTAS_DE_TAREFAS.includes(atual) ? <VistaDeTarefas vista={atual} local={local} dados={dados} chave={id} /> : null}
-      {atual === "tarefas" ? <Table label={local.pasta ? "Tarefas da pasta" : "Tarefas do espaço"} columns={taskColumns(["cliente", "status", "prioridade", "vence", "responsavel"], dados.status.map((s) => s.id))} rows={dados.principais} onOpen={(t) => app.openTask(t.id)} empty={local.pasta ? "Nenhuma tarefa nesta pasta." : "Nenhuma tarefa neste espaço."} /> : null}
+      {atual === "tarefas" ? <TabelaDeTarefas key={id} chave={`local:${id}`} label={local.pasta ? "Tarefas da pasta" : "Tarefas do espaço"} columns={taskColumns(["cliente", "status", "prioridade", "vence", "responsavel"], dados.status.map((s) => s.id))} tasks={dados.principais} empty={local.pasta ? "Nenhuma tarefa nesta pasta." : "Nenhuma tarefa neste espaço."} /> : null}
       {atual === "pastas" ? (
         <div className="flex flex-col gap-3">
           {(["pastas", "listas"] as const).map((t) => <section key={t} aria-label={t === "pastas" ? "Pastas" : "Listas"} className="overflow-x-auto rounded-xl border border-line bg-surface p-3"><h3 className="mb-2 font-semibold">{t === "pastas" ? "Pastas" : "Listas"}</h3><CorpoDoCartao cartao={cartaoSolto(t)} local={local} dados={dados} mudar={() => {}} /></section>)}

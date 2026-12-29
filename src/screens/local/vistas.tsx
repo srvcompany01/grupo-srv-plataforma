@@ -1,7 +1,7 @@
 "use client";
 
 /** As visualizações de tarefas de um espaço ou pasta: as mesmas da lista, juntando tudo que está dentro. */
-import { ChevronLeft, ChevronRight, CornerDownRight, ListTree, Network, Plus, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Network, Plus } from "lucide-react";
 import { useState } from "react";
 import { Board, Calendar, Table, type Column } from "@/components/blocks";
 import { Avatar, ClientTag, Priority, Progress, StatusPill } from "@/components/ui/badge";
@@ -11,9 +11,9 @@ import { MenuItem, MenuLabel, Popover } from "@/components/ui/menu";
 import { Card, EmptyState } from "@/components/ui/states";
 import { StatusPicker, StatusRing } from "@/components/ui/status-ring";
 import { useToast } from "@/components/ui/toast";
+import { itensComSubtarefas, subtarefasSoltas } from "@/dominio/subtarefas";
 import { agrupar, atrasada, concluida, filtrar, filtroVazio, NOME_PERIODO, PERIODOS, type Filtro } from "@/dominio/painel";
 import { addDays, clientOf, CLIENTS, daysBetween, dm, PEOPLE, TODAY, type StatusId } from "@/lib/example";
-import type { SubMode } from "@/lib/lists";
 import { ME } from "@/lib/profile";
 import { load, save } from "@/lib/storage";
 import { read, update, useVersion } from "@/lib/store";
@@ -21,15 +21,15 @@ import { FieldValue } from "../campos";
 import { PilulasDaTarefa } from "../etiquetas";
 import { taskColumns } from "../lista";
 import { PRIORITIES } from "../tarefa";
+import { BotaoSubtarefas, NomeDaMae, usePrefSubtarefas } from "../subtarefas";
 import { ExtraView } from "../visualizacoes";
 import type { DadosLocal, Local, Task } from "./comum";
 
-const SUB_MODOS: [SubMode, string][] = [["recolhidas", "Subtarefas recolhidas"], ["expandidas", "Subtarefas expandidas"], ["tarefas", "Ver subtarefas como tarefas"]];
 const BAIRROS = ["Icoaraci", "Val-de-Cans", "Marambaia", "Pedreira", "Marco", "Umarizal", "Reduto", "Nazaré", "São Brás", "Campina", "Batista Campos", "Cidade Velha", "Jurunas", "Guamá"];
 /** Visualizações que mostram tarefas e por isso têm a barra de filtros. */
 export const VISTAS_DE_TAREFAS = ["lista", "tabela", "kanban", "calendario", "gantt", "galeria", "linha", "atividade", "carga", "mapamental", "equipe", "mapa"];
 
-type Preferencias = { agrupar: string; sub: SubMode };
+type Preferencias = { agrupar: string };
 
 function Cartaozinho({ t, dados }: { t: Task; dados: DadosLocal }) {
   return (
@@ -77,7 +77,7 @@ function Gantt({ tarefas, abrir }: { tarefas: Task[]; abrir: (id: string) => voi
   );
 }
 
-function MapaMental({ local, dados, tarefas }: { local: Local; dados: DadosLocal; tarefas: Task[] }) {
+function MapaMental({ local, dados, tarefas, soltas }: { local: Local; dados: DadosLocal; tarefas: Task[]; soltas: boolean }) {
   const ramo = "relative ml-4 border-l border-line-strong pl-3 before:absolute before:left-0 before:top-4 before:h-px before:w-3 before:bg-line-strong";
   const no = (t: Task, sub: boolean) => (
     <span className="my-0.5 inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-surface px-2 py-1">
@@ -96,8 +96,8 @@ function MapaMental({ local, dados, tarefas }: { local: Local; dados: DadosLocal
               {p.lists.map((l) => (
                 <li key={l} className={ramo}>
                   <details>
-                    <summary className="cursor-pointer py-1 font-medium">{l} <span className="text-xs text-faint">{tarefas.filter((t) => t.list === l && !t.parent).length}</span></summary>
-                    <ul>{tarefas.filter((t) => t.list === l && !t.parent).map((t) => <li key={t.id} className={ramo}>{no(t, false)}<ul>{dados.app.childrenOf(t.id).map((c) => <li key={c.id} className={ramo}>{no(c, true)}</li>)}</ul></li>)}</ul>
+                    <summary className="cursor-pointer py-1 font-medium">{l} <span className="text-xs text-faint">{tarefas.filter((t) => t.list === l && (soltas || !t.parent)).length}</span></summary>
+                    <ul>{tarefas.filter((t) => t.list === l && (soltas || !t.parent)).map((t) => <li key={t.id} className={ramo}>{no(t, false)}{soltas ? null : <ul>{dados.app.childrenOf(t.id).map((c) => <li key={c.id} className={ramo}>{no(c, true)}</li>)}</ul>}</li>)}</ul>
                   </details>
                 </li>
               ))}
@@ -139,17 +139,22 @@ export function VistaDeTarefas({ vista, local, dados, chave }: { vista: string; 
   const toast = useToast();
   const [f, setF] = useState<Filtro>(() => filtroVazio({ concluidas: true, subtarefas: false }));
   const [busca, setBusca] = useState("");
-  const [sel, setSel] = useState<Preferencias>(() => load<Preferencias>(`local-pref:${chave}`, { agrupar: "status", sub: "recolhidas" }));
+  const [sel, setSel] = useState<Preferencias>(() => load<Preferencias>(`local-pref:${chave}`, { agrupar: "status" }));
+  const [pref, mudarPref] = usePrefSubtarefas(`local:${chave}`);
   const [abertas, setAbertas] = useState<string[]>([]);
   const [modo, setModo] = useState<"month" | "week">("month");
   const preferir = (p: Partial<Preferencias>) => setSel((s) => { const n = { ...s, ...p }; save(`local-pref:${chave}`, n); return n; });
-  const separadas = sel.sub === "tarefas";
+  const separadas = subtarefasSoltas(pref);
   const q = busca.trim().toLocaleLowerCase("pt-BR");
   const bate = (t: Task) => !q || t.title.toLocaleLowerCase("pt-BR").includes(q) || (!separadas && app.childrenOf(t.id).some((c) => c.title.toLocaleLowerCase("pt-BR").includes(q)));
-  const tarefas = filtrar(dados.tarefas, { ...f, subtarefas: separadas }, TODAY).filter(bate);
+  const passam = filtrar(dados.tarefas, { ...f, subtarefas: true }, TODAY).filter(bate);
+  const ids = new Set(passam.map((t) => t.id));
+  const emArvore = vista === "lista" || vista === "tabela";
+  // Lista e tabela abrem as subtarefas dentro da tarefa; as outras mostram cada item conforme a exibição escolhida.
+  const tarefas = emArvore && !separadas ? passam.filter((t) => !t.parent) : itensComSubtarefas(dados.tarefas, app.childrenOf, pref, (t) => ids.has(t.id));
 
   const subsDe = (t: Task) => app.childrenOf(t.id).filter((c) => f.concluidas || !concluida(c));
-  const aberta = (t: Task) => abertas.includes(t.id) !== (sel.sub === "expandidas");
+  const aberta = (t: Task) => abertas.includes(t.id) !== (pref.modo === "expandidas");
   const alternar = (t: Task) => setAbertas((a) => (a.includes(t.id) ? a.filter((x) => x !== t.id) : [...a, t.id]));
   const temStatus = (t: Task, s: string) => app.statusesOf(t.list).some((x) => x.id === s);
   const mudarStatus = (id: string, s: string) => {
@@ -165,7 +170,7 @@ export function VistaDeTarefas({ vista, local, dados, chave }: { vista: string; 
     leading: (t: Task) => <StatusPicker status={t.status} label={`Status de ${t.title}`} list={t.list} onChange={(v) => mudarStatus(t.id, v)} />,
   };
   const base = taskColumns(["cliente", "status", "prioridade", "vence", "responsavel"], dados.status.map((s) => s.id));
-  const titulo: Column<Task> = separadas ? { ...base[0], render: (t) => <span className="block py-1">{t.title}{t.parent ? <span className="flex items-center gap-1 text-xs font-normal text-muted"><CornerDownRight size={11} aria-hidden />{app.allTasks.find((x) => x.id === t.parent)?.title}</span> : null}</span> } : base[0];
+  const titulo: Column<Task> = separadas ? { ...base[0], render: (t) => <span className="block py-1">{t.title}<NomeDaMae task={t} /></span> } : base[0];
   const colunaLista: Column<Task> = { id: "lista", name: "Lista", width: "11rem", render: (t) => <button type="button" onClick={(e) => { e.stopPropagation(); app.navigate("lista", t.list); }} className="truncate text-left text-muted hover:text-link">{t.list}</button>, sort: (t) => t.list };
   const colunas: Column<Task>[] = [titulo, colunaLista, ...base.slice(1)];
   const colunasDaTabela: Column<Task>[] = [...colunas, ...dados.campos.map((c): Column<Task> => ({ id: c.id, name: c.name, width: "11rem", render: (t) => (app.setupOf(t.list).fields.includes(c.id) ? <FieldValue field={c} task={t} /> : <span className="text-faint">—</span>), sort: (t) => dados.ctx.valor(t.id, c.id) }))];
@@ -198,9 +203,7 @@ export function VistaDeTarefas({ vista, local, dados, chave }: { vista: string; 
         {escolha("Filtrar por prazo", f.periodo ?? "", PERIODOS.map((p) => [p, NOME_PERIODO[p]]), (v) => ({ periodo: v as Filtro["periodo"] }))}
         <label className="flex min-h-8 items-center gap-1.5"><input type="checkbox" checked={f.concluidas} onChange={(e) => setF({ ...f, concluidas: e.target.checked })} className="size-4 accent-[var(--action)]" />Concluídas</label>
         <label className="flex min-h-8 items-center gap-1.5"><input type="checkbox" checked={f.responsavel === ME} onChange={(e) => setF({ ...f, responsavel: e.target.checked ? ME : "" })} className="size-4 accent-[var(--action)]" />Só minhas</label>
-        <Popover label="Exibição das subtarefas" role="menu" trigger={(p) => <IconButton {...p} icon={ListTree} label="Exibição das subtarefas" active={sel.sub !== "recolhidas"} />}>
-          {(close) => <>{SUB_MODOS.map(([m, n]) => <MenuItem key={m} checked={sel.sub === m} onSelect={() => { close(); setAbertas([]); preferir({ sub: m }); }}>{n}</MenuItem>)}</>}
-        </Popover>
+        <BotaoSubtarefas pref={pref} mudar={(m) => { setAbertas([]); mudarPref(m); }} />
         <span className="ml-auto flex items-center gap-2 max-sm:w-full">
           {vista === "calendario" ? <span className="w-28"><Select aria-label="Período do calendário" value={modo} onChange={(e) => setModo(e.target.value as "month" | "week")}><option value="month">Mês</option><option value="week">Semana</option></Select></span> : null}
           <SearchInput aria-label="Buscar tarefa" placeholder="Buscar tarefa" className="w-44 max-sm:flex-1" value={busca} onChange={(e) => setBusca(e.target.value)} />
@@ -252,7 +255,7 @@ export function VistaDeTarefas({ vista, local, dados, chave }: { vista: string; 
         })}</div>
       ) : null}
       {vista === "atividade" ? <Card title="Atividade">{atividadeDe(tarefas, dados)}</Card> : null}
-      {vista === "mapamental" ? <MapaMental local={local} dados={dados} tarefas={tarefas} /> : null}
+      {vista === "mapamental" ? <MapaMental local={local} dados={dados} tarefas={tarefas} soltas={separadas} /> : null}
       {vista === "mapa" ? <Mapa dados={dados} tarefas={tarefas} /> : null}
     </div>
   );

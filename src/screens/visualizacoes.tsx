@@ -259,14 +259,18 @@ function Timeline({ tasks }: { tasks: Task[] }) {
 
 const BRANCH = "relative py-1 pl-5 before:absolute before:left-0 before:top-0 before:h-full before:w-px before:bg-line-strong first:before:top-1/2 first:before:h-1/2 last:before:h-1/2 only:before:hidden after:absolute after:left-0 after:top-1/2 after:h-px after:w-5 after:bg-line-strong";
 
-function MindMap({ list, tasks }: { list: string; tasks: Task[] }) {
+export interface SubtarefasDaTela { soltas: boolean; aberta: (t: Task) => boolean; alternar: (t: Task) => void }
+
+function MindMap({ list, tasks, subtarefas }: { list: string; tasks: Task[]; subtarefas?: SubtarefasDaTela }) {
   const app = useApp();
   const [shut, setShut] = useState<string[]>([]);
+  const abrir = (t: Task) => (subtarefas ? subtarefas.aberta(t) : !shut.includes(t.id));
+  const alternar = (t: Task) => (subtarefas ? subtarefas.alternar(t) : setShut((s) => (s.includes(t.id) ? s.filter((x) => x !== t.id) : [...s, t.id])));
   const node = (t: Task, sub?: boolean) => (
     <span className={cn("flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface py-1 pl-1.5 pr-1", sub && "border-dashed")}>
       <StatusRing status={t.status} list={list} size={14} />
       <button type="button" onClick={() => app.openTask(t.id)} className="max-w-64 truncate text-left hover:text-link">{t.title}</button>
-      {!sub ? <IconButton icon={Plus} size={13} label={`Novo ramo em ${t.title}`} className="size-6" onClick={() => { app.addTask({ title: "Nova subtarefa", parent: t.id, list, client: t.client }); setShut((s) => s.filter((x) => x !== t.id)); }} /> : null}
+      {!sub && !t.parent ? <IconButton icon={Plus} size={13} label={`Novo ramo em ${t.title}`} className="size-6" onClick={() => { app.addTask({ title: "Nova subtarefa", parent: t.id, list, client: t.client }); if (!abrir(t)) alternar(t); }} /> : null}
     </span>
   );
   return (
@@ -276,12 +280,12 @@ function MindMap({ list, tasks }: { list: string; tasks: Task[] }) {
         <span aria-hidden className="h-px w-5 bg-line-strong" />
         <ul>
           {tasks.map((t) => {
-            const subs = app.childrenOf(t.id), open = !shut.includes(t.id);
+            const subs = subtarefas?.soltas ? [] : app.childrenOf(t.id), open = abrir(t);
             return (
               <li key={t.id} className={BRANCH}>
                 <div className="flex items-center">
                   {node(t)}
-                  {subs.length ? <button type="button" aria-expanded={open} aria-label={`${open ? "Recolher" : "Abrir"} ramos de ${t.title}`} onClick={() => setShut((s) => (open ? [...s, t.id] : s.filter((x) => x !== t.id)))} className="mx-1 flex size-6 items-center justify-center rounded-full border border-line-strong text-xs font-semibold text-muted hover:bg-hover">{open ? "−" : subs.length}</button> : null}
+                  {subs.length ? <button type="button" aria-expanded={open} aria-label={`${open ? "Recolher" : "Abrir"} ramos de ${t.title}`} onClick={() => alternar(t)} className="mx-1 flex size-6 items-center justify-center rounded-full border border-line-strong text-xs font-semibold text-muted hover:bg-hover">{open ? "−" : subs.length}</button> : null}
                   {subs.length && open ? <ul>{subs.map((c) => <li key={c.id} className={BRANCH}>{node(c, true)}</li>)}</ul> : null}
                 </div>
               </li>
@@ -601,7 +605,8 @@ function ListFiles({ list, tasks }: { list: string; tasks: Task[] }) {
   const app = useApp();
   const [own, setOwn] = useStored<FileRef[]>(`arquivos:${list}`, real() ? [] : [{ name: "Briefing do mês.pdf", size: "240 KB" }]);
   const [open, setOpen] = useState<FileRef | null>(null);
-  const all = [...tasks, ...tasks.flatMap((t) => app.childrenOf(t.id))];
+  // Com as subtarefas já na lista, cada tarefa entra uma vez só.
+  const all = [...new Map([...tasks, ...tasks.flatMap((t) => app.childrenOf(t.id))].map((t) => [t.id, t])).values()];
   const rows = [
     ...own.map((f, i) => ({ f, from: "Lista", task: "", remove: () => setOwn((l) => l.filter((_, j) => j !== i)) })),
     ...all.flatMap((t) => t.attachments.map((f, i) => ({ f: f as FileRef, from: t.title, task: t.id, remove: () => app.patchTask(t.id, { attachments: t.attachments.filter((_, j) => j !== i) }, `removeu o arquivo ${f.name}`) }))),
@@ -629,9 +634,9 @@ function ListFiles({ list, tasks }: { list: string; tasks: Task[] }) {
 }
 
 /** Visualizações novas. As que já existiam continuam na tela da lista. */
-export function ExtraView({ id, list, tasks }: { id: string; list: string; tasks: Task[] }) {
+export function ExtraView({ id, list, tasks, subtarefas }: { id: string; list: string; tasks: Task[]; subtarefas?: SubtarefasDaTela }) {
   if (id === "linha") return <Timeline tasks={tasks} />;
-  if (id === "mapamental") return <MindMap list={list} tasks={tasks} />;
+  if (id === "mapamental") return <MindMap list={list} tasks={tasks} subtarefas={subtarefas} />;
   if (id === "equipe") return <TeamBoard list={list} tasks={tasks} />;
   if (id === "mapa") return <TaskMap key={list} list={list} tasks={tasks} />;
   if (id === "whiteboard") return <BoardEditor key={list} embedded={{ id: `lista:${list}`, name: `Quadro de ${list}` }} />;

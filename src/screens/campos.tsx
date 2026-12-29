@@ -4,7 +4,7 @@ import { ME } from "@/lib/profile";
 import { real } from "@/lib/dados-reais";
 import {
   ArrowLeft, ArrowLeftRight, ArrowUpRight, Calendar, ChartColumn, DollarSign, Globe, Hash, Layers, Mail, MapPin, Paperclip, PenLine, Phone, RectangleHorizontal, Settings,
-  SquareChevronDown, SquareCheck, SquareFunction, Star, Tag, TextCursorInput, ThumbsUp, Type, User, BatteryMedium, BatteryCharging, type LucideIcon,
+  SquareChevronDown, SquareCheck, SquareFunction, Star, Tag, TextCursorInput, ThumbsUp, Trash2, Type, User, BatteryMedium, BatteryCharging, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
@@ -18,6 +18,7 @@ import { Checkbox, Field, Input, SearchInput, Select, Textarea } from "@/compone
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { useApp } from "@/components/shell/app-context";
+import { ExcluirCampo } from "./excluir-campo";
 
 type TypeDef = { name: string; icon: LucideIcon; color: TileColor; note?: string; isNew?: boolean };
 
@@ -59,8 +60,8 @@ const COMPUTED: Partial<Record<FieldKind, string>> = {
 export const FieldIcon = ({ kind, size = 22 }: { kind: FieldKind; size?: number }) => <IconTile icon={FIELD_TYPES[kind].icon} color={FIELD_TYPES[kind].color} size={size} />;
 
 /** Painel lateral “Campos”: criar um campo novo ou adicionar um que já existe. */
-export function FieldsPanel({ open, onClose, list, columns, visible, onColumns }:
-  { open: boolean; onClose: () => void; list: string; columns: readonly (readonly [string, string])[]; visible: string[]; onColumns: (v: string[]) => void }) {
+export function FieldsPanel({ open, onClose, list, columns, visible, onColumns, excluidas = [], onRestaurar }:
+  { open: boolean; onClose: () => void; list: string; columns: readonly (readonly [string, string])[]; visible: string[]; onColumns: (v: string[]) => void; excluidas?: [string, string][]; onRestaurar?: (id: string) => void }) {
   const app = useApp();
   const toast = useToast();
   const [tab, setTab] = useState("novo");
@@ -68,6 +69,7 @@ export function FieldsPanel({ open, onClose, list, columns, visible, onColumns }
   const [kind, setKind] = useState<FieldKind | null>(null);
   const [name, setName] = useState("");
   const [options, setOptions] = useState("");
+  const [apagar, setApagar] = useState<CustomField | null>(null);
   useEffect(() => { if (open) { setTab("novo"); setQ(""); setKind(null); } }, [open]);
   const mine = app.setupOf(list).fields;
   const match = (n: string) => n.toLocaleLowerCase("pt-BR").includes(q.trim().toLocaleLowerCase("pt-BR"));
@@ -101,6 +103,8 @@ export function FieldsPanel({ open, onClose, list, columns, visible, onColumns }
   const cols = columns.filter(([, n]) => match(n));
 
   return (
+    <>
+    <ExcluirCampo campo={apagar} fechar={() => setApagar(null)} />
     <Dialog open={open} onClose={onClose} title="Campos" variant="right" actions={<IconButton icon={Settings} label="Gerenciar campos personalizados" onClick={() => { onClose(); app.navigate("campos-personalizados"); }} />}>
       {kind ? (
         <form onSubmit={(e) => { e.preventDefault(); create(); }} className="flex flex-col gap-3">
@@ -118,18 +122,20 @@ export function FieldsPanel({ open, onClose, list, columns, visible, onColumns }
             <div className="flex flex-col gap-3">
               <section aria-label="Campos personalizados">
                 <h3 className="pb-1 text-xs font-medium text-faint">Campos personalizados</h3>
-                {existing.map((f) => <div key={f.id} className="flex min-h-9 items-center gap-2"><Checkbox label={f.name} checked={mine.includes(f.id)} onChange={(v) => app.setSetup(list, { fields: v ? [...mine, f.id] : mine.filter((x) => x !== f.id) })} /><span className="ml-auto"><FieldIcon kind={f.kind} /></span></div>)}
+                {existing.map((f) => <div key={f.id} className="flex min-h-9 items-center gap-2"><Checkbox label={f.name} checked={mine.includes(f.id)} onChange={(v) => app.setSetup(list, { fields: v ? [...mine, f.id] : mine.filter((x) => x !== f.id) })} /><span className="ml-auto"><FieldIcon kind={f.kind} /></span><IconButton icon={Trash2} label={`Excluir campo ${f.name} de vez`} size={14} onClick={() => setApagar(f)} /></div>)}
                 {existing.length ? null : <p className="text-muted">Nenhum campo com esse nome.</p>}
               </section>
               {columns.length ? <section aria-label="Colunas da tarefa" className="border-t border-line pt-2">
                 <h3 className="pb-1 text-xs font-medium text-faint">Colunas da tarefa</h3>
                 {cols.map(([id, n]) => <div key={id} className="flex min-h-9 items-center"><Checkbox label={n} checked={visible.includes(id)} onChange={(v) => onColumns(v ? [...visible, id] : visible.filter((x) => x !== id))} /></div>)}
+                {excluidas.map(([id, n]) => <div key={id} className="flex min-h-9 items-center justify-between gap-2"><span className="text-muted">{n} (excluído)</span><Button size="sm" variant="ghost" onClick={() => onRestaurar?.(id)}>Restaurar</Button></div>)}
               </section> : null}
             </div>
           )}
         </div>
       )}
     </Dialog>
+    </>
   );
 }
 

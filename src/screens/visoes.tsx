@@ -12,6 +12,7 @@ import { SPACE_ICON } from "@/components/shell/ModulePanel";
 import { Grid, Table } from "@/components/blocks";
 import { HBars } from "@/components/blocks/chart";
 import { taskColumns } from "./lista";
+import { TabelaDeTarefas } from "./subtarefas";
 
 export function findList(spaces: Space[], list: string) {
   for (const s of spaces) for (const f of s.folders) if (f.lists.includes(list)) return { space: s.name, folder: f.name };
@@ -114,7 +115,7 @@ export function FolderScreen() {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2"><Crumbs space={space.name} folder={folder.name} /><Button icon={Plus} className="ml-auto" onClick={() => app.newList(space.name, folder.name)}>Nova lista</Button></div>
       <Tabs label="Seções da pasta" value={tab} onChange={setTab} items={[{ id: "geral", name: "Visão geral" }, { id: "tarefas", name: "Tarefas", count: tasks.length }]} />
-      {tab === "geral" ? <Overview space={space.name} folders={[folder]} lists={lists} tasks={tasks} /> : <Table label="Tarefas da pasta" columns={taskColumns(["cliente", "status", "prioridade", "vence", "responsavel"])} rows={tasks} onOpen={(t) => app.openTask(t.id)} empty="Nenhuma tarefa nesta pasta." />}
+      {tab === "geral" ? <Overview space={space.name} folders={[folder]} lists={lists} tasks={tasks} /> : <TabelaDeTarefas key={`${space.name}|${folder.name}`} chave={`pasta:${space.name}|${folder.name}`} label="Tarefas da pasta" columns={taskColumns(["cliente", "status", "prioridade", "vence", "responsavel"])} tasks={tasks} empty="Nenhuma tarefa nesta pasta." />}
     </div>
   );
 }

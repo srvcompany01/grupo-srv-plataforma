@@ -5,7 +5,7 @@ import { dataDeHoje } from '@/dominio/filtros'
 import { exigirEquipe } from '@/infra/supabase/sessao'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
 import { tentar, type Resultado } from '@/servicos/acao'
-import { arquivarCampo, atualizarCampo } from '@/servicos/campos-personalizados'
+import { arquivarCampo, atualizarCampo, excluirCampo } from '@/servicos/campos-personalizados'
 import type { StatusCliente } from '@/servicos/clientes-plataforma'
 import { criarPasta } from '@/servicos/estrutura'
 import * as interfaceNova from '@/servicos/interface'
@@ -107,6 +107,13 @@ export async function arquivarCampoInterface(id: string): Promise<Resultado> {
   await exigirEquipe()
   const sb = await criarClienteServidor()
   return tentar(() => arquivarCampo(sb, id))
+}
+
+export async function excluirCampoInterface(id: string): Promise<Resultado> {
+  const eu = await exigirEquipe()
+  if (eu.papel !== 'admin') return { erro: 'Só o administrador pode excluir um campo de vez.' }
+  const sb = await criarClienteServidor()
+  return tentar(() => excluirCampo(sb, id))
 }
 
 export async function favoritarListaInterface(listaId: string, favorita: boolean): Promise<Resultado> {

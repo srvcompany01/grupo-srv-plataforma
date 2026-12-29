@@ -7,7 +7,7 @@ import { adicionarCampoExistente, criarCampoPersonalizado, removerCampoDaLista, 
 import { marcarTrabalhadoHojeAcao } from "@/acoes/clientes";
 import { salvarCamposClienteAcao } from "@/acoes/clientes/galeria";
 import {
-  arquivarCampoInterface, atualizarCampoInterface, criarClienteInterface, criarListaInterface, criarPastaInterface, criarTarefaInterface,
+  arquivarCampoInterface, atualizarCampoInterface, excluirCampoInterface, criarClienteInterface, criarListaInterface, criarPastaInterface, criarTarefaInterface,
   criarVisaoInterface, detalhesTarefa, excluirVisaoInterface, favoritarListaInterface, mudarVisaoInterface, salvarCadastroInterface,
 } from "@/acoes/interface";
 import { criarEspacoNavegacao, excluirItemNavegacao, renomearItemNavegacao } from "@/acoes/navegacao";
@@ -641,6 +641,24 @@ export function gravarCampo(antes: CustomField | undefined, patch: Partial<Custo
 export function arquivarCampo(id: string): void {
   const ref = campos.get(id);
   if (ligado && ref) void gravar("Exclusão do campo", async () => (ref.id ? arquivarCampoInterface(ref.id) : undefined));
+}
+
+/** Exclui o campo no banco (os valores vão junto). Devolve false, com aviso, se não deu. */
+export async function excluirCampoDeVez(id: string): Promise<boolean> {
+  if (!ligado) return true;
+  // O que ainda está na fila (inclusive a criação do próprio campo) grava antes.
+  await aposGravar();
+  const ref = campos.get(id);
+  if (ref?.id) {
+    try {
+      const r = await excluirCampoInterface(ref.id);
+      if (r?.erro) { avisar(`Excluir campo: ${r.erro}`); return false; }
+    } catch { avisar("Excluir campo: não foi excluído. Confira a internet e recarregue a página."); return false; }
+  }
+  campos.delete(id);
+  preencher(EXAMPLE_FIELDS, EXAMPLE_FIELDS.filter((f) => f.id !== id));
+  Object.values(setups).forEach((s) => { s.fields = s.fields.filter((f) => f !== id); });
+  return true;
 }
 
 /* ---------- Configuração da lista ---------- */

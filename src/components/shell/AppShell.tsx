@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, Suspense } from "react";
 import { ClienteNoEndereco } from "./ClienteNoEndereco";
 import { CLIENTS, PEOPLE, SPACES, SUBTASKS, TASKS, TODAY, type Space, type Task } from "@/lib/example";
 import { ME } from "@/lib/profile";
-import { arquivarCampo, arquivarTarefas, avisar, campoNovo, detalhar, espalharCliente, gravarCampo, gravarEspacos, gravarNomeLista, gravarSetup, gravarTarefa, gravarTarefaNova, gravarValor, idDaLista, ouvirAvisos, papelReal, paramDaTela, real, semLigacao, semStatusAlheio, setupInicial, valoresIniciais } from "@/lib/dados-reais";
+import { arquivarCampo, excluirCampoDeVez, arquivarTarefas, avisar, campoNovo, detalhar, espalharCliente, gravarCampo, gravarEspacos, gravarNomeLista, gravarSetup, gravarTarefa, gravarTarefaNova, gravarValor, idDaLista, ouvirAvisos, papelReal, paramDaTela, real, semLigacao, semStatusAlheio, setupInicial, valoresIniciais } from "@/lib/dados-reais";
 import { ouvirPosts } from "@/lib/dados-posts";
 import { seedTemplates } from "@/lib/templates";
 import { DEFAULT_STATUSES, EXAMPLE_FIELDS, initialSetup, newSetup, type CustomField, type ListSetup, type StatusDef } from "@/lib/lists";
@@ -263,6 +263,13 @@ export function AppShell({ path, go, pagina }: { path: string; go: (path: string
     fields, addField: (f) => { const field = { ...f, id: `c${nextField.current++}` }; campoNovo(field); setFields((all) => [...all, field]); return field; },
     updateField: (id, patch) => { gravarCampo(fields.find((f) => f.id === id), patch); setFields((all) => all.map((f) => (f.id === id ? { ...f, ...patch } : f))); },
     removeField: (id) => { arquivarCampo(id); setFields((all) => all.filter((f) => f.id !== id)); setSetups((all) => Object.fromEntries(Object.entries(all).map(([k, s]) => [k, { ...s, fields: s.fields.filter((x) => x !== id) }]))); },
+    deleteField: async (id) => {
+      if (!(await excluirCampoDeVez(id))) return false;
+      setFields((all) => all.filter((f) => f.id !== id));
+      setSetups((all) => Object.fromEntries(Object.entries(all).map(([k, s]) => [k, { ...s, fields: s.fields.filter((x) => x !== id) }])));
+      setValues((all) => Object.fromEntries(Object.entries(all).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).filter(([campo]) => campo !== id))])));
+      return true;
+    },
     renameList: (from, to) => {
       gravarNomeLista(from, to);
       setSpaces((all) => all.map((s) => ({ ...s, folders: s.folders.map((f) => ({ ...f, lists: f.lists.map((l) => (l === from ? to : l)) })) })));
