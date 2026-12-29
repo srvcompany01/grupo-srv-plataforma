@@ -1,12 +1,13 @@
 'use client'
 
 import { Archive, ClipboardList, Copy, CopyPlus, ExternalLink, Pencil, Plus, Search } from 'lucide-react'
-import { useState, useTransition } from 'react'
+import { useState, useTransition, type CSSProperties } from 'react'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { Button } from '@/componentes/ui/button'
 import { Input } from '@/componentes/ui/input'
 import { Interruptor } from '@/componentes/ui/interruptor'
+import { configuracaoFormulario } from '@/dominio/formularios'
 import type { DadosFormularios, Formulario } from '@/servicos/formularios'
 import { alternarFormularioAcao, arquivarFormularioAcao, duplicarFormularioAcao } from '@/acoes/config/formularios'
 import s from './formularios.module.css'
@@ -69,9 +70,9 @@ export function GerenciarFormularios({ formularios, listas, clientes, equipe }: 
         <ul className={s.lista}>
           {visiveis.map((f) => (
             <li key={f.id} className={s.cartao}>
-              <span className={s.icone}><ClipboardList aria-hidden /></span>
+              <button type="button" className={s.capa} disabled={pendente} onClick={() => setEditando(f)} aria-label={`Editar ${f.nome}`} style={{ '--cor-form': configuracaoFormulario(f.configuracao).corBotao } as CSSProperties}><h3>{f.nome}</h3><Pencil aria-hidden /></button>
               <div className={s.resumo}>
-                <div className={s.titulo}><h3>{f.nome}</h3><span className={s.selo} data-ativo={f.ativo}>{!f.publicadoEm ? 'Rascunho' : f.ativo ? 'Publicado' : 'Inativo'}</span>{f.temRascunho && f.publicadoEm && <span className={s.selo}>Alterações não publicadas</span>}</div>
+                <div className={s.titulo}><span className={s.selo} data-ativo={f.ativo}>{!f.publicadoEm ? 'Rascunho' : f.ativo ? 'Publicado' : 'Inativo'}</span>{f.temRascunho && f.publicadoEm && <span className={s.selo}>Alterações não publicadas</span>}</div>
                 {f.descricao && <p className={s.descricao}>{f.descricao}</p>}
                 <p className={s.metadados}>{caminhos.get(f.listaId) ?? 'Lista indisponível'} · {f.campos.length} {f.campos.length === 1 ? 'campo' : 'campos'} · {f.totalRespostas} respostas</p>
                 <p className={s.metadados}>Responsável: {pessoas.get(f.responsavelId) ?? 'Pessoa indisponível'}{f.landing ? ` · Landing: /${f.landing}` : ''}</p>
