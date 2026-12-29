@@ -27,6 +27,7 @@ import { DocumentosDaLista } from "@/components/blocks/documentos-da-lista";
 import { abrirCanalDaLista } from "@/lib/dados-gerais";
 import { idDaLista, real } from "@/lib/dados-reais";
 import { PRIORITIES } from "./tarefa";
+import { estiloPreenchido } from "@/dominio/aparencia";
 import { StatusPicker, StatusRing } from "@/components/ui/status-ring";
 import type { SubMode } from "@/lib/lists";
 import { FieldIcon, FieldsPanel, FieldValue } from "./campos";
@@ -191,7 +192,7 @@ function parseCsv(text: string) {
   return lines.slice(1).map((l) => { const c = cells(l); return { title: c[at] ?? "", due: /^\d{4}-\d\d-\d\d$/.test(c[due] ?? "") ? c[due] : "", client: CLIENTS.find((x) => x.name.toLowerCase() === (c[cli] ?? "").toLowerCase())?.id ?? "" }; }).filter((r) => r.title);
 }
 
-function ImportCsv({ open, onClose, list }: { open: boolean; onClose: () => void; list: string }) {
+export function ImportCsv({ open, onClose, list }: { open: boolean; onClose: () => void; list: string }) {
   const app = useApp();
   const toast = useToast();
   const [text, setText] = useState("");
@@ -338,7 +339,7 @@ export function ListaScreen() {
   const groupKey = (t: Task): string => (f.group === "status" ? t.status : f.group === "prioridade" ? t.priority : f.group === "responsavel" ? t.owners[0] ?? "" : f.group === "cliente" ? t.client
     : f.group === "vence" ? dueBucket(t.due) : f.group === "formato" ? t.format : f.group === "departamento" ? t.department : byField ? valueOf(t, byField.id).split("\n")[0] : "");
   const plain = (keys: string[], empty: string): [string, React.ReactNode][] => [...new Set([...keys.filter(Boolean), ""])].map((k) => [k, k || empty]);
-  const groups: [string, React.ReactNode][] = f.group === "status" ? statuses.map((s) => [s.id, <span key={s.id} className="inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs font-bold uppercase text-white" style={{ background: `var(--tile-${s.color})` }}><StatusRing status={s.id} size={14} inverse list={list} />{s.name}</span>]) : f.group === "prioridade" ? PRIORITIES.map(([p]) => [p, <Priority key={p} level={p} />])
+  const groups: [string, React.ReactNode][] = f.group === "status" ? statuses.map((s) => [s.id, <span key={s.id} className="inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs font-bold uppercase text-white" style={s.cor ? estiloPreenchido(s.cor, s.aparencia) : { background: `var(--tile-${s.color})` }}><StatusRing status={s.id} size={14} inverse list={list} />{s.name}</span>]) : f.group === "prioridade" ? PRIORITIES.map(([p]) => [p, <Priority key={p} level={p} />])
     : f.group === "responsavel" ? plain(PEOPLE, "Sem responsável") : f.group === "cliente" ? [...CLIENTS.map((c): [string, React.ReactNode] => [c.id, <ClientTag key={c.id} id={c.id} />]), ["", "Sem cliente"]]
       : f.group === "vence" ? [["atrasadas", "Atrasadas"], ["hoje", "Hoje"], ["semana", "Próximos 7 dias"], ["depois", "Depois"], ["sem", "Sem vencimento"]]
         : f.group ? plain([...(byField?.options ?? []), ...all.map(groupKey)], "Sem valor") : [["", "Todas"]];
@@ -351,7 +352,7 @@ export function ListaScreen() {
   const available: Column<Task>[] = [
     ...builtIn.filter((c) => c.id !== "titulo"),
     ...custom.filter((x) => !colunas.ocultas.includes(x.id)).map((field) => ({
-      id: field.id, label: field.name, name: <span className="inline-flex items-center gap-1.5"><FieldIcon kind={field.kind} size={18} />{field.name}</span>, width: "11rem",
+      id: field.id, label: field.name, name: <span className="inline-flex items-center gap-1.5"><FieldIcon kind={field.kind} field={field} size={18} />{field.name}</span>, width: "11rem",
       render: (t: Task) => <FieldValue field={field} task={t} />, sort: (t: Task) => (NUMBERS.includes(field.kind) ? Number(valueOf(t, field.id) || 0) : valueOf(t, field.id)),
     })),
   ];

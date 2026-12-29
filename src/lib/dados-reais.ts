@@ -6,6 +6,7 @@
 import { adicionarCampoExistente, criarCampoPersonalizado, removerCampoDaLista, salvarValorCampo } from "@/acoes/campos";
 import { marcarTrabalhadoHojeAcao } from "@/acoes/clientes";
 import { salvarCamposClienteAcao } from "@/acoes/clientes/galeria";
+import { definirAparenciaAcao } from "@/acoes/aparencia";
 import {
   arquivarCampoInterface, atualizarCampoInterface, criarClienteInterface, criarListaInterface, criarPastaInterface, criarTarefaInterface,
   criarVisaoInterface, detalhesTarefa, excluirVisaoInterface, favoritarListaInterface, mudarVisaoInterface, salvarCadastroInterface,
@@ -15,6 +16,9 @@ import { definirTagClienteDaTarefa } from "@/acoes/tags-clientes";
 import { definirEtiquetasPorNomeAcao, mudarEtiquetaAcao } from "@/acoes/tarefa-interface";
 import { atualizarTagCliente } from "@/acoes/tags-clientes";
 import { corDaEtiquetaNova } from "@/dominio/etiquetas";
+import { lerAparencia, lerAparencias, type Aparencia } from "@/dominio/aparencia";
+import { normalizarHex } from "@/dominio/campos-gestao";
+import { aparenciaDe, aplicarAparencias, guardarAparencia } from "./aparencia";
 import { arquivarTarefasAcao, atualizarTarefaAcao, comentarAcao, definirRecorrenciaAcao, definirResponsaveisAcao, lancarTempoAcao, prepararEnvioAnexoAcao } from "@/acoes/tarefas";
 import { MAX_ANEXOS } from "@/dominio/anexos";
 import { descricaoParaTexto } from "@/dominio/descricao";
@@ -31,7 +35,7 @@ import type { Extras } from "@/servicos/interface-extras";
 import { definirEu } from "./profile";
 import { touch, update } from "./store";
 
-type Ref = { id?: string };
+type Ref = { id?: string; cor?: string; icone?: string };
 type RefLista = Ref & { nome: string; espaco?: Ref; paraBanco: Map<string, string> };
 type Repeticao = { nome: string; detalhe?: Task["repeat"]; prazo: string };
 type Adicionais = Pick<Task, "checklist" | "links" | "kind" | "format" | "channel" | "department">;
@@ -61,7 +65,7 @@ function gravarAdicionais(id: string, titulo: string, ref: RefTarefa): void {
 let papel: Carga["eu"]["papel"] = "membro";
 let campoSegmento: string | null = null;
 const espacos = new Map<string, Ref>(), pastas = new Map<string, Ref>();
-let etiquetas: { espacoId: string; nome: string; cor: string }[] = [];
+let etiquetas: { id?: string; espacoId: string; nome: string; cor: string }[] = [];
 const paiDoEspaco = new Map<string, string>();
 export const listas = new Map<string, RefLista>();
 /** Identificador da lista no banco, pelo nome que a interface usa. */
@@ -83,6 +87,7 @@ export function statusNoBanco(nome: string, daTela: StatusDef[]): { id: string; 
 export function paramDaTela(tela: string, param: string): string {
   if (!ligado || !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(param)) return param;
   if (tela === "tarefa") return tarefaDoBanco(param) ?? param;
+  if (tela === "pasta") { const achada = [...pastas].find(([, r]) => r.id === param)?.[0]; return achada ? achada.replace(SEP, "|") : param; }
   const mapa = tela === "lista" ? listas : tela === "espaco" ? espacos : null;
   return (mapa && [...mapa].find(([, r]) => r.id === param)?.[0]) ?? param;
 }
@@ -183,7 +188,7 @@ function traduzirStatus(lista: StatusLista[]): { defs: StatusDef[]; paraBanco: M
     while (paraBanco.has(id)) id += "-2";
     paraBanco.set(id, s.id);
     daInterface.set(s.id, id);
-    return { id, name: s.nome, color: corMaisProxima(s.cor) };
+    return { id, name: s.nome, color: corMaisProxima(s.cor), cor: normalizarHex(s.cor) ?? undefined, aparencia: aparenciaDe(`status:${s.id}`) };
   });
   return { defs, paraBanco, daInterface };
 }
@@ -242,6 +247,8 @@ export function aplicar(c: Carga & { extras?: Extras }): void {
   etiquetas = [...(c.etiquetas ?? [])];
   paiDoEspaco.clear();
   c.espacos.forEach((e) => { if (e.id && e.paiId) paiDoEspaco.set(e.id, e.paiId); });
+  // Antes dos status, que já saem com o efeito deles.
+  aplicarAparencias(lerAparencias(c.extras?.linhas.find((l) => l.escopo === "equipe" && l.chave === "aparencia")?.valor));
 
   const nomesUsados = new Set<string>(), nomeDe = new Map<string, string>();
   for (const p of c.pessoas) { const n = semRepetir(nomesUsados, p.nome); nomeDe.set(p.id, n); pessoas.set(n, p.id); }
@@ -256,13 +263,13 @@ export function aplicar(c: Carga & { extras?: Extras }): void {
 
   const nomesEspacos = new Set<string>(), nomesListas = new Set<string>(), listaPorId = new Map<string, RefLista>(), tradutor = new Map<string, ReturnType<typeof traduzirStatus>>();
   preencher(SPACES, c.espacos.map((e): Space => {
-    const nome = semRepetir(nomesEspacos, e.nome), espaco: Ref = { id: e.id ?? undefined }, nomesPastas = new Set<string>();
+    const nome = semRepetir(nomesEspacos, e.nome), espaco: Ref = { id: e.id ?? undefined, cor: e.cor, icone: e.icone }, nomesPastas = new Set<string>();
     espacos.set(nome, espaco);
     return { name: nome, icon: ICONE_ESPACO[e.icone] ?? "projetos", folders: e.pastas.map((p) => {
       const pasta = semRepetir(nomesPastas, p.nome);
-      pastas.set(nome + SEP + pasta, { id: p.id ?? undefined });
+      pastas.set(nome + SEP + pasta, { id: p.id ?? undefined, cor: p.cor, icone: p.icone });
       return { name: pasta, lists: p.listas.map((l) => {
-        const n = semRepetir(nomesListas, l.nome), t = traduzirStatus(c.status[l.id] ?? []), ref: RefLista = { id: l.id, nome: n, espaco, paraBanco: t.paraBanco };
+        const n = semRepetir(nomesListas, l.nome), t = traduzirStatus(c.status[l.id] ?? []), ref: RefLista = { id: l.id, nome: n, espaco, paraBanco: t.paraBanco, cor: l.cor, icone: l.icone };
         listas.set(n, ref); listaPorId.set(l.id, ref); tradutor.set(l.id, t);
         return n;
       }) };
@@ -276,7 +283,7 @@ export function aplicar(c: Carga & { extras?: Extras }): void {
   if (padrao) preencher(DEFAULT_STATUSES, padrao);
   const chavePadrao = JSON.stringify(DEFAULT_STATUSES);
 
-  preencher(EXAMPLE_FIELDS, c.campos.map((f): CustomField => ({ id: f.id, name: f.nome, kind: TIPO[f.tipo] ?? (f.tipo as FieldKind), options: f.opcoes })));
+  preencher(EXAMPLE_FIELDS, c.campos.map((f): CustomField => ({ id: f.id, name: f.nome, kind: TIPO[f.tipo] ?? (f.tipo as FieldKind), options: f.opcoes, cor: f.cor, icone: f.icone, coresDasOpcoes: f.coresDasOpcoes, efeitosDasOpcoes: f.efeitosDasOpcoes })));
   c.campos.forEach((f) => campos.set(f.id, { id: f.id, ligado: true }));
   setups = {};
   const existe = new Set(c.campos.map((f) => f.id));
@@ -560,26 +567,81 @@ function daLista(lista: string) {
 export const aceitaEtiqueta = (lista: string) => !ligado || !!listas.get(lista)?.espaco?.id;
 export const etiquetasDaLista = (lista: string) => daLista(lista).map((e) => e.nome);
 export const corDaEtiqueta = (lista: string, nome: string) => daLista(lista).find((e) => mesmo(e.nome, nome))?.cor ?? corDaEtiquetaNova(nome);
+const chaveEtiqueta = (espacoId: string, nome: string) => `etiqueta:${espacoId}:${nome.toLocaleLowerCase("pt-BR")}`;
+/** Onde o efeito desta etiqueta está guardado. */
+export const chaveDaEtiqueta = (lista: string, nome: string) => chaveEtiqueta(daLista(lista).find((e) => mesmo(e.nome, nome))?.espacoId || listas.get(lista)?.espaco?.id || "", nome);
 /** Deixa a etiqueta nova visível na tela enquanto a gravação da tarefa a cria no banco. */
 export function registrarEtiqueta(lista: string, nome: string): void {
   if (daLista(lista).some((e) => mesmo(e.nome, nome))) return;
   etiquetas.push({ espacoId: listas.get(lista)?.espaco?.id ?? "", nome, cor: corDaEtiquetaNova(nome) });
   touch();
 }
-export function mudarEtiqueta(lista: string, atual: string, nome: string, cor: string): void {
+/** Muda o nome e a cor na tela e devolve o que falta gravar. O efeito acompanha o nome novo. */
+function trocarEtiqueta(espaco: string, achada: { nome: string; cor: string } | undefined, atual: string, nome: string, cor: string, efeito?: Aparencia | null): void {
+  if (achada) Object.assign(achada, { nome, cor }); else etiquetas.push({ espacoId: espaco, nome, cor });
+  const antes = chaveEtiqueta(espaco, atual), depois = chaveEtiqueta(espaco, nome);
+  const novo = efeito === undefined ? aparenciaDe(antes) ?? null : efeito;
+  if (antes !== depois) salvarAparencia(antes, null);
+  salvarAparencia(depois, novo);
+  touch();
+}
+export function mudarEtiqueta(lista: string, atual: string, nome: string, cor: string, efeito?: Aparencia | null): void {
   const achada = daLista(lista).find((e) => mesmo(e.nome, atual));
   const espaco = achada?.espacoId || listas.get(lista)?.espaco?.id || "";
-  if (achada) Object.assign(achada, { nome, cor }); else etiquetas.push({ espacoId: espaco, nome, cor });
-  touch();
-  if (ligado) void gravar(`Etiqueta “${nome}”`, async () => (espaco ? mudarEtiquetaAcao(espaco, atual, nome, cor) : { erro: "a lista não pertence a um espaço." }));
+  const mudouNaTabela = !achada || achada.nome !== nome || achada.cor !== cor;
+  trocarEtiqueta(espaco, achada, atual, nome, cor, efeito);
+  if (ligado && mudouNaTabela) void gravar(`Etiqueta “${nome}”`, async () => (espaco ? mudarEtiquetaAcao(espaco, atual, nome, cor) : { erro: "a lista não pertence a um espaço." }));
 }
+
+/** As etiquetas de um espaço (e do espaço de cima), para a janela "Etiquetas" da barra lateral. */
+export function etiquetasDoEspaco(espacoId: string): { espacoId: string; nome: string; cor: string; chave: string }[] {
+  return etiquetas.filter((e) => e.espacoId === espacoId || e.espacoId === paiDoEspaco.get(espacoId)).map((e) => ({ ...e, chave: chaveEtiqueta(e.espacoId, e.nome) }));
+}
+export function mudarEtiquetaDoEspaco(espacoId: string, atual: string, nome: string, cor: string, efeito: Aparencia | null): void {
+  const achada = etiquetas.find((e) => e.espacoId === espacoId && mesmo(e.nome, atual));
+  const mudouNaTabela = !achada || achada.nome !== nome || achada.cor !== cor;
+  trocarEtiqueta(espacoId, achada, atual, nome, cor, efeito);
+  if (ligado && mudouNaTabela) void gravar(`Etiqueta “${nome}”`, async () => mudarEtiquetaAcao(espacoId, atual, nome, cor));
+}
+/** Só a tela: quem cria no banco é a ação chamada pela janela. */
+export function etiquetaCriada(espacoId: string, nome: string, cor: string, efeito: Aparencia | null): void {
+  etiquetas.push({ espacoId, nome, cor });
+  salvarAparencia(chaveEtiqueta(espacoId, nome), efeito);
+  touch();
+}
+
 /** O nome e a cor da etiqueta de cliente valem para a plataforma inteira. */
-export function mudarCliente(id: string, nome: string, cor: string): void {
+export function mudarCliente(id: string, nome: string, cor: string, efeito?: Aparencia | null): void {
   const c = CLIENTS.find((x) => x.id === id);
   if (!c) return;
+  const mudouNaTabela = c.name !== nome || c.color !== cor;
   Object.assign(c, { name: nome, color: cor });
+  if (efeito !== undefined) salvarAparencia(`cliente:${id}`, efeito);
   touch();
-  if (ligado) void gravar(`Cliente “${nome}”`, async () => (clientes.get(id)?.id ? atualizarTagCliente(clientes.get(id)!.id!, nome, cor) : { erro: "o cliente não está gravado." }));
+  if (ligado && mudouNaTabela) void gravar(`Cliente “${nome}”`, async () => (clientes.get(id)?.id ? atualizarTagCliente(clientes.get(id)!.id!, nome, cor) : { erro: "o cliente não está gravado." }));
+}
+
+/* ---------- Efeito das cores ---------- */
+export function salvarAparencia(chave: string, a: Aparencia | null): void {
+  const novo = lerAparencia(a);
+  if (JSON.stringify(aparenciaDe(chave) ?? null) === JSON.stringify(novo)) return;
+  guardarAparencia(chave, novo);
+  touch();
+  if (!ligado) return;
+  if (!comExtras) return semLigacao("Efeito da cor");
+  void gravar("Efeito da cor", () => definirAparenciaAcao(chave, novo));
+}
+
+/* ---------- Itens da barra lateral ---------- */
+export type Alvo = { tipo: "espaco" | "pasta" | "lista"; espaco: string; pasta?: string; lista?: string };
+/** Identificador no banco, cor e ícone de um espaço, pasta ou lista (o mesmo objeto: mudar aqui vale na tela). */
+export function refDoAlvo(a: Alvo): { id?: string; cor?: string; icone?: string } | undefined {
+  return a.tipo === "espaco" ? espacos.get(a.espaco) : a.tipo === "pasta" ? pastas.get(a.espaco + SEP + a.pasta) : listas.get(a.lista!);
+}
+/** Sub-espaços (pelo nome que a tela usa): arquivar o espaço leva junto. */
+export function subEspacos(nome: string): string[] {
+  const id = espacos.get(nome)?.id;
+  return id ? [...espacos].filter(([, r]) => r.id && paiDoEspaco.get(r.id) === id).map(([n]) => n) : [];
 }
 
 /* ---------- Campos personalizados ---------- */
@@ -600,6 +662,9 @@ export function gravarValor(tarefaId: string, campo: CustomField | undefined, va
   adiar(`valor:${tarefaId}:${campo.id}`, digita ? 1200 : 300, () => void gravar(`Campo “${campo.name}”`, async () => (t.id && f.id ? salvarValorCampo(t.id, f.id, v) : undefined)));
 }
 
+/** Onde o efeito deste campo está guardado (campo recém-criado ainda tem um número só da tela). */
+export const chaveDoCampo = (id: string) => `campo:${campos.get(id)?.id ?? id}`;
+
 export function campoNovo(f: CustomField): void {
   if (!ligado) return;
   const ref: Ref & { novo?: CustomField; ligado?: boolean } = { novo: f };
@@ -617,8 +682,8 @@ function ligarCampo(lista: RefLista, id: string): void {
     if (!lista.id) return { erro: "a lista não está gravada." };
     if (ref.id) return adicionarCampoExistente(lista.id, ref.id);
     const f = ref.novo!;
-    const r = await criarCampoPersonalizado({ espacoId: lista.espaco?.id ?? null, listaId: lista.id, nome: f.name, tipo: (TIPO_BANCO[f.kind] ?? f.kind) as Parameters<typeof criarCampoPersonalizado>[0]["tipo"], configuracao: f.options.length ? { options: f.options } : {}, cor: "#70262d", icone: "layers-3" });
-    if (r?.id) ref.id = r.id;
+    const r = await criarCampoPersonalizado({ espacoId: lista.espaco?.id ?? null, listaId: lista.id, nome: f.name, tipo: (TIPO_BANCO[f.kind] ?? f.kind) as Parameters<typeof criarCampoPersonalizado>[0]["tipo"], configuracao: f.options.length ? { options: f.options } : {}, cor: f.cor ?? "#70262d", icone: f.icone ?? "layers-3" });
+    if (r?.id) { ref.id = r.id; if (f.aparencia && comExtras) return definirAparenciaAcao(`campo:${r.id}`, f.aparencia); }
     return r;
   });
 }
@@ -629,7 +694,9 @@ export function gravarCampo(antes: CustomField | undefined, patch: Partial<Custo
   if (patch.kind && patch.kind !== antes.kind) semLigacao("Trocar o tipo de um campo");
   const nome = patch.name && patch.name !== antes.name ? patch.name : undefined;
   const opcoes = patch.options && patch.options.join("\n") !== antes.options.join("\n") ? patch.options : undefined;
-  if (ref && (nome || opcoes)) void gravar(`Campo “${antes.name}”`, async () => (ref.id ? atualizarCampoInterface(ref.id, { nome, opcoes }) : undefined));
+  const cor = patch.cor && patch.cor !== antes.cor ? patch.cor : undefined;
+  const icone = patch.icone && patch.icone !== antes.icone ? patch.icone : undefined;
+  if (ref && (nome || opcoes || cor || icone)) void gravar(`Campo “${antes.name}”`, async () => (ref.id ? atualizarCampoInterface(ref.id, { nome, opcoes, cor, icone }) : undefined));
 }
 export function arquivarCampo(id: string): void {
   const ref = campos.get(id);

@@ -19,6 +19,7 @@ import { Card } from "@/components/ui/states";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { JourneyMapView } from "./jornada";
+import { BotaoCor } from "@/components/ui/seletor-cor";
 
 /* ---------- Dados ---------- */
 const COLORS: [TileColor, string][] = [["blue", "Azul"], ["indigo", "Índigo"], ["violet", "Violeta"], ["pink", "Rosa"], ["red", "Vermelho"], ["orange", "Laranja"], ["amber", "Amarelo"], ["brown", "Marrom"], ["green", "Verde"], ["teal", "Turquesa"]];
@@ -222,7 +223,7 @@ function Brand({ api }: { api: Api }) {
       <Block api={api} id="marca-voz" title="Voz e visual" icon="megafone" color="teal">
         <div className="flex flex-col gap-2">
           {[["tom", "Tom de voz"], ["usar", "Palavras para usar"], ["evitar", "Palavras para evitar"]].map(([k, l]) => <Field key={k} label={l}>{(a) => <Textarea {...a} rows={2} className="!min-h-0" value={api.text(k)} onChange={(e) => api.write(k, e.target.value)} />}</Field>)}
-          <div><p className="mb-1 flex items-center gap-1 text-xs font-medium text-muted"><Palette size={13} aria-hidden />Cores da marca</p><div className="flex gap-2">{api.d.colors.map((c, i) => <input key={i} type="color" aria-label={`Cor da marca ${i + 1}`} value={c} onChange={(e) => api.set({ colors: api.d.colors.map((x, j) => (j === i ? e.target.value : x)) })} className="h-9 w-14 cursor-pointer rounded border border-line-strong bg-surface" />)}</div></div>
+          <div><p className="mb-1 flex items-center gap-1 text-xs font-medium text-muted"><Palette size={13} aria-hidden />Cores da marca</p><div className="flex gap-2">{api.d.colors.map((c, i) => <BotaoCor key={i} semEfeito rotulo={`Cor da marca ${i + 1}`} cor={c} aoMudar={(cor) => api.set({ colors: api.d.colors.map((x, j) => (j === i ? cor : x)) })} />)}</div></div>
         </div>
       </Block>
     </div>

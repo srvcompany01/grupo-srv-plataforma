@@ -31,7 +31,7 @@ function Celula({ rotulo, role = "menu", children, painel }: { rotulo: string; r
 
 export function CelulaCliente({ task }: { task: Task }) {
   const c = CLIENTS.find((x) => x.id === task.client);
-  return <SeletorCliente task={task} rotulo={`Cliente de ${task.title}: ${c?.name ?? "sem cliente"}`} className={CELULA}>{c ? <Pilula cor={c.color}>{c.name}</Pilula> : <span className="text-faint">—</span>}</SeletorCliente>;
+  return <SeletorCliente task={task} rotulo={`Cliente de ${task.title}: ${c?.name ?? "sem cliente"}`} className={CELULA}>{c ? <Pilula cor={c.color} chave={`cliente:${c.id}`}>{c.name}</Pilula> : <span className="text-faint">—</span>}</SeletorCliente>;
 }
 
 export function CelulaStatus({ task }: { task: Task }) {

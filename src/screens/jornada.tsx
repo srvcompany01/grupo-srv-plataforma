@@ -11,6 +11,7 @@ import { ICONS, IconGrid } from "@/components/ui/icon-choice";
 import { MenuItem, Popover } from "@/components/ui/menu";
 import { Dialog } from "@/components/ui/dialog";
 import { Confirm } from "@/components/blocks";
+import { BotaoCor } from "@/components/ui/seletor-cor";
 
 const SLAB = 'font-[family-name:Pridi] font-medium';
 const KINDS: [RowKind, string][] = [["texto", "Texto"], ["topicos", "Tópicos"], ["checklist", "Checklist"], ["circulo", "Círculos"]];
@@ -112,7 +113,7 @@ export function JourneyMapView({ map, onChange, study }: { map: Journey; onChang
                         {(close) => (
                           <div className="flex flex-col gap-2 text-ink">
                             <IconGrid none icon={s.icon} onChange={(icon) => setStage(s.id, { icon })} />
-                            <label className="flex items-center justify-between gap-2">Cor da etapa<input type="color" value={s.color} onChange={(e) => setStage(s.id, { color: e.target.value })} className="h-8 w-14 rounded border border-line-strong" /></label>
+                            <label className="flex items-center justify-between gap-2">Cor da etapa<BotaoCor semEfeito rotulo={`Cor da etapa ${s.name}`} cor={s.color} aoMudar={(color) => setStage(s.id, { color })} /></label>
                             <DeleteAction disabled={stages.length < 2} onConfirm={() => { close(); patch({ stages: stages.filter((x) => x.id !== s.id) }); }}>Excluir etapa</DeleteAction>
                           </div>
                         )}

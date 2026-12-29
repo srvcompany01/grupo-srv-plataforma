@@ -63,6 +63,8 @@ export type ConfigCampo = {
   options?: string[]
   /** Cor (#rrggbb) de cada opção, pelo texto da opção. Sem entrada, usa a cor padrão da paleta. */
   optionColors?: Record<string, string>
+  /** Efeito (vidro ou degradê) de cada opção que tiver um. */
+  optionEffects?: Record<string, import('./aparencia').Aparencia>
   max?: number
   buttonLabel?: string
   buttonUrl?: string

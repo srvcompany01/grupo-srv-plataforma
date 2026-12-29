@@ -11,6 +11,11 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { useApp } from "@/components/shell/app-context";
+import { SeletorVisual, type Visual } from "@/components/ui/seletor-icone";
+import { foiEscolhido } from "@/dominio/aparencia";
+import { aparenciaDe } from "@/lib/aparencia";
+import { chaveDoCampo, salvarAparencia } from "@/lib/dados-reais";
+import { FIELD_TYPES, FieldIcon } from "./campos";
 
 export interface ConfigColunas { nativas: string[]; ocultas: string[]; ordem: string[] }
 const PADRAO: ConfigColunas = { nativas: ["cliente", "status", "prioridade", "vence", "responsavel"], ocultas: [], ordem: [] };
@@ -87,11 +92,13 @@ export function EditarCampo({ campo, fechar }: { campo: CustomField | null; fech
   const app = useApp();
   const [nome, setNome] = useState("");
   const [opcoes, setOpcoes] = useState<Opcao[]>([]);
-  useEffect(() => { if (campo) { setNome(campo.name); setOpcoes(campo.options.map((o) => ({ antes: o, nome: o }))); } }, [campo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [visual, setVisual] = useState<Visual | null>(null);
+  useEffect(() => { if (campo) { setNome(campo.name); setVisual(null); setOpcoes(campo.options.map((o) => ({ antes: o, nome: o }))); } }, [campo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const comOpcoes = campo?.kind === "dropdown" || campo?.kind === "labels";
   const salvar = () => {
     if (!campo || !nome.trim()) return;
-    app.updateField(campo.id, { name: nome.trim(), ...(comOpcoes ? { options: limpar(opcoes) } : {}) });
+    app.updateField(campo.id, { name: nome.trim(), ...(comOpcoes ? { options: limpar(opcoes) } : {}), ...(visual ? { cor: visual.cor, icone: visual.icone, aparencia: visual.aparencia } : {}) });
+    if (visual) salvarAparencia(chaveDoCampo(campo.id), visual.aparencia);
     const trocas = new Map(opcoes.filter((o) => o.antes && o.nome.trim() && o.nome.trim() !== o.antes).map((o) => [o.antes, o.nome.trim()]));
     if (comOpcoes && trocas.size) for (const t of app.allTasks) {
       const atual = app.values[t.id]?.[campo.id];
@@ -105,6 +112,8 @@ export function EditarCampo({ campo, fechar }: { campo: CustomField | null; fech
       <form onSubmit={(e) => { e.preventDefault(); salvar(); }} className="flex flex-col gap-3">
         <Field label="Nome do campo">{(p) => <Input {...p} value={nome} maxLength={80} onChange={(e) => setNome(e.target.value)} />}</Field>
         {comOpcoes ? <Opcoes opcoes={opcoes} mudar={setOpcoes} /> : null}
+        {!campo ? null : visual ? <SeletorVisual valor={visual} aoMudar={setVisual} padrao={FIELD_TYPES[campo.kind].icon} />
+          : <Button type="button" variant="ghost" className="self-start" onClick={() => setVisual({ cor: foiEscolhido(campo.icone) && campo.cor ? campo.cor : "#1d66c9", icone: campo.icone ?? "", aparencia: campo.aparencia ?? aparenciaDe(chaveDoCampo(campo.id)) ?? null })}><FieldIcon kind={campo.kind} field={campo} size={20} />Cor e ícone</Button>}
         <button type="submit" className="sr-only" tabIndex={-1}>Salvar</button>
       </form>
     </Dialog>

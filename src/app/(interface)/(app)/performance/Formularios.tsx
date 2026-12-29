@@ -7,6 +7,7 @@ import { avisar } from '@/componentes/tarefas/avisar'
 import { botaoFantasma, botaoPrimario, botaoSecundario, campo, rotulo } from '@/lib/ui'
 import { MAXIMO_PERGUNTAS, QUIZ_PADRAO, TEXTO_PADRAO_BOTAO, type AparenciaQuiz, type Pergunta } from '@/dominio/bio-quiz'
 import { adicionarLinkBioAcao, configurarLinkBioAcao, iniciarUploadLogoBioAcao, removerLinkBioAcao, salvarLogoBioAcao, salvarQuizBioAcao, salvarResultadoMesAcao } from '@/acoes/performance'
+import { BotaoCor } from '@/components/ui/seletor-cor'
 
 const moeda = (n: number | null) => (n === null ? '' : n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
 
@@ -166,11 +167,11 @@ export function QuizBio({ clienteId, perguntas, aparencia }: { clienteId: string
           </label>
           <label className="block space-y-1">
             <span className={rotulo}>Cor do botão</span>
-            <input type="color" className="h-10 w-20 cursor-pointer rounded-lg border border-borda bg-white p-1" value={fundo} onChange={(e) => mudar('botaoFundo', e.target.value)} />
+            <BotaoCor semEfeito rotulo="Cor do botão" cor={fundo} aoMudar={(cor) => mudar('botaoFundo', cor)} />
           </label>
           <label className="block space-y-1">
             <span className={rotulo}>Cor da letra</span>
-            <input type="color" className="h-10 w-20 cursor-pointer rounded-lg border border-borda bg-white p-1" value={letra} onChange={(e) => mudar('botaoLetra', e.target.value)} />
+            <BotaoCor semEfeito rotulo="Cor da letra" cor={letra} aoMudar={(cor) => mudar('botaoLetra', cor)} />
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-3">

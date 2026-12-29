@@ -7,6 +7,7 @@ import { avisar } from '../usuarios/ControlesUsuario'
 import { botaoFantasma, botaoPrimario, botaoSecundario, campo, rotulo } from '@/lib/ui'
 import type { EspacoComMembros } from '@/servicos/espacos'
 import { adicionarMembroEspaco, arquivarEspaco, criarEspaco, moverEspaco, removerMembroEspaco, renomearEspaco } from '@/acoes/config/espacos'
+import { CorDoFormulario } from '@/components/ui/cor-do-formulario'
 
 type Pessoa = { id: string; nome: string }
 
@@ -31,7 +32,7 @@ export function FormNovoEspaco({ pais }: { pais: Pessoa[] }) {
       </label>
       <label className="space-y-1">
         <span className={rotulo}>Cor</span>
-        <input name="cor" type="color" defaultValue="#7c3aed" className="block h-9 w-12 rounded border border-borda" />
+        <CorDoFormulario name="cor" padrao="#7c3aed" rotulo="Cor do espaço" />
       </label>
       <button disabled={enviando} className={botaoPrimario}>
         Criar
