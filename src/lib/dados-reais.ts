@@ -66,6 +66,11 @@ const paiDoEspaco = new Map<string, string>();
 export const listas = new Map<string, RefLista>();
 /** Identificador da lista no banco, pelo nome que a interface usa. */
 export const idDaLista = (nome: string) => listas.get(nome)?.id;
+/** Identificador do espaço ou da pasta no banco ("Sem espaço" e "Sem pasta" não têm). */
+export const idDoLocal = (espaco: string, pasta?: string) => (pasta === undefined ? espacos.get(espaco) : pastas.get(espaco + SEP + pasta))?.id;
+const criadas = new Map<string, string>();
+/** Dia em que a tarefa foi criada (AAAA-MM-DD), para os gráficos por data de criação. */
+export const criadaEmDaTarefa = (id: string) => criadas.get(id) ?? "";
 export const pessoas = new Map<string, string>(), clientes = new Map<string, Ref>();
 const campos = new Map<string, Ref & { novo?: CustomField; ligado?: boolean }>();
 const tarefas = new Map<string, RefTarefa>(), visoes = new Map<string, Ref[]>();
@@ -305,6 +310,7 @@ export function aplicar(c: Carga & { extras?: Extras }): void {
   const todas = c.tarefas.map((t): Task => {
     const id = ids.get(t.id)!, texto = descricaoParaTexto(t.descricao), comments = falas.get(t.id) ?? [], lista = listaPorId.get(t.listaId), pai = t.paiId ? ids.get(t.paiId) : undefined;
     const post = postDe.get(t.id);
+    criadas.set(id, t.criadaEm ? new Date(t.criadaEm).toLocaleDateString("en-CA", { timeZone: "America/Belem" }) : "");
     const regra = repeticoes.get(t.id);
     const recurrence = regra ? (regra.frequencia === "monthly" && regra.cada % 12 === 0 ? "Anual" : { daily: "Diária", weekly: "Semanal", monthly: "Mensal" }[regra.frequencia]) : "Não repete";
     const repeat: Task["repeat"] = regra ? { every: recurrence === "Anual" ? regra.cada / 12 : regra.cada, days: [], monthDay: Number((t.prazo ?? c.hoje).slice(8)), end: "nunca", until: "", times: 4, lead: regra.antecedencia, paused: !regra.ativa } : undefined;
@@ -518,6 +524,7 @@ export function gravarTarefaNova(t: Task): void {
   tarefas.set(t.id, ref);
   if (t.parent) soltar(`tarefa:${t.parent}`);
   if (!comExtras && t.checklist?.length) semLigacao("Checklist");
+  criadas.set(t.id, TODAY);
   void gravar(`“${t.title}”`, async () => {
     if (!lista?.id) return { erro: "a lista desta tarefa não está gravada." };
     if (t.parent && !pai?.id) return { erro: "a tarefa principal não está gravada." };
