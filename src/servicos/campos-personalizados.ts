@@ -259,3 +259,20 @@ export async function arquivarCampo(sb: Supabase, campoId: string): Promise<void
   if (error) throw error
   if (!data.length) throw new Error('Campo não encontrado, já arquivado ou sem permissão (só gestor do espaço).')
 }
+
+/**
+ * Exclui o campo de vez: o banco apaga junto os vínculos com as listas e os valores das tarefas.
+ * Quem chama precisa enxergar os formulários (admin): campo que é pergunta de formulário não sai, senão o envio quebraria.
+ */
+export async function excluirCampo(sb: Supabase, campoId: string): Promise<void> {
+  const formularios = await sb.from('forms').select('*').is('archived_at', null)
+  if (formularios.error) throw formularios.error
+  const usa = (campos: unknown) => Array.isArray(campos) && campos.some((c) => (c as { key?: string }).key === campoId)
+  const nomes = formularios.data.filter((f) => usa(f.fields) || usa((f.draft as { campos?: unknown } | null)?.campos)).map((f) => `“${f.name}”`)
+  // P0001 = mensagem de regra: chega à tela como está escrita.
+  const recusar = (mensagem: string) => Object.assign(new Error(mensagem), { code: 'P0001' })
+  if (nomes.length) throw recusar(`Este campo é uma pergunta do formulário ${nomes.join(', ')}. Tire a pergunta em Formulários, publique e exclua o campo de novo.`)
+  const { data, error } = await sb.from('custom_fields').delete().eq('id', campoId).select('id')
+  if (error) throw error
+  if (!data.length) throw recusar('campo não encontrado ou sem permissão para excluir.')
+}

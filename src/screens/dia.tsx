@@ -24,6 +24,7 @@ import { useApp } from "@/components/shell/app-context";
 import { Calendar, Check, Confirm, Crud, DeleteButton, FormDialog, Grid, Table, Toolbar, type Rec } from "@/components/blocks";
 import { Crumbs, Overview } from "./visoes";
 import { taskColumns } from "./lista";
+import { TabelaDeTarefas } from "./subtarefas";
 
 export function MyTasks() {
   const app = useApp();
@@ -46,7 +47,7 @@ export function MyTasks() {
               <ul className="divide-y divide-line border-t border-line">
                 {list.map((t) => (
                   <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
-                    <Checkbox hideLabel label={`Concluir ${t.title}`} checked={t.status === "publicado"} onChange={(v) => app.patchTask(t.id, { status: v ? "publicado" : "progresso" }, v ? "concluiu a tarefa" : "reabriu a tarefa")} />
+                    <Checkbox hideLabel label={`Concluir ${t.title}`} checked={t.status === "publicado"} onChange={(v) => { const st = app.statusesOf(t.list); app.patchTask(t.id, { status: v ? "publicado" : ((st.find((x) => x.id === "progresso") ?? st[0]).id as Task["status"]) }, v ? "concluiu a tarefa" : "reabriu a tarefa"); }} />
                     <button type="button" onClick={() => app.openTask(t.id)} className="min-h-8 min-w-40 flex-1 text-left font-medium hover:text-link">{t.title}</button>
                     {t.client ? <ClientTag id={t.client} /> : null}<Priority level={t.priority} /><StatusPill status={t.status} list={t.list} /><span className="w-20 text-right tabular-nums text-muted">{dm(t.due)}</span>
                   </li>
@@ -72,7 +73,7 @@ export function SpaceScreen() {
       <Toolbar><span className="w-56 max-sm:w-full"><Select aria-label="Espaço" value={s.name} onChange={(e) => app.navigate("espaco", e.target.value)}>{app.spaces.map((x) => <option key={x.name}>{x.name}</option>)}</Select></span><Button icon={Plus} className="ml-auto" onClick={() => app.navigate("espacos")}>Nova pasta ou lista</Button></Toolbar>
       <Tabs label="Seções do espaço" value={tab} onChange={setTab} items={[{ id: "geral", name: "Visão geral" }, { id: "tarefas", name: "Tarefas", count: tasks.length }, { id: "pastas", name: "Pastas e listas", count: lists.length }, { id: "membros", name: "Membros" }]} />
       {tab === "geral" ? <Overview space={s.name} folders={s.folders} lists={lists} tasks={tasks} showFolders /> : null}
-      {tab === "tarefas" ? <Table label="Tarefas do espaço" columns={taskColumns(["cliente", "status", "prioridade", "vence", "responsavel"])} rows={tasks} onOpen={(t) => app.openTask(t.id)} empty="Nenhuma tarefa neste espaço." /> : null}
+      {tab === "tarefas" ? <TabelaDeTarefas key={s.name} chave={`espaco:${s.name}`} label="Tarefas do espaço" columns={taskColumns(["cliente", "status", "prioridade", "vence", "responsavel"])} tasks={tasks} empty="Nenhuma tarefa neste espaço." /> : null}
       {tab === "pastas" && !s.folders.length ? <Card><EmptyState title="Sem pastas" text="Crie pastas e listas em Configurações, em Espaços." /></Card> : null}
       {tab === "pastas" && s.folders.length ? <Grid>{s.folders.map((f) => <Card key={f.name} title={f.name} action={<Button size="sm" variant="ghost" onClick={() => app.navigate("pasta", `${s.name}|${f.name}`)}>Abrir pasta</Button>}><ul className="divide-y divide-line">{f.lists.map((l) => <li key={l}><button type="button" onClick={() => app.navigate("lista", l)} className="flex min-h-10 w-full items-center gap-2 text-left hover:text-link"><span className="min-w-0 flex-1 truncate">{l}</span><Badge>{app.tasks.filter((t) => t.list === l).length} tarefas</Badge></button></li>)}</ul></Card>)}</Grid> : null}
       {tab === "membros" ? <Crud key={s.name} store={`membros:${s.name}`} noun="membro" fields={[{ key: "nome", label: "Nome", type: "select", options: PEOPLE }, { key: "acesso", label: "Acesso", type: "select", options: ["Pode editar", "Pode comentar", "Só leitura"] }]} initial={PEOPLE.map((p, i) => ({ nome: p, acesso: i === 3 ? "Pode comentar" : "Pode editar" }))} /> : null}

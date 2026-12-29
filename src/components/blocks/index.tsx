@@ -25,26 +25,48 @@ export interface Tree<T> {
   childrenOf: (row: T) => T[]; isOpen: (row: T) => boolean; toggle: (row: T) => void;
   leading: (row: T) => ReactNode; trailing?: (row: T, depth: number) => ReactNode;
 }
-/** Cabeçalho: clique classifica; botão direito (ou a setinha) abre o menu da coluna. */
-function Cabecalho<T>({ c, order, sortBy, menu }: { c: Column<T>; order: Ordem; sortBy: (id: string) => void; menu?: (id: string, fechar: () => void) => ReactNode }) {
+export type Larguras = { valores: Record<string, number>; mudar: (id: string, px: number) => void };
+/** Largura de partida, em pixels, quando a pessoa ainda não mexeu na coluna. */
+const larguraPadrao = <T,>(c: Column<T>) => (c.width?.endsWith("rem") ? parseFloat(c.width) * 16 : c.id === "titulo" ? 440 : 176);
+const limitar = (px: number) => Math.round(Math.min(800, Math.max(72, px)));
+
+/** Cabeçalho: clique classifica; botão direito (ou a setinha) abre o menu da coluna; arrastar troca de lugar; a borda direita muda a largura. */
+function Cabecalho<T>({ c, order, sortBy, menu, onReorder, larguras }: { c: Column<T>; order: Ordem; sortBy: (id: string) => void; menu?: (id: string, fechar: () => void) => ReactNode; onReorder?: (de: string, para: string) => void; larguras?: Larguras }) {
   const ref = useRef<HTMLDivElement>(null);
+  const th = useRef<HTMLTableCellElement>(null);
+  const puxando = useRef<{ x: number; largura: number } | null>(null);
+  const [sobre, setSobre] = useState(false);
   const [aberto, setAberto] = useState(false);
   const nome = c.label ?? (typeof c.name === "string" ? c.name : c.id);
   const fechar = () => setAberto(false);
   return (
-    <th scope="col" style={c.width ? { width: c.width } : undefined} aria-sort={order?.id === c.id ? (order.dir === 1 ? "ascending" : "descending") : undefined}
-      onContextMenu={menu ? (e) => { e.preventDefault(); setAberto(true); } : undefined} className={cn("group/col h-9 px-3 font-medium", c.align && "text-right")}>
-      <div ref={ref} className={cn("flex items-center gap-0.5", c.align && "justify-end")}>
+    <th ref={th} scope="col" data-coluna={c.id} style={!larguras && c.width ? { width: c.width } : undefined} aria-sort={order?.id === c.id ? (order.dir === 1 ? "ascending" : "descending") : undefined}
+      onContextMenu={menu ? (e) => { e.preventDefault(); setAberto(true); } : undefined}
+      draggable={onReorder ? true : undefined}
+      onDragStart={onReorder ? (e) => { if (puxando.current) { e.preventDefault(); return; } e.dataTransfer.setData("text/coluna", c.id); e.dataTransfer.effectAllowed = "move"; } : undefined}
+      onDragOver={onReorder ? (e) => { if (e.dataTransfer.types.includes("text/coluna")) { e.preventDefault(); setSobre(true); } } : undefined}
+      onDragLeave={onReorder ? () => setSobre(false) : undefined}
+      onDrop={onReorder ? (e) => { const de = e.dataTransfer.getData("text/coluna"); setSobre(false); if (!de) return; e.preventDefault(); if (de !== c.id) onReorder(de, c.id); } : undefined}
+      className={cn("group/col h-9 px-3 font-medium", c.align && "text-right", onReorder && "cursor-grab", larguras && "relative", sobre && "bg-tint")}>
+      <div ref={ref} className={cn("flex items-center gap-0.5", c.align && "justify-end", larguras && "overflow-hidden")}>
         {c.sort ? <button type="button" onClick={() => sortBy(c.id)} className="inline-flex items-center gap-1 whitespace-nowrap hover:text-ink">{c.name}{order?.id === c.id ? (order.dir === 1 ? <ArrowUp size={11} aria-hidden /> : <ArrowDown size={11} aria-hidden />) : null}</button> : c.name}
         {menu ? <IconButton icon={ChevronsUpDown} label={`Opções da coluna ${nome}`} size={12} aria-haspopup="menu" aria-expanded={aberto} onClick={() => setAberto(!aberto)} className={cn("size-6", !aberto && "md:opacity-0 md:focus-visible:opacity-100 md:group-hover/col:opacity-100")} /> : null}
       </div>
       {menu ? <Flutuante ancora={ref} aberto={aberto} fechar={fechar} label={`Coluna ${nome}`} role="menu">{aberto ? menu(c.id, fechar) : null}</Flutuante> : null}
+      {larguras ? (
+        <span role="separator" aria-orientation="vertical" aria-label={`Largura da coluna ${nome}`} aria-valuenow={larguras.valores[c.id] ?? larguraPadrao(c)} tabIndex={0}
+          onPointerDown={(e) => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); puxando.current = { x: e.clientX, largura: th.current!.getBoundingClientRect().width }; e.currentTarget.setPointerCapture(e.pointerId); }}
+          onPointerMove={(e) => { if (puxando.current) larguras.mudar(c.id, limitar(puxando.current.largura + e.clientX - puxando.current.x)); }}
+          onPointerUp={() => { puxando.current = null; }} onLostPointerCapture={() => { puxando.current = null; }}
+          onKeyDown={(e) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; e.preventDefault(); larguras.mudar(c.id, limitar(th.current!.getBoundingClientRect().width + (e.key === "ArrowRight" ? 16 : -16))); }}
+          className="absolute inset-y-0 right-0 w-2 cursor-col-resize touch-none select-none border-r border-transparent hover:border-action focus-visible:border-action group-hover/col:border-line-strong" />
+      ) : null}
     </th>
   );
 }
 
-export function Table<T extends { id: string | number }>({ columns, rows, label, selected, onSelect, onOpen, empty, onAddColumn, tree, sort, onSort, columnMenu }:
-  { sort?: Ordem; onSort?: (s: Ordem) => void; columnMenu?: (id: string, fechar: () => void) => ReactNode; tree?: Tree<T>; onAddColumn?: () => void; columns: Column<T>[]; rows: T[]; label: string; selected?: (string | number)[]; onSelect?: (ids: (string | number)[]) => void; onOpen?: (row: T) => void; empty?: string }) {
+export function Table<T extends { id: string | number }>({ columns, rows, label, selected, onSelect, onOpen, empty, onAddColumn, tree, sort, onSort, columnMenu, onReorder, larguras }:
+  { onReorder?: (de: string, para: string) => void; larguras?: Larguras; sort?: Ordem; onSort?: (s: Ordem) => void; columnMenu?: (id: string, fechar: () => void) => ReactNode; tree?: Tree<T>; onAddColumn?: () => void; columns: Column<T>[]; rows: T[]; label: string; selected?: (string | number)[]; onSelect?: (ids: (string | number)[]) => void; onOpen?: (row: T) => void; empty?: string }) {
   const [own, setOwn] = useState<Ordem>(null);
   const order = sort === undefined ? own : sort;
   const setOrder = onSort ?? setOwn;
@@ -53,14 +75,26 @@ export function Table<T extends { id: string | number }>({ columns, rows, label,
   const list = col?.sort && order ? [...rows].sort((a, b) => (col.sort!(a) > col.sort!(b) ? order.dir : col.sort!(a) < col.sort!(b) ? -order.dir : 0)) : rows;
   const shown = list.flatMap((row) => [{ row, depth: 0 }, ...(tree?.isOpen(row) ? tree.childrenOf(row).map((r) => ({ row: r, depth: 1 })) : [])]);
   const all = rows.length > 0 && shown.every((r) => selected?.includes(r.row.id));
+  // A coluna do nome leva a árvore e o clique que abre; ela pode estar em qualquer posição.
+  const principal = columns.find((c) => c.id === "titulo")?.id ?? columns[0]?.id;
+  // Com larguras fixas, todas as tabelas com as mesmas colunas (os grupos de uma lista) ficam alinhadas.
+  const fixa = (c: Column<T>) => larguras?.valores[c.id] ?? (c.id === "titulo" ? undefined : larguraPadrao(c));
+  const minima = larguras ? columns.reduce((n, c) => n + (larguras.valores[c.id] ?? larguraPadrao(c)), (onSelect ? 36 : 0) + (onAddColumn ? 40 : 0)) : 0;
   if (!rows.length) return <div className="rounded-xl border border-line bg-surface"><EmptyState title="Nada por aqui" text={empty ?? "Nenhum item para os filtros escolhidos."} /></div>;
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-surface">
-      <table className="w-full min-w-max border-collapse text-left" aria-label={label}>
+      <table className={cn("w-full border-collapse text-left", larguras ? "table-fixed" : "min-w-max")} style={larguras ? { minWidth: minima } : undefined} aria-label={label}>
+        {larguras ? (
+          <colgroup>
+            {onSelect ? <col style={{ width: 36 }} /> : null}
+            {columns.map((c) => <col key={c.id} style={{ width: fixa(c) }} />)}
+            {onAddColumn ? <col style={{ width: larguras.valores.titulo ? undefined : 40 }} /> : null}
+          </colgroup>
+        ) : null}
         <thead>
           <tr className="border-b border-line text-xs text-muted">
             {onSelect ? <th className="w-9 pl-3"><Checkbox label="Selecionar tudo" hideLabel checked={all} indeterminate={!all && !!selected?.length} onChange={(v) => onSelect(v ? shown.map((r) => r.row.id) : [])} /></th> : null}
-            {columns.map((c) => <Cabecalho key={c.id} c={c} order={order} sortBy={sortBy} menu={columnMenu} />)}
+            {columns.map((c) => <Cabecalho key={c.id} c={c} order={order} sortBy={sortBy} menu={columnMenu} onReorder={onReorder} larguras={larguras} />)}
             {onAddColumn ? <th className="w-10 pr-2 text-right"><IconButton icon={Plus} label="Adicionar campo" size={15} onClick={onAddColumn} className="size-7" /></th> : null}
           </tr>
         </thead>
@@ -72,16 +106,19 @@ export function Table<T extends { id: string | number }>({ columns, rows, label,
             return (
               <tr key={row.id} aria-selected={selected ? on : undefined} data-depth={tree ? depth : undefined} className={cn("group border-b border-line last:border-0 hover:bg-hover", on && "bg-tint hover:bg-tint")}>
                 {onSelect ? <td className={cn("pl-3", tree && !on && "md:opacity-0 md:focus-within:opacity-100 md:group-hover:opacity-100")}><Checkbox label="Selecionar linha" hideLabel checked={on} onChange={(v) => onSelect(v ? [...(selected ?? []), row.id] : (selected ?? []).filter((x) => x !== row.id))} /></td> : null}
-                {columns.map((c, i) => (
-                  <td key={c.id} className={cn("h-10 px-3 py-1", c.align && "text-right tabular-nums")}>
-                    {i === 0 && tree ? (
+                {columns.map((c) => (
+                  <td key={c.id} className={cn("h-10 px-3 py-1", c.align && "text-right tabular-nums", larguras && "overflow-hidden")}>
+                    {c.id === principal && tree ? (
                       <span className={cn("flex items-center gap-1", depth > 0 && "pl-10")}>
+                        {/* Coluna estreita: primeiro somem as marcas do fim; depois o nome ganha reticências. A linha não cresce. */}
+                        <span className={cn("flex items-center gap-1", larguras && "min-w-[min(9rem,100%)]")}>
                         {depth ? null : kids ? <button type="button" aria-expanded={open} aria-label={`${open ? "Recolher" : "Expandir"} subtarefas`} onClick={() => tree.toggle(row)} className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink max-md:size-9"><ChevronRight size={14} aria-hidden className={cn("fill-current", open && "rotate-90")} /></button> : <span aria-hidden className="size-6 shrink-0 max-md:size-9" />}
                         {tree.leading(row)}
-                        <button type="button" onClick={() => onOpen?.(row)} className={cn("ml-0.5 text-left hover:text-link hover:underline", !depth && "font-medium")}>{c.render(row)}</button>
-                        {tree.trailing?.(row, depth)}
+                        <button type="button" onClick={() => onOpen?.(row)} title={larguras && c.sort ? String(c.sort(row)) : undefined} className={cn("ml-0.5 text-left hover:text-link hover:underline", larguras && "min-w-0 truncate", !depth && "font-medium")}>{c.render(row)}</button>
+                        </span>
+                        <span className={cn(larguras && "min-w-0 shrink-[5] overflow-hidden")}>{tree.trailing?.(row, depth)}</span>
                       </span>
-                    ) : i === 0 && onOpen ? <button type="button" onClick={() => onOpen(row)} className="text-left font-medium hover:text-link hover:underline">{c.render(row)}</button> : c.render(row)}
+                    ) : c.id === principal && onOpen ? <button type="button" onClick={() => onOpen(row)} className="text-left font-medium hover:text-link hover:underline">{c.render(row)}</button> : c.render(row)}
                   </td>
                 ))}
                 {onAddColumn ? <td /> : null}

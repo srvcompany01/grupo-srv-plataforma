@@ -41,7 +41,7 @@ export const EXAMPLE_FIELDS: CustomField[] = [
 ];
 
 /** Opções dos campos que toda tarefa já tem. Editáveis em Configurações, em Campos personalizados. */
-export const STANDARD_OPTIONS = {
+export const STANDARD_OPTIONS: Record<"format" | "channel" | "department", { name: string; options: string[]; excluido?: boolean }> = {
   format: { name: "Formato", options: ["Imagem", "Carrossel", "Vídeo curto", "Stories", "Artigo"] },
   channel: { name: "Canal", options: ["Instagram", "Google Meu Negócio", "Blog", "WhatsApp"] },
   department: { name: "Departamento", options: ["Social e conteúdo", "Tráfego pago", "Comercial", "Gestão"] },

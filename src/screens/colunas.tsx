@@ -1,7 +1,7 @@
 "use client";
 
 /** O menu do cabeçalho das colunas: classificar, agrupar, editar, mover, ocultar, duplicar e excluir campo. */
-import { ArrowDownAZ, ArrowDownUp, ArrowLeftToLine, ArrowRightToLine, Bot, Copy, EyeOff, Layers, Plus, Settings, Trash2, UserRoundCog, X } from "lucide-react";
+import { ArrowDownAZ, ArrowDownUp, ArrowLeftToLine, ArrowRightToLine, Bot, Copy, EyeOff, Layers, ListMinus, Plus, Settings, Trash2, UserRoundCog, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { idDaLista } from "@/lib/dados-reais";
 import { STANDARD_OPTIONS, type CustomField } from "@/lib/lists";
@@ -12,17 +12,18 @@ import { Field, Input } from "@/components/ui/field";
 import { MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { useApp } from "@/components/shell/app-context";
 
-export interface ConfigColunas { nativas: string[]; ocultas: string[]; ordem: string[] }
-const PADRAO: ConfigColunas = { nativas: ["cliente", "status", "prioridade", "vence", "responsavel"], ocultas: [], ordem: [] };
+export interface ConfigColunas { nativas: string[]; ocultas: string[]; ordem: string[]; larguras: Record<string, number> }
+const PADRAO: ConfigColunas = { nativas: ["cliente", "status", "prioridade", "vence", "responsavel"], ocultas: [], ordem: [], larguras: {} };
 
-/** Quais colunas aparecem e em que ordem, por lista. Fica guardado neste navegador. */
+/** Quais colunas aparecem, em que ordem e com que largura, por lista. Fica guardado neste navegador. */
 export function useColunas(lista: string): [ConfigColunas, (mudanca: Partial<ConfigColunas>) => void] {
   const chave = `grupo-srv:colunas:${idDaLista(lista) ?? lista}`;
   const ler = useCallback((): ConfigColunas => {
     try {
       const x = JSON.parse(window.localStorage.getItem(chave) ?? "null") as Partial<ConfigColunas> | null;
       const textos = (v: unknown, se: string[]) => (Array.isArray(v) ? v.filter((i): i is string => typeof i === "string") : se);
-      return x ? { nativas: textos(x.nativas, PADRAO.nativas), ocultas: textos(x.ocultas, []), ordem: textos(x.ordem, []) } : PADRAO;
+      const larguras = Object.fromEntries(Object.entries(x?.larguras ?? {}).filter(([, v]) => typeof v === "number" && v > 0));
+      return x ? { nativas: textos(x.nativas, PADRAO.nativas), ocultas: textos(x.ocultas, []), ordem: textos(x.ordem, []), larguras } : PADRAO;
     } catch { return PADRAO; }
   }, [chave]);
   const [estado, setEstado] = useState<{ chave: string; config: ConfigColunas }>({ chave: "", config: PADRAO });
@@ -39,7 +40,7 @@ export function useColunas(lista: string): [ConfigColunas, (mudanca: Partial<Con
 export interface AcoesDaColuna {
   classificar: () => void; classificarTudo: () => void; sentido?: 1 | -1; sentidoTudo?: 1 | -1;
   agrupar?: () => void; editar?: () => void; permissoes?: () => void; inicio?: () => void; fim?: () => void;
-  automatizar?: () => void; ocultar?: () => void; duplicar?: () => void; excluir?: () => void;
+  automatizar?: () => void; ocultar?: () => void; duplicar?: () => void; remover?: () => void; excluir?: () => void;
 }
 
 export function MenuDaColuna({ a, fechar }: { a: AcoesDaColuna; fechar: () => void }) {
@@ -57,10 +58,11 @@ export function MenuDaColuna({ a, fechar }: { a: AcoesDaColuna; fechar: () => vo
       {item(ArrowLeftToLine, "Mover para o início", a.inicio)}
       {item(ArrowRightToLine, "Mover para o final", a.fim)}
       {item(Bot, "Automatizar", a.automatizar)}
-      {a.ocultar || a.excluir ? <MenuSeparator /> : null}
+      {a.ocultar || a.remover || a.excluir ? <MenuSeparator /> : null}
       {item(EyeOff, "Ocultar coluna", a.ocultar)}
       {item(Copy, "Duplicar", a.duplicar)}
-      {item(Trash2, "Excluir campo", a.excluir)}
+      {item(ListMinus, "Remover desta lista", a.remover)}
+      {item(Trash2, "Excluir campo de vez", a.excluir)}
     </div>
   );
 }

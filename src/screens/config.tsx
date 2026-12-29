@@ -131,7 +131,7 @@ export function CustomFieldsScreen() {
         { id: "o", name: "Aparece em", render: (f) => where(f.id) }, { id: "x", name: "Ações", align: "right", render: (f) => <span className="inline-flex gap-0.5"><IconButton icon={Pencil} label={`Editar ${f.name}`} onClick={() => setEdit(f.id)} /><IconButton icon={Trash2} label={`Excluir ${f.name}`} onClick={() => setDrop(f)} /></span> },
       ]} />
       <Card title="Campos padrão da tarefa">
-        <ul className="divide-y divide-line">{(Object.keys(standard) as (keyof typeof STANDARD_OPTIONS)[]).map((k) => <li key={k} className="flex flex-wrap items-center gap-2 py-2"><strong className="w-32">{standard[k].name}</strong><span className="flex min-w-40 flex-1 flex-wrap gap-1">{standard[k].options.map((o) => <Badge key={o}>{o}</Badge>)}</span><Button size="sm" onClick={() => setStd(k)}>Editar opções</Button></li>)}</ul>
+        <ul className="divide-y divide-line">{(Object.keys(standard) as (keyof typeof STANDARD_OPTIONS)[]).filter((k) => !standard[k].excluido).map((k) => <li key={k} className="flex flex-wrap items-center gap-2 py-2"><strong className="w-32">{standard[k].name}</strong><span className="flex min-w-40 flex-1 flex-wrap gap-1">{standard[k].options.map((o) => <Badge key={o}>{o}</Badge>)}</span><Button size="sm" onClick={() => setStd(k)}>Editar opções</Button></li>)}</ul>
       </Card>
       <FormDialog open={edit !== null} title={field ? "Editar campo" : "Adicionar campo"} onClose={() => setEdit(null)}
         initial={field ? { nome: field.name, tipo: kindName(field.kind), onde: where(field.id), opcoes: field.options.join("\n") } : { tipo: "Texto", onde: "Máquina de Conteúdo", opcoes: "" }}
