@@ -43,7 +43,7 @@ export function ClientsScreen() {
           <article key={c.id} className="overflow-hidden rounded-xl border border-line bg-surface">
             <div className="h-16" style={{ background: `linear-gradient(120deg, ${c.color}, #1c1d22 150%)` }} />
             <div className="flex flex-col gap-2 p-3">
-              <div><button type="button" onClick={() => { app.setClient(c.id); app.navigate("pagina-do-cliente"); }} className="text-left text-lg font-semibold hover:text-link">{c.name}</button><p className="text-muted">{c.segment}</p></div>
+              <div><button type="button" onClick={() => { app.setClient(c.id); app.navigate("pagina-do-cliente", c.id); }} className="text-left text-lg font-semibold hover:text-link">{c.name}</button><p className="text-muted">{c.segment}</p></div>
               <p className="flex gap-1.5"><Badge>{open} {open === 1 ? "tarefa aberta" : "tarefas abertas"}</Badge><Badge tone="tint">{workedDays(c.id, "mes")} dias no mês</Badge></p>
               <Button variant={done ? "secondary" : "primary"} icon={done ? CheckIcon : undefined} aria-pressed={done} onClick={() => { workedToday[done ? "delete" : "add"](c.id); setTick((t) => t + 1); toast(done ? "Marcação de hoje retirada." : `Marcado: trabalhou hoje em ${c.name}.`); }}>{done ? "Trabalhado hoje" : "Trabalhei hoje"}</Button>
             </div>

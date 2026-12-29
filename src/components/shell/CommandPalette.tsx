@@ -21,8 +21,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const q = plain(query.trim());
   const results = [
     ...SCREENS.filter((s) => !s.adminOnly || app.role === "Administrador").map((s) => ({ key: s.id, group: "Telas", name: s.name, run: () => app.navigate(s.id), dot: null as string | null })),
-    ...app.tasks.map((t) => ({ key: t.id, group: "Tarefas (exemplo)", name: t.title, run: () => app.openTask(t.id), dot: t.client })),
-    ...CLIENTS.map((c) => ({ key: c.id, group: "Clientes (exemplo)", name: c.name, run: () => { app.setClient(c.id); app.navigate("pagina-do-cliente"); }, dot: c.id })),
+    ...app.tasks.map((t) => ({ key: t.id, group: "Tarefas", name: t.title, run: () => app.openTask(t.id), dot: t.client })),
+    ...CLIENTS.map((c) => ({ key: c.id, group: "Clientes", name: c.name, run: () => { app.setClient(c.id); app.navigate("pagina-do-cliente", c.id); }, dot: c.id })),
   ].filter((r) => plain(r.name).includes(q)).slice(0, q ? 12 : 8);
 
   const run = (i: number) => { const r = results[i]; if (!r) return; onClose(); r.run(); };

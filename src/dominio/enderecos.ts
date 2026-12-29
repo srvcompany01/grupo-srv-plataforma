@@ -9,15 +9,10 @@ export const ENDERECOS_ANTIGOS: Record<string, string> = {
   '/login/nova-senha': '/nova-senha',
   '/inicio': '/minhas-tarefas',
   '/clientes/relatorio': '/clientes-trabalhados',
-  '/editor-blog': '/blog',
-  '/caixa-de-entrada/configuracoes': '/configuracoes-da-caixa',
+  '/config/personalizacao': '/personalizacao',
+  '/caixa-de-entrada/configuracoes': '/caixa-de-videos/configuracoes',
   '/config': '/usuarios',
   '/config/usuarios': '/usuarios',
-  '/config/espacos': '/espacos',
-  '/config/campos': '/campos-personalizados',
-  '/config/campos-clientes': '/campos-de-cliente',
-  '/config/integracoes': '/integracoes',
-  '/config/personalizacao': '/personalizacao',
   '/config/design': '/design',
 }
 
@@ -27,8 +22,6 @@ export const ANTIGOS_COM_CODIGO: [string, string][] = [
   ['/listas/:id', '/lista~:id'],
   ['/listas/:id/canal', '/lista~:id'],
   ['/espacos/:id', '/espaco~:id'],
-  ['/clientes/:id', '/pagina-do-cliente~:id'],
-  ['/chat/:canal', '/chat'],
 ]
 
 /** Endereço que o cliente recebe (/cliente/<link>...) → tela do portal. */
@@ -96,6 +89,16 @@ const PAGINAS: Record<string, { base: string; detalhe?: string }> = {
   formularios: { base: 'config/formularios' },
   armazenamento: { base: 'config/armazenamento' },
   'custos-e-usos': { base: 'config/custos' },
+  integracoes: { base: 'config/integracoes' },
+  'campos-de-cliente': { base: 'config/campos-clientes' },
+  'campos-personalizados': { base: 'config/campos' },
+  espacos: { base: 'config/espacos' },
+  'caixa-de-videos': { base: 'caixa-de-videos' },
+  'configuracoes-da-caixa': { base: 'caixa-de-videos/configuracoes' },
+  clientes: { base: 'clientes', detalhe: 'pagina-do-cliente' },
+  chat: { base: 'chat', detalhe: 'chat' },
+  blog: { base: 'editor-blog', detalhe: 'editor-de-artigo' },
+  agendamentos: { base: 'agendamentos' },
 }
 
 /** Endereço aberto → tela da interface, quando ele é de uma página do servidor. */
@@ -113,7 +116,8 @@ export function enderecoDaPagina(telaComParametro: string): string | null {
   let param = bruto
   try { param = decodeURIComponent(bruto) } catch { /* fica como veio */ }
   for (const [lista, { base, detalhe }] of Object.entries(PAGINAS)) {
-    if (tela === lista) return `/${base}`
+    // No chat a mesma tela serve de lista e de detalhe (o canal).
+    if (tela === lista && !(detalhe === tela && param)) return `/${base}`
     if (tela !== detalhe) continue
     // "novo" (ou "novo|lista") abre a lista já pedindo o novo item.
     if (!param || param === 'novo' || param.startsWith('novo|')) return param ? `/${base}?novo=1` : `/${base}`
@@ -125,4 +129,5 @@ export function enderecoDaPagina(telaComParametro: string): string | null {
 }
 
 /** Endereços que a interface nova usava antes para essas telas. */
-export const APELIDOS_DAS_PAGINAS: [string, string][] = Object.entries(PAGINAS).filter(([tela, p]) => tela !== p.base).map(([tela, p]) => [`/${tela}`, `/${p.base}`])
+export const APELIDOS_DAS_PAGINAS: [string, string][] = // "/blog" fica de fora: no site é o blog público (o aplicativo tem o redirecionamento próprio).
+Object.entries(PAGINAS).filter(([tela, p]) => tela !== p.base && tela !== 'blog').map(([tela, p]) => [`/${tela}`, `/${p.base}`])

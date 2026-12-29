@@ -13,8 +13,9 @@ import {
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { CLIENTS, clientOf, daysBetween, dm, hm, PEOPLE, TODAY, type Post, type PriorityId, type StatusId, type Task } from "@/lib/example";
-import { real } from "@/lib/dados-reais";
+import { CLIENTS, EXEMPLO, clientOf, daysBetween, dm, hm, PEOPLE, TODAY, type Post, type PriorityId, type StatusId, type Task } from "@/lib/example";
+import { duplicarTarefasAcao } from "@/acoes/tarefas";
+import { aposGravar, real, refDaTarefa } from "@/lib/dados-reais";
 import { read } from "@/lib/store";
 import { STANDARD_OPTIONS } from "@/lib/lists";
 import { Avatar, Badge, ClientDot, Priority, StatusPill } from "@/components/ui/badge";
@@ -29,6 +30,7 @@ import { useApp } from "@/components/shell/app-context";
 import { Check, PostPreview, Toolbar } from "@/components/blocks";
 import { StatusPicker, StatusRing } from "@/components/ui/status-ring";
 import { FieldIcon, FieldsPanel, FieldValue } from "./campos";
+import { AcoesDoComentario, EtiquetasReais, MoverTarefa, TempoReal } from "./tarefa-reais";
 
 export const APPROVAL: Record<Post["approval"], { name: string; tone: "neutral" | "warn" | "bad" | "info" | "ok" }> = {
   rascunho: { name: "Rascunho", tone: "neutral" }, aguardando: { name: "Aguardando o cliente", tone: "warn" }, ajustes: { name: "Ajustes pedidos", tone: "bad" },
@@ -66,7 +68,7 @@ function PostSection({ task }: { task: Task }) {
             {post.approval === "rascunho" || post.approval === "ajustes" ? <Button variant="primary" icon={Send} onClick={() => { set({ approval: "aguardando", feedback: undefined }, "enviou o post para aprovação", "aprovacao"); toast(real() ? "Enviando ao portal do cliente." : "Post enviado ao portal do cliente (exemplo)."); }}>Enviar para aprovação</Button> : null}
             {post.approval === "aguardando" ? <Button onClick={() => set({ approval: "rascunho" }, "retirou o post da aprovação", "progresso")}>Retirar da aprovação</Button> : null}
             {post.approval === "agendado" ? <Button variant="primary" onClick={() => set({ approval: "publicado" }, "marcou como publicado", "publicado")}>Marcar como publicado</Button> : null}
-            <Button variant="ghost" onClick={() => app.navigate("link/aprovacao", task.id)}>Abrir link de aprovação</Button>
+            {real() ? (task.client ? <Button variant="ghost" onClick={() => app.navigate("pagina-do-cliente", task.client)}>Ver o link de acesso do cliente</Button> : null) : <Button variant="ghost" onClick={() => app.navigate("link/aprovacao", task.id)}>Abrir link de aprovação</Button>}
           </Toolbar>
         </div>
         <PostPreview client={task.client} post={post} title={task.title} />
@@ -177,7 +179,7 @@ function CommentsPanel({ task, filter, setFilter, onNewSub, onNewCheck }: { task
   const feed = useRef<HTMLDivElement>(null);
   const items = [
     ...(filter !== "comentarios" ? task.history.map((h) => ({ ...h, type: "atividade" as const })) : []),
-    ...(filter !== "atividade" ? task.comments.map((c) => ({ ...c, type: "comentario" as const })) : []),
+    ...(filter !== "atividade" ? task.comments.map((c, posicao) => ({ ...c, posicao, type: "comentario" as const })) : []),
   ].map((e) => ({ ...e, ...when(e.when) })).filter((e) => !q || `${e.who} ${e.text}`.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.rank - b.rank);
   const days = [...new Set(items.map((i) => i.day))];
   useEffect(() => { if (feed.current) feed.current.scrollTop = feed.current.scrollHeight; }, [task.comments.length, task.history.length]);
@@ -201,7 +203,7 @@ function CommentsPanel({ task, filter, setFilter, onNewSub, onNewCheck }: { task
         <h3 className="text-base font-semibold">{filter === "atividade" ? "Atividade" : "Comentários"}</h3>
         <span className="min-w-0 flex-1 truncate text-xs text-faint">Criada em {created}</span>
         <IconButton icon={Search} label="Buscar nos comentários" aria-pressed={q !== null} active={q !== null} onClick={() => setQ(q === null ? "" : null)} />
-        <IconButton icon={Bell} label={follow ? "Deixar de seguir a tarefa" : "Seguir a tarefa"} aria-pressed={follow} badge={task.comments.length || undefined} onClick={() => { setFollow(!follow); toast(follow ? "Você deixou de seguir a tarefa." : "Você está seguindo a tarefa."); }} />
+        {EXEMPLO ? <IconButton icon={Bell} label={follow ? "Deixar de seguir a tarefa" : "Seguir a tarefa"} aria-pressed={follow} badge={task.comments.length || undefined} onClick={() => { setFollow(!follow); toast(follow ? "Você deixou de seguir a tarefa." : "Você está seguindo a tarefa."); }} /> : null}
         <Popover label="Filtrar comentários e atividade" role="menu" align="end" trigger={(p) => <IconButton {...p} icon={ListFilter} label="Filtrar" active={filter !== "tudo"} />}>
           {(close) => <>{PANEL_FILTERS.map(([v, n]) => <MenuItem key={v} checked={filter === v} onSelect={() => { close(); setFilter(v); }}>{n}</MenuItem>)}</>}
         </Popover>
@@ -221,6 +223,7 @@ function CommentsPanel({ task, filter, setFilter, onNewSub, onNewCheck }: { task
                     <p className="text-xs text-faint"><strong className="text-ink">{e.who}</strong> {e.time}{e.kind === "publicacao" ? ", publicação" : e.kind === "email" ? `, e-mail para ${e.to || "(sem destinatário)"}` : ""}</p>
                     <p className="break-words">{e.text}</p>
                     {e.assignee ? <p className="mt-1 text-xs text-link">Atribuído a {e.assignee}</p> : null}
+                    {real() && e.who === ME ? <AcoesDoComentario task={task} comentario={task.comments[e.posicao]} /> : null}
                   </div>
                 </div>
               ))}
@@ -230,7 +233,7 @@ function CommentsPanel({ task, filter, setFilter, onNewSub, onNewCheck }: { task
         </div>
       </div>
       <div className="m-2 rounded-xl border border-line bg-subtle p-1.5">
-        <Segmented label="Tipo de mensagem" value={d.kind} onChange={(v) => set({ kind: v as Draft["kind"] })} items={[{ id: "comentario", name: "Comentário" }, { id: "publicacao", name: "Publicação" }, { id: "email", name: "E-mail" }]} />
+        <Segmented label="Tipo de mensagem" value={d.kind} onChange={(v) => set({ kind: v as Draft["kind"] })} items={[{ id: "comentario", name: "Comentário" }, { id: "publicacao", name: "Publicação" }, ...(EXEMPLO ? [{ id: "email", name: "E-mail" }] : [])]} />
         <div className="mt-1 rounded-lg border border-line bg-surface">
           {d.kind === "email" ? <input type="email" aria-label="Para" placeholder="Para: nome@exemplo.com.br" value={d.to} onChange={(e) => set({ to: e.target.value })} className="h-9 w-full border-b border-line bg-transparent px-3" /> : null}
           <textarea aria-label="Novo comentário" placeholder={d.kind === "email" ? "Escreva o e-mail" : d.kind === "publicacao" ? "Escreva uma publicação" : "Escreva um comentário"} rows={2} value={d.text} onChange={(e) => set({ text: e.target.value })}
@@ -245,14 +248,14 @@ function CommentsPanel({ task, filter, setFilter, onNewSub, onNewCheck }: { task
             <Popover label="Emojis" className={cn(up, "!min-w-0")} trigger={(p) => <IconButton {...p} icon={SmilePlus} label="Emoji" size={15} className="md:!size-7" />}>
               {(close) => <div className="flex gap-1">{["👍", "👏", "🎉", "✅", "👀", "❤️"].map((x) => <button key={x} type="button" aria-label={`Inserir ${x}`} onClick={() => { close(); set({ text: d.text + x }); }} className="size-9 rounded-lg text-lg hover:bg-hover">{x}</button>)}</div>}
             </Popover>
-            <button type="button" onClick={demo("Busca de GIF")} className="flex size-7 items-center justify-center rounded-lg text-[10px] font-bold text-muted hover:bg-hover max-md:size-10">GIF</button>
+            {EXEMPLO ? <button type="button" onClick={demo("Busca de GIF")} className="flex size-7 items-center justify-center rounded-lg text-[10px] font-bold text-muted hover:bg-hover max-md:size-10">GIF</button> : null}
             <Popover label="Atribuir comentário" role="menu" className={up} trigger={(p) => <IconButton {...p} icon={UserRoundPlus} label="Atribuir comentário" size={15} className="md:!size-7" />}>
               {(close) => <>{PEOPLE.map((x) => <MenuItem key={x} checked={d.assignee === x} onSelect={() => { close(); set({ assignee: x }); }}>{x}</MenuItem>)}</>}
             </Popover>
             <IconButton icon={AtSign} label="Mencionar alguém" size={15} className="md:!size-7" onClick={() => set({ text: `${d.text}${d.text && !d.text.endsWith(" ") ? " " : ""}@` })} />
-            <IconButton icon={Video} label="Gravar vídeo" size={15} className="md:!size-7" onClick={demo("Gravação de vídeo")} />
+            {EXEMPLO ? <IconButton icon={Video} label="Gravar vídeo" size={15} className="md:!size-7" onClick={demo("Gravação de vídeo")} /> : null}
             <span className="ml-auto flex items-center">
-              <IconButton icon={Mic} label="Gravar áudio" size={15} className="md:!size-7" onClick={demo("Gravação de áudio")} />
+              {EXEMPLO ? <IconButton icon={Mic} label="Gravar áudio" size={15} className="md:!size-7" onClick={demo("Gravação de áudio")} /> : null}
               <IconButton icon={Send} label="Enviar" size={15} className="md:!size-7" disabled={!d.text.trim()} onClick={() => send()} />
               <Popover label="Opções de envio" role="menu" align="end" className={up} trigger={(p) => <IconButton {...p} icon={ChevronDown} label="Opções de envio" size={13} className="md:!size-6" />}>
                 {(close) => <MenuItem icon={CheckIcon} onSelect={() => { close(); send(true); }}>Enviar e concluir a tarefa</MenuItem>}
@@ -272,6 +275,16 @@ function TaskActions({ task, page }: { task: Task; page?: boolean }) {
   const [, setTemplates] = useStored("modelos", seedTemplates);
   const [manage, setManage] = useState(false);
   const duplicate = () => {
+    if (real()) {
+      // O banco copia tudo (etiquetas, campos e subtarefas); depois a tela é recarregada para mostrar a cópia.
+      toast("Duplicando a tarefa.");
+      void aposGravar().then(async () => {
+        const banco = refDaTarefa(task.id)?.id;
+        const r = banco ? await duplicarTarefasAcao([banco]) : { erro: "A tarefa ainda não está gravada." };
+        if (r?.erro) toast(r.erro); else window.location.reload();
+      }).catch(() => toast("Não foi possível duplicar."));
+      return;
+    }
     const { id: _id, history: _h, comments: _c, seconds: _s, ...copy } = task;
     const id = app.addTask({ ...copy, title: `${task.title} (cópia)`, status: app.statusesOf(task.list)[0].id });
     app.childrenOf(task.id).forEach((s) => { const { id: _sid, history: _sh, comments: _sc, seconds: _ss, ...sub } = s; app.addTask({ ...sub, parent: id }); });
@@ -285,8 +298,9 @@ function TaskActions({ task, page }: { task: Task; page?: boolean }) {
   return (
     <>
       <IconButton icon={CopyPlus} label="Duplicar tarefa" onClick={duplicate} />
+      {real() && !task.parent ? <MoverTarefa task={task} /> : null}
       <IconButton icon={LayoutTemplate} label="Modelos de tarefa" onClick={() => setManage(true)} />
-      <DeleteButton label="Excluir tarefa" text={`Excluir “${task.title}” e as subtarefas? Não dá para desfazer.`} onConfirm={() => { app.removeTasks([task.id]); toast("Tarefa excluída."); if (page) app.navigate("minhas-tarefas"); }} />
+      <DeleteButton label="Excluir tarefa" text={real() ? `Excluir “${task.title}” e as subtarefas?` : `Excluir “${task.title}” e as subtarefas? Não dá para desfazer.`} onConfirm={() => { app.removeTasks([task.id]); toast("Tarefa excluída."); if (page) app.navigate("minhas-tarefas"); }} />
       <TemplatesDialog open={manage} onClose={() => setManage(false)} onSave={saveTemplate} />
     </>
   );
@@ -296,10 +310,11 @@ function TemplatesDialog({ open, onClose, onSave }: { open: boolean; onClose: ()
   const [templates, setTemplates] = useStored("modelos", seedTemplates);
   return (
     <Dialog open={open} onClose={onClose} title="Modelos de tarefa" footer={<><Button onClick={onClose}>Fechar</Button><Button variant="primary" icon={Plus} onClick={onSave}>Salvar esta tarefa como modelo</Button></>}>
+      {real() ? <p className="mb-2 text-xs text-faint">O modelo guarda o título e as subtarefas.</p> : null}
       {!templates.length ? <p className="text-muted">Nenhum modelo salvo.</p> : (
         <ul className="divide-y divide-line">{templates.map((t) => (
           <li key={t.id} className="flex items-center gap-2 py-2">
-            <span className="min-w-0 flex-1"><Input aria-label={`Nome do modelo ${t.name}`} value={t.name} onChange={(e) => setTemplates(templates.map((x) => (x.id === t.id ? { ...x, name: e.target.value } : x)))} /><span className="text-xs text-faint">{t.subtasks.length} subtarefas, {t.checklist.length} itens de checklist</span></span>
+            <span className="min-w-0 flex-1"><Input readOnly={real()} aria-label={`Nome do modelo ${t.name}`} value={t.name} onChange={(e) => setTemplates(templates.map((x) => (x.id === t.id ? { ...x, name: e.target.value } : x)))} /><span className="text-xs text-faint">{t.subtasks.length} subtarefas{real() ? "" : `, ${t.checklist.length} itens de checklist`}</span></span>
             <DeleteButton label={`Excluir modelo ${t.name}`} onConfirm={() => setTemplates(templates.filter((x) => x.id !== t.id))} />
           </li>
         ))}</ul>
@@ -313,7 +328,7 @@ function RepeatDetails({ task }: { task: Task }) {
   const app = useApp();
   const [open, setOpen] = useState(false);
   const r = task.repeat ?? { every: 1, days: [], monthDay: Number((task.due || TODAY).slice(8)), end: "nunca" as const, until: "", times: 4 };
-  const set = (p: Partial<typeof r>) => app.patchTask(task.id, { repeat: { ...r, ...p } });
+  const set = (p: Partial<NonNullable<Task["repeat"]>>) => app.patchTask(task.id, { repeat: { ...r, ...p } });
   const unit = ({ "Diária": "dia(s)", "Semanal": "semana(s)", "Mensal": "mês(es)" } as Record<string, string>)[task.recurrence] ?? "ciclo(s)";
   return (
     <>
@@ -321,11 +336,15 @@ function RepeatDetails({ task }: { task: Task }) {
       <Dialog open={open} onClose={() => setOpen(false)} title={`Recorrência ${task.recurrence.toLowerCase()}`} footer={<Button variant="primary" onClick={() => setOpen(false)}>Concluir</Button>}>
         <div className="flex flex-col gap-3">
           <Field label={`Repetir a cada quantos ${unit}`}>{(p) => <Input {...p} type="number" min={1} value={r.every} onChange={(e) => set({ every: Math.max(1, Number(e.target.value)) })} />}</Field>
-          {task.recurrence === "Semanal" ? <fieldset><legend className="mb-1 text-xs font-medium text-muted">Dias da semana</legend><div className="flex flex-wrap gap-1.5">{["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((d, i) => <button key={d} type="button" aria-pressed={r.days.includes(i)} onClick={() => set({ days: r.days.includes(i) ? r.days.filter((x) => x !== i) : [...r.days, i] })} className={cn("min-h-9 min-w-10 rounded-lg border px-2", r.days.includes(i) ? "border-action bg-tint font-semibold text-tint-ink" : "border-line")}>{d}</button>)}</div></fieldset> : null}
-          {task.recurrence === "Mensal" ? <Field label="Dia do mês">{(p) => <Input {...p} type="number" min={1} max={31} value={r.monthDay} onChange={(e) => set({ monthDay: Math.min(31, Math.max(1, Number(e.target.value))) })} />}</Field> : null}
-          <Field label="Termina">{(p) => <Select {...p} value={r.end} onChange={(e) => set({ end: e.target.value as typeof r.end })}><option value="nunca">Nunca</option><option value="data">Em uma data</option><option value="vezes">Depois de algumas vezes</option></Select>}</Field>
-          {r.end === "data" ? <Field label="Data final">{(p) => <Input {...p} type="date" value={r.until} onChange={(e) => set({ until: e.target.value })} />}</Field> : null}
-          {r.end === "vezes" ? <Field label="Quantas vezes">{(p) => <Input {...p} type="number" min={1} value={r.times} onChange={(e) => set({ times: Math.max(1, Number(e.target.value)) })} />}</Field> : null}
+          {real() ? (<>
+            <Field label="Criar a próxima quantos dias antes do vencimento">{(p) => <Input {...p} type="number" min={0} max={60} value={r.lead ?? 0} onChange={(e) => set({ lead: Math.max(0, Number(e.target.value)) })} />}</Field>
+            <Check label="Pausar a repetição" checked={!!r.paused} onChange={(v) => set({ paused: v })} />
+          </>) : null}
+          {!real() && task.recurrence === "Semanal" ? <fieldset><legend className="mb-1 text-xs font-medium text-muted">Dias da semana</legend><div className="flex flex-wrap gap-1.5">{["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((d, i) => <button key={d} type="button" aria-pressed={r.days.includes(i)} onClick={() => set({ days: r.days.includes(i) ? r.days.filter((x) => x !== i) : [...r.days, i] })} className={cn("min-h-9 min-w-10 rounded-lg border px-2", r.days.includes(i) ? "border-action bg-tint font-semibold text-tint-ink" : "border-line")}>{d}</button>)}</div></fieldset> : null}
+          {!real() && task.recurrence === "Mensal" ? <Field label="Dia do mês">{(p) => <Input {...p} type="number" min={1} max={31} value={r.monthDay} onChange={(e) => set({ monthDay: Math.min(31, Math.max(1, Number(e.target.value))) })} />}</Field> : null}
+          {real() ? null : <Field label="Termina">{(p) => <Select {...p} value={r.end} onChange={(e) => set({ end: e.target.value as typeof r.end })}><option value="nunca">Nunca</option><option value="data">Em uma data</option><option value="vezes">Depois de algumas vezes</option></Select>}</Field>}
+          {!real() && r.end === "data" ? <Field label="Data final">{(p) => <Input {...p} type="date" value={r.until} onChange={(e) => set({ until: e.target.value })} />}</Field> : null}
+          {!real() && r.end === "vezes" ? <Field label="Quantas vezes">{(p) => <Input {...p} type="number" min={1} value={r.times} onChange={(e) => set({ times: Math.max(1, Number(e.target.value)) })} />}</Field> : null}
         </div>
       </Dialog>
     </>
@@ -471,17 +490,19 @@ export function TaskDetail({ task, page }: { task: Task; page?: boolean }) {
                   <Pick label="Prioridade" value={task.priority} onChange={(v) => patch({ priority: v as PriorityId }, "mudou a prioridade")} options={PRIORITIES}><Priority level={task.priority} /></Pick>
                 </Prop>
                 <Prop icon={AlarmClock} label="Rastrear tempo">
+                  {real() ? <TempoReal task={task} /> : (<>
                   <button type="button" onClick={() => { if (since === null) { const t = Date.now(); setSince(t); setNow(t); } else { patch({ seconds: task.seconds + running }, "registrou tempo"); setSince(null); } }} className="flex min-h-7 items-center gap-2 rounded-md px-1.5 hover:bg-hover max-md:min-h-10">
                     <span aria-hidden className={cn("flex size-5 items-center justify-center rounded-full text-white", since === null ? "bg-[var(--tile-gray)]" : "bg-action")}>{since === null ? <Play size={10} className="fill-current" /> : <Square size={9} className="fill-current" />}</span>
                     {since === null ? "Iniciar" : `Parar (${hm(running)})`}
                   </button>
                   {task.seconds >= 60 ? <span className="text-xs text-faint">Total: {hm(task.seconds + running)}</span> : null}
+                  </>)}
                 </Prop>
                 <Prop icon={Tag} label="Etiquetas">
                   <Pick label="Cliente" value={task.client} onChange={(v) => patch({ client: v }, "mudou o cliente")} options={[["", "Sem cliente"], ...CLIENTS.map((c): [string, string] => [c.id, c.name])]} className="!px-0">
                     {client ? <span className="rounded-full px-2.5 py-0.5 text-xs font-medium text-white" style={{ background: `color-mix(in srgb, ${client.color} 82%, black)` }}>{client.name}</span> : <span className="px-1.5 text-faint">Escolher cliente</span>}
                   </Pick>
-                  {task.tags.map((t) => <Badge key={t}>{t}</Badge>)}
+                  {real() ? <EtiquetasReais task={task} /> : task.tags.map((t) => <Badge key={t}>{t}</Badge>)}
                 </Prop>
               </dl>
             </div>

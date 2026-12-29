@@ -20,7 +20,7 @@ export function NewListDialog({ target, onClose }: { target: { space: string; fo
     app.setSpaces(app.spaces.map((s) => (s.name === target!.space ? { ...s, folders: s.folders.map((f) => (f.name === target!.folder ? { ...f, lists: [...f.lists, n] } : f)) } : s)));
     onClose();
     app.navigate("lista", n);
-    toast(`Lista de exemplo criada: ${n}.`);
+    toast(`Lista criada: ${n}.`);
   };
   return (
     <Dialog open={!!target} onClose={onClose} title={`Nova lista em ${target?.folder ?? ""}`} footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={create}>Criar lista</Button></>}>

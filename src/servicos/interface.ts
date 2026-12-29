@@ -2,6 +2,7 @@ import { descreverAtividade } from '@/dominio/atividade'
 import type { NoEspaco, NoPasta } from '@/dominio/arvore-espacos'
 import { dataDeHoje, lerFiltros } from '@/dominio/filtros'
 import type { TipoCampoPersonalizado } from '@/dominio/personalizacao'
+import type { Frequencia } from '@/dominio/recorrencia'
 import type { Prioridade, StatusLista } from '@/dominio/tarefas'
 import type { Perfil } from '@/infra/supabase/sessao'
 import type { Supabase } from '@/infra/supabase/servidor'
@@ -10,6 +11,7 @@ import { listarCamposCliente, valoresDosClientes } from './clientes-galeria'
 import { atualizarCadastro, listarClientes, marcasDeTrabalhoDesde, type StatusCliente } from './clientes-plataforma'
 import { listarComentarios } from './comentarios'
 import { carregarPosts, type PostCarga } from './interface-posts'
+import { listarModelos, type ModeloTarefa } from './modelos'
 import { listarArvore } from './espacos'
 import { criarLista } from './estrutura'
 import { statusDasListas } from './listas'
@@ -30,7 +32,9 @@ export type Carga = {
   espacos: { id: string | null; nome: string; icone: string; pastas: { id: string | null; nome: string; listas: { id: string; nome: string }[] }[] }[]
   status: Record<string, StatusLista[]>
   tarefas: TarefaCarga[]
-  comentarios: { tarefaId: string; autor: string; texto: string; em: string }[]
+  comentarios: { id: string; autorId: string; tarefaId: string; autor: string; texto: string; em: string }[]
+  recorrencias: { tarefaId: string; frequencia: Frequencia; cada: number; antecedencia: number; ativa: boolean }[]
+  modelos: ModeloTarefa[]
   marcas: { clienteId: string; dia: string }[]
   favoritas: string[]
   campos: { id: string; espacoId: string | null; nome: string; tipo: TipoCampoPersonalizado; opcoes: string[] }[]
@@ -94,7 +98,7 @@ export async function carregarDados(sb: Supabase, eu: Perfil, email: string): Pr
   const hoje = dataDeHoje(new Date())
   const semanaPassada = new Date(Date.parse(`${hoje}T00:00:00Z`) - 7 * 864e5).toISOString().slice(0, 10)
   const inicioDoAno = `${hoje.slice(0, 4)}-01-01`
-  const [arvore, tarefas, descricoes, clientes, datas, camposCliente, valoresCliente, pessoas, marcas, favoritas, comentarios, campos, ligacoes, valores, visoes, posts] = await Promise.all([
+  const [arvore, tarefas, descricoes, clientes, datas, camposCliente, valoresCliente, pessoas, marcas, favoritas, comentarios, campos, ligacoes, valores, visoes, posts, recorrencias, modelos] = await Promise.all([
     listarArvore(sb),
     listarTarefas(sb, { todas: true }, lerFiltros({}), hoje),
     todas((de, ate) => sb.from('tasks').select('id, description').is('archived_at', null).not('description', 'is', null).order('id').range(de, ate)),
@@ -105,12 +109,14 @@ export async function carregarDados(sb: Supabase, eu: Perfil, email: string): Pr
     listarEquipe(sb),
     marcasDeTrabalhoDesde(sb, semanaPassada < inicioDoAno ? semanaPassada : inicioDoAno),
     listasFavoritas(sb),
-    todas((de, ate) => sb.from('comments').select('id, task_id, body, created_at, profiles!comments_author_id_fkey(full_name)').order('created_at').order('id').range(de, ate)),
+    todas((de, ate) => sb.from('comments').select('id, task_id, author_id, body, created_at, profiles!comments_author_id_fkey(full_name)').order('created_at').order('id').range(de, ate)),
     todas((de, ate) => sb.from('custom_fields').select('id, space_id, name, type, config').is('archived_at', null).order('position').order('id').range(de, ate)),
     todas((de, ate) => sb.from('list_custom_fields').select('list_id, field_id').order('position').order('field_id').order('list_id').range(de, ate)),
     todas((de, ate) => sb.from('task_custom_field_values').select('task_id, field_id, value').order('task_id').order('field_id').range(de, ate)),
     todas((de, ate) => sb.from('list_views').select('id, list_id, kind, is_private, pinned, created_by').order('position').order('id').range(de, ate)),
     carregarPosts(sb),
+    todas((de, ate) => sb.from('task_recurrences').select('task_id, frequency, every, lead_days, active').order('task_id').range(de, ate)),
+    listarModelos(sb),
   ])
 
   const espacos = achatar(arvore.espacos)
@@ -142,7 +148,9 @@ export async function carregarDados(sb: Supabase, eu: Perfil, email: string): Pr
       responsaveis: t.responsaveis.map((r) => ({ id: r.id, nome: r.nome })), etiquetas: t.tags.map((x) => x.nome),
       descricao: (descricaoDe.get(t.id) ?? null) as Json | null, criadoPor: t.criadoPorNome ?? '', criadaEm: t.criadaEm ?? "",
     })),
-    comentarios: comentarios.map((c) => ({ tarefaId: c.task_id, autor: c.profiles?.full_name ?? '', texto: c.body, em: c.created_at })),
+    recorrencias: recorrencias.map((r) => ({ tarefaId: r.task_id, frequencia: r.frequency as Frequencia, cada: r.every, antecedencia: r.lead_days, ativa: r.active })),
+    modelos,
+    comentarios: comentarios.map((c) => ({ id: c.id, autorId: c.author_id, tarefaId: c.task_id, autor: c.profiles?.full_name ?? '', texto: c.body, em: c.created_at })),
     marcas,
     favoritas: favoritas.map((f) => f.id),
     campos: campos.map((c) => {

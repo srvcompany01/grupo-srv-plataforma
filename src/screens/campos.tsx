@@ -1,6 +1,7 @@
 "use client";
 
 import { ME } from "@/lib/profile";
+import { real } from "@/lib/dados-reais";
 import {
   ArrowLeft, ArrowLeftRight, ArrowUpRight, Calendar, ChartColumn, DollarSign, Globe, Hash, Layers, Mail, MapPin, Paperclip, PenLine, Phone, RectangleHorizontal, Settings,
   SquareChevronDown, SquareCheck, SquareFunction, Star, Tag, TextCursorInput, ThumbsUp, Type, User, BatteryMedium, BatteryCharging, type LucideIcon,
@@ -51,8 +52,8 @@ const POPULAR: FieldKind[] = ["dropdown", "text", "date", "textarea", "number", 
 const ALL: FieldKind[] = ["aggregate", "textarea", "files", "signature", "rating", "button", "checkbox", "date", "money", "email", "formula", "dropdown", "location", "number", "people", "progressAuto", "progress", "relation", "labels", "site", "tasks", "phone", "voting", "text"]
   .sort((a, b) => FIELD_TYPES[a as FieldKind].name.localeCompare(FIELD_TYPES[b as FieldKind].name, "pt-BR")) as FieldKind[];
 const COMPUTED: Partial<Record<FieldKind, string>> = {
-  rollup: "Nesta demonstração, conta as subtarefas de cada tarefa.", aggregate: "Nesta demonstração, conta as subtarefas concluídas.",
-  formula: "Nesta demonstração, calcula os dias até o vencimento.", progressAuto: "Calculado pelas subtarefas concluídas.",
+  rollup: "Conta as subtarefas de cada tarefa.", aggregate: "Conta as subtarefas concluídas.",
+  formula: "Calcula os dias até o vencimento.", progressAuto: "Calculado pelas subtarefas concluídas.",
 };
 
 export const FieldIcon = ({ kind, size = 22 }: { kind: FieldKind; size?: number }) => <IconTile icon={FIELD_TYPES[kind].icon} color={FIELD_TYPES[kind].color} size={size} />;
@@ -176,7 +177,7 @@ export function FieldValue({ field, task }: { field: CustomField; task: Task }) 
     case "rollup": return <span className="tabular-nums">{children.length}</span>;
     case "aggregate": return <span className="tabular-nums">{done}</span>;
     case "formula": return <span className="tabular-nums">{task.due ? `${daysBetween(TODAY, task.due)} dias` : "—"}</span>;
-    case "button": return <Button size="sm" aria-label={label} onClick={() => toast(`Ação de exemplo executada em ${task.title}.`)}>Executar</Button>;
+    case "button": return <Button size="sm" aria-label={label} onClick={() => toast(real() ? "Este botão ainda não executa nenhuma ação." : `Ação de exemplo executada em ${task.title}.`)}>Executar</Button>;
     case "signature": return value ? <button type="button" aria-label={`Remover assinatura: ${label}`} onClick={() => set("")} className="italic">{value}</button> : <Button size="sm" variant="ghost" icon={PenLine} aria-label={`Assinar: ${label}`} onClick={() => set(ME)}>Assinar</Button>;
     case "files": return <label className="flex min-h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-muted hover:bg-hover focus-within:outline-2 focus-within:outline-action"><Paperclip size={13} aria-hidden />{many.length ? `${many.length} arquivo(s)` : "Anexar"}<input type="file" multiple aria-label={label} className="sr-only" onChange={(e) => set(Array.from(e.target.files ?? []).map((f) => f.name).join("\n"))} /></label>;
     default: return input("text");

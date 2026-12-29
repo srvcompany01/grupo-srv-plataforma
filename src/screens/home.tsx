@@ -1,7 +1,8 @@
 "use client";
 
 import { ArrowRight, Video } from "lucide-react";
-import { addDays, clientOf, CLIENTS, dm, EVENTS, nf, brl, series, TODAY } from "@/lib/example";
+import { addDays, clientOf, CLIENTS, dm, EVENTS, EXEMPLO, nf, brl, series, TODAY } from "@/lib/example";
+import { useStored } from "@/lib/store";
 import { Avatar, Badge, ClientDot, ClientTag, Priority } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState, Stat } from "@/components/ui/states";
@@ -15,7 +16,8 @@ export function HomeScreen() {
   const app = useApp();
   const mine = app.tasks.filter((t) => t.status !== "publicado" && (app.client === "all" || t.client === app.client));
   const priorities = [...mine].filter((t) => t.due && t.due <= addDays(TODAY, 1)).sort((a, b) => PRIORITIES.findIndex((p) => p[0] === a.priority) - PRIORITIES.findIndex((p) => p[0] === b.priority) || a.due.localeCompare(b.due)).slice(0, 6);
-  const today = EVENTS.filter((e) => e.date === TODAY && (app.client === "all" || !e.client || e.client === app.client));
+  const [events] = useStored("eventos", EVENTS);
+  const today = events.filter((e) => e.date === TODAY && (app.client === "all" || !e.client || e.client === app.client)).sort((a, b) => a.time.localeCompare(b.time));
   const clients = CLIENTS.filter((c) => app.client === "all" || c.id === app.client);
   const attention = clients.map((c) => {
     const late = app.tasks.filter((t) => t.client === c.id && t.status !== "publicado" && t.due && t.due < TODAY).length;
@@ -48,14 +50,21 @@ export function HomeScreen() {
             ))}</ul>
           )}
         </Card>
-        <Card title="Resultado do mês (exemplo)" action={<Button size="sm" variant="ghost" onClick={() => app.navigate("performance")}>Ver performance</Button>}>
-          <div className="mb-3 grid grid-cols-3 gap-2 max-sm:grid-cols-1"><Stat label="Contatos gerados" value={nf(total)} delta="11% acima de novembro" good /><Stat label="Investimento em anúncios" value={brl(spend)} delta="4% acima do plano" /><Stat label="Custo por contato" value={brl(spend / total)} delta="6% menor" good /></div>
-          <Chart title="Contatos por dia em dezembro" type="bar" height={150} labels={leads.map((_, i) => `${String(i + 1).padStart(2, "0")}/12`)} series={[{ name: "Contatos por dia", values: leads }]} />
-        </Card>
+        {EXEMPLO ? (
+          <Card title="Resultado do mês (exemplo)" action={<Button size="sm" variant="ghost" onClick={() => app.navigate("performance")}>Ver performance</Button>}>
+            <div className="mb-3 grid grid-cols-3 gap-2 max-sm:grid-cols-1"><Stat label="Contatos gerados" value={nf(total)} delta="11% acima de novembro" good /><Stat label="Investimento em anúncios" value={brl(spend)} delta="4% acima do plano" /><Stat label="Custo por contato" value={brl(spend / total)} delta="6% menor" good /></div>
+            <Chart title="Contatos por dia em dezembro" type="bar" height={150} labels={leads.map((_, i) => `${String(i + 1).padStart(2, "0")}/12`)} series={[{ name: "Contatos por dia", values: leads }]} />
+          </Card>
+        ) : (
+          <Card title="Resultados" action={<Button size="sm" variant="ghost" onClick={() => app.navigate("performance")}>Ver performance</Button>}>
+            <p className="text-sm text-muted">Os números de anúncios, redes e contatos de cada cliente ficam em Performance e em Insights.</p>
+            <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" onClick={() => app.navigate("performance")}>Abrir Performance</Button><Button size="sm" onClick={() => app.navigate("insights")}>Abrir Insights</Button></div>
+          </Card>
+        )}
         <Card title="Clientes que precisam de atenção">
           {attention.length === 0 ? <EmptyState title="Nenhum alerta" text="Sem atrasos nem aprovações pendentes." /> : (
             <ul className="-my-1 divide-y divide-line">{attention.slice(0, 5).map(({ c, reasons }) => (
-              <li key={c.id}><button type="button" onClick={() => { app.setClient(c.id); app.navigate("pagina-do-cliente"); }} className="flex min-h-11 w-full items-center gap-2 py-1.5 text-left hover:bg-hover"><ClientDot id={c.id} /><span className="min-w-0 flex-1"><span className="block font-medium">{c.name}</span><span className="text-xs text-muted">{reasons.join(", ")}</span></span><ArrowRight size={14} aria-hidden className="text-faint" /></button></li>
+              <li key={c.id}><button type="button" onClick={() => { app.setClient(c.id); app.navigate("pagina-do-cliente", c.id); }} className="flex min-h-11 w-full items-center gap-2 py-1.5 text-left hover:bg-hover"><ClientDot id={c.id} /><span className="min-w-0 flex-1"><span className="block font-medium">{c.name}</span><span className="text-xs text-muted">{reasons.join(", ")}</span></span><ArrowRight size={14} aria-hidden className="text-faint" /></button></li>
             ))}</ul>
           )}
         </Card>

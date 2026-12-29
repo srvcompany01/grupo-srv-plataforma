@@ -12,7 +12,8 @@ import {
 } from "@/acoes/interface";
 import { criarEspacoNavegacao, excluirItemNavegacao, renomearItemNavegacao } from "@/acoes/navegacao";
 import { definirTagClienteDaTarefa } from "@/acoes/tags-clientes";
-import { arquivarTarefasAcao, atualizarTarefaAcao, comentarAcao, definirResponsaveisAcao, lancarTempoAcao, prepararEnvioAnexoAcao } from "@/acoes/tarefas";
+import { definirEtiquetasPorNomeAcao } from "@/acoes/tarefa-interface";
+import { arquivarTarefasAcao, atualizarTarefaAcao, comentarAcao, definirRecorrenciaAcao, definirResponsaveisAcao, lancarTempoAcao, prepararEnvioAnexoAcao } from "@/acoes/tarefas";
 import { MAX_ANEXOS } from "@/dominio/anexos";
 import { descricaoParaTexto } from "@/dominio/descricao";
 import { extrairMencoes, mencoesDaEdicao, mencoesParaEdicao } from "@/dominio/mencoes";
@@ -28,7 +29,8 @@ import { update } from "./store";
 
 type Ref = { id?: string };
 type RefLista = Ref & { nome: string; espaco?: Ref; paraBanco: Map<string, string> };
-type RefTarefa = Ref & { lista?: RefLista; pai?: string; segundos: number; comentarios: number; doc: Json | null; texto: string };
+type Repeticao = { nome: string; detalhe?: Task["repeat"]; prazo: string };
+type RefTarefa = Ref & { lista?: RefLista; pai?: string; segundos: number; comentarios: number; doc: Json | null; texto: string; repeticao?: Repeticao };
 
 const SEP = "\u0000";
 let ligado = false;
@@ -259,15 +261,19 @@ export function aplicar(c: Carga): void {
   esquecerPosts();
   const postDe = new Map(c.posts.map((p) => [p.tarefaId, p]));
   const falas = new Map<string, Entry[]>();
-  for (const x of c.comentarios) falas.set(x.tarefaId, [...(falas.get(x.tarefaId) ?? []), { who: x.autor, text: mencoesParaEdicao(x.texto) || "Arquivo anexado", when: quando(x.em) }]);
+  for (const x of c.comentarios) falas.set(x.tarefaId, [...(falas.get(x.tarefaId) ?? []), { who: x.autor, text: mencoesParaEdicao(x.texto) || "Arquivo anexado", when: quando(x.em), cid: x.id, mine: x.autorId === c.eu.id }]);
+  const repeticoes = new Map(c.recorrencias.map((r) => [r.tarefaId, r]));
   const todas = c.tarefas.map((t): Task => {
     const id = ids.get(t.id)!, texto = descricaoParaTexto(t.descricao), comments = falas.get(t.id) ?? [], lista = listaPorId.get(t.listaId), pai = t.paiId ? ids.get(t.paiId) : undefined;
     const post = postDe.get(t.id);
-    tarefas.set(id, { id: t.id, lista, pai, segundos: t.tempoSeg, comentarios: comments.length, doc: t.descricao, texto });
+    const regra = repeticoes.get(t.id);
+    const recurrence = regra ? (regra.frequencia === "monthly" && regra.cada % 12 === 0 ? "Anual" : { daily: "Diária", weekly: "Semanal", monthly: "Mensal" }[regra.frequencia]) : "Não repete";
+    const repeat: Task["repeat"] = regra ? { every: recurrence === "Anual" ? regra.cada / 12 : regra.cada, days: [], monthDay: Number((t.prazo ?? c.hoje).slice(8)), end: "nunca", until: "", times: 4, lead: regra.antecedencia, paused: !regra.ativa } : undefined;
+    tarefas.set(id, { id: t.id, lista, pai, segundos: t.tempoSeg, comentarios: comments.length, doc: t.descricao, texto, repeticao: { nome: recurrence, detalhe: repeat, prazo: t.prazo ?? "" } });
     return {
       id, title: t.titulo, client: clientes.has(t.clienteId) ? t.clienteId : "", status: tradutor.get(t.listaId)?.daInterface.get(t.statusId) ?? "pendente", priority: t.prioridade,
       start: t.inicio ?? "", due: t.prazo ?? "", owners: t.responsaveis.map((r) => nomeDe.get(r.id) ?? r.nome), list: lista?.nome ?? "", department: "", tags: t.etiquetas,
-      description: texto, recurrence: "Não repete", seconds: t.tempoSeg, format: "", channel: "", parent: pai, estimate: t.estimativaMin ? t.estimativaMin / 60 : undefined,
+      description: texto, recurrence, repeat, seconds: t.tempoSeg, format: "", channel: "", parent: pai, estimate: t.estimativaMin ? t.estimativaMin / 60 : undefined,
       comments, history: [{ who: t.criadoPor || "Sistema", text: t.paiId ? "criou a subtarefa" : "criou a tarefa", when: quando(t.criadaEm) }], attachments: [],
       post: post ? postDoBanco(id, post, t.prazo ?? "") : undefined,
     };
@@ -319,9 +325,9 @@ function documento(texto: string, ref: RefTarefa): Json | null {
 }
 
 const edicoes = new Map<string, Partial<Task>>();
-const LIGADOS = ["title", "status", "priority", "start", "due", "description", "estimate", "owners", "client"] as const;
+const LIGADOS = ["title", "status", "priority", "start", "due", "description", "estimate", "owners", "client", "tags"] as const;
 const NOMES_SEM_LIGACAO: Partial<Record<keyof Task, string>> = {
-  checklist: "Checklist", links: "Ligação entre tarefas", recurrence: "Repetição", repeat: "Repetição", kind: "Tipo da tarefa", format: "Formato", channel: "Canal", department: "Departamento", tags: "Etiqueta",
+  checklist: "Checklist", links: "Ligação entre tarefas", kind: "Tipo da tarefa", format: "Formato", channel: "Canal", department: "Departamento",
 };
 
 /* ---------- Arquivos da tarefa ---------- */
@@ -353,6 +359,8 @@ export function gravarTarefa(id: string, patch: Partial<Task>, titulo: string): 
   for (const k of Object.keys(patch) as (keyof Task)[]) if (NOMES_SEM_LIGACAO[k]) semLigacao(NOMES_SEM_LIGACAO[k]!);
   const meus = Object.fromEntries(LIGADOS.filter((k) => k in patch).map((k) => [k, patch[k]])) as Partial<Task>;
   if (meus.status && ref.lista && !ref.lista.paraBanco.has(meus.status)) { semLigacao(`Status que não existe na lista ${ref.lista.nome}`); delete meus.status; }
+  if (meus.due !== undefined && ref.repeticao) ref.repeticao.prazo = meus.due;
+  if (patch.recurrence !== undefined || patch.repeat !== undefined) gravarRepeticao(id, ref, patch);
   if (Object.keys(meus).length) {
     edicoes.set(id, { ...edicoes.get(id), ...meus });
     adiar(`tarefa:${id}`, 700, () => { const e = edicoes.get(id)!; edicoes.delete(id); void gravar(`“${titulo || "Tarefa"}”`, () => enviarEdicao(ref, e)); });
@@ -390,6 +398,7 @@ async function enviarEdicao(ref: RefTarefa, e: Partial<Task>): Promise<Resposta>
   if (e.description !== undefined && e.description !== ref.texto) { const doc = documento(e.description, ref); c.descricao = doc; ref.doc = doc; ref.texto = e.description; }
   if (Object.keys(c).length) { const r = await atualizarTarefaAcao(ref.id, c); if (r?.erro) return r; }
   if (e.owners) { const r = await definirResponsaveisAcao(ref.id, idsPessoas(e.owners)); if (r?.erro) return r; }
+  if (e.tags) { const r = await definirEtiquetasPorNomeAcao(ref.id, e.tags); if (r?.erro) return r; }
   if (e.client !== undefined) {
     // O cliente vale para a tarefa principal e todas as subtarefas.
     const raiz = ref.pai ? tarefas.get(ref.pai)?.id : ref.id, cliente = e.client ? clientes.get(e.client)?.id : null;
@@ -397,6 +406,30 @@ async function enviarEdicao(ref: RefTarefa, e: Partial<Task>): Promise<Resposta>
     return definirTagClienteDaTarefa(raiz, cliente);
   }
 }
+
+/** A repetição do banco: a cada quantos dias, semanas ou meses, e com quantos dias de antecedência. */
+function gravarRepeticao(id: string, ref: RefTarefa, patch: Partial<Task>): void {
+  const antes = ref.repeticao ?? { nome: "Não repete", prazo: "" };
+  const agora: Repeticao = (ref.repeticao = { nome: patch.recurrence ?? antes.nome, detalhe: patch.repeat ?? antes.detalhe, prazo: antes.prazo });
+  adiar(`repeticao:${id}`, 900, () => void gravar("Repetição", async () => {
+    if (!ref.id) return { erro: "a tarefa não está gravada." };
+    if (agora.nome === "Não repete") return antes.nome === "Não repete" ? undefined : definirRecorrenciaAcao(ref.id, null);
+    const cada = Math.max(1, Math.round(agora.detalhe?.every ?? 1));
+    return definirRecorrenciaAcao(ref.id, {
+      frequencia: agora.nome === "Diária" ? "daily" : agora.nome === "Semanal" ? "weekly" : "monthly",
+      cada: agora.nome === "Anual" ? cada * 12 : cada, antecedencia: Math.max(0, Math.round(agora.detalhe?.lead ?? 0)), ativa: !agora.detalhe?.paused, primeiroPrazo: agora.prazo || TODAY,
+    });
+  }));
+}
+
+/** Identificadores do banco para as ações que a tela chama direto. */
+export const refDaTarefa = (id: string): { id?: string } | undefined => tarefas.get(id);
+/** Termina de gravar o que está na fila antes de uma ação que depende disso. */
+export const aposGravar = (): Promise<void> => { gravarPendentes(); return fila; };
+export const pessoasParaMencao = () => [...pessoas].map(([nome, id]) => ({ nome, id }));
+export const comentarioApagado = (id: string): void => { const r = tarefas.get(id); if (r) r.comentarios = Math.max(0, r.comentarios - 1); };
+/** O tempo veio do banco: acertar antes de mudar a tela, para não lançar de novo. */
+export const acertarTempo = (id: string, segundos: number): void => { const r = tarefas.get(id); if (r) r.segundos = segundos; };
 
 /** Na tela também: mudar o cliente de uma muda o da família toda. */
 export function espalharCliente(lista: Task[], id: string, client: string): Task[] {
@@ -420,6 +453,7 @@ export function gravarTarefaNova(t: Task): void {
       prioridade: t.priority, inicio: dataValida(t.start) ? t.start || null : null, prazo: dataValida(t.due) ? t.due || null : null, estimativaMin: t.estimate ? Math.round(t.estimate * 60) : null, descricao,
     });
     if (r.id) { ref.id = r.id; ref.doc = descricao; ref.texto = t.description; }
+    if (r.id && t.tags.length) return definirEtiquetasPorNomeAcao(r.id, t.tags);
     return r;
   });
   enviarArquivos(ref, t.attachments);

@@ -66,7 +66,7 @@ function CreateTask({ open, onClose, client, onCreate, lists, statusesOf, app }:
   };
   const addSub = () => { if (sub.trim()) { setSubs((l) => [...l, sub.trim()]); setSub(""); } };
   useEffect(() => { if (open) { setStatus(""); setSubs([]); setSub(""); setFiles([]); setAsk(""); setAsking(false); setV({ title: "", client: client === "all" ? "" : client, priority: "normal", due: "", list: lists.includes("Máquina de Conteúdo") ? "Máquina de Conteúdo" : lists[0] ?? "", owner: ME, description: "", template: "" }); setTried(false); } }, [open, client]); // eslint-disable-line react-hooks/exhaustive-deps
-  const useTemplate = (id: string) => { const t = templates.find((x) => x.id === id); setV((c) => ({ ...c, template: id, ...(t ? { title: c.title || t.title, description: t.description, priority: t.priority } : {}) })); };
+  const useTemplate = (id: string) => { const t = templates.find((x) => x.id === id); setV((c) => ({ ...c, template: id, ...(t ? { title: c.title || t.title, description: t.description || c.description, priority: t.priority } : {}) })); };
   const submit = () => {
     if (!v.title.trim()) { setTried(true); return; }
     const t = templates.find((x) => x.id === v.template);

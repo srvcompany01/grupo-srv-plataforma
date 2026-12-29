@@ -22,7 +22,7 @@ import { routeOf, useEvents, useForms, useSubmissions } from "./formularios-dado
 import { ARTICLES, DOCS, type Article } from "./gestao";
 import { ApprovalBadge } from "./tarefa";
 import { SubscribeBox } from "./newsletter";
-import { definirSenha, entrar, esqueciSenha, sair } from "@/acoes/login";
+import { definirSenha, entrar, enviarLink, esqueciSenha, sair } from "@/acoes/login";
 import { naConta, noPortal, responder } from "@/lib/dados-portal";
 import { real } from "@/lib/dados-reais";
 import { bioDoAutor, useBioPublica, useFormularioPublico, useMedirLeitura } from "@/lib/dados-publicos";
@@ -35,6 +35,8 @@ const Brand = ({ color = "var(--action)", letter, name }: { color?: string; lett
 );
 const SRV = () => <Brand letter="SRV" name="Grupo SRV" />;
 
+const EXEMPLO = process.env.NEXT_PUBLIC_DADOS_EXEMPLO === "1";
+
 /* ---------- Login e nova senha ---------- */
 function AuthLayout({ children }: { children: ReactNode }) {
   return (
@@ -42,14 +44,12 @@ function AuthLayout({ children }: { children: ReactNode }) {
       <aside className="rail-gradient flex flex-col justify-between gap-6 p-6 text-white md:p-10">
         <strong className="text-lg">Grupo SRV</strong>
         <p className="max-w-xs text-2xl font-semibold leading-tight max-md:hidden">Tarefas, conteúdo e resultados de cada cliente no mesmo lugar.</p>
-        <span className="text-xs text-white/85">Versão de demonstração</span>
+        <span className="text-xs text-white/85">{EXEMPLO ? "Versão de demonstração" : "app.gruposrv.com.br"}</span>
       </aside>
       <main className="flex items-center justify-center p-5"><div className="w-full max-w-sm">{children}</div></main>
     </div>
   );
 }
-
-const EXEMPLO = process.env.NEXT_PUBLIC_DADOS_EXEMPLO === "1";
 
 function Login() {
   const app = useApp();
@@ -81,17 +81,30 @@ function Login() {
       if (r?.erro) setError({ email: r.erro }); else if (r?.ok) toast(r.ok);
     });
   };
+  // Entrar sem senha: chega um link no e-mail (só para quem já tem conta).
+  const magic = () => {
+    if (EXEMPLO) { app.navigate("portal"); return; }
+    const form = new FormData();
+    form.set("email", email);
+    startTransition(async () => {
+      const r = await enviarLink(null, form);
+      if (r?.erro) setError({ email: r.erro }); else if (r?.ok) toast(r.ok);
+    });
+  };
   return (
     <Frame screen="entrar" empty="Nenhuma conta foi encontrada." denied="Sua conta foi desativada. Fale com um administrador.">
       <AuthLayout>
         <h1 className="text-2xl font-semibold">Entrar</h1>
-        <p className="mb-4 text-muted">Demonstração: não use sua senha verdadeira. Nada é enviado.</p>
+        <p className="mb-4 text-muted">{EXEMPLO ? "Demonstração: não use sua senha verdadeira. Nada é enviado." : "Bem-vindo de volta. Use o e-mail e a senha da sua conta."}</p>
         <form noValidate onSubmit={submit} className="flex flex-col gap-3">
-          <Field label="E-mail" error={error.email}>{(p) => <Input {...p} type="email" autoComplete="off" placeholder="voce@exemplo.com.br" value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
-          <Field label="Senha" error={error.pass}>{(p) => <Input {...p} type="password" autoComplete="off" value={pass} onChange={(e) => setPass(e.target.value)} />}</Field>
+          <Field label="E-mail" error={error.email}>{(p) => <Input {...p} type="email" autoComplete={EXEMPLO ? "off" : "username"} placeholder="voce@empresa.com.br" value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
+          <Field label="Senha" error={error.pass}>{(p) => <Input {...p} type="password" autoComplete={EXEMPLO ? "off" : "current-password"} value={pass} onChange={(e) => setPass(e.target.value)} />}</Field>
           <Button type="submit" variant="primary" icon={LogIn}>Entrar</Button>
-          <Button onClick={() => { app.setRole("Cliente"); app.navigate("portal"); }}>Ver como cliente</Button>
-          <button type="button" onClick={forgot} className="self-start rounded text-link underline max-md:min-h-9">Esqueci minha senha</button>
+          {EXEMPLO ? <Button onClick={() => { app.setRole("Cliente"); app.navigate("portal"); }}>Ver como cliente</Button> : null}
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <button type="button" onClick={forgot} className="rounded text-link underline max-md:min-h-9">Esqueci minha senha</button>
+            <button type="button" onClick={magic} className="rounded text-link underline max-md:min-h-9">Entrar com um link por e-mail</button>
+          </div>
         </form>
       </AuthLayout>
     </Frame>
@@ -117,14 +130,14 @@ function NewPassword() {
     <Frame screen="nova-senha" empty="Não há pedido de nova senha." denied="Este link de senha expirou. Peça um novo.">
       <AuthLayout>
         {done ? (
-          <div role="status" className="flex flex-col items-start gap-2"><CircleCheck size={32} aria-hidden className="text-ok" /><h1 className="text-2xl font-semibold">Senha criada</h1><p className="text-muted">Demonstração: nenhuma senha foi salva.</p><Button variant="primary" onClick={() => app.navigate("entrar")}>Ir para o login</Button></div>
+          <div role="status" className="flex flex-col items-start gap-2"><CircleCheck size={32} aria-hidden className="text-ok" /><h1 className="text-2xl font-semibold">Senha criada</h1>{EXEMPLO ? <p className="text-muted">Demonstração: nenhuma senha foi salva.</p> : null}<Button variant="primary" onClick={() => app.navigate("entrar")}>Ir para o login</Button></div>
         ) : (
           <>
             <h1 className="text-2xl font-semibold">Criar nova senha</h1>
-            <p className="mb-4 text-muted">Demonstração: não use uma senha verdadeira.</p>
+            {EXEMPLO ? <p className="mb-4 text-muted">Demonstração: não use uma senha verdadeira.</p> : null}
             <form noValidate className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); setTried(true); if (!short && !differ) save(); }}>
-              <Field label="Nova senha" hint="Pelo menos 8 caracteres." error={tried && short ? "A senha precisa de pelo menos 8 caracteres." : undefined}>{(p) => <Input {...p} type="password" autoComplete="off" value={a} onChange={(e) => setA(e.target.value)} />}</Field>
-              <Field label="Repita a senha" error={tried && differ ? "As duas senhas precisam ser iguais." : undefined}>{(p) => <Input {...p} type="password" autoComplete="off" value={b} onChange={(e) => setB(e.target.value)} />}</Field>
+              <Field label="Nova senha" hint="Pelo menos 8 caracteres." error={tried && short ? "A senha precisa de pelo menos 8 caracteres." : undefined}>{(p) => <Input {...p} type="password" autoComplete={EXEMPLO ? "off" : "new-password"} value={a} onChange={(e) => setA(e.target.value)} />}</Field>
+              <Field label="Repita a senha" error={tried && differ ? "As duas senhas precisam ser iguais." : undefined}>{(p) => <Input {...p} type="password" autoComplete={EXEMPLO ? "off" : "new-password"} value={b} onChange={(e) => setB(e.target.value)} />}</Field>
               <Button type="submit" variant="primary">Salvar nova senha</Button>
             </form>
           </>
@@ -194,7 +207,7 @@ function Portal({ screen, client, tab, empty, children }: { screen: string; clie
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-2 px-4 py-2">
           <Brand color={c.color} letter={c.name[0]} name={c.name} />
-          <label className="ml-auto flex items-center gap-2 text-xs text-faint"><span className="max-sm:sr-only">Cliente (demonstração)</span><span className="w-52"><Select aria-label="Cliente" value={client} onChange={(e) => { app.setClient(e.target.value); app.navigate(tab === "documentos" ? "portal-documentos" : "portal"); }}>{CLIENTS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></span></label>
+          <label className="ml-auto flex items-center gap-2 text-xs text-faint"><span className="max-sm:sr-only">{EXEMPLO ? "Cliente (demonstração)" : "Cliente"}</span><span className="w-52"><Select aria-label="Cliente" value={client} onChange={(e) => { app.setClient(e.target.value); app.navigate(tab === "documentos" ? "portal-documentos" : "portal"); }}>{CLIENTS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></span></label>
           <Button size="sm" variant="ghost" icon={LogOut} onClick={() => { if (naConta()) { startTransition(() => sair()); return; } app.setRole("Administrador"); app.navigate("entrar"); }}>Sair</Button>
         </div>
         <div className="mx-auto max-w-4xl px-4"><Tabs label="Portal do cliente" value={tab} onChange={(v) => app.navigate(v === "posts" ? "portal" : "portal-documentos")} items={[{ id: "posts", name: "Posts" }, { id: "documentos", name: "Documentos" }]} /></div>
@@ -265,7 +278,7 @@ function PortalDocs({ param }: { param: string }) {
 /* ---------- Links públicos ---------- */
 const Public = ({ screen, empty, denied, brand, width = "max-w-3xl", children }: { screen: string; empty: string; denied?: string; brand: ReactNode; width?: string; children: ReactNode }) => (
   <Frame screen={screen} empty={empty} denied={denied}>
-    <header className="border-b border-line bg-surface"><div className={`mx-auto flex ${width} items-center gap-2 px-4 py-2`}>{brand}<span className="ml-auto shrink-0 text-xs text-faint">Dados de exemplo</span></div></header>
+    <header className="border-b border-line bg-surface"><div className={`mx-auto flex ${width} items-center gap-2 px-4 py-2`}>{brand}{EXEMPLO ? <span className="ml-auto shrink-0 text-xs text-faint">Dados de exemplo</span> : null}</div></header>
     <main className={`mx-auto w-full ${width} p-4`}>{children}</main>
   </Frame>
 );

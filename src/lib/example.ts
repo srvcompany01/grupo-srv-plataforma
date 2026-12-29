@@ -1,4 +1,6 @@
 /** Dados de exemplo. Com a pessoa conectada, "dados-reais.ts" troca o conteúdo destas coleções pelo que está no banco. */
+/** Ligado só na demonstração: nesse caso os números inventados aparecem. */
+export const EXEMPLO = process.env.NEXT_PUBLIC_DADOS_EXEMPLO === "1";
 export let TODAY = "2026-12-25";
 export const definirHoje = (dia: string) => { TODAY = dia; };
 
@@ -30,14 +32,15 @@ export type StatusId = string;
 export type PriorityId = "urgente" | "alta" | "normal" | "baixa";
 export type Approval = "rascunho" | "aguardando" | "ajustes" | "agendado" | "publicado";
 export interface Post { network: "Instagram" | "Google Meu Negócio" | "Blog"; format: string; caption: string; hashtags: string; date: string; time: string; approval: Approval; feedback?: string; media?: { name: string; size: string; url?: string; type?: string }[] }
-export interface Entry { who: string; text: string; when: string; kind?: "publicacao" | "email"; to?: string; assignee?: string }
+/** `cid` é o identificador do comentário no banco e `mine` marca o que é de quem está usando. */
+export interface Entry { who: string; text: string; when: string; kind?: "publicacao" | "email"; to?: string; assignee?: string; cid?: string; mine?: boolean }
 export interface Task {
   id: string; title: string; client: string; status: StatusId; priority: PriorityId; start: string; due: string; owners: string[];
   list: string; department: string; tags: string[]; description: string; recurrence: string; seconds: number; format: string; channel: string;
   /** Preenchido quando a tarefa é subtarefa de outra. */
   parent?: string;
   kind?: string; estimate?: number; links?: { id: string; type: string }[]; checklist?: { id: string; title: string; done: boolean }[]; comments: Entry[]; history: Entry[]; attachments: { name: string; size: string; url?: string; type?: string }[]; post?: Post;
-  repeat?: { every: number; days: number[]; monthDay: number; end: "nunca" | "data" | "vezes"; until: string; times: number };
+  repeat?: { every: number; days: number[]; monthDay: number; end: "nunca" | "data" | "vezes"; until: string; times: number; lead?: number; paused?: boolean };
 }
 
 type Row = [string, string, string, StatusId, PriorityId, string, string, string, string, string, Approval?];

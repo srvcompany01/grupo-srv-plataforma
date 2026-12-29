@@ -10,7 +10,7 @@ import { touch, useStored } from "@/lib/store";
 import { ChevronLeft, ChevronRight, Lock, Pencil, Pin } from "lucide-react";
 import { DOCS } from "./gestao";
 import { cn } from "@/lib/cn";
-import { addDays, clientOf, CLIENTS, daysBetween, dm, PEOPLE, TODAY, type PriorityId, type StatusId, type Task } from "@/lib/example";
+import { addDays, clientOf, CLIENTS, EXEMPLO, daysBetween, dm, PEOPLE, TODAY, type PriorityId, type StatusId, type Task } from "@/lib/example";
 import { Avatar, ClientDot, ClientTag, Priority, Progress, StatusPill } from "@/components/ui/badge";
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -74,9 +74,15 @@ function Channel({ list }: { list: string }) {
 
 function Share({ open, onClose, list }: { open: boolean; onClose: () => void; list: string }) {
   const toast = useToast();
+  const copy = () => {
+    if (EXEMPLO) { toast("Link de exemplo copiado."); return; }
+    void navigator.clipboard.writeText(window.location.href).then(() => toast("Link copiado."), () => toast("Não foi possível copiar. Copie o endereço do navegador."));
+  };
   return (
-    <Dialog open={open} onClose={onClose} title={`Compartilhar ${list}`} footer={<><Button icon={Link2} onClick={() => toast("Link de exemplo copiado.")}>Copiar link</Button><Button variant="primary" onClick={onClose}>Concluir</Button></>}>
-      <ul className="divide-y divide-line">{PEOPLE.map((p, i) => <li key={p} className="flex items-center gap-2 py-1.5"><Avatar name={p} /><span className="min-w-0 flex-1 truncate">{p}</span><span className="w-40"><Select aria-label={`Acesso de ${p}`} defaultValue={i === 3 ? "Pode comentar" : "Pode editar"}><option>Pode editar</option><option>Pode comentar</option><option>Só leitura</option></Select></span></li>)}</ul>
+    <Dialog open={open} onClose={onClose} title={`Compartilhar ${list}`} footer={<><Button icon={Link2} onClick={copy}>Copiar link</Button><Button variant="primary" onClick={onClose}>Concluir</Button></>}>
+      {EXEMPLO ? (
+        <ul className="divide-y divide-line">{PEOPLE.map((p, i) => <li key={p} className="flex items-center gap-2 py-1.5"><Avatar name={p} /><span className="min-w-0 flex-1 truncate">{p}</span><span className="w-40"><Select aria-label={`Acesso de ${p}`} defaultValue={i === 3 ? "Pode comentar" : "Pode editar"}><option>Pode editar</option><option>Pode comentar</option><option>Só leitura</option></Select></span></li>)}</ul>
+      ) : <p className="text-muted">Quem é da equipe e entra com a própria conta já vê esta lista. O acesso de cada pessoa é definido em Usuários.</p>}
     </Dialog>
   );
 }
@@ -91,7 +97,8 @@ function Automations({ open, onClose, list }: { open: boolean; onClose: () => vo
   const [then, setThen] = useState(ACTIONS[0]);
   return (
     <Dialog open={open} onClose={onClose} title="Automatizar" footer={<Button variant="primary" onClick={onClose}>Concluir</Button>}>
-      <p className="mb-2 text-muted">Regras de exemplo desta lista. Nada é executado nesta demonstração.</p>
+      <p className="mb-2 text-muted">{EXEMPLO ? "Regras de exemplo desta lista. Nada é executado nesta demonstração." : "As automações ainda não funcionam na plataforma."}</p>
+      {EXEMPLO ? <>
       <ul className="flex flex-col divide-y divide-line">{rules.map((r) => <li key={r.id} className="flex items-center gap-2 py-1.5"><Switch label={r.text} checked={r.on} onChange={(on) => setRules(rules.map((x) => (x.id === r.id ? { ...x, on } : x)))} /><IconButton icon={Trash2} label={`Excluir regra ${r.text}`} size={14} className="ml-auto" onClick={() => setRules(rules.filter((x) => x.id !== r.id))} /></li>)}</ul>
       <form className="mt-3 flex flex-col gap-2 rounded-xl border border-line p-3" onSubmit={(e) => { e.preventDefault(); setRules([...rules, { id: String(Date.now()), text: `Quando ${when.charAt(0).toLowerCase()}${when.slice(1)}, ${then}`, on: true }]); }}>
         <p className="font-semibold">Nova regra</p>
@@ -99,6 +106,7 @@ function Automations({ open, onClose, list }: { open: boolean; onClose: () => vo
         <Field label="Então">{(p) => <Select {...p} value={then} onChange={(e) => setThen(e.target.value)}>{ACTIONS.map((x) => <option key={x}>{x}</option>)}</Select>}</Field>
         <Button type="submit" icon={Plus}>Criar regra</Button>
       </form>
+      </> : null}
     </Dialog>
   );
 }
@@ -109,6 +117,11 @@ function Call({ open, onClose, list }: { open: boolean; onClose: () => void; lis
   const [cam, setCam] = useState(false);
   const [secs, setSecs] = useState(0);
   useEffect(() => { if (!open) return; setSecs(0); const i = window.setInterval(() => setSecs((s) => s + 1), 1000); return () => window.clearInterval(i); }, [open]);
+  if (!EXEMPLO) return (
+    <Dialog open={open} onClose={onClose} title={`Chamada: ${list}`} footer={<Button variant="primary" onClick={onClose}>Entendi</Button>}>
+      <p className="text-muted">A chamada dentro da plataforma ainda não funciona. Para marcar uma conversa, use “Agendar reunião” no mesmo menu.</p>
+    </Dialog>
+  );
   return (
     <Dialog open={open} onClose={onClose} title={`Chamada: ${list}`} footer={<><Button icon={mic ? Mic : MicOff} aria-pressed={mic} onClick={() => setMic(!mic)}>{mic ? "Microfone ligado" : "Microfone desligado"}</Button><Button icon={cam ? Video : VideoOff} aria-pressed={cam} onClick={() => setCam(!cam)}>{cam ? "Câmera ligada" : "Câmera desligada"}</Button><Button variant="danger" icon={PhoneOff} onClick={onClose}>Encerrar</Button></>}>
       <p role="status" className="mb-2 text-center tabular-nums text-muted">{String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")}</p>
@@ -160,11 +173,11 @@ function ImportCsv({ open, onClose, list }: { open: boolean; onClose: () => void
   const rows = parseCsv(text);
   const sample = "título;cliente;vencimento\nPost de exemplo 1;Padaria Aurora;2027-01-08\nPost de exemplo 2;Solar do Norte;2027-01-11";
   return (
-    <Dialog open={open} onClose={onClose} title="Importar CSV" footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" disabled={!rows.length} onClick={() => { rows.forEach((r) => app.addTask({ ...r, list })); toast(`${rows.length} tarefas de exemplo importadas.`); setText(""); onClose(); }}>Importar {rows.length || ""}</Button></>}>
+    <Dialog open={open} onClose={onClose} title="Importar CSV" footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" disabled={!rows.length} onClick={() => { rows.forEach((r) => app.addTask({ ...r, list })); toast(real() ? `Importando ${rows.length} ${rows.length === 1 ? "tarefa" : "tarefas"}.` : `${rows.length} tarefas de exemplo importadas.`); setText(""); onClose(); }}>Importar {rows.length || ""}</Button></>}>
       <div className="flex flex-col gap-3">
         <input type="file" accept=".csv,text/csv" aria-label="Escolher arquivo CSV" onChange={(e) => e.target.files?.[0]?.text().then(setText)} />
         <Field label="Ou cole o conteúdo" hint="Colunas: título (obrigatória), cliente e vencimento (AAAA-MM-DD)." error={text && !rows.length ? "Não encontrei a coluna “título” ou nenhuma linha." : undefined}>{(p) => <Textarea {...p} rows={5} value={text} onChange={(e) => setText(e.target.value)} />}</Field>
-        <Button variant="ghost" className="self-start" onClick={() => setText(sample)}>Usar exemplo</Button>
+        {real() ? null : <Button variant="ghost" className="self-start" onClick={() => setText(sample)}>Usar exemplo</Button>}
         {rows.length ? <ul className="divide-y divide-line rounded-lg border border-line">{rows.slice(0, 5).map((r, i) => <li key={i} className="flex gap-2 px-2 py-1"><span className="min-w-0 flex-1 truncate">{r.title}</span><span className="text-muted">{clientOf(r.client)?.name}</span><span>{dm(r.due)}</span></li>)}</ul> : null}
       </div>
     </Dialog>
@@ -229,6 +242,8 @@ function GalleryCard({ task: t }: { task: Task }) {
     </article>
   );
 }
+
+type DocCurto = { id: string; title: string };
 
 /** Os documentos da tela Documentos ligados a esta lista. */
 function ListDocs({ list }: { list: string }) {

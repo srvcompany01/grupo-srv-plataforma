@@ -11,7 +11,7 @@ import * as caixa from '@/servicos/caixa-de-entrada'
 import { listarVideos, type ArquivoDrive } from '@/servicos/google-drive'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const atualizar = () => revalidatePath('/caixa-de-entrada')
+const atualizar = () => revalidatePath('/caixa-de-videos')
 const msg = (e: unknown) => (e instanceof Error ? e.message : 'Algo deu errado.')
 
 /** Como `tentar`, mas mostra a mensagem das regras da caixa (erros comuns com texto próprio); erros do banco continuam traduzidos. */

@@ -5,6 +5,7 @@
  */
 @import "./relatorios.css";
 @import "./conteudo.css";
+@import "./estrategia.css";
 @import "../componentes/ui/base.css";
 
 @theme inline {

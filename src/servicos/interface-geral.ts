@@ -1,3 +1,4 @@
+import { lerCores, type Cores } from '@/dominio/cores'
 import { dataLocal, horaLocal, instante, ocorrencias, somarDias, type CamposCompromisso, type Ocorrencia } from '@/dominio/agenda'
 import { mencoesParaEdicao } from '@/dominio/mencoes'
 import { ROTULO_STATUS_TIME, minutosDesde, situacao, type StatusTime } from '@/dominio/time'
@@ -21,7 +22,7 @@ export type Time = { pessoas: { id: string; status: StatusTime; rotulo: string; 
 export type Lancamentos = { id: string; tipo: 'entrada' | 'saida'; categoria: string; descricao: string; centavos: number; data: string; pago: boolean; clienteId: string | null }[]
 export type Usuarios = { id: string; nome: string; email: string; papel: string; clienteId: string | null; ativo: boolean }[]
 export type Vivo = { avisos: Avisos | null; chat: Chat | null; time: Time | null }
-export type Geral = Vivo & { agenda: Agenda | null; financeiro: Lancamentos | null; usuarios: Usuarios | null }
+export type Geral = Vivo & { agenda: Agenda | null; financeiro: Lancamentos | null; usuarios: Usuarios | null; cores: Cores | null }
 
 export async function secao<T>(nome: string, fn: () => Promise<T>): Promise<T | null> {
   try {
@@ -137,12 +138,17 @@ export async function carregarVivo(sb: Supabase, eu: Perfil, hoje: string): Prom
 
 export async function carregarGeral(sb: Supabase, eu: Perfil, hoje: string): Promise<Geral> {
   const admin = eu.papel === 'admin'
-  const [vivo, agenda, financeiro, usuarios] = await Promise.all([
+  const [vivo, agenda, financeiro, usuarios, cores] = await Promise.all([
     carregarVivo(sb, eu, hoje),
     secao('agenda', () => lerAgenda(sb, eu, hoje)),
     // Dinheiro e usuários só saem do servidor para o administrador (a RLS também recusa os demais).
     admin ? secao('financeiro', () => listarLancamentos(sb, somarDias(hoje, -400), somarDias(hoje, 400)).then((l) => l.map(({ id, tipo, categoria, descricao, centavos, data, pago, clienteId }) => ({ id, tipo, categoria, descricao, centavos, data, pago, clienteId })))) : null,
     admin ? secao('usuários', () => listarUsuarios(sb).then((l) => l.map((u) => ({ id: u.id, nome: u.nome, email: u.email, papel: u.papel, clienteId: u.cliente?.id ?? null, ativo: u.ativo })))) : null,
+    secao('cores', async () => {
+      const { data, error } = await sb.from('app_settings').select('value').eq('key', 'tema_novo').maybeSingle()
+      if (error) throw error
+      return lerCores(data?.value)
+    }),
   ])
-  return { ...vivo, agenda, financeiro, usuarios }
+  return { ...vivo, agenda, financeiro, usuarios, cores }
 }

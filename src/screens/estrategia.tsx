@@ -266,7 +266,7 @@ function Revenue({ api }: { api: Api }) {
           {input("cpl", "Custo por contato (R$)", "12")}
         </div>
         <div className="mt-3"><Field label="Ofertas principais">{(a) => <Textarea {...a} rows={3} value={api.text("ofertas")} onChange={(e) => api.write("ofertas", e.target.value)} />}</Field></div>
-        <p className="mt-2 text-xs text-faint">Os percentuais são os mesmos das setas do mapa da jornada. Campo vazio usa o valor de exemplo mostrado nele.</p>
+        <p className="mt-2 text-xs text-faint">Os percentuais são os mesmos das setas do mapa da jornada. Campo vazio usa o valor sugerido mostrado nele.</p>
       </Block>
       <Block api={api} id="receita-conta" title="O que precisa acontecer no mês" icon="alta" color="blue">
         {!r.sales ? <p className="text-muted">Preencha a meta mensal e o ticket médio para ver a conta.</p> : (

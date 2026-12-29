@@ -7,7 +7,8 @@ describe('telas que são páginas do servidor', () => {
     expect(paginaDoEndereco('quadros/abc')).toBe('editor-de-quadro~abc')
     expect(paginaDoEndereco('redes/instagram')).toBe('rede~instagram')
     expect(paginaDoEndereco('config/custos')).toBe('custos-e-usos')
-    expect(paginaDoEndereco('clientes')).toBeNull()
+    expect(paginaDoEndereco('clientes')).toBe('clientes')
+    expect(paginaDoEndereco('financeiro')).toBeNull()
   })
 
   it('leva a navegação da interface para o endereço de sempre', () => {
@@ -16,7 +17,8 @@ describe('telas que são páginas do servidor', () => {
     expect(enderecoDaPagina('editor-de-documento~novo%7CM%C3%A1quina')).toBe('/documentos?novo=1')
     expect(enderecoDaPagina('rede~Google%20Meu%20Neg%C3%B3cio')).toBe('/redes/gmn')
     expect(enderecoDaPagina('rede~Instagram')).toBe('/redes/instagram')
-    expect(enderecoDaPagina('clientes')).toBeNull()
+    expect(enderecoDaPagina('pagina-do-cliente~abc')).toBe('/clientes/abc')
+    expect(enderecoDaPagina('financeiro')).toBeNull()
   })
 
   it('não cria redirecionamento em círculo', () => {

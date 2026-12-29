@@ -80,6 +80,20 @@ export async function definirSenha(_: Estado, form: FormData): Promise<Estado> {
   redirect('/')
 }
 
+/** Troca de senha por quem já está dentro (tela Meu perfil): confere a senha atual antes de salvar a nova. */
+export async function trocarSenhaAcao(atual: string, nova: string): Promise<{ erro?: string }> {
+  if (nova.length < 8) return { erro: 'A nova senha precisa ter pelo menos 8 caracteres.' }
+  const sb = await criarClienteServidor()
+  const { data } = await sb.auth.getClaims()
+  const email = data?.claims?.email
+  if (typeof email !== 'string') return { erro: 'Sua sessão terminou. Entre de novo.' }
+  const conferencia = await clienteLinkPorEmail().auth.signInWithPassword({ email, password: atual })
+  if (conferencia.error) return { erro: 'A senha atual não confere.' }
+  const { error } = await sb.auth.updateUser({ password: nova })
+  if (error) return { erro: 'Não foi possível salvar a senha. Tente outra.' }
+  return {}
+}
+
 export async function sair() {
   const sb = await criarClienteServidor()
   await sb.auth.signOut()

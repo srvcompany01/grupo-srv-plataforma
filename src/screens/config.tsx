@@ -3,7 +3,10 @@
 import { DeleteButton } from "@/components/blocks";
 import { ArrowDown, ArrowUp, Copy, CopyPlus, Download, ExternalLink, Folder, List, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { salvarCoresAcao } from "@/acoes/config/personalizacao";
+import { CORES_PADRAO, contrasteComBranco, type Cores } from "@/dominio/cores";
 import { cn } from "@/lib/cn";
+import { aplicarCores, coresAtuais } from "@/lib/cores";
 import { real } from "@/lib/dados-reais";
 import { brl, CLIENTS, nf, PEOPLE, series, SPACES } from "@/lib/example";
 import { Badge, Progress } from "@/components/ui/badge";
@@ -205,33 +208,32 @@ export function CostsScreen() {
   );
 }
 
-const DEFAULTS = { action: "#d9246d", r1: "#cb1a60", r2: "#a3174f", r3: "#5a1136" };
-let colors = { ...DEFAULTS };
-const ratio = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05); };
 export function AppearanceScreen() {
   const app = useApp();
-  const [v, setV] = useState(colors);
-  useEffect(() => {
-    colors = v;
-    const root = document.documentElement.style;
-    const vars: [string, string, string][] = [["--action", v.action, DEFAULTS.action], ["--rail-1", v.r1, DEFAULTS.r1], ["--rail-2", v.r2, DEFAULTS.r2], ["--rail-3", v.r3, DEFAULTS.r3]];
-    vars.forEach(([name, value, base]) => (value === base ? root.removeProperty(name) : root.setProperty(name, value)));
-    if (v.action === DEFAULTS.action) root.removeProperty("--action-hover"); else root.setProperty("--action-hover", `color-mix(in srgb, ${v.action}, black 14%)`);
-  }, [v]);
-  const picker = (label: string, key: keyof typeof DEFAULTS) => (
-    <Field label={label} hint={v[key]} error={ratio(v[key]) < 4.5 ? "Cor clara demais para texto branco. Escolha uma mais escura." : undefined}>{(p) => <input {...p} type="color" value={v[key]} onChange={(e) => setV({ ...v, [key]: e.target.value })} className="h-9 w-24 cursor-pointer rounded border border-line-strong bg-surface" />}</Field>
+  const toast = useToast();
+  const [v, setV] = useState<Cores>(coresAtuais);
+  const [salvando, setSalvando] = useState(false);
+  useEffect(() => { aplicarCores(v); }, [v]);
+  const salvar = async () => {
+    setSalvando(true);
+    const r = await salvarCoresAcao(v);
+    setSalvando(false);
+    toast(r?.erro ?? r?.ok ?? "Cores salvas para toda a equipe.");
+  };
+  const picker = (label: string, key: keyof Cores) => (
+    <Field label={label} hint={v[key]} error={contrasteComBranco(v[key]) < 4.5 ? "Cor clara demais para texto branco. Escolha uma mais escura." : undefined}>{(p) => <input {...p} type="color" value={v[key]} onChange={(e) => setV({ ...v, [key]: e.target.value })} className="h-9 w-24 cursor-pointer rounded border border-line-strong bg-surface" />}</Field>
   );
   return (
     <AdminOnly>
       <Grid min="18rem">
-        <Card title="Cores do tema">{picker("Cor de ação", "action")}<div className="mt-3 flex flex-wrap items-center gap-2"><Button variant="primary">Botão de exemplo</Button><Badge tone="tint">Destaque</Badge></div></Card>
+        <Card title="Cores do tema">{picker("Cor de ação", "action")}<div className="mt-3 flex flex-wrap items-center gap-2"><Button variant="primary">Botão principal</Button><Badge tone="tint">Destaque</Badge></div></Card>
         <Card title="Cores da barra">
           <div className="flex gap-3">{picker("Topo", "r1")}{picker("Meio", "r2")}{picker("Base", "r3")}</div>
           <div aria-hidden className="rail-gradient mt-3 h-24 w-14 rounded-xl" />
         </Card>
         <Card title="Tema"><div className="flex flex-col gap-2">{([["claro", "Claro"], ["escuro", "Escuro"], ["sistema", "Igual ao aparelho"]] as const).map(([id, n]) => <button key={id} type="button" aria-pressed={app.theme === id} onClick={() => app.setTheme(id)} className={cn("min-h-9 rounded-lg border px-3 text-left", app.theme === id ? "border-action bg-tint font-semibold text-tint-ink" : "border-line hover:bg-hover")}>{n}</button>)}</div></Card>
       </Grid>
-      <Button icon={RotateCcw} className="self-start" onClick={() => setV({ ...DEFAULTS })}>Voltar às cores originais</Button>
+      <div className="flex flex-wrap gap-2">{real() ? <Button variant="primary" disabled={salvando} onClick={() => void salvar()}>{salvando ? "Salvando…" : "Salvar para a equipe"}</Button> : null}<Button icon={RotateCcw} onClick={() => setV({ ...CORES_PADRAO })}>Voltar às cores originais</Button></div>
     </AdminOnly>
   );
 }

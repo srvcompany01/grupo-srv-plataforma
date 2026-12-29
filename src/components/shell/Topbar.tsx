@@ -2,11 +2,11 @@
 
 import { ExternalLink, Bell, CalendarPlus, CheckSquare, ChevronDown, Clock, FileText, Keyboard, LogOut, Menu, Monitor, Moon, PencilRuler, Play, Plus, Search, Sparkles, Square, Sun, Building2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { NOTICES } from "@/lib/example";
+import { EXEMPLO, NOTICES } from "@/lib/example";
 import { useStored } from "@/lib/store";
 import { ME, myProfile } from "@/lib/profile";
 import { gravarPendentes, real } from "@/lib/dados-reais";
-import { sair } from "@/acoes/login";
+import { sair, trocarSenhaAcao } from "@/acoes/login";
 import { Dialog } from "../ui/dialog";
 import { UserRound } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -102,12 +102,32 @@ function ProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }
   const [pass, setPass] = useState({ now: "", next: "", again: "" });
   const [tried, setTried] = useState(false);
   useEffect(() => { if (open) { setV(me); setPass({ now: "", next: "", again: "" }); setTried(false); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [saving, setSaving] = useState(false);
+  const [refused, setRefused] = useState("");
   const changing = !!(pass.now || pass.next || pass.again);
-  const error = changing && (!pass.now ? "Informe a senha atual." : pass.next.length < 8 ? "A nova senha precisa de 8 caracteres." : pass.next !== pass.again ? "As senhas novas precisam ser iguais." : "");
-  const save = () => { setTried(true); if (!v.name.trim() || error) return; setMe(v); setPass({ now: "", next: "", again: "" }); onClose(); toast(changing ? "Perfil salvo. Demonstração: nenhuma senha é guardada." : "Perfil salvo."); };
+  const error = refused || (changing ? (!pass.now ? "Informe a senha atual." : pass.next.length < 8 ? "A nova senha precisa de 8 caracteres." : pass.next !== pass.again ? "As senhas novas precisam ser iguais." : "") : "");
+  const typePass = (part: Partial<typeof pass>) => { setRefused(""); setPass({ ...pass, ...part }); };
+  const save = async () => {
+    setTried(true);
+    if (saving || !v.name.trim() || error) return;
+    // Com dados reais, a única coisa que esta janela muda é a senha.
+    if (real()) {
+      if (!changing) { onClose(); return; }
+      setSaving(true);
+      const r = await trocarSenhaAcao(pass.now, pass.next).catch(() => ({ erro: "Não foi possível falar com o servidor." }));
+      setSaving(false);
+      if (r.erro) { setRefused(r.erro); return; }
+      setPass({ now: "", next: "", again: "" }); onClose(); toast("Senha trocada.");
+      return;
+    }
+    setMe(v); setPass({ now: "", next: "", again: "" }); onClose(); toast("Perfil salvo.");
+  };
   return (
-    <Dialog open={open} onClose={onClose} title="Meu perfil" footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={save}>Salvar perfil</Button></>}>
-      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <Dialog open={open} onClose={onClose} title="Meu perfil" footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" disabled={saving} onClick={() => void save()}>{real() ? "Trocar senha" : "Salvar perfil"}</Button></>}>
+      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        {real() ? (
+          <div className="flex items-center gap-3"><Avatar name={ME} size={48} /><div className="min-w-0"><p className="font-semibold">{v.name}</p><p className="truncate text-sm text-muted">{v.email}</p><p className="text-xs text-faint">Nome e e-mail são alterados por um administrador, em Usuários.</p></div></div>
+        ) : (<>
         <div className="flex items-center gap-3">{v.photo ? <img src={v.photo} alt="Sua foto" className="size-16 rounded-full object-cover" /> : <Avatar name={ME} size={64} />}
           <label className="inline-flex min-h-8 cursor-pointer items-center rounded-lg border border-line-strong px-3 font-medium hover:bg-hover focus-within:outline-2 focus-within:outline-action">Enviar foto<input type="file" accept="image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) setV({ ...v, photo: URL.createObjectURL(f) }); }} /></label>
           {v.photo ? <Button size="sm" variant="ghost" onClick={() => setV({ ...v, photo: "" })}>Tirar</Button> : null}
@@ -115,13 +135,14 @@ function ProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }
         <Field label="Nome" error={tried && !v.name.trim() ? "Informe o nome." : undefined}>{(p) => <Input {...p} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />}</Field>
         <Field label="E-mail">{(p) => <Input {...p} type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} />}</Field>
         <Field label="Telefone">{(p) => <Input {...p} type="tel" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} />}</Field>
+        </>)}
         <fieldset className="flex flex-col gap-3 border-t border-line pt-3"><legend className="font-semibold">Trocar senha</legend>
-          <Field label="Senha atual">{(p) => <Input {...p} type="password" autoComplete="off" value={pass.now} onChange={(e) => setPass({ ...pass, now: e.target.value })} />}</Field>
-          <Field label="Nova senha">{(p) => <Input {...p} type="password" autoComplete="off" value={pass.next} onChange={(e) => setPass({ ...pass, next: e.target.value })} />}</Field>
-          <Field label="Repita a nova senha" error={tried && error ? error : undefined}>{(p) => <Input {...p} type="password" autoComplete="off" value={pass.again} onChange={(e) => setPass({ ...pass, again: e.target.value })} />}</Field>
-          <p className="text-xs text-faint">Demonstração: não use uma senha verdadeira.</p>
+          <Field label="Senha atual">{(p) => <Input {...p} type="password" autoComplete="current-password" value={pass.now} onChange={(e) => typePass({ now: e.target.value })} />}</Field>
+          <Field label="Nova senha">{(p) => <Input {...p} type="password" autoComplete="new-password" value={pass.next} onChange={(e) => typePass({ next: e.target.value })} />}</Field>
+          <Field label="Repita a nova senha" error={tried && error ? error : undefined}>{(p) => <Input {...p} type="password" autoComplete="new-password" value={pass.again} onChange={(e) => typePass({ again: e.target.value })} />}</Field>
+          {EXEMPLO ? <p className="text-xs text-faint">Demonstração: não use uma senha verdadeira.</p> : null}
         </fieldset>
-        <button type="submit" className="sr-only" tabIndex={-1}>Salvar perfil</button>
+        <button type="submit" className="sr-only" tabIndex={-1}>{real() ? "Trocar senha" : "Salvar perfil"}</button>
       </form>
     </Dialog>
   );
@@ -147,13 +168,15 @@ function Profile() {
           <MenuSeparator />
           <MenuLabel>Tema</MenuLabel>
           {THEMES.map((t) => <MenuItem key={t.id} icon={t.icon} checked={app.theme === t.id} onSelect={() => app.setTheme(t.id)}>{t.name}</MenuItem>)}
-          <MenuLabel>Ver como (demonstração)</MenuLabel>
-          {ROLES.map((r) => <MenuItem key={r} checked={app.role === r} onSelect={() => { app.setRole(r); close(); }}>{r}</MenuItem>)}
+          {EXEMPLO ? <>
+            <MenuLabel>Ver como (demonstração)</MenuLabel>
+            {ROLES.map((r) => <MenuItem key={r} checked={app.role === r} onSelect={() => { app.setRole(r); close(); }}>{r}</MenuItem>)}
+          </> : null}
           <MenuSeparator />
           <MenuItem icon={UserRound} onSelect={() => { close(); setEditing(true); }}>Meu perfil</MenuItem>
           <MenuItem icon={Keyboard} onSelect={() => { close(); app.openHelp(); }} hint="?">Atalhos de teclado</MenuItem>
           <MenuItem icon={LogOut} onSelect={() => { close(); if (!real()) { app.navigate("entrar"); return; } gravarPendentes(); void sair(); }}>Sair</MenuItem>
-          <MenuItem icon={ExternalLink} onSelect={() => { close(); app.navigate("portal"); }}>Ver telas externas</MenuItem>
+          {EXEMPLO ? <MenuItem icon={ExternalLink} onSelect={() => { close(); app.navigate("portal"); }}>Ver telas externas</MenuItem> : null}
         </>
       )}
     </Popover>

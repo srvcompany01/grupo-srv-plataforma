@@ -7,6 +7,10 @@ import { marcarAvisoLidoAcao, marcarTodosAvisosLidosAcao } from "@/acoes/avisos"
 import { arquivarCanalAcao } from "@/acoes/chat";
 import { alterarPapel, convidarUsuario, definirAtivo } from "@/acoes/config/usuarios";
 import { excluirLancamentoAcao } from "@/acoes/financeiro";
+import { modelosAcao } from "@/acoes/tarefa-interface";
+import { excluirModeloAcao, salvarModeloAcao } from "@/acoes/tarefas";
+import type { ModeloTarefa } from "@/servicos/modelos";
+import type { TaskTemplate } from "./templates";
 import { carregarInterface, type ComId } from "@/acoes/interface";
 import { atualizarCategoriaInterface, conversaComInterface, criarCanalInterface, enviarMensagemInterface, eventosGoogleInterface, salvarEventoInterface, salvarLancamentoInterface, vivoInterface } from "@/acoes/interface-geral";
 import { definirStatusAcao } from "@/acoes/time";
@@ -17,6 +21,7 @@ import { adiar, aplicar, avisar, clientes, gravar, idDaLista, listas, ociosa, pe
 import { aplicarBlog } from "./dados-blog";
 import { aplicarEstrategia } from "./dados-estrategia";
 import { aplicarMarketing } from "./dados-marketing";
+import { aplicarCores } from "./cores";
 import { addDays, NOTICES, TODAY, type EVENTS } from "./example";
 import { integrationSeed, type Link } from "./integrations";
 import { ME } from "./profile";
@@ -37,7 +42,7 @@ const guardaId = async (ref: Ref, fazer: () => Promise<ComId>): Promise<Resposta
 const avisosPorNumero = new Map<number, string>();
 const TELA_DO_LINK: [RegExp, string][] = [
   [/^\/anuncios/, "anuncios"], [/^\/insights/, "insights"], [/^\/gmn/, "google-meu-negocio"], [/^\/chat/, "chat"], [/^\/agendamentos/, "agendamentos"], [/^\/performance/, "performance"], [/^\/documentos/, "documentos"], [/^\/blog/, "blog"],
-  [/^\/config\/armazenamento/, "armazenamento"], [/^\/config\/integracoes/, "integracoes"], [/^\/financeiro/, "financeiro"], [/^\/agenda/, "agenda"], [/^\/reunioes/, "reunioes"], [/^\/projetos/, "projetos"], [/^\/formularios|^\/config\/formularios/, "formularios"],
+  [/^\/caixa-de-(entrada|videos)/, "caixa-de-videos"], [/^\/config\/armazenamento/, "armazenamento"], [/^\/config\/integracoes/, "integracoes"], [/^\/financeiro/, "financeiro"], [/^\/agenda/, "agenda"], [/^\/reunioes/, "reunioes"], [/^\/projetos/, "projetos"], [/^\/formularios|^\/config\/formularios/, "formularios"],
 ];
 /** Os avisos do banco guardam o endereço antigo: aqui ele vira a tarefa ou a tela da interface. */
 function destinoDoAviso(href: string): string {
@@ -353,6 +358,7 @@ function aplicarGeral(g: Geral, listaClientes: { id: string; nome: string }[]): 
   porTime(g.time ?? { pessoas: [], atividade: [] });
   porAgenda(g.agenda ?? { eventos: [], categorias: [], tags: [], google: null });
   porFinanceiro(g.financeiro ?? []);
+  if (g.cores) aplicarCores(g.cores);
   idDoCliente = (nome) => listaClientes.find((c) => c.nome === nome)?.id ?? "";
   porUsuarios(g.usuarios ?? [], (id) => listaClientes.find((c) => c.id === id)?.nome ?? "Nenhum");
 
@@ -373,10 +379,21 @@ function aplicarGeral(g: Geral, listaClientes: { id: string; nome: string }[]): 
   window.setInterval(() => void atualizar(), 60_000);
 }
 
+/* ---------- Modelos de tarefa ---------- */
+const paraModelo = (m: ModeloTarefa): TaskTemplate => ({ id: m.id, name: m.nome, title: m.titulo, description: "", priority: "normal", checklist: [], subtasks: m.subtarefas });
+function aplicarModelos(l: ModeloTarefa[]): void {
+  definir("modelos", l.map(paraModelo));
+  aoMudar<TaskTemplate[]>("modelos", (antes, depois) => {
+    const reler = async () => { definir("modelos", (await modelosAcao()).map(paraModelo)); touch(); };
+    for (const x of antes.filter((a) => !depois.some((d) => d.id === a.id))) void gravar(`Modelo “${x.name}”`, async () => { const r = await excluirModeloAcao(x.id); await reler(); return r; });
+    for (const x of depois.filter((d) => !antes.some((a) => a.id === d.id))) void gravar(`Modelo “${x.name}”`, async () => { const r = await salvarModeloAcao({ nome: x.name.slice(0, 80), titulo: x.title.trim(), subtarefas: x.subtasks }); await reler(); return r; });
+  });
+}
+
 let pedido: Promise<void> | null = null;
 /** Busca os dados uma vez por aba. Se falhar, dá para tentar de novo. */
 export function carregar(): Promise<void> {
-  pedido ??= carregarInterface().then((c) => { aplicar(c); aplicarGeral(c.geral, c.clientes); aplicarMarketing(c.marketing); aplicarBlog(c.blog); aplicarEstrategia(c.estrategias); }).catch((e) => { pedido = null; throw e; });
+  pedido ??= carregarInterface().then((c) => { aplicar(c); aplicarGeral(c.geral, c.clientes); aplicarModelos(c.modelos); aplicarMarketing(c.marketing); aplicarBlog(c.blog); aplicarEstrategia(c.estrategias); }).catch((e) => { pedido = null; throw e; });
   return pedido;
 }
 
