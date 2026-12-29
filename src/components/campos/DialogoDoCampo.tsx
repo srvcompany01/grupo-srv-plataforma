@@ -7,8 +7,12 @@ import { useApp } from "@/components/shell/app-context";
 import { Button } from "@/components/ui/button";
 import { Field, Input, SearchInput } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
-import { AparenciaCampo } from "@/componentes/tarefas/AparenciaCampo";
+import { BotaoCorEmJanela } from "@/components/ui/seletor-cor-janela";
+import { SeletorDeIcone } from "@/components/ui/seletor-icone";
 import { Catalogo, ConfiguracaoCampo } from "@/componentes/tarefas/GerenciarCampos";
+import { Layers3 } from "lucide-react";
+import { ICONE_PADRAO, type Aparencia } from "@/dominio/aparencia";
+import { aparenciaDe } from "@/lib/aparencia";
 // Janela em Radix: o seletor de cor das opções abre por portal e ficaria atrás de um <dialog> nativo.
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/componentes/ui/dialog";
 import type { Alcance } from "@/dominio/alcance";
@@ -42,6 +46,9 @@ export function DialogoDoCampo({ alvo, arvore, campos, listasDoCampo, fechar, sa
   const [nome, setNome] = useState(editando?.nome ?? "");
   const [cor, setCor] = useState(editando?.cor ?? item.cor);
   const [icone, setIcone] = useState(editando?.icone ?? "");
+  const efeitoAntes = editando ? aparenciaDe(`campo:${editando.id}`) ?? null : null;
+  const [aparencia, setAparencia] = useState<Aparencia | null>(efeitoAntes);
+  const efeitoMudou = JSON.stringify(aparencia) !== JSON.stringify(efeitoAntes);
   const [config, setConfig] = useState<ConfigCampo>(editando?.configuracao ?? configuracaoPadrao("text"));
   const [locais, setLocais] = useState<Alcance>(alvo.tipo === "editar" ? {} : alvo.locais);
   const [gravando, setGravando] = useState(false);
@@ -60,8 +67,8 @@ export function DialogoDoCampo({ alvo, arvore, campos, listasDoCampo, fechar, sa
     setGravando(true);
     const icon = icone || item.icone;
     const r = alvo.tipo === "locais" ? await definirLocaisAcao(alvo.campo.id, locais)
-      : alvo.tipo === "editar" ? await editarCampoAcao(alvo.campo.id, { nome, cor, icone: icon, configuracao: config })
-        : await criarCampoNosLocaisAcao({ tipo, nome, cor, icone: icon, configuracao: config, locais });
+      : alvo.tipo === "editar" ? await editarCampoAcao(alvo.campo.id, { nome, cor, icone: icon, configuracao: config, ...(efeitoMudou ? { aparencia } : {}) })
+        : await criarCampoNosLocaisAcao({ tipo, nome, cor, icone: icon, configuracao: config, locais, ...(efeitoMudou ? { aparencia } : {}) });
     setGravando(false);
     toast(r?.erro ?? r?.ok ?? "Salvo.");
     if (!r?.erro) { salvo(); fechar(); }
@@ -89,7 +96,8 @@ export function DialogoDoCampo({ alvo, arvore, campos, listasDoCampo, fechar, sa
             {tipo === "formula"
               ? <EditorFormula key={editando?.id ?? "novo"} conta={conta} mudar={(c) => setConfig({ ...config, formula: c.formula, formato: c.formato, decimals: c.decimals })} campos={paraConta} previas={previas} />
               : <ConfiguracaoCampo item={item} config={config} onChange={setConfig} campos={campos.filter((c) => c.id !== editando?.id)} />}
-            <AparenciaCampo cor={cor} aoMudarCor={setCor} icone={icone} aoMudarIcone={setIcone} iconePadrao={item.icone} />
+            <div className="flex items-center gap-2"><span className="font-medium">Cor e efeito</span><BotaoCorEmJanela rotulo="Cor do campo" cor={cor} aparencia={aparencia} aoMudar={(c, a) => { setCor(c); setAparencia(a); }} /></div>
+            <div className="flex flex-col gap-1"><span className="font-medium">Ícone</span><SeletorDeIcone icone={icone || item.icone} padrao={Layers3} aoMudar={(i) => setIcone(i === ICONE_PADRAO ? item.icone : i)} /></div>
           </>
         ) : null}
         {alvo.tipo !== "editar" ? <SeletorDeLocais valor={locais} mudar={setLocais} arvore={arvore} /> : null}

@@ -1,6 +1,8 @@
 'use server'
 
 /** Gerenciador de campos: onde cada campo aparece. */
+import { definirAparencia } from '@/servicos/aparencia'
+import type { Aparencia } from '@/dominio/aparencia'
 import { revalidatePath } from 'next/cache'
 import { lerAlcance, listasDoAlcance, locaisDoCampo, type Alcance } from '@/dominio/alcance'
 import { limparOpcoes, normalizarHex } from '@/dominio/campos-gestao'
@@ -87,7 +89,7 @@ export async function moverCampoDaListaAcao(campoId: string, listaId: string, ni
   return r
 }
 
-export type NovoCampo = { tipo: TipoCampoPersonalizado; nome: string; cor: string; icone: string; configuracao: ConfigCampo; locais: Alcance }
+export type NovoCampo = { tipo: TipoCampoPersonalizado; nome: string; cor: string; icone: string; configuracao: ConfigCampo; locais: Alcance; aparencia?: Aparencia | null }
 
 /** "Criar novo" do gerenciador: o campo já nasce nos locais escolhidos. */
 export async function criarCampoNosLocaisAcao(d: NovoCampo): Promise<Resultado> {
@@ -100,6 +102,7 @@ export async function criarCampoNosLocaisAcao(d: NovoCampo): Promise<Resultado> 
   if (!/^[a-z0-9-]{1,40}$/.test(d.icone)) return { erro: 'Ícone inválido.' }
   const destino = limpo(d.locais)
   const sb = await criarClienteServidor()
+  let semEfeito = false
   const r = await tentar(async () => {
     await conferirDestino(sb, destino)
     const { data: ultimos, error: e1 } = await sb.from('custom_fields').select('position').order('position', { ascending: false }).limit(1)
@@ -114,20 +117,26 @@ export async function criarCampoNosLocaisAcao(d: NovoCampo): Promise<Resultado> 
     }).select('id').single()
     if (error) throw error
     await definirLocais(sb, data.id, destino)
+    if (d.aparencia) await definirAparencia(sb, eu.id, `campo:${data.id}`, d.aparencia).catch(() => { semEfeito = true })
   }, 'Campo criado.')
   revalidatePath('/', 'layout')
-  return r
+  return semEfeito && !r?.erro ? { ok: 'Campo criado. O efeito da cor só grava depois da atualização do banco.' } : r
 }
 
 /** Edita nome, cor, ícone e configuração; o local é mudado à parte. */
-export async function editarCampoAcao(campoId: string, d: { nome: string; cor: string; icone: string; configuracao: ConfigCampo }): Promise<Resultado> {
-  await exigirAdmin()
+export async function editarCampoAcao(campoId: string, d: { nome: string; cor: string; icone: string; configuracao: ConfigCampo; aparencia?: Aparencia | null }): Promise<Resultado> {
+  const eu = await exigirAdmin()
   if (!UUID.test(campoId)) return { erro: 'Campo inválido.' }
   const sb = await criarClienteServidor()
   const { alcance: _a, criadoPor: _c, ...configuracao } = d.configuracao
-  const r = await tentar(() => atualizarCampo(sb, campoId, { ...d, configuracao }), 'Campo atualizado.')
+  const { aparencia, ...dados } = d
+  let semEfeito = false
+  const r = await tentar(async () => {
+    await atualizarCampo(sb, campoId, { ...dados, configuracao })
+    if (aparencia !== undefined) await definirAparencia(sb, eu.id, `campo:${campoId}`, aparencia).catch(() => { semEfeito = true })
+  }, 'Campo atualizado.')
   revalidatePath('/', 'layout')
-  return r
+  return semEfeito && !r?.erro ? { ok: 'Campo atualizado. O efeito da cor só grava depois da atualização do banco.' } : r
 }
 
 export async function camposDaListaComLocalAcao(listaId: string) {
