@@ -13,7 +13,9 @@ export const DEFAULT_STATUSES: StatusDef[] = [
 /** Usados pela aprovação do cliente e pelo cálculo de concluídas: não podem ser excluídos. */
 export const FIXED_STATUS = ["pendente", "aprovacao", "publicado"];
 
-export interface CustomField { id: string; name: string; kind: FieldKind; options: string[] }
+export interface CustomField { id: string; name: string; kind: FieldKind; options: string[];
+  /** Só dos campos de fórmula: o texto (veja dominio/formulas.ts) e como mostrar o número. */
+  formula?: string; formato?: "auto" | "numero" | "moeda" | "percentual"; decimals?: number }
 export interface ListSetup { views: string[]; channel: boolean; fields: string[]; favorite: boolean; messages: { who: string; text: string; when: string }[]; subMode: SubMode; open: string[];
   /** Status próprios desta lista; sem isso, vale o conjunto padrão. */
   statuses?: StatusDef[];

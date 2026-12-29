@@ -1,7 +1,8 @@
 import { descreverAtividade } from '@/dominio/atividade'
 import type { NoEspaco, NoPasta } from '@/dominio/arvore-espacos'
 import { dataDeHoje, lerFiltros } from '@/dominio/filtros'
-import type { TipoCampoPersonalizado } from '@/dominio/personalizacao'
+import { completarLigacoes, lerAlcance, listasDoAlcance } from '@/dominio/alcance'
+import type { ConfigCampo, TipoCampoPersonalizado } from '@/dominio/personalizacao'
 import type { Frequencia } from '@/dominio/recorrencia'
 import type { Prioridade, StatusLista } from '@/dominio/tarefas'
 import type { Perfil } from '@/infra/supabase/sessao'
@@ -38,7 +39,7 @@ export type Carga = {
   modelos: ModeloTarefa[]
   marcas: { clienteId: string; dia: string }[]
   favoritas: string[]
-  campos: { id: string; espacoId: string | null; nome: string; tipo: TipoCampoPersonalizado; opcoes: string[] }[]
+  campos: { id: string; espacoId: string | null; nome: string; tipo: TipoCampoPersonalizado; opcoes: string[]; formula?: string; formato?: ConfigCampo['formato']; decimals?: number }[]
   camposDasListas: { listaId: string; campoId: string }[]
   valores: { tarefaId: string; campoId: string; valor: Json }[]
   posts: PostCarga[]
@@ -157,10 +158,19 @@ export async function carregarDados(sb: Supabase, eu: Perfil, email: string): Pr
     marcas,
     favoritas: favoritas.map((f) => f.id),
     campos: campos.map((c) => {
-      const opcoes = (c.config as { options?: unknown } | null)?.options
-      return { id: c.id, espacoId: c.space_id, nome: c.name, tipo: c.type as TipoCampoPersonalizado, opcoes: Array.isArray(opcoes) ? opcoes.map(String) : [] }
+      const config = (c.config ?? {}) as ConfigCampo
+      const formula = c.type === 'formula' ? { formula: config.formula, formato: config.formato, decimals: typeof config.decimals === 'number' ? config.decimals : undefined } : {}
+      return { id: c.id, espacoId: c.space_id, nome: c.name, tipo: c.type as TipoCampoPersonalizado, opcoes: Array.isArray(config.options) ? config.options.map(String) : [], ...formula }
     }),
-    camposDasListas: ligacoes.map((l) => ({ listaId: l.list_id, campoId: l.field_id })),
+    // Lista criada depois que o campo passou a valer para a pasta, o espaço ou todos também o recebe.
+    camposDasListas: completarLigacoes(
+      ligacoes.map((l) => ({ listaId: l.list_id, campoId: l.field_id })),
+      campos.map((c) => ({ id: c.id, alcance: lerAlcance(c.config) })),
+      listasDoAlcance(
+        espacos.flatMap((e) => e.pastas.flatMap((p) => p.listas.map((l) => ({ id: l.id, espacoId: e.id, pastaId: p.id })))),
+        espacos.flatMap((e) => (e.id ? [{ id: e.id, paiId: e.paiId }] : [])),
+      ),
+    ),
     valores: valores.map((v) => ({ tarefaId: v.task_id, campoId: v.field_id, valor: v.value })),
     posts,
     visoes: visoes.map((v) => ({ id: v.id, listaId: v.list_id, tipo: v.kind, privada: v.is_private, fixada: v.pinned, minha: v.created_by === eu.id })),

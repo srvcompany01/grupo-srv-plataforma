@@ -24,6 +24,7 @@ import type { Json } from "@/infra/supabase/tipos";
 import type { Carga } from "@/servicos/interface";
 import { addDays, CLIENTS, daysBetween, definirHoje, PEOPLE, SPACES, SUBTASKS, TASKS, TODAY, type Client, type Entry, type Space, type Task } from "./example";
 import { esquecerPosts, mudarPost, postDoBanco } from "./dados-posts";
+import { dataDeHoje } from "@/dominio/filtros";
 import { DEFAULT_STATUSES, EXAMPLE_FIELDS, newSetup, type CustomField, type FieldKind, type ListSetup, type StatusDef } from "./lists";
 import { enviarAnexo } from "./envios/anexo";
 import { comentarAtribuindoAcao, gravarExtraAcao, removerAnexoAcao, seguirTarefaAcao } from "@/acoes/interface-extras";
@@ -276,7 +277,7 @@ export function aplicar(c: Carga & { extras?: Extras }): void {
   if (padrao) preencher(DEFAULT_STATUSES, padrao);
   const chavePadrao = JSON.stringify(DEFAULT_STATUSES);
 
-  preencher(EXAMPLE_FIELDS, c.campos.map((f): CustomField => ({ id: f.id, name: f.nome, kind: TIPO[f.tipo] ?? (f.tipo as FieldKind), options: f.opcoes })));
+  preencher(EXAMPLE_FIELDS, c.campos.map((f): CustomField => ({ id: f.id, name: f.nome, kind: TIPO[f.tipo] ?? (f.tipo as FieldKind), options: f.opcoes, formula: f.formula, formato: f.formato, decimals: f.decimals })));
   c.campos.forEach((f) => campos.set(f.id, { id: f.id, ligado: true }));
   setups = {};
   const existe = new Set(c.campos.map((f) => f.id));
@@ -311,7 +312,7 @@ export function aplicar(c: Carga & { extras?: Extras }): void {
     tarefas.set(id, { id: t.id, lista, pai, segundos: t.tempoSeg, comentarios: comments.length, doc: t.descricao, texto, repeticao: { nome: recurrence, detalhe: repeat, prazo: t.prazo ?? "" } });
     return {
       id, title: t.titulo, client: clientes.has(t.clienteId) ? t.clienteId : "", status: tradutor.get(t.listaId)?.daInterface.get(t.statusId) ?? "pendente", priority: t.prioridade,
-      start: t.inicio ?? "", due: t.prazo ?? "", owners: t.responsaveis.map((r) => nomeDe.get(r.id) ?? r.nome), list: lista?.nome ?? "", department: "", tags: t.etiquetas,
+      created: t.criadaEm ? dataDeHoje(new Date(t.criadaEm)) : undefined, start: t.inicio ?? "", due: t.prazo ?? "", owners: t.responsaveis.map((r) => nomeDe.get(r.id) ?? r.nome), list: lista?.nome ?? "", department: "", tags: t.etiquetas,
       description: texto, recurrence, repeat, seconds: t.tempoSeg, format: "", channel: "", parent: pai, estimate: t.estimativaMin ? t.estimativaMin / 60 : undefined,
       comments, history: [{ who: t.criadoPor || "Sistema", text: t.paiId ? "criou a subtarefa" : "criou a tarefa", when: quando(t.criadaEm) }], attachments: [],
       post: post ? postDoBanco(id, post, t.prazo ?? "") : undefined,
@@ -617,7 +618,7 @@ function ligarCampo(lista: RefLista, id: string): void {
     if (!lista.id) return { erro: "a lista não está gravada." };
     if (ref.id) return adicionarCampoExistente(lista.id, ref.id);
     const f = ref.novo!;
-    const r = await criarCampoPersonalizado({ espacoId: lista.espaco?.id ?? null, listaId: lista.id, nome: f.name, tipo: (TIPO_BANCO[f.kind] ?? f.kind) as Parameters<typeof criarCampoPersonalizado>[0]["tipo"], configuracao: f.options.length ? { options: f.options } : {}, cor: "#70262d", icone: "layers-3" });
+    const r = await criarCampoPersonalizado({ espacoId: lista.espaco?.id ?? null, listaId: lista.id, nome: f.name, tipo: (TIPO_BANCO[f.kind] ?? f.kind) as Parameters<typeof criarCampoPersonalizado>[0]["tipo"], configuracao: { ...(f.options.length ? { options: f.options } : {}), ...(f.kind === "formula" ? { formula: f.formula, formato: f.formato, decimals: f.decimals } : {}) }, cor: "#70262d", icone: "layers-3" });
     if (r?.id) ref.id = r.id;
     return r;
   });
@@ -629,7 +630,9 @@ export function gravarCampo(antes: CustomField | undefined, patch: Partial<Custo
   if (patch.kind && patch.kind !== antes.kind) semLigacao("Trocar o tipo de um campo");
   const nome = patch.name && patch.name !== antes.name ? patch.name : undefined;
   const opcoes = patch.options && patch.options.join("\n") !== antes.options.join("\n") ? patch.options : undefined;
-  if (ref && (nome || opcoes)) void gravar(`Campo “${antes.name}”`, async () => (ref.id ? atualizarCampoInterface(ref.id, { nome, opcoes }) : undefined));
+  const mudouFormula = antes.kind === "formula" && (["formula", "formato", "decimals"] as const).some((k) => k in patch && patch[k] !== antes[k]);
+  const conta = mudouFormula ? { formula: patch.formula ?? antes.formula ?? "", formato: patch.formato ?? antes.formato ?? "auto", decimals: ("decimals" in patch ? patch.decimals : antes.decimals) ?? null } : undefined;
+  if (ref && (nome || opcoes || conta)) void gravar(`Campo “${antes.name}”`, async () => (ref.id ? atualizarCampoInterface(ref.id, { nome, opcoes, conta }) : undefined));
 }
 export function arquivarCampo(id: string): void {
   const ref = campos.get(id);

@@ -4,6 +4,8 @@
 import { ArrowDownAZ, ArrowDownUp, ArrowLeftToLine, ArrowRightToLine, Bot, Copy, EyeOff, Layers, Plus, Settings, Trash2, UserRoundCog, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { idDaLista } from "@/lib/dados-reais";
+import { EditorFormula, erroDaFormula, type ContaDoCampo } from "@/components/campos/EditorFormula";
+import { camposParaFormula, previasDaLista } from "@/lib/formula-tarefa";
 import { STANDARD_OPTIONS, type CustomField } from "@/lib/lists";
 import { useStored } from "@/lib/store";
 import { Button, IconButton } from "@/components/ui/button";
@@ -87,11 +89,18 @@ export function EditarCampo({ campo, fechar }: { campo: CustomField | null; fech
   const app = useApp();
   const [nome, setNome] = useState("");
   const [opcoes, setOpcoes] = useState<Opcao[]>([]);
+  const [conta, setConta] = useState<ContaDoCampo>({ formula: "", formato: "auto" });
+  useEffect(() => { if (campo) setConta({ formula: campo.formula ?? "", formato: campo.formato ?? "auto", decimals: campo.decimals }); }, [campo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (campo) { setNome(campo.name); setOpcoes(campo.options.map((o) => ({ antes: o, nome: o }))); } }, [campo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const comOpcoes = campo?.kind === "dropdown" || campo?.kind === "labels";
+  // A fórmula citando campos desta lista; a pré-visualização usa as tarefas dela.
+  const lista = campo?.kind === "formula" ? app.spaces.flatMap((s) => s.folders.flatMap((f) => f.lists)).find((l) => app.setupOf(l).fields.includes(campo.id)) : undefined;
+  const paraConta = campo?.kind === "formula" ? camposParaFormula(app, lista, campo.id) : [];
+  // Sem texto, o campo antigo continua mostrando os dias até o vencimento.
+  const erro = campo?.kind === "formula" && conta.formula ? erroDaFormula(conta.formula, paraConta) : null;
   const salvar = () => {
-    if (!campo || !nome.trim()) return;
-    app.updateField(campo.id, { name: nome.trim(), ...(comOpcoes ? { options: limpar(opcoes) } : {}) });
+    if (!campo || !nome.trim() || erro) return;
+    app.updateField(campo.id, { name: nome.trim(), ...(comOpcoes ? { options: limpar(opcoes) } : {}), ...(campo.kind === "formula" && conta.formula ? conta : {}) });
     const trocas = new Map(opcoes.filter((o) => o.antes && o.nome.trim() && o.nome.trim() !== o.antes).map((o) => [o.antes, o.nome.trim()]));
     if (comOpcoes && trocas.size) for (const t of app.allTasks) {
       const atual = app.values[t.id]?.[campo.id];
@@ -101,10 +110,11 @@ export function EditarCampo({ campo, fechar }: { campo: CustomField | null; fech
     fechar();
   };
   return (
-    <Dialog open={!!campo} onClose={fechar} title="Editar campo" footer={<><Button onClick={fechar}>Cancelar</Button><Button variant="primary" disabled={!nome.trim()} onClick={salvar}>Salvar</Button></>}>
+    <Dialog open={!!campo} onClose={fechar} title="Editar campo" footer={<><Button onClick={fechar}>Cancelar</Button><Button variant="primary" disabled={!nome.trim() || !!erro} onClick={salvar}>Salvar</Button></>}>
       <form onSubmit={(e) => { e.preventDefault(); salvar(); }} className="flex flex-col gap-3">
         <Field label="Nome do campo">{(p) => <Input {...p} value={nome} maxLength={80} onChange={(e) => setNome(e.target.value)} />}</Field>
         {comOpcoes ? <Opcoes opcoes={opcoes} mudar={setOpcoes} /> : null}
+        {campo?.kind === "formula" ? <EditorFormula key={campo.id} conta={{ ...conta, formula: conta.formula || campo.formula || "" }} mudar={setConta} campos={paraConta} previas={previasDaLista(lista, app)} /> : null}
         <button type="submit" className="sr-only" tabIndex={-1}>Salvar</button>
       </form>
     </Dialog>

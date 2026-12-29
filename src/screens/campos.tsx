@@ -1,14 +1,18 @@
 "use client";
 
 import { ME } from "@/lib/profile";
-import { real } from "@/lib/dados-reais";
+import { aposGravar, idDaLista, real } from "@/lib/dados-reais";
+import { EditorFormula, erroDaFormula, type ContaDoCampo } from "@/components/campos/EditorFormula";
+import { NestaLista } from "@/components/campos/NestaLista";
+import { ValorFormula } from "@/components/campos/ValorFormula";
+import { camposParaFormula, previasDaLista } from "@/lib/formula-tarefa";
 import {
   ArrowLeft, ArrowLeftRight, ArrowUpRight, Calendar, ChartColumn, DollarSign, Globe, Hash, Layers, Mail, MapPin, Paperclip, PenLine, Phone, RectangleHorizontal, Settings,
   SquareChevronDown, SquareCheck, SquareFunction, Star, Tag, TextCursorInput, ThumbsUp, Type, User, BatteryMedium, BatteryCharging, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
-import { daysBetween, PEOPLE, TODAY, type Task } from "@/lib/example";
+import { PEOPLE, type Task } from "@/lib/example";
 import type { CustomField, FieldKind } from "@/lib/lists";
 import { Badge, Progress } from "@/components/ui/badge";
 import { Button, IconButton } from "@/components/ui/button";
@@ -53,7 +57,7 @@ const ALL: FieldKind[] = ["aggregate", "textarea", "files", "signature", "rating
   .sort((a, b) => FIELD_TYPES[a as FieldKind].name.localeCompare(FIELD_TYPES[b as FieldKind].name, "pt-BR")) as FieldKind[];
 const COMPUTED: Partial<Record<FieldKind, string>> = {
   rollup: "Conta as subtarefas de cada tarefa.", aggregate: "Conta as subtarefas concluídas.",
-  formula: "Calcula os dias até o vencimento.", progressAuto: "Calculado pelas subtarefas concluídas.",
+  formula: "Calcula sozinho em cada tarefa, a partir dos campos que você citar.", progressAuto: "Calculado pelas subtarefas concluídas.",
 };
 
 export const FieldIcon = ({ kind, size = 22 }: { kind: FieldKind; size?: number }) => <IconTile icon={FIELD_TYPES[kind].icon} color={FIELD_TYPES[kind].color} size={size} />;
@@ -68,13 +72,16 @@ export function FieldsPanel({ open, onClose, list, columns, visible, onColumns }
   const [kind, setKind] = useState<FieldKind | null>(null);
   const [name, setName] = useState("");
   const [options, setOptions] = useState("");
+  const [conta, setConta] = useState<ContaDoCampo>({ formula: "", formato: "auto" });
   useEffect(() => { if (open) { setTab("novo"); setQ(""); setKind(null); } }, [open]);
   const mine = app.setupOf(list).fields;
   const match = (n: string) => n.toLocaleLowerCase("pt-BR").includes(q.trim().toLocaleLowerCase("pt-BR"));
-  const pick = (k: FieldKind) => { setKind(k); setName(FIELD_TYPES[k].name); setOptions(k === "dropdown" || k === "labels" ? "Opção 1\nOpção 2\nOpção 3" : ""); };
+  const pick = (k: FieldKind) => { setKind(k); setName(FIELD_TYPES[k].name); setConta({ formula: "", formato: "auto" }); setOptions(k === "dropdown" || k === "labels" ? "Opção 1\nOpção 2\nOpção 3" : ""); };
+  const paraConta = kind === "formula" ? camposParaFormula(app, list) : [];
+  const erroDaConta = kind === "formula" ? erroDaFormula(conta.formula, paraConta) : null;
   const create = () => {
-    if (!name.trim() || !kind) return;
-    const field = app.addField({ name: name.trim(), kind, options: options.split("\n").map((o) => o.trim()).filter(Boolean) });
+    if (!name.trim() || !kind || erroDaConta) return;
+    const field = app.addField({ name: name.trim(), kind, options: options.split("\n").map((o) => o.trim()).filter(Boolean), ...(kind === "formula" ? conta : {}) });
     app.setSetup(list, { fields: [...mine, field.id] });
     toast(`Campo “${field.name}” adicionado à lista.`);
     onClose();
@@ -108,13 +115,14 @@ export function FieldsPanel({ open, onClose, list, columns, visible, onColumns }
           <p className="flex items-center gap-2 font-semibold"><FieldIcon kind={kind} />{FIELD_TYPES[kind].name}</p>
           <Field label="Nome do campo" error={name.trim() ? undefined : "Dê um nome ao campo."} hint={COMPUTED[kind]}>{(p) => <Input {...p} autoFocus value={name} onChange={(e) => setName(e.target.value)} />}</Field>
           {kind === "dropdown" || kind === "labels" ? <Field label="Opções (uma por linha)">{(p) => <Textarea {...p} rows={4} value={options} onChange={(e) => setOptions(e.target.value)} />}</Field> : null}
-          <Button type="submit" variant="primary" disabled={!name.trim()}>Criar campo</Button>
+          {kind === "formula" ? <EditorFormula conta={conta} mudar={setConta} campos={paraConta} previas={previasDaLista(list, app)} /> : null}
+          <Button type="submit" variant="primary" disabled={!name.trim() || !!erroDaConta}>Criar campo</Button>
         </form>
       ) : (
         <div className="flex flex-col gap-2">
           <SearchInput aria-label="Pesquisar campos de tarefa" placeholder="Pesquisar campos de tarefa" value={q} onChange={(e) => setQ(e.target.value)} />
-          <Tabs label="Campos" value={tab} onChange={setTab} items={[{ id: "novo", name: "Criar novo" }, { id: "existente", name: "Adicionar um existente" }]} />
-          {tab === "novo" ? <div>{group("Popular", POPULAR)}{group("Todos", ALL)}{[...POPULAR, ...ALL].some((k) => match(FIELD_TYPES[k].name)) ? null : <p className="px-2 py-3 text-muted">Nenhum tipo de campo com “{q}”.</p>}</div> : (
+          <Tabs label="Campos" value={tab} onChange={setTab} items={[{ id: "novo", name: "Criar novo" }, { id: "existente", name: "Adicionar um existente" }, ...(real() && idDaLista(list) ? [{ id: "lista", name: "Nesta lista" }] : [])]} />
+          {tab === "lista" ? <NestaLista listaId={idDaLista(list)!} filtro={match} antes={aposGravar} /> : tab === "novo" ? <div>{group("Popular", POPULAR)}{group("Todos", ALL)}{[...POPULAR, ...ALL].some((k) => match(FIELD_TYPES[k].name)) ? null : <p className="px-2 py-3 text-muted">Nenhum tipo de campo com “{q}”.</p>}</div> : (
             <div className="flex flex-col gap-3">
               <section aria-label="Campos personalizados">
                 <h3 className="pb-1 text-xs font-medium text-faint">Campos personalizados</h3>
@@ -176,7 +184,7 @@ export function FieldValue({ field, task }: { field: CustomField; task: Task }) 
     case "progressAuto": return <span className="block w-28"><Progress value={children.length ? Math.round((done / children.length) * 100) : 0} label={label} /></span>;
     case "rollup": return <span className="tabular-nums">{children.length}</span>;
     case "aggregate": return <span className="tabular-nums">{done}</span>;
-    case "formula": return <span className="tabular-nums">{task.due ? `${daysBetween(TODAY, task.due)} dias` : "—"}</span>;
+    case "formula": return <ValorFormula field={field} task={task} />;
     case "button": return <Button size="sm" aria-label={label} onClick={() => toast(real() ? "Este botão ainda não executa nenhuma ação." : `Ação de exemplo executada em ${task.title}.`)}>Executar</Button>;
     case "signature": return value ? <button type="button" aria-label={`Remover assinatura: ${label}`} onClick={() => set("")} className="italic">{value}</button> : <Button size="sm" variant="ghost" icon={PenLine} aria-label={`Assinar: ${label}`} onClick={() => set(ME)}>Assinar</Button>;
     case "files": return <label className="flex min-h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-muted hover:bg-hover focus-within:outline-2 focus-within:outline-action"><Paperclip size={13} aria-hidden />{many.length ? `${many.length} arquivo(s)` : "Anexar"}<input type="file" multiple aria-label={label} className="sr-only" onChange={(e) => set(Array.from(e.target.files ?? []).map((f) => f.name).join("\n"))} /></label>;

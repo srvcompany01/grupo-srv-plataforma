@@ -45,6 +45,10 @@ const periodoDaIA = (a: { dias?: 7 | 30; de?: string; ate?: string }) => lerPeri
 import { ROTULO_STATUS_TIME, STATUS_TIME, duracao, minutosDesde, situacao } from '@/dominio/time'
 import * as time from '@/servicos/time'
 import * as campos from '@/servicos/campos-personalizados'
+import { definirLocais } from '@/servicos/campos-alcance'
+import { cobre, lerAlcance, listasDoAlcance } from '@/dominio/alcance'
+import { conferirFormula } from '@/dominio/formulas'
+import { campoCitado, formulaParaGravar, nativoCitado } from '@/dominio/formula-campos'
 import { dadosGestaoCampos } from '@/servicos/campos-gestao'
 import { criarComentario } from '@/servicos/comentarios'
 import { listarArvore } from '@/servicos/espacos'
@@ -99,8 +103,20 @@ const configCampo = z
     placeholder: z.string().optional(),
     buttonLabel: z.string().optional(),
     buttonUrl: z.string().optional(),
+    formula: z.string().max(4000).optional().describe('Só no tipo formula. Estilo ClickUp, ex.: DAYS(field("Vencimento"), TODAY()) ou IF(field("Valor") > 1000, "Alto", "Baixo")'),
+    formato: z.enum(['auto', 'numero', 'moeda', 'percentual']).optional().describe('Só no tipo formula: como mostrar o número'),
   })
   .describe('Configuração do campo (só as chaves que o tipo usa)')
+
+/** Confere a fórmula e troca os nomes dos campos por ids, para renomear não quebrar a conta. */
+async function conferirConfigFormula(sb: Contexto['sb'], c: z.infer<typeof configCampo> | undefined, proprio?: string) {
+  if (!c?.formula?.trim()) return c
+  const g = await dadosGestaoCampos(sb)
+  const outros = g.campos.filter((x) => x.id !== proprio)
+  const erro = conferirFormula(c.formula, (r) => !!campoCitado(outros, r) || !!nativoCitado(r))
+  if (erro) throw new Error(`Fórmula inválida: ${erro}`)
+  return { ...c, formula: formulaParaGravar(c.formula, outros) }
+}
 
 const valorCampo = z
   .union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.null()])
@@ -244,7 +260,8 @@ export const FERRAMENTAS: Ferramenta[] = [
         'Subtarefa é uma tarefa com paiId. Ela herda a lista e o cliente da tarefa mãe.',
         'Status são por lista, em 3 categorias: todo (a fazer), in_progress (em andamento), done (concluído). Uma lista nova já vem com status padrão.',
         'Formulários públicos (Configurações → Formulários): listar_formularios traz formulários, listas e campos disponíveis; salvar_formulario cria ou edita perguntas (tipos próprios com key q_<uuid>, nomes, descrições, opções, ordem, pontuação e condição baseada em pergunta anterior), aparência e modo de preenchimento conversa/pagina; configuracao.destinoFinal=whatsapp com whatsappFinal e protocoloFinal configura o botão de WhatsApp com resumo das respostas e protocolo no rodapé; aba Rastreamento: configuracao.metaPixelId (Pixel da Meta: PageView ao abrir, Lead ao enviar), metaApiToken (API de Conversões da Meta, enviada pelo servidor com o mesmo event_id para deduplicar; nunca vai ao navegador), metaCodigoTeste, googleTagId (AW- ou G-; generate_lead ao enviar) e googleRotuloConversao (conversão do Google Ads); configuracao.usarDominioBiolytics usa o endereço Biolytics do cliente selecionado (requer página criada). publicar=false salva rascunho; publicar_formulario libera o último rascunho. duplicar_formulario copia sem respostas e sem landing; respostas_formulario traz os novos envios com tarefa e UTMs; alternar_formulario controla o link; arquivar_formulario preserva as tarefas. Só admin. Cada envio cria uma tarefa com responsável. Não confundir com formulários instantâneos da Meta.',
-        'Campos personalizados pertencem a um espaço e são ligados a listas; o valor de cada tarefa vai em definir_valor_campo (ou em valoresCampos ao criar em lote). Gestão: listar_campos_do_espaco, criar_campo, atualizar_campo (nome, cor, ícone, opções), ligar_campo_a_lista, desligar_campo_da_lista e arquivar_campo (nunca exclui; os valores ficam). Só gestor do espaço altera campos.',
+        'Campos personalizados aparecem em uma lista, numa pasta, num espaço ou em todos os espaços (definir_local_campo, ou Configurações → Campos personalizados); o valor de cada tarefa vai em definir_valor_campo (ou em valoresCampos ao criar em lote). Gestão: listar_campos_do_espaco, criar_campo, atualizar_campo (nome, cor, ícone, opções, fórmula), definir_local_campo, ligar_campo_a_lista, desligar_campo_da_lista e arquivar_campo (nunca exclui; os valores ficam). Só gestor do espaço altera campos; mudar o alcance é só do admin.',
+        'Campo fórmula (tipo formula): o resultado é calculado na leitura e não se grava com definir_valor_campo. Escreva configuracao.formula como no ClickUp: campos com field("Nome do campo") (também Vencimento, Início, Status, Prioridade, Título e Cliente da tarefa), operadores + - * / % ^ & = != > >= < <=, e funções como IF, IFS, AND, OR, SUM, AVERAGE, MIN, MAX, ROUND, DAYS(fim, inicio), DATEDIF, TODAY, NETWORKDAYS e CONCATENATE.',
         'Automações da lista (botão "Automatizar"): o banco as executa ao criar tarefa, mudar status, concluir, o cliente aprovar o post ou no dia do vencimento; podem avisar, mudar status, atribuir, criar subtarefa ou escrever no canal da lista. Atenção: criar ou mover tarefas pela IA também dispara essas regras. Checklist: checklist_tarefa / definir_checklist.',
         'Descrições e comentários são texto simples; use quebras de linha para parágrafos.',
         'Financeiro (só o admin): lançamentos de entrada e despesa (equipe, tráfego pago, ferramentas…) com valor em reais, data, categoria, cliente opcional e situação paga/pendente. Use listar_lancamentos e resumir_financeiro (que traz também a margem de lucro do mês: líquida e de contribuição, pelo que está lançado, pago ou não, sem separar mensalidade de projeto e avulso; a de contribuição desconta só tráfego pago, freelancers e equipe; impostos entram na líquida); criar_lancamento grava um lançamento (repetirMeses repete todo mês). Para LER um item já subido (inclusive ativo, com texto, público e criativo) use detalhar_objeto_meta; para EDITAR nome, texto, título, descrição, botão, link, faixa etária ou fim use editar_objeto_meta (mostre o antes e o depois e confirme com a pessoa; item ativo exige confirmarAlteracaoEmAtivo). Status e orçamento continuam só por pausar_anuncio e propor_alteracao_anuncio. Não há exclusão por aqui.',
@@ -1389,11 +1406,12 @@ export const FERRAMENTAS: Ferramenta[] = [
       icone: z.string().optional(),
       configuracao: configCampo.optional(),
     },
-    executar: async ({ sb }, a) => {
+    executar: async ({ sb, userId }, a) => {
       const lista = await buscarLista(sb, a.listaId)
       if (!lista) throw new Error('Lista não encontrada ou sem acesso.')
-      const configuracao = { ...a.configuracao, ...(a.opcoes ? { options: a.opcoes } : {}) }
-      const campoId = await campos.criarCampo(sb, { espacoId: lista.espaco.id, listaId: a.listaId, nome: a.nome, tipo: a.tipo, configuracao, cor: a.cor ?? '#70262d', icone: a.icone ?? 'type' })
+      const conferida = a.tipo === 'formula' ? await conferirConfigFormula(sb, a.configuracao) : a.configuracao
+      const configuracao = { ...conferida, ...(a.opcoes ? { options: a.opcoes } : {}) }
+      const campoId = await campos.criarCampo(sb, { espacoId: lista.espaco.id, listaId: a.listaId, nome: a.nome, tipo: a.tipo, configuracao, cor: a.cor ?? '#70262d', icone: a.icone ?? 'type', criadoPor: userId })
       return { campoId }
     },
   }),
@@ -1478,20 +1496,25 @@ export const FERRAMENTAS: Ferramenta[] = [
 
   definir({
     nome: 'listar_campos_do_espaco',
-    descricao: 'Campos personalizados (não arquivados) de um espaço, com tipo, opções, cor e ícone, e as listas em que cada um está ligado. Use para achar o campoId antes de atualizar_campo, ligar_campo_a_lista ou arquivar_campo. Sem espacoId, traz os campos da raiz.',
+    descricao: 'Campos personalizados (não arquivados) de um espaço, com tipo, opções, cor e ícone, e as listas em que cada um está ligado. Inclui os campos de outros alcances que aparecem no espaço (alcance: todos, espacos, pastas, listas e fora, que são as listas de onde foi tirado). Use para achar o campoId antes de atualizar_campo, definir_local_campo, ligar_campo_a_lista ou arquivar_campo. Sem espacoId, traz os campos da raiz.',
     escrita: false,
     entrada: { espacoId: id('Id do espaço (de listar_arvore)').optional() },
     executar: async ({ sb }, a) => {
       const g = await dadosGestaoCampos(sb)
+      const doEspaco = a.espacoId ? listasDoAlcance(g.listas, g.espacos).filter((l) => l.espacos.includes(a.espacoId!)) : []
       return g.campos
-        .filter((c) => c.espacoId === (a.espacoId ?? null))
-        .map((c) => ({ id: c.id, nome: c.nome, tipo: c.tipo, configuracao: c.configuracao, cor: c.cor, icone: c.icone, listas: c.listaIds.map((l) => g.listas.find((x) => x.id === l)?.caminho ?? l) }))
+        .filter((c) => {
+          if (c.espacoId === (a.espacoId ?? null)) return true
+          const alcance = lerAlcance(c.configuracao)
+          return !!a.espacoId && (!!alcance.todos || !!alcance.espacos?.includes(a.espacoId) || doEspaco.some((l) => c.listaIds.includes(l.id) || cobre(alcance, l)))
+        })
+        .map((c) => ({ id: c.id, nome: c.nome, tipo: c.tipo, configuracao: c.configuracao, alcance: lerAlcance(c.configuracao), cor: c.cor, icone: c.icone, listas: c.listaIds.map((l) => g.listas.find((x) => x.id === l)?.caminho ?? l) }))
     },
   }),
 
   definir({
     nome: 'atualizar_campo',
-    descricao: 'Edita um campo personalizado: nome, cor (#RRGGBB), ícone e/ou configuracao (opções de lista suspensa e rótulos, optionColors, moeda, casas decimais, etc.; é mesclada com a atual: ao mexer em options, envie a lista COMPLETA). Só o que for informado muda. O tipo não muda (crie outro campo). Valores já preenchidos nas tarefas não são alterados; remover uma opção não limpa tarefas que já a usam. Exige ser gestor do espaço.',
+    descricao: 'Edita um campo personalizado: nome, cor (#RRGGBB), ícone e/ou configuracao (opções de lista suspensa e rótulos, optionColors, moeda, casas decimais, formula e formato, etc.; é mesclada com a atual: ao mexer em options, envie a lista COMPLETA). Só o que for informado muda. O tipo não muda (crie outro campo). Valores já preenchidos nas tarefas não são alterados; remover uma opção não limpa tarefas que já a usam. Exige ser gestor do espaço.',
     escrita: true,
     entrada: {
       campoId: id('Id do campo (de listar_campos_do_espaco ou listar_campos_da_lista)'),
@@ -1501,14 +1524,14 @@ export const FERRAMENTAS: Ferramenta[] = [
       configuracao: configCampo.optional(),
     },
     executar: async ({ sb }, { campoId, ...d }) => {
-      await campos.atualizarCampo(sb, campoId, d)
+      await campos.atualizarCampo(sb, campoId, { ...d, configuracao: await conferirConfigFormula(sb, d.configuracao, campoId) })
       return { ok: true }
     },
   }),
 
   definir({
     nome: 'ligar_campo_a_lista',
-    descricao: 'Liga um campo existente a outra lista (a lista precisa ser do mesmo espaço do campo). O campo passa a aparecer nas tarefas dessa lista.',
+    descricao: 'Liga um campo existente a outra lista. O campo passa a aparecer nas tarefas dessa lista. Levar um campo para lista de outro espaço é só para admin.',
     escrita: true,
     entrada: { listaId: id('Id da lista'), campoId: id('Id do campo') },
     executar: async ({ sb }, a) => {
@@ -1525,6 +1548,24 @@ export const FERRAMENTAS: Ferramenta[] = [
     entrada: { listaId: id('Id da lista'), campoId: id('Id do campo') },
     executar: async ({ sb }, a) => {
       await campos.desvincularCampoDaLista(sb, a.listaId, a.campoId)
+      return { ok: true }
+    },
+  }),
+
+  definir({
+    nome: 'definir_local_campo',
+    descricao: 'Define onde um campo personalizado aparece, como em "Localizações" no gerenciador de campos: todos os espaços (todos=true) ou os espaços, pastas e listas informados (ids de listar_arvore). SUBSTITUI as localizações atuais: informe todas as que devem ficar (veja alcance e listas em listar_campos_do_espaco). Espaço e pasta valem também para listas criadas depois. Valores já preenchidos ficam guardados. Só admin.',
+    escrita: true,
+    entrada: {
+      campoId: id('Id do campo'),
+      todos: z.boolean().optional().describe('Em todos os espaços'),
+      espacoIds: z.array(z.string().uuid()).max(200).optional(),
+      pastaIds: z.array(z.string().uuid()).max(500).optional(),
+      listaIds: z.array(z.string().uuid()).max(1000).optional(),
+    },
+    executar: async ({ sb, papel }, a) => {
+      if (papel !== 'admin') throw new Error('Só admin muda onde o campo aparece.')
+      await definirLocais(sb, a.campoId, { todos: a.todos, espacos: a.espacoIds, pastas: a.pastaIds, listas: a.listaIds })
       return { ok: true }
     },
   }),
