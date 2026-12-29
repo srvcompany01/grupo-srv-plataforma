@@ -57,6 +57,10 @@ export interface AppState {
   renameList: (from: string, to: string) => void;
   values: Record<string, Record<string, string>>;
   setValue: (task: string, field: string, value: string) => void;
+  /** Copia o campo, com os valores que as tarefas da lista já têm. */
+  duplicateField: (list: string, fieldId: string) => void;
+  /** Atualiza na tela o nome de uma etiqueta que mudou (no banco ela já muda sozinha). */
+  renameTag: (list: string, from: string, to: string) => void;
 }
 
 export const AppContext = createContext<AppState | null>(null);

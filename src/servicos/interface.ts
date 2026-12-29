@@ -29,7 +29,8 @@ export type Carga = {
   pessoas: { id: string; nome: string }[]
   clientes: { id: string; nome: string; cor: string; email: string; status: StatusCliente; segmento: string; desde: string }[]
   campoSegmento: string | null
-  espacos: { id: string | null; nome: string; icone: string; pastas: { id: string | null; nome: string; listas: { id: string; nome: string }[] }[] }[]
+  etiquetas?: { espacoId: string; nome: string; cor: string }[]
+  espacos: { id: string | null; paiId?: string | null; nome: string; icone: string; pastas: { id: string | null; nome: string; listas: { id: string; nome: string }[] }[] }[]
   status: Record<string, StatusLista[]>
   tarefas: TarefaCarga[]
   comentarios: { id: string; autorId: string; tarefaId: string; autor: string; texto: string; em: string }[]
@@ -90,15 +91,15 @@ function pastasDe(espaco: { pastas: NoPasta[]; listas: { id: string; nome: strin
   ]
 }
 
-function achatar(espacos: NoEspaco[]): Carga['espacos'] {
-  return espacos.flatMap((e) => [{ id: e.id, nome: e.nome, icone: e.icone, pastas: pastasDe(e) }, ...achatar(e.filhos)])
+function achatar(espacos: NoEspaco[], paiId: string | null = null): Carga['espacos'] {
+  return espacos.flatMap((e) => [{ id: e.id, paiId, nome: e.nome, icone: e.icone, pastas: pastasDe(e) }, ...achatar(e.filhos, e.id)])
 }
 
 export async function carregarDados(sb: Supabase, eu: Perfil, email: string): Promise<Carga> {
   const hoje = dataDeHoje(new Date())
   const semanaPassada = new Date(Date.parse(`${hoje}T00:00:00Z`) - 7 * 864e5).toISOString().slice(0, 10)
   const inicioDoAno = `${hoje.slice(0, 4)}-01-01`
-  const [arvore, tarefas, descricoes, clientes, datas, camposCliente, valoresCliente, pessoas, marcas, favoritas, comentarios, campos, ligacoes, valores, visoes, posts, recorrencias, modelos] = await Promise.all([
+  const [arvore, tarefas, descricoes, clientes, datas, camposCliente, valoresCliente, pessoas, marcas, favoritas, comentarios, campos, ligacoes, valores, visoes, posts, recorrencias, modelos, etiquetas] = await Promise.all([
     listarArvore(sb),
     listarTarefas(sb, { todas: true }, lerFiltros({}), hoje),
     todas((de, ate) => sb.from('tasks').select('id, description').is('archived_at', null).not('description', 'is', null).order('id').range(de, ate)),
@@ -117,6 +118,7 @@ export async function carregarDados(sb: Supabase, eu: Perfil, email: string): Pr
     carregarPosts(sb),
     todas((de, ate) => sb.from('task_recurrences').select('task_id, frequency, every, lead_days, active').order('task_id').range(de, ate)),
     listarModelos(sb),
+    todas((de, ate) => sb.from('tags').select('space_id, name, color').order('name').order('id').range(de, ate)),
   ])
 
   const espacos = achatar(arvore.espacos)
@@ -150,6 +152,7 @@ export async function carregarDados(sb: Supabase, eu: Perfil, email: string): Pr
     })),
     recorrencias: recorrencias.map((r) => ({ tarefaId: r.task_id, frequencia: r.frequency as Frequencia, cada: r.every, antecedencia: r.lead_days, ativa: r.active })),
     modelos,
+    etiquetas: etiquetas.map((e) => ({ espacoId: e.space_id, nome: e.name, cor: e.color })),
     comentarios: comentarios.map((c) => ({ id: c.id, autorId: c.author_id, tarefaId: c.task_id, autor: c.profiles?.full_name ?? '', texto: c.body, em: c.created_at })),
     marcas,
     favoritas: favoritas.map((f) => f.id),

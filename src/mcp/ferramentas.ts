@@ -49,9 +49,10 @@ import { dadosGestaoCampos } from '@/servicos/campos-gestao'
 import { criarComentario } from '@/servicos/comentarios'
 import { listarArvore } from '@/servicos/espacos'
 import * as estrutura from '@/servicos/estrutura'
-import { buscarLista } from '@/servicos/listas'
+import { buscarLista, listarTags } from '@/servicos/listas'
 import * as status from '@/servicos/status'
 import * as tarefas from '@/servicos/tarefas'
+import * as etiquetas from '@/servicos/etiquetas'
 import * as documentos from '@/servicos/documentos'
 import { anexarTexto, conteudoAtual } from '@/servicos/documentos-yjs'
 import { arvoreDePaginas } from '@/dominio/documentos'
@@ -267,7 +268,7 @@ export const FERRAMENTAS: Ferramenta[] = [
         'Time: quem da equipe está ativo agora (site aberto e mexendo nos últimos 5 min), ocioso ou offline, há quanto tempo, e o status que cada um escolheu (disponível, reunião, intervalo, foco, gravando, externo, ausente; com prazo volta sozinho a disponível). ver_time mostra o quadro; definir_meu_status muda o status da pessoa dona do token; relatorio_time traz os minutos ativos por pessoa e dia (de todos só para admin e gestor; os demais veem só os próprios).',
         'Chat da equipe: canais (#geral e os que a equipe criar; privados só para membros), mensagens com respostas em tópico, @menções que avisam no sino. Use listar_canais_chat, ler_canal_chat e enviar_mensagem_chat. Não há exclusão por aqui.',
         'Reuniões (notetaker): a equipe grava a reunião na plataforma e a IA cria um documento "Ata — <assunto> — dd/mm" com as páginas Ata (resumo, participantes, tópicos, decisões, próximos passos) e Transcrição. Para ler, use listar_documentos / buscar_documento.',
-        'Documentos: textos da equipe com páginas aninhadas, que podem ser vinculados a listas (visualização Documentos) e a um cliente. Escreva com criar_documento / atualizar_pagina_documento (só acrescenta texto). Nada é apagado por aqui: para tirar uma tarefa do caminho use arquivar_tarefa. A tag de cliente é da TAREFA (não só da lista): defina com clienteId ao criar ou com atualizar_tarefa, que troca a tag da tarefa-mãe e das subtarefas.',
+        'Documentos: textos da equipe com páginas aninhadas, que podem ser vinculados a listas (visualização Documentos) e a um cliente. Escreva com criar_documento / atualizar_pagina_documento (só acrescenta texto). Nada é apagado por aqui: para tirar uma tarefa do caminho use arquivar_tarefa. Etiquetas são marcadores livres do espaço (etiquetas_tarefa, definir_etiquetas_tarefa, mudar_etiqueta; criar e editar só gestor ou admin) e não são a tag de cliente. A tag de cliente é da TAREFA (não só da lista): defina com clienteId ao criar ou com atualizar_tarefa, que troca a tag da tarefa-mãe e das subtarefas.',
       ],
       prioridades: PRIORIDADES,
       categoriasDeStatus: STATUS_CATEGORIAS,
@@ -1952,6 +1953,42 @@ export const FERRAMENTAS: Ferramenta[] = [
       })
       if (a.responsaveis) await tarefas.definirResponsaveis(sb, a.tarefaId, a.responsaveis)
       if (a.clienteId !== undefined) await tarefas.definirTagCliente(sb, a.tarefaId, a.clienteId)
+      return { ok: true }
+    },
+  }),
+
+  definir({
+    nome: 'etiquetas_tarefa',
+    descricao: 'Lê as etiquetas de uma tarefa e as que a lista dela aceita (as do espaço). Etiqueta não é a tag de cliente (essa é o clienteId de atualizar_tarefa).',
+    escrita: false,
+    entrada: { tarefaId: id('Id da tarefa') },
+    executar: async ({ sb }, a) => {
+      const t = await tarefas.buscarTarefa(sb, a.tarefaId)
+      if (!t) throw new Error('Tarefa não encontrada.')
+      return { daTarefa: t.tags.map((e) => e.nome), disponiveis: (await listarTags(sb, t.lista.espacoId)).map((e) => ({ nome: e.nome, cor: e.cor })) }
+    },
+  }),
+
+  definir({
+    nome: 'definir_etiquetas_tarefa',
+    descricao: 'Deixa a tarefa com exatamente estas etiquetas (substitui a lista: leia antes com etiquetas_tarefa). Nome que não existe no espaço é criado (só gestor ou admin cria). Lista sem espaço não aceita etiqueta.',
+    escrita: true,
+    entrada: { tarefaId: id('Id da tarefa'), nomes: z.array(z.string().min(1).max(40)).max(30) },
+    executar: async ({ sb }, a) => {
+      await etiquetas.definirPorNome(sb, a.tarefaId, a.nomes)
+      return { ok: true }
+    },
+  }),
+
+  definir({
+    nome: 'mudar_etiqueta',
+    descricao: 'Troca o nome e a cor de uma etiqueta do espaço onde a tarefa está; vale para todas as tarefas que usam a etiqueta. Só gestor ou admin.',
+    escrita: true,
+    entrada: { tarefaId: id('Id de uma tarefa do espaço da etiqueta'), nomeAtual: z.string().min(1).max(40), nome: z.string().min(1).max(40), cor: z.string().regex(/^#[0-9a-fA-F]{6}$/) },
+    executar: async ({ sb }, a) => {
+      const t = await tarefas.buscarTarefa(sb, a.tarefaId)
+      if (!t?.lista.espacoId) throw new Error('Essa tarefa não está num espaço com etiquetas.')
+      await etiquetas.mudar(sb, t.lista.espacoId, a.nomeAtual, a.nome, a.cor)
       return { ok: true }
     },
   }),

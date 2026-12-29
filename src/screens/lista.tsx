@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { touch, useStored, update } from "@/lib/store";
-import { ChevronLeft, ChevronRight, Lock, Pencil, Pin } from "lucide-react";
+import { AlignLeft, ChevronLeft, ChevronRight, Lock, Pencil, Pin, Workflow } from "lucide-react";
 import { DOCS } from "./gestao";
 import { cn } from "@/lib/cn";
 import { addDays, clientOf, CLIENTS, EXEMPLO, daysBetween, dm, PEOPLE, TODAY, type PriorityId, type StatusId, type Task } from "@/lib/example";
@@ -21,7 +21,7 @@ import { Card, EmptyState, Stat } from "@/components/ui/states";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { useApp } from "@/components/shell/app-context";
-import { Board, Calendar, Check, Confirm, DeleteButton, FormDialog, Grid, Table, Toolbar, type Column, type Tree } from "@/components/blocks";
+import { Board, Calendar, Check, Confirm, DeleteButton, FormDialog, Grid, Table, Toolbar, type Column, type Ordem, type Tree } from "@/components/blocks";
 import { Chart, HBars } from "@/components/blocks/chart";
 import { DocumentosDaLista } from "@/components/blocks/documentos-da-lista";
 import { abrirCanalDaLista } from "@/lib/dados-gerais";
@@ -37,6 +37,9 @@ const savedFilters = (): [string, Filter][] => [["Tudo", EMPTY], ["Minhas urgent
 const COLS = [["cliente", "Cliente"], ["status", "Status"], ["prioridade", "Prioridade"], ["vence", "Vencimento"], ["responsavel", "Responsável"], ["formato", "Formato"], ["departamento", "Departamento"]] as const;
 
 import { AutomacoesReais } from "./automacoes";
+import { CelulaCliente, CelulaOpcao, CelulaPrioridade, CelulaResponsavel, CelulaStatus, CelulaVencimento } from "./celulas";
+import { EditarCampo, EditarPadrao, MenuDaColuna, useColunas } from "./colunas";
+import { PilulasDaTarefa, SeletorEtiquetas } from "./etiquetas";
 import { Crumbs, findList } from "./visoes";
 import { AddViewMenu, EXTRA, ExtraView, viewDef, ViewTemplates } from "./visualizacoes";
 
@@ -155,13 +158,13 @@ function Call({ open, onClose, list }: { open: boolean; onClose: () => void; lis
 export function taskColumns(visible: string[], order: string[] = ["pendente", "progresso", "aprovacao", "publicado"]): Column<Task>[] {
   const all: Column<Task>[] = [
     { id: "titulo", name: "Tarefa", render: (t) => t.title, sort: (t) => t.title },
-    { id: "cliente", name: "Cliente", width: "12rem", render: (t) => (t.client ? <ClientTag id={t.client} /> : "—"), sort: (t) => clientOf(t.client)?.name ?? "" },
-    { id: "status", name: "Status", width: "9.5rem", render: (t) => <StatusPill status={t.status} list={t.list} />, sort: (t) => order.indexOf(t.status) },
-    { id: "prioridade", name: "Prioridade", width: "7.5rem", render: (t) => <Priority level={t.priority} />, sort: (t) => PRIORITIES.findIndex((p) => p[0] === t.priority) },
-    { id: "vence", name: "Vencimento", width: "8rem", render: (t) => <span className={cn("tabular-nums", t.due && t.due < TODAY && t.status !== "publicado" && "font-semibold text-bad")}>{dm(t.due)}</span>, sort: (t) => t.due || "9999" },
-    { id: "responsavel", name: "Responsável", width: "8rem", render: (t) => <span className="flex gap-1">{t.owners.map((o) => <Avatar key={o} name={o} size={22} />)}</span>, sort: (t) => t.owners[0] ?? "" },
-    { id: "formato", name: "Formato", width: "8rem", render: (t) => t.format, sort: (t) => t.format },
-    { id: "departamento", name: "Departamento", width: "10rem", render: (t) => t.department, sort: (t) => t.department },
+    { id: "cliente", name: "Cliente", width: "12rem", render: (t) => <CelulaCliente task={t} />, sort: (t) => clientOf(t.client)?.name ?? "" },
+    { id: "status", name: "Status", width: "9.5rem", render: (t) => <CelulaStatus task={t} />, sort: (t) => order.indexOf(t.status) },
+    { id: "prioridade", name: "Prioridade", width: "7.5rem", render: (t) => <CelulaPrioridade task={t} />, sort: (t) => PRIORITIES.findIndex((p) => p[0] === t.priority) },
+    { id: "vence", name: "Vencimento", width: "8rem", render: (t) => <CelulaVencimento task={t} />, sort: (t) => t.due || "9999" },
+    { id: "responsavel", name: "Responsável", width: "8rem", render: (t) => <CelulaResponsavel task={t} />, sort: (t) => t.owners[0] ?? "" },
+    { id: "formato", name: "Formato", width: "8rem", render: (t) => <CelulaOpcao task={t} campo="format" />, sort: (t) => t.format },
+    { id: "departamento", name: "Departamento", width: "10rem", render: (t) => <CelulaOpcao task={t} campo="department" />, sort: (t) => t.department },
   ];
   return all.filter((c) => c.id === "titulo" || visible.includes(c.id));
 }
@@ -171,7 +174,7 @@ const Card_ = ({ t }: { t: Task }) => {
   return (
     <>
       <button type="button" onClick={() => app.openTask(t.id)} className="block w-full text-left font-medium hover:text-link">{t.title}</button>
-      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">{t.client ? <ClientTag id={t.client} /> : null}<Priority level={t.priority} /></div>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">{t.client ? <ClientTag id={t.client} /> : null}<PilulasDaTarefa task={t} /><Priority level={t.priority} /></div>
       <div className="mt-1.5 flex items-center justify-between text-xs text-muted"><span className="tabular-nums">{dm(t.due)}</span><span className="flex gap-1">{t.owners.map((o) => <Avatar key={o} name={o} size={20} />)}</span></div>
     </>
   );
@@ -297,7 +300,15 @@ export function ListaScreen() {
   const [f, setF] = useState<Filter>(EMPTY);
   const [saved, setSaved] = useStored("filtrosSalvos", savedFilters());
   const [naming, setNaming] = useState<{ old?: string } | null>(null);
-  const [cols, setCols] = useState<string[]>(["cliente", "status", "prioridade", "vence", "responsavel"]);
+  const [colunas, setColunas] = useColunas(list);
+  const [sorts, setSorts] = useState<Record<string, Ordem>>({});
+  const [sortAll, setSortAll] = useState<Ordem>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [standardEdit, setStandardEdit] = useState<"format" | "department" | null>(null);
+  const [rules, setRules] = useState<string | null>(null);
+  const [dropField, setDropField] = useState<string | null>(null);
+  const [rename, setRename] = useState<Task | null>(null);
+  useEffect(() => { setSorts({}); setSortAll(null); }, [list]);
   const [sel, setSel] = useState<string[]>([]);
   const [csv, setCsv] = useState(false);
   const [drop, setDrop] = useState(false);
@@ -319,30 +330,87 @@ export function ListaScreen() {
   const selected = sel.filter((id) => app.allTasks.some((t) => t.id === id && t.list === list));
   const bulk = (patch: Partial<Task>, what: string) => { selected.forEach((id) => app.patchTask(id, patch, `mudou ${what} em lote`)); toast(`${selected.length} tarefas atualizadas.`); };
 
-  const groupKey = (t: Task) => (f.group === "status" ? t.status : f.group === "prioridade" ? t.priority : f.group === "responsavel" ? t.owners[0] ?? "" : f.group === "cliente" ? t.client : "");
+  const custom = setup.fields.map((id) => app.fields.find((x) => x.id === id)).filter((x) => !!x);
+  const byField = custom.find((x) => x.id === f.group);
+  const valueOf = (t: Task, id: string) => app.values[t.id]?.[id] ?? "";
+  const week = addDays(TODAY, 7);
+  const dueBucket = (d: string) => (!d ? "sem" : d < TODAY ? "atrasadas" : d === TODAY ? "hoje" : d <= week ? "semana" : "depois");
+  const groupKey = (t: Task): string => (f.group === "status" ? t.status : f.group === "prioridade" ? t.priority : f.group === "responsavel" ? t.owners[0] ?? "" : f.group === "cliente" ? t.client
+    : f.group === "vence" ? dueBucket(t.due) : f.group === "formato" ? t.format : f.group === "departamento" ? t.department : byField ? valueOf(t, byField.id).split("\n")[0] : "");
+  const plain = (keys: string[], empty: string): [string, React.ReactNode][] => [...new Set([...keys.filter(Boolean), ""])].map((k) => [k, k || empty]);
   const groups: [string, React.ReactNode][] = f.group === "status" ? statuses.map((s) => [s.id, <span key={s.id} className="inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs font-bold uppercase text-white" style={{ background: `var(--tile-${s.color})` }}><StatusRing status={s.id} size={14} inverse list={list} />{s.name}</span>]) : f.group === "prioridade" ? PRIORITIES.map(([p]) => [p, <Priority key={p} level={p} />])
-    : f.group === "responsavel" ? PEOPLE.map((p) => [p, p]) : f.group === "cliente" ? [...CLIENTS.map((c): [string, React.ReactNode] => [c.id, <ClientTag key={c.id} id={c.id} />]), ["", "Sem cliente"]] : [["", "Todas"]];
+    : f.group === "responsavel" ? plain(PEOPLE, "Sem responsável") : f.group === "cliente" ? [...CLIENTS.map((c): [string, React.ReactNode] => [c.id, <ClientTag key={c.id} id={c.id} />]), ["", "Sem cliente"]]
+      : f.group === "vence" ? [["atrasadas", "Atrasadas"], ["hoje", "Hoje"], ["semana", "Próximos 7 dias"], ["depois", "Depois"], ["sem", "Sem vencimento"]]
+        : f.group ? plain([...(byField?.options ?? []), ...all.map(groupKey)], "Sem valor") : [["", "Todas"]];
   const family = (rows: Task[]) => rows.flatMap((t) => [t.id, ...(flat ? [] : subsOf(t).map((c) => c.id))]);
   const select = (picked: (string | number)[], inGroup: Task[]) => { const ids = family(inGroup); setSel([...selected.filter((i) => !ids.includes(i)), ...(picked as string[])]); };
   const selFilter = (label: string, key: keyof Filter, options: [string, string][]) => <span className="w-full"><Select aria-label={label} value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })}>{options.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</Select></span>;
 
-  const custom = setup.fields.map((id) => app.fields.find((x) => x.id === id)).filter((x) => !!x);
-  const columns: Column<Task>[] = [
-    ...taskColumns(cols, ids).map((c) => (c.id === "titulo" && flat ? { ...c, render: (t: Task) => <span className="block py-1">{t.title}{t.parent ? <span className="flex items-center gap-1 text-xs font-normal text-muted"><CornerDownRight size={11} aria-hidden />{app.allTasks.find((x) => x.id === t.parent)?.title}</span> : null}</span> } : c)),
-    ...custom.map((field) => ({ id: field.id, name: <span className="inline-flex items-center gap-1.5"><FieldIcon kind={field.kind} size={18} />{field.name}</span>, width: "11rem", render: (t: Task) => <FieldValue field={field} task={t} /> })),
+  const NUMBERS = ["number", "money", "rating", "progress", "voting"];
+  const builtIn = taskColumns(colunas.nativas, ids);
+  const available: Column<Task>[] = [
+    ...builtIn.filter((c) => c.id !== "titulo"),
+    ...custom.filter((x) => !colunas.ocultas.includes(x.id)).map((field) => ({
+      id: field.id, label: field.name, name: <span className="inline-flex items-center gap-1.5"><FieldIcon kind={field.kind} size={18} />{field.name}</span>, width: "11rem",
+      render: (t: Task) => <FieldValue field={field} task={t} />, sort: (t: Task) => (NUMBERS.includes(field.kind) ? Number(valueOf(t, field.id) || 0) : valueOf(t, field.id)),
+    })),
   ];
+  const place = (id: string) => { const i = colunas.ordem.indexOf(id); return i < 0 ? colunas.ordem.length : i; };
+  const ordered = [...available].sort((a, b) => place(a.id) - place(b.id));
+  const title = builtIn[0];
+  const columns: Column<Task>[] = [
+    flat ? { ...title, render: (t: Task) => <span className="block py-1">{t.title}{t.parent ? <span className="flex items-center gap-1 text-xs font-normal text-muted"><CornerDownRight size={11} aria-hidden />{app.allTasks.find((x) => x.id === t.parent)?.title}</span> : null}</span> } : title,
+    ...ordered,
+  ];
+  const move = (id: string, end: boolean) => { const rest = ordered.map((c) => c.id).filter((x) => x !== id); setColunas({ ordem: end ? [...rest, id] : [id, ...rest] }); };
+  const hide = (id: string) => {
+    if (custom.some((x) => x.id === id)) setColunas({ ocultas: [...colunas.ocultas, id] });
+    else setColunas({ nativas: colunas.nativas.filter((x) => x !== id) });
+    toast("Coluna oculta. Para mostrar de novo, abra Campos e colunas.");
+  };
+  const flip = (order: Ordem | undefined, id: string): Ordem => ({ id, dir: order?.id === id && order.dir === 1 ? -1 : 1 });
+  const columnMenu = (groupId: string) => (id: string, close: () => void) => {
+    const field = custom.find((x) => x.id === id);
+    const local = sorts[groupId] !== undefined ? sorts[groupId] : sortAll;
+    const isTitle = id === "titulo";
+    const standard = id === "formato" ? "format" : id === "departamento" ? "department" : null;
+    return (
+      <MenuDaColuna fechar={close} a={{
+        classificar: () => setSorts({ ...sorts, [groupId]: flip(local, id) }), sentido: local?.id === id ? local.dir : undefined,
+        classificarTudo: () => { setSorts({}); setSortAll(flip(sortAll, id)); }, sentidoTudo: sortAll?.id === id ? sortAll.dir : undefined,
+        agrupar: isTitle ? undefined : () => { setF({ ...f, group: id }); setView("lista"); },
+        editar: field ? () => setEditing(field.id) : id === "status" ? () => app.openStatuses(list) : standard ? () => setStandardEdit(standard) : undefined,
+        permissoes: field ? () => setRules(field.name) : undefined,
+        inicio: isTitle ? undefined : () => move(id, false), fim: isTitle ? undefined : () => move(id, true),
+        automatizar: isTitle ? undefined : () => setAuto(true),
+        ocultar: isTitle ? undefined : () => hide(id),
+        duplicar: field ? () => { app.duplicateField(list, field.id); toast(`Campo “${field.name}” duplicado.`); } : undefined,
+        excluir: field ? () => setDropField(field.id) : undefined,
+      }} />
+    );
+  };
+  const tableProps = (groupId: string) => ({ sort: sorts[groupId] !== undefined ? sorts[groupId] : sortAll, onSort: (s: Ordem) => setSorts((x) => ({ ...x, [groupId]: s })), columnMenu: columnMenu(groupId) });
   const isOpen = (t: Task) => setup.open.includes(t.id) !== (setup.subMode === "expandidas");
   const toggle = (t: Task) => app.setSetup(list, { open: setup.open.includes(t.id) ? setup.open.filter((x) => x !== t.id) : [...setup.open, t.id] });
   const addSub = (t: Task) => { app.addTask({ title: "Nova subtarefa", parent: t.id, list, client: t.client }); if (!isOpen(t)) toggle(t); };
   const tree: Tree<Task> = {
     childrenOf: (t) => (flat || t.parent ? [] : subsOf(t)), isOpen: (t) => !flat && isOpen(t), toggle,
     leading: (t) => <StatusPicker status={t.status} label={`Status de ${t.title}`} list={list} onChange={(v) => app.patchTask(t.id, { status: v }, `mudou o status para ${statusName(v)}`)} />,
-    trailing: (t, depth) => (flat || depth ? null : (
-      <>
-        {app.childrenOf(t.id).length ? <span className="text-xs tabular-nums text-faint" title="Subtarefas concluídas">{app.childrenOf(t.id).filter((c) => c.status === "publicado").length}/{app.childrenOf(t.id).length}</span> : null}
-        <IconButton icon={Plus} label={`Adicionar subtarefa em ${t.title}`} size={14} onClick={() => addSub(t)} className="size-6 md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100" />
-      </>
-    )),
+    trailing: (t, depth) => {
+      const kids = flat || depth ? [] : app.childrenOf(t.id);
+      const reveal = "size-6 md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100";
+      return (
+        <span className="ml-1 flex items-center gap-1">
+          {kids.length ? <span className="flex items-center gap-0.5 text-xs tabular-nums text-faint" title="Subtarefas concluídas"><Workflow size={12} aria-hidden />{kids.filter((c) => c.status === "publicado").length}/{kids.length}</span> : null}
+          {t.description ? <span title="Tem descrição" className="text-faint"><AlignLeft size={13} aria-hidden /></span> : null}
+          {t.client && !colunas.nativas.includes("cliente") ? <ClientTag id={t.client} /> : null}
+          <PilulasDaTarefa task={t} />
+          {flat || depth ? null : <IconButton icon={Plus} label={`Adicionar subtarefa em ${t.title}`} size={14} onClick={() => addSub(t)} className={reveal} />}
+          <SeletorEtiquetas task={t} />
+          <IconButton icon={Pencil} label={`Renomear ${t.title}`} size={14} onClick={() => setRename(t)} className={reveal} />
+        </span>
+      );
+    },
   };
   const chooseMode = (m: SubMode) => { app.setSetup(list, { subMode: m, open: [] }); setSel([]); };
   const subMenu = (close: () => void) => SUB_MODES.map(([m, n]) => <MenuItem key={m} checked={setup.subMode === m} onSelect={() => { close(); chooseMode(m); }}>{n}</MenuItem>);
@@ -363,7 +431,7 @@ export function ListaScreen() {
     setView(add[0]);
   };
   const where = findList(app.spaces, list);
-  const groupName: Record<string, string> = { status: "Status", prioridade: "Prioridade", responsavel: "Responsável", cliente: "Cliente", "": "Sem agrupamento" };
+  const groupName: Record<string, string> = { status: "Status", prioridade: "Prioridade", responsavel: "Responsável", cliente: "Cliente", vence: "Vencimento", formato: "Formato", departamento: "Departamento", ...Object.fromEntries(custom.map((x) => [x.id, x.name])), "": "Sem agrupamento" };
   const create = () => app.addTask({ title: "Nova tarefa", list, client: app.client === "all" ? "" : app.client });
   const filtering = !!(f.status || f.priority);
 
@@ -473,11 +541,11 @@ export function ListaScreen() {
         return (
           <details key={f.group + k} open className="group">
             <summary className="mb-1.5 flex min-h-8 items-center gap-2"><span className="font-semibold">{label}</span><span className="text-xs text-faint">{rows.length}</span></summary>
-            <Table label={`Tarefas: ${k || "todas"}`} tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={rows} selected={selected.filter((i) => rows.some((t) => t.id === i))} onSelect={(ids) => select(ids, rows)} onOpen={(t) => app.openTask(t.id)} />
+            <Table {...tableProps(f.group + k)} label={`Tarefas: ${k || "todas"}`} tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={rows} selected={selected.filter((i) => rows.some((t) => t.id === i))} onSelect={(ids) => select(ids, rows)} onOpen={(t) => app.openTask(t.id)} />
           </details>
         );
       }) : <div className="rounded-xl border border-line bg-surface"><EmptyState title="Nenhuma tarefa" text={all.length ? "Mude os filtros ou o cliente." : "Esta lista ainda está vazia."} action={<Button variant="primary" icon={Plus} onClick={create}>Criar tarefa</Button>} /></div>) : null}
-      {current === "tabela" ? <Table label="Tabela de tarefas" tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={tasks} selected={selected} onSelect={(picked) => setSel(picked as string[])} onOpen={(t) => app.openTask(t.id)} /> : null}
+      {current === "tabela" ? <Table {...tableProps("tabela")} label="Tabela de tarefas" tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={tasks} selected={selected} onSelect={(picked) => setSel(picked as string[])} onOpen={(t) => app.openTask(t.id)} /> : null}
       {current === "kanban" ? <Board columns={statuses.map((s) => ({ id: s.id, label: s.name, name: <StatusPill status={s.id} list={list} /> }))} items={tasks} colOf={(t) => t.status} onMove={(id, s) => app.patchTask(id, { status: s as StatusId }, `moveu para ${statusName(s)}`)} onAdd={(s) => app.addTask({ title: "Nova tarefa", list, status: s as StatusId })} render={(t) => <Card_ t={t} />} /> : null}
       {current === "calendario" ? <Calendar mode={mode} items={tasks.filter((t) => t.due).map((t) => ({ id: t.id, date: t.due, title: t.title, color: clientOf(t.client)?.color, onClick: () => app.openTask(t.id) }))} /> : null}
       {current === "galeria" ? <Grid min="14rem">{tasks.map((t) => <GalleryCard key={t.id} task={t} />)}</Grid> : null}
@@ -517,7 +585,18 @@ export function ListaScreen() {
 
       {current === "canal" ? <Channel list={list} /> : null}
 
-      <FieldsPanel open={panel} onClose={() => setPanel(false)} list={list} columns={COLS} visible={cols} onColumns={setCols} />
+      <FieldsPanel open={panel} onClose={() => setPanel(false)} list={list} columns={[...COLS, ...custom.map((x): [string, string] => [x.id, x.name])]}
+        visible={[...colunas.nativas, ...custom.map((x) => x.id).filter((id) => !colunas.ocultas.includes(id))]}
+        onColumns={(v) => setColunas({ nativas: COLS.map(([id]) => id as string).filter((id) => v.includes(id)), ocultas: custom.map((x) => x.id).filter((id) => !v.includes(id)) })} />
+      <EditarCampo campo={custom.find((x) => x.id === editing) ?? null} fechar={() => setEditing(null)} />
+      <EditarPadrao campo={standardEdit} fechar={() => setStandardEdit(null)} />
+      <Dialog open={rules !== null} onClose={() => setRules(null)} title="Privacidade e permissões" footer={<Button variant="primary" onClick={() => setRules(null)}>Entendi</Button>}>
+        <p>Hoje, quem pode ver e editar uma tarefa também vê e edita o campo “{rules}”. O banco de dados garante essa regra.</p>
+        <p className="mt-2 text-muted">Restringir um campo só a algumas pessoas ainda não existe nesta plataforma.</p>
+      </Dialog>
+      <Confirm open={dropField !== null} title="Excluir campo" text={`Tirar o campo “${custom.find((x) => x.id === dropField)?.name ?? ""}” desta lista? Os valores ficam guardados e voltam se você adicionar o campo de novo.`} action="Excluir campo" onClose={() => setDropField(null)} onConfirm={() => app.setSetup(list, { fields: setup.fields.filter((x) => x !== dropField) })} />
+      <FormDialog open={!!rename} title="Renomear tarefa" onClose={() => setRename(null)} initial={{ name: rename?.title ?? "" }} fields={[{ key: "name", label: "Nome da tarefa", required: true }]}
+        onSave={({ name }) => rename && app.patchTask(rename.id, { title: name.trim() }, "renomeou a tarefa")} />
       <Share open={share} onClose={() => setShare(false)} list={list} />
       <Automations key={list} open={auto} onClose={() => setAuto(false)} list={list} />
       <Call open={call} onClose={() => setCall(false)} list={list} />
