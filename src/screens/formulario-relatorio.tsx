@@ -1,7 +1,8 @@
 "use client";
 
 import { DeleteButton } from "@/components/blocks";
-import { Copy, Trash2 } from "lucide-react";
+import { Download, Copy, Trash2 } from "lucide-react";
+import { download } from "@/lib/files";
 import { useState } from "react";
 import { dm, nf } from "@/lib/example";
 import { inputs, ORIGINS, reportOf, type FormDoc, type Submission } from "@/lib/forms";
@@ -66,7 +67,7 @@ export function Answers({ form }: { form: FormDoc }) {
       <Toolbar>
         <span className="w-44"><Select aria-label="Origem" value={origin} onChange={(e) => setOrigin(e.target.value)}><option value="">Todas as origens</option>{ORIGINS.map((o) => <option key={o}>{o}</option>)}</Select></span>
         <span className="w-44"><Select aria-label="Situação" value={state} onChange={(e) => setState(e.target.value)}><option value="">Completas e parciais</option><option value="completo">Só completas</option><option value="parcial">Só parciais</option></Select></span>
-        <Button icon={Copy} className="ml-auto" disabled={!list.length} onClick={() => copyText(csv(form, list), toast)}>Copiar como CSV</Button>
+        <Button icon={Copy} className="ml-auto" disabled={!list.length} onClick={() => copyText(csv(form, list), toast)}>Copiar como CSV</Button><Button icon={Download} disabled={!list.length} onClick={() => download(`${form.name}.csv`, "\ufeff" + csv(form, list), "text/csv;charset=utf-8")}>Exportar CSV</Button>
       </Toolbar>
       <Table label="Respostas" rows={list} onOpen={setOpen} empty="Ainda não há respostas. Abra o formulário e envie um teste." columns={[
         { id: "n", name: "Nome", render: nameOf, sort: nameOf }, { id: "c", name: "Contato", render: contactOf }, { id: "d", name: "Data", render: (s) => dm(s.date), sort: (s) => s.date }, { id: "o", name: "Origem", render: (s) => s.origin, sort: (s) => s.origin },

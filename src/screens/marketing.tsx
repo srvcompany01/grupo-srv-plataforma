@@ -1,7 +1,7 @@
 "use client";
 
 import type { FileRef } from "@/lib/files";
-import { Check, MessageSquare, Pencil, Plus, Sparkles, ThumbsUp, Trash2, X } from "lucide-react";
+import { Check, MessageSquare, Pencil, Plus, RefreshCw, Sparkles, ThumbsUp, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { brl, clientOf, CLIENTS, nf, series } from "@/lib/example";
@@ -18,6 +18,7 @@ import { Chart, HBars } from "@/components/blocks/chart";
 import { useStored } from "@/lib/store";
 import { real, semLigacao } from "@/lib/dados-reais";
 import { Publications } from "./publicacoes";
+import { Aprovacoes, DetalheCampanha, FunilEAnalise, Historico, PedidoDeCampanha, Periodo, PorCliente, RodapeAnuncios, fatorDoPeriodo, usePropostas } from "./anuncios-extra";
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const pct = (n: number) => `${n.toFixed(1).replace(".", ",")}%`;
@@ -45,27 +46,38 @@ export function AdsScreen() {
   const [edit, setEdit] = useState<string | number | null>(null);
   const [asking, setAsking] = useState<number | null>(null);
   const [drop, setDrop] = useState<{ id: string | number; name: string } | null>(null);
+  const [periodo, setPeriodo] = useState("30");
+  const [aberta, setAberta] = useState<string | null>(null);
+  const [propostas] = usePropostas();
   const editing = form === "campanha" ? campaigns.find((c) => c.id === edit) : creatives.find((c) => c.id === edit);
   const mine = <T extends { client: string; net: string }>(x: T) => (app.client === "all" || x.client === app.client) && (net === "todas" || x.net === net);
-  const list = campaigns.filter(mine), art = creatives.filter(mine);
+  const fator = fatorDoPeriodo(periodo);
+  const noPeriodo = campaigns.map((c) => ({ ...c, spend: Math.round(c.spend * fator), leads: Math.round(c.leads * fator) }));
+  const list = noPeriodo.filter(mine), art = creatives.filter(mine);
   const spend = sum(list.map((c) => c.spend)), leads = sum(list.map((c) => c.leads));
   const k = Math.max(1, Math.round(spend / 25));
   return (
     <div className="flex flex-col gap-3">
-      <Toolbar><span className="w-64 max-sm:w-full"><ClientSelect /></span><Segmented label="Plataforma de anúncios" value={net} onChange={setNet} items={[{ id: "todas", name: "Todas" }, { id: "Meta", name: "Meta Ads" }, { id: "Google", name: "Google Ads" }]} /><Button variant="primary" icon={Plus} className="ml-auto" onClick={() => { setEdit(null); setForm(tab === "criativos" ? "criativo" : "campanha"); }}>{tab === "criativos" ? "Novo criativo" : "Nova campanha"}</Button></Toolbar>
-      <Tabs label="Seções de anúncios" value={tab} onChange={setTab} items={[{ id: "visao", name: "Visão geral" }, { id: "campanhas", name: "Campanhas", count: list.length }, { id: "criativos", name: "Criativos e aprovações", count: art.length }]} />
+      <Toolbar><span className="w-64 max-sm:w-full"><ClientSelect /></span><Periodo value={periodo} onChange={setPeriodo} /><Segmented label="Plataforma de anúncios" value={net} onChange={setNet} items={[{ id: "todas", name: "Todas" }, { id: "Meta", name: "Meta Ads" }, { id: "Google", name: "Google Ads" }]} /><Button variant="primary" icon={Plus} className="ml-auto" onClick={() => { setEdit(null); setForm(tab === "criativos" ? "criativo" : "campanha"); }}>{tab === "criativos" ? "Novo criativo" : "Nova campanha"}</Button></Toolbar>
+      <Tabs label="Seções de anúncios" value={tab} onChange={setTab} items={[{ id: "visao", name: "Visão geral" }, { id: "campanhas", name: "Campanhas", count: list.length }, { id: "criativos", name: "Criativos e aprovações", count: art.length }, { id: "aprovacoes", name: "Aprovações", count: propostas.filter((p) => p.status === "pendente" && (app.client === "all" || p.client === app.client)).length }]} />
+      <PedidoDeCampanha />
       {tab === "visao" ? (list.length === 0 ? <Card><EmptyState title="Sem campanhas" text="Este cliente não tem campanhas nesta plataforma." /></Card> : <>
-        <Grid min="11rem"><Stat label="Investimento no mês" value={brl(spend)} /><Stat label="Contatos" value={nf(leads)} delta="9% acima" good /><Stat label="Custo por contato" value={brl(spend / Math.max(1, leads))} delta="4% menor" good /><Stat label="Campanhas ativas" value={String(list.filter((c) => c.on).length)} /></Grid>
+        <Grid min="11rem"><Stat label="Investimento no mês" value={brl(spend)} /><Stat label="Leads Meta" value={nf(sum(list.filter((c) => c.net === "Meta").map((c) => c.leads)))} delta="9% acima" good /><Stat label="Conversões Google" value={nf(sum(list.filter((c) => c.net === "Google").map((c) => c.leads)))} /><Stat label="Custo por contato" value={brl(spend / Math.max(1, leads))} delta="4% menor" good /><Stat label="Campanhas ativas" value={String(list.filter((c) => c.on).length)} delta={`${list.filter((c) => !c.on).length} pausadas`} /></Grid>
         <Grid min="24rem"><Card title="Investimento por dia"><Chart title="Investimento por dia" type="bar" format={brl} labels={days} series={[{ name: "Investimento", values: series(k % 9, 25, k) }]} /></Card>
           <Card title="Investimento por plataforma"><HBars format={brl} rows={["Meta", "Google"].map((n) => ({ label: `${n} Ads`, value: sum(list.filter((c) => c.net === n).map((c) => c.spend)) }))} /></Card></Grid>
+        <Aprovacoes resumo verTodas={() => setTab("aprovacoes")} />
+        <PorCliente campaigns={list} />
+        {app.client === "all" ? null : <FunilEAnalise />}
       </>) : null}
+      {tab === "aprovacoes" ? <Aprovacoes /> : null}
       {tab === "campanhas" ? <Table label="Campanhas" rows={list} columns={[
-        { id: "n", name: "Campanha", render: (r) => r.name, sort: (r) => r.name }, { id: "c", name: "Cliente", render: (r) => <ClientTag id={r.client} /> }, { id: "p", name: "Plataforma", render: (r) => `${r.net} Ads`, sort: (r) => r.net },
+        { id: "n", name: "Campanha", render: (r) => <button type="button" className="text-left font-medium hover:text-link hover:underline" onClick={() => setAberta(r.id)}>{r.name}</button>, sort: (r) => r.name }, { id: "c", name: "Cliente", render: (r) => <ClientTag id={r.client} /> }, { id: "p", name: "Plataforma", render: (r) => `${r.net} Ads`, sort: (r) => r.net },
         { id: "o", name: "Objetivo", render: (r) => r.objective }, { id: "b", name: "Por dia", align: "right", render: (r) => brl(r.budget), sort: (r) => r.budget }, { id: "s", name: "Gasto", align: "right", render: (r) => brl(r.spend), sort: (r) => r.spend },
         { id: "l", name: "Contatos", align: "right", render: (r) => r.leads, sort: (r) => r.leads }, { id: "cpl", name: "Custo por contato", align: "right", render: (r) => (r.leads ? brl(r.spend / r.leads) : "—") },
         { id: "on", name: "Situação", render: (r) => <Switch label={r.on ? "Ativa" : "Pausada"} checked={r.on} onChange={(v) => { setCampaigns((l) => l.map((x) => (x.id === r.id ? { ...x, on: v } : x))); toast(`Campanha ${v ? "ativada" : "pausada"} (exemplo).`); }} /> },
         { id: "x", name: "Ações", align: "right", render: (r) => <span className="inline-flex gap-0.5"><IconButton icon={Pencil} label={`Editar ${r.name}`} onClick={() => { setEdit(r.id); setForm("campanha"); }} /><IconButton icon={Trash2} label={`Excluir ${r.name}`} onClick={() => setDrop({ id: r.id, name: r.name })} /></span> },
       ]} /> : null}
+      {tab === "campanhas" ? <Historico /> : null}
       {tab === "criativos" ? (art.length === 0 ? <Card><EmptyState title="Sem criativos" text="Crie o primeiro criativo para enviar à aprovação." /></Card> : <Grid min="16rem">{art.map((a) => (
         <article key={a.id} className="overflow-hidden rounded-xl border border-line bg-surface">
           {a.media?.[0]?.url ? (a.media[0].type?.startsWith("video") ? <video src={a.media[0].url} controls className="aspect-[4/3] w-full bg-black object-contain" /> : <img src={a.media[0].url} alt={a.title} className="aspect-[4/3] w-full object-cover" />)
@@ -82,6 +94,8 @@ export function AdsScreen() {
           </div>
         </article>
       ))}</Grid>) : null}
+      <RodapeAnuncios />
+      <DetalheCampanha key={aberta ?? ""} campanha={list.find((c) => c.id === aberta)} onClose={() => setAberta(null)} onMudar={(p) => setCampaigns((l) => l.map((x) => (x.id === aberta ? { ...x, ...p } : x)))} />
       <FormDialog open={asking !== null} title="Pedir ajuste no criativo" saveLabel="Enviar pedido" onClose={() => setAsking(null)} initial={{}} fields={[{ key: "text", label: "O que precisa mudar?", type: "textarea", required: true }]}
         onSave={({ text }) => { setCreatives(creatives.map((x) => (x.id === asking ? { ...x, status: "ajustes", feedback: text } : x))); toast("Pedido de ajuste registrado."); }} />
       <FormDialog open={form !== null} onClose={() => setForm(null)} title={`${edit === null ? (form === "criativo" ? "Novo" : "Nova") : "Editar"} ${form === "criativo" ? "criativo" : "campanha"}`}
@@ -112,14 +126,17 @@ function Comments({ kind }: { kind: "post" | "anuncio" }) {
   const toast = useToast();
   const [items, setItems] = useStored("comentarios", COMMENTS);
   const [draft, setDraft] = useState<Record<number, string>>({});
-  const [only, setOnly] = useState(false);
-  const list = items.filter((c) => c.kind === kind && (app.client === "all" || c.client === app.client) && (!only || !c.reply));
+  const [filtro, setFiltro] = useState("todos");
+  const [ocultos, setOcultos] = useStored<number[]>("comentarios:ocultos", []);
+  const alerta = (t: string) => /ruim|péssim|golpe|demora|caro|horr/i.test(t);
+  const passa = (c: (typeof COMMENTS)[number]) => (filtro === "ocultos" ? ocultos.includes(c.id) : !ocultos.includes(c.id) && (filtro === "todos" || (filtro === "sem" && !c.reply) || (filtro === "respondidos" && !!c.reply) || (filtro === "alerta" && alerta(c.text))));
+  const list = items.filter((c) => c.kind === kind && (app.client === "all" || c.client === app.client) && passa(c));
   return (
     <div className="flex max-w-3xl flex-col gap-3">
-      <Switch label="Só os sem resposta" checked={only} onChange={setOnly} />
-      {list.length === 0 ? <Card><EmptyState icon={MessageSquare} title="Nenhum comentário" text="Tudo respondido por aqui." /></Card> : list.map((c) => (
+      <div className="flex flex-wrap items-center gap-2"><Segmented label="Filtrar comentários" value={filtro} onChange={setFiltro} items={[{ id: "todos", name: "Todos" }, { id: "sem", name: "Sem resposta" }, { id: "alerta", name: "Negativos e agressivos" }, { id: "respondidos", name: "Respondidos" }, { id: "ocultos", name: "Ocultos" }]} /><Button size="sm" className="ml-auto" icon={RefreshCw} onClick={() => toast("Comentários atualizados (exemplo).")}>Atualizar agora</Button></div>
+      {list.length === 0 ? <Card><EmptyState icon={MessageSquare} title="Nenhum comentário" text="Nada neste filtro." /></Card> : list.map((c) => (
         <Card key={c.id}>
-          <div className="flex gap-2"><Avatar name={c.who} size={30} /><div className="min-w-0 flex-1"><p><strong>{c.who}</strong> <span className="text-xs text-faint">{c.when}, em “{c.on}”</span></p><p>{c.text}</p><div className="mt-1"><ClientTag id={c.client} /></div></div></div>
+          <div className="flex gap-2"><Avatar name={c.who} size={30} /><div className="min-w-0 flex-1"><p><strong>{c.who}</strong> <span className="text-xs text-faint">{c.when}, em “{c.on}”</span></p><p>{c.text}</p><div className="mt-1"><ClientTag id={c.client} /></div></div><Button size="sm" variant="ghost" onClick={() => setOcultos((l) => (l.includes(c.id) ? l.filter((x) => x !== c.id) : [...l, c.id]))}>{ocultos.includes(c.id) ? "Reexibir" : "Ocultar"}</Button></div>
           {c.reply ? <p className="ml-9 mt-2 rounded-lg bg-subtle px-2.5 py-1.5"><strong>Resposta:</strong> {c.reply}</p> : (
             <div className="ml-9 mt-2 flex flex-col gap-2">
               <Textarea aria-label={`Resposta para ${c.who}`} rows={2} placeholder="Escrever resposta" value={draft[c.id] ?? ""} onChange={(e) => setDraft({ ...draft, [c.id]: e.target.value })} />
@@ -136,19 +153,22 @@ export function InsightsScreen() {
   const app = useApp();
   const [tab, setTab] = useState("instagram");
   const [net, setNet] = useState("todas");
-  const seed = app.client === "all" ? 4 : app.client.length, k = app.client === "all" ? 5 : 1;
+  const [periodo, setPeriodo] = useState("30");
+  const seed = app.client === "all" ? 4 : app.client.length, k = (app.client === "all" ? 5 : 1) * fatorDoPeriodo(periodo);
   const reach = series(seed, 25, 650 * k), inter = series(seed + 1, 25, 42 * k);
   const perNet = ORGANIC.map((n, i) => ({ id: n, name: n, reach: sum(series(seed + i, 25, (i === 0 ? 650 : 420 / (i * 0.6 + 1)) * k)), rate: 3 + ((i * 7) % 5) * 0.8, posts: Math.max(1, 12 - i) * k }));
   const shown = net === "todas" ? perNet : perNet.filter((n) => n.name === net);
   return (
     <div className="flex flex-col gap-3">
-      <Toolbar><span className="w-64 max-sm:w-full"><ClientSelect /></span><Badge>dados de exemplo</Badge></Toolbar>
+      <Toolbar><span className="w-64 max-sm:w-full"><ClientSelect /></span><Periodo value={periodo} onChange={setPeriodo} /><Badge>dados de exemplo</Badge></Toolbar>
       <Tabs label="Seções de insights" value={tab} onChange={setTab} items={[{ id: "instagram", name: "Panorama do Instagram" }, { id: "posts", name: "Comentários dos posts" }, { id: "anuncios", name: "Comentários dos anúncios" }, { id: "redes", name: "Todas as redes (orgânico)" }, { id: "publicacoes", name: "Publicações e vídeos" }]} />
       {tab === "instagram" ? <>
         <Grid min="11rem"><Stat label="Alcance" value={nf(sum(reach))} delta="14% acima" good /><Stat label="Interações" value={nf(sum(inter))} delta="6% acima" good /><Stat label="Engajamento" value={pct((sum(inter) / sum(reach)) * 100)} delta="0,4 ponto abaixo" /><Stat label="Novos seguidores" value={nf(112 * k)} delta="3% acima" good /><Stat label="Visitas ao perfil" value={nf(640 * k)} /></Grid>
         <Grid min="24rem"><Card title="Alcance por dia"><Chart title="Alcance por dia no Instagram" labels={days} series={[{ name: "Alcance", values: reach }]} /></Card><Card title="Interações por dia"><Chart title="Interações por dia" type="bar" labels={days} series={[{ name: "Interações", values: inter }]} /></Card>
           <Card title="Por formato"><HBars rows={[["Vídeo curto", 0.46], ["Carrossel", 0.31], ["Imagem", 0.16], ["Stories", 0.07]].map(([l, s]) => ({ label: l as string, value: Math.round(sum(reach) * (s as number)) }))} /></Card>
-          <Card title="Melhores horários"><HBars format={(n) => pct(n)} rows={[{ label: "18h às 20h", value: 7.2 }, { label: "12h às 14h", value: 5.9 }, { label: "8h às 10h", value: 4.4 }]} /></Card></Grid>
+          <Card title="Melhores horários"><HBars format={(n) => pct(n)} rows={[{ label: "18h às 20h", value: 7.2 }, { label: "12h às 14h", value: 5.9 }, { label: "8h às 10h", value: 4.4 }]} /></Card>
+          <Card title="Funil do orgânico"><HBars rows={[["Visualizações", 2.4], ["Alcance", 1], ["Interações", 0.065], ["Visitas ao perfil", 0.04], ["Cliques no link da bio", 0.008]].map(([l, m]) => ({ label: l as string, value: Math.round(sum(reach) * (m as number)) }))} /></Card></Grid>
+        {app.client === "all" ? <Card title="Panorama do Instagram por cliente"><Table label="Instagram por cliente" onOpen={(r) => app.setClient(r.id)} rows={CLIENTS.map((c, i) => { const alcance = Math.round(sum(series(i + 2, 25, 640)) * fatorDoPeriodo(periodo)), interacoes = Math.round(sum(series(i + 5, 25, 40)) * fatorDoPeriodo(periodo)); return { id: c.id, nome: c.name, seg: 1800 + i * 640, alcance, interacoes, taxa: (interacoes / Math.max(1, alcance)) * 100, posts: 12 - i, novos: 34 - i * 7 }; })} columns={[{ id: "n", name: "Cliente", render: (r) => r.nome, sort: (r) => r.nome }, { id: "s", name: "Seguidores", align: "right", render: (r) => nf(r.seg), sort: (r) => r.seg }, { id: "a", name: "Alcance", align: "right", render: (r) => nf(r.alcance), sort: (r) => r.alcance }, { id: "i", name: "Interações", align: "right", render: (r) => nf(r.interacoes), sort: (r) => r.interacoes }, { id: "t", name: "Interações ÷ alcance", align: "right", render: (r) => pct(r.taxa), sort: (r) => r.taxa }, { id: "p", name: "Posts", align: "right", render: (r) => r.posts, sort: (r) => r.posts }, { id: "v", name: "Novos seguidores", align: "right", render: (r) => (r.novos > 0 ? `+${r.novos}` : String(r.novos)), sort: (r) => r.novos }]} /></Card> : null}
       </> : null}
       {tab === "publicacoes" ? <Publications /> : null}
       {tab === "posts" ? <Comments key="post" kind="post" /> : null}

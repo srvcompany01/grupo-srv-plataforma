@@ -16,6 +16,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, SearchInput, Select, Switch, Textarea } from "@/components/ui/field";
 import { Card, EmptyState } from "@/components/ui/states";
 import { Segmented, Tabs } from "@/components/ui/tabs";
+import { useStored } from "@/lib/store";
 import { useToast } from "@/components/ui/toast";
 import { useApp } from "@/components/shell/app-context";
 import { ClientSelect } from "@/components/shell/ClientSelect";
@@ -24,11 +25,12 @@ import { copyText } from "./cliente";
 import { Answers, Report } from "./formulario-relatorio";
 import { linkOf, liveOnly, routeOf, useEvents, useForms, useSubmissions } from "./formularios-dados";
 import { BotaoCor } from "@/components/ui/seletor-cor";
+import { Incompletos, RegrasDoFormulario } from "./formulario-extra";
 
 const ownerName = (id: string) => clientOf(id)?.name ?? "Grupo SRV (interno)";
 
 /* ---------- Lista ---------- */
-function FormCard({ form, onDuplicate, onDrop }: { form: FormDoc; onDuplicate: () => void; onDrop: () => void }) {
+function FormCard({ form, onDuplicate, onDrop, arquivado, onArquivar, onAtivar }: { form: FormDoc; onDuplicate: () => void; onDrop: () => void; arquivado: boolean; onArquivar: () => void; onAtivar: (v: boolean) => void }) {
   const app = useApp();
   const toast = useToast();
   const [subs] = useSubmissions(form);
@@ -43,6 +45,7 @@ function FormCard({ form, onDuplicate, onDrop }: { form: FormDoc; onDuplicate: (
         <div className="flex flex-wrap items-center gap-1.5"><Badge tone={form.status === "Publicado" ? "ok" : "neutral"}>{form.status}</Badge>{form.bio && form.client ? <Badge tone="tint">No Biolytics</Badge> : null}<span className="ml-auto text-xs text-faint">{dm(form.updated)}</span></div>
         <p className="text-muted">{ownerName(form.client)}, {form.steps.length} {form.steps.length === 1 ? "etapa" : "etapas"}</p>
         <dl className="grid grid-cols-3 gap-1 border-y border-line py-2 text-center">{[["Visitas", nf(r.views)], ["Leads", nf(r.leads)], ["Conversão", `${Math.round(r.rate)}%`]].map(([k, v]) => <div key={k}><dt className="text-xs text-faint">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>)}</dl>
+        <div className="flex items-center gap-1"><Switch label={form.status === "Publicado" ? "Ativo" : "Inativo"} checked={form.status === "Publicado"} onChange={onAtivar} /><Button size="sm" variant="ghost" className="ml-auto" onClick={onArquivar}>{arquivado ? "Desarquivar" : "Arquivar"}</Button></div>
         <div className="mt-auto flex items-center gap-1">
           <Button size="sm" variant="primary" onClick={() => app.navigate("formularios", form.id)}>Editar</Button>
           <Button size="sm" icon={BarChart3} onClick={() => app.navigate("formularios", `${form.id}|relatorio`)}>Relatório</Button>
@@ -87,13 +90,15 @@ function List({ creating }: { creating: string | null }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(creating !== null);
   const [drop, setDrop] = useState<FormDoc | null>(null);
-  const shown = forms.filter((f) => (app.client === "all" || f.client === app.client) && f.name.toLowerCase().includes(q.toLowerCase()));
+  const [status, setStatus] = useState("todos");
+  const [arquivados, setArquivados] = useStored<string[]>("formularios:arquivados", []);
+  const shown = forms.filter((f) => (app.client === "all" || f.client === app.client) && f.name.toLowerCase().includes(q.toLowerCase()) && (status === "arquivados" ? arquivados.includes(f.id) : !arquivados.includes(f.id) && (status === "todos" || (status === "ativos") === (f.status === "Publicado"))));
   const duplicate = (f: FormDoc) => { setForms([{ ...structuredClone(f), id: uid("form"), name: `${f.name} (cópia)`, status: "Rascunho", bio: false, base: 0, updated: TODAY }, ...forms]); toast("Formulário duplicado como rascunho."); };
   return (
     <div className="flex flex-col gap-3">
-      <Toolbar><span className="w-64 max-sm:w-full"><ClientSelect /></span><SearchInput aria-label="Buscar formulário" placeholder="Buscar formulário" className="w-56 max-sm:w-full" value={q} onChange={(e) => setQ(e.target.value)} /><Button variant="primary" icon={Plus} className="ml-auto" onClick={() => setOpen(true)}>Novo formulário</Button></Toolbar>
+      <Toolbar><span className="w-64 max-sm:w-full"><ClientSelect /></span><SearchInput aria-label="Buscar formulário" placeholder="Buscar formulário" className="w-56 max-sm:w-full" value={q} onChange={(e) => setQ(e.target.value)} /><Select aria-label="Filtrar por status" value={status} onChange={(e) => setStatus(e.target.value)} className="!w-44"><option value="todos">Todos os status</option><option value="ativos">Ativos</option><option value="inativos">Inativos</option><option value="arquivados">Arquivados</option></Select><span className="text-xs text-muted">{shown.length} de {forms.length} · {forms.filter((f) => f.status === "Publicado").length} ativos</span><Button variant="primary" icon={Plus} className="ml-auto" onClick={() => setOpen(true)}>Novo formulário</Button></Toolbar>
       {!shown.length ? <Card><EmptyState title="Nenhum formulário" text="Crie o primeiro formulário ou mude o cliente." action={<Button variant="primary" onClick={() => setOpen(true)}>Novo formulário</Button>} /></Card> : null}
-      <Grid min="17rem">{shown.map((f) => <FormCard key={f.id} form={f} onDuplicate={() => duplicate(f)} onDrop={() => setDrop(f)} />)}</Grid>
+      <Grid min="17rem">{shown.map((f) => <FormCard key={f.id} form={f} onDuplicate={() => duplicate(f)} onDrop={() => setDrop(f)} arquivado={arquivados.includes(f.id)} onArquivar={() => { const esta = arquivados.includes(f.id); setArquivados(esta ? arquivados.filter((x) => x !== f.id) : [...arquivados, f.id]); toast(esta ? "Formulário desarquivado." : "Formulário arquivado."); }} onAtivar={(v) => setForms(forms.map((x) => (x.id === f.id ? { ...x, status: v ? "Publicado" : "Rascunho" } : x)))} />)}</Grid>
       {open ? <CreateForm open onClose={() => setOpen(false)} client={creating || (app.client === "all" ? "" : app.client)} /> : null}
       <Confirm open={!!drop} title="Excluir formulário" text={`Excluir “${drop?.name ?? ""}” e as respostas? Não dá para desfazer.`} action="Excluir" onClose={() => setDrop(null)} onConfirm={() => setForms(forms.filter((f) => f.id !== drop?.id))} />
     </div>
@@ -364,7 +369,7 @@ function Builder({ form, initial }: { form: FormDoc; initial: string }) {
         <Badge tone={published ? "ok" : "neutral"}>{form.status}</Badge>
         <span className="ml-auto flex flex-wrap gap-2"><Button icon={Play} onClick={() => setTest(true)}>Testar</Button><Button icon={ExternalLink} onClick={() => app.navigate("link/formulario", routeOf(form))}>Ver formulário</Button><Button variant="primary" onClick={publish}>{published ? "Despublicar" : "Publicar"}</Button></span>
       </Toolbar>
-      <Tabs label="Seções do formulário" value={tab} onChange={setTab} items={[["construir", "Construir"], ["logica", "Lógica e pontos"], ["design", "Design"], ["compartilhar", "Compartilhar"], ["rastreamento", "Rastreamento"], ["respostas", "Respostas"], ["relatorio", "Relatório"]].map(([id, name]) => ({ id, name }))} />
+      <Tabs label="Seções do formulário" value={tab} onChange={setTab} items={[["construir", "Construir"], ["logica", "Lógica e pontos"], ["regras", "Recebimento e regras"], ["design", "Design"], ["compartilhar", "Compartilhar"], ["rastreamento", "Rastreamento"], ["respostas", "Respostas"], ["incompletos", "Incompletos"], ["relatorio", "Relatório"]].map(([id, name]) => ({ id, name }))} />
       {tab === "construir" ? <Build form={form} update={update} /> : null}
       {tab === "logica" ? <Logic form={form} update={update} /> : null}
       {tab === "design" ? <Design form={form} update={update} /> : null}
@@ -372,6 +377,8 @@ function Builder({ form, initial }: { form: FormDoc; initial: string }) {
       {tab === "rastreamento" ? <Tracking form={form} update={update} /> : null}
       {tab === "respostas" ? <Answers form={form} /> : null}
       {tab === "relatorio" ? <Report form={form} /> : null}
+      {tab === "regras" ? <RegrasDoFormulario form={form} /> : null}
+      {tab === "incompletos" ? <Incompletos /> : null}
       <Dialog open={test} onClose={() => setTest(false)} title="Testar formulário (não conta no relatório)">
         <div className="overflow-hidden rounded-2xl border border-line"><FormRunner form={form} onNotice={toast} /></div>
       </Dialog>
