@@ -7,9 +7,10 @@ import { adiar, extrasOk, gravar, listas, refDaTarefa, semLigacao, tarefaDoBanco
 import { SUBTASKS, TASKS } from "./example";
 import { ME } from "./profile";
 import { aoMudar, definir, read } from "./store";
+import { aplicarVistas } from "./vistas";
 
 /** Uma por lista. A chave na tela é "<nome>:<lista>". */
-const DA_LISTA: Record<string, string> = { automacoes: "Automação", planilha: "Planilha da lista", mapa: "Mapa da lista", inserir: "Conteúdo inserido na lista", colecao: "Coleção da lista" };
+const DA_LISTA: Record<string, string> = { automacoes: "Automação", planilha: "Planilha da lista", mapa: "Mapa da lista", inserir: "Conteúdo inserido na lista", colecao: "Coleção da lista", quadro: "Quadro branco da lista" };
 const GERAIS: Record<string, [LinhaExtra["escopo"], string]> = {
   modelosVisualizacao: ["equipe", "Modelo de visualização"], agentesEmma: ["equipe", "Agente da Emma"],
   opcoesPadrao: ["equipe", "Opções padrão"], modeloEmma: ["pessoa", "Modelo da Emma"], avisoEmma: ["pessoa", "Aviso da Emma"],
@@ -25,7 +26,8 @@ export const atribuidosAMim = () => [...TASKS, ...SUBTASKS].flatMap((t) => t.com
   .map((c) => ({ id: c.cid!, task: t.id, who: c.who, title: `${c.who} em “${t.title}”`, text: c.text, when: c.when })));
 
 export function aplicarExtras(e: Extras): void {
-  const nomeDaLista = new Map([...listas].map(([nome, r]) => [r.id, nome]));
+  const nomeDaLista = new Map([...listas].map(([nome, r]) => [r.id!, nome]));
+  aplicarVistas(e.linhas, nomeDaLista);
   for (const l of e.linhas) {
     if (l.escopo === "lista" && l.chave in DA_LISTA) {
       const nome = nomeDaLista.get(l.alvo);

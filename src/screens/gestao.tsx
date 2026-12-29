@@ -20,7 +20,7 @@ import { useToast } from "@/components/ui/toast";
 import { useApp } from "@/components/shell/app-context";
 import { ClientSelect } from "@/components/shell/ClientSelect";
 import { Confirm, Crud, DeleteAction, FileDrop, FormDialog, Grid, NeedClient, RichEditor, Table, Toolbar } from "@/components/blocks";
-import { touch, useStored } from "@/lib/store";
+import { read, touch, update, useStored } from "@/lib/store";
 import { Newsletter } from "./newsletter";
 import { ArtigoExtras } from "./artigo-extra";
 import { Chart, HBars } from "@/components/blocks/chart";
@@ -71,7 +71,7 @@ function ProjectsReport({ open, onClose, list }: { open: boolean; onClose: () =>
   return (
     <Dialog open={open} onClose={onClose} title="Relatório de projetos" variant="wide" footer={<><Button onClick={exportCsv}>Exportar CSV</Button><Button onClick={() => window.print()}>Imprimir ou salvar em PDF</Button><Button variant="primary" onClick={onClose}>Fechar</Button></>}>
       <div data-print className="flex flex-col gap-3">
-        <h3 className="hidden text-lg font-semibold print:block">Grupo SRV: relatório de projetos, dezembro de 2026</h3>
+        <h3 className="hidden text-lg font-semibold print:block">Grupo SRV: relatório de projetos, {new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</h3>
         <Grid min="9rem"><Stat label="Projetos" value={String(list.length)} /><Stat label="No prazo" value={String(list.filter((p) => p.state === "No prazo" || p.state === "Concluído").length)} /><Stat label="Em risco ou atrasados" value={String(list.filter((p) => p.state === "Em risco" || p.state === "Atrasado").length)} /><Stat label="Horas investidas" value={`${list.reduce((a, p) => a + hours(p), 0)} h`} /></Grid>
         <Table label="Projetos" rows={list} columns={[{ id: "n", name: "Projeto", render: (p) => p.name, sort: (p) => p.name }, { id: "c", name: "Cliente", render: (p) => clientOf(p.client)?.name }, { id: "s", name: "Situação", render: (p) => p.state }, { id: "a", name: "Andamento", align: "right", render: (p) => `${p.progress}%`, sort: (p) => p.progress }, { id: "e", name: "Etapas", align: "right", render: done }, { id: "h", name: "Horas", align: "right", render: (p) => hours(p), sort: (p) => hours(p) }, { id: "d", name: "Entrega", render: (p) => dm(p.due), sort: (p) => p.due }]} />
         <Card title="Andamento"><HBars format={(n) => `${n}%`} rows={list.map((p) => ({ label: p.name, value: p.progress }))} /></Card>
@@ -357,8 +357,10 @@ const TOOLS = [["selecionar", "Selecionar e mover", MousePointer2], ["nota", "No
 const W = 140, H = 80;
 export function BoardEditor({ embedded }: { embedded?: { id: string; name: string } }) {
   const app = useApp();
-  const [first] = useState<BoardDoc>(() => BOARDS.find((b) => b.id === (embedded?.id ?? app.param))
-    ?? (embedded ? { ...embedded, client: "", updated: TODAY, items: [] } : app.param === "novo" || !BOARDS.length ? { id: `q${Date.now()}`, name: "Quadro sem título", client: "", updated: TODAY, items: [] } : BOARDS[0]));
+  // Com o banco, o quadro de dentro da lista é gravado com ela (veja lib/dados-extras).
+  const chaveDaLista = embedded && real() ? `quadro:${embedded.id.slice("lista:".length)}` : null;
+  const [first] = useState<BoardDoc>(() => (embedded && chaveDaLista ? { ...embedded, client: "", updated: TODAY, items: read<Item[]>(chaveDaLista, []) } : BOARDS.find((b) => b.id === (embedded?.id ?? app.param))
+    ?? (embedded ? { ...embedded, client: "", updated: TODAY, items: [] } : app.param === "novo" || !BOARDS.length ? { id: `q${Date.now()}`, name: "Quadro sem título", client: "", updated: TODAY, items: [] } : BOARDS[0])));
   const [name, setName] = useState(first.name);
   const [client, setClient] = useState(first.client);
   const [items, setItems] = useState<Item[]>(first.items);
@@ -374,15 +376,19 @@ export function BoardEditor({ embedded }: { embedded?: { id: string; name: strin
   }, [items]);
   const voltar = (frente: boolean) => { const h = hist.current; const de = frente ? h.futuro : h.passado; const alvo = de.pop(); if (!alvo) return; (frente ? h.passado : h.futuro).push(items); h.pular = true; setItems([...alvo]); setSel(null); };
   const mudarSel = (p: Partial<Item>) => setItems((l) => l.map((i) => (i.id === sel ? { ...i, ...p } : i)));
+  useEffect(() => {
+    if (chaveDaLista && !drag.current && !draw.current && read<Item[]>(chaveDaLista, []) !== items) update<Item[]>(chaveDaLista, [], () => items);
+  }, [items, chaveDaLista]);
   // Salva sozinho: um quadro novo entra na lista na primeira alteração.
   useEffect(() => {
+    if (chaveDaLista) return;
     const changed = name !== first.name || client !== first.client || items !== first.items;
     const i = BOARDS.findIndex((b) => b.id === first.id);
     if (i < 0 && !changed && !embedded) return;
     const next = { id: first.id, name, client, updated: changed ? TODAY : first.updated, items };
     if (i >= 0) { if (BOARDS[i].name === name && BOARDS[i].client === client && BOARDS[i].items === items) return; BOARDS[i] = next; } else BOARDS.unshift(next);
     touch();
-  }, [name, client, items, first]);
+  }, [name, client, items, first, chaveDaLista]);
   const [tool, setTool] = useState<string>("selecionar");
   const [sel, setSel] = useState<number | null>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -422,7 +428,7 @@ export function BoardEditor({ embedded }: { embedded?: { id: string; name: strin
   const center = (id?: number) => { const i = items.find((x) => x.id === id); return i ? { x: i.x + W / 2, y: i.y + H / 2 } : null; };
   return (
     <div className="flex flex-col gap-3">
-      <Toolbar><Input aria-label="Nome do quadro" value={name} onChange={(e) => setName(e.target.value)} className="!w-64 font-semibold" /><span className="w-52"><Select aria-label="Cliente do quadro" value={client} onChange={(e) => setClient(e.target.value)}><option value="">Interno</option>{CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></span><span className="text-xs text-faint">Salvo automaticamente</span>{embedded ? <Button variant="ghost" className="ml-auto" onClick={() => app.navigate("editor-de-quadro", first.id)}>Abrir em tela cheia</Button> : <><Button variant="ghost" className="ml-auto" onClick={() => app.navigate("quadros-brancos")}>Todos os quadros</Button><IconButton icon={Trash2} label="Excluir quadro" onClick={() => setDrop(true)} /></>}</Toolbar>
+      {chaveDaLista ? <span className="text-xs text-faint">Salvo automaticamente nesta lista</span> : <Toolbar><Input aria-label="Nome do quadro" value={name} onChange={(e) => setName(e.target.value)} className="!w-64 font-semibold" /><span className="w-52"><Select aria-label="Cliente do quadro" value={client} onChange={(e) => setClient(e.target.value)}><option value="">Interno</option>{CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></span><span className="text-xs text-faint">Salvo automaticamente</span>{embedded ? <Button variant="ghost" className="ml-auto" onClick={() => app.navigate("editor-de-quadro", first.id)}>Abrir em tela cheia</Button> : <><Button variant="ghost" className="ml-auto" onClick={() => app.navigate("quadros-brancos")}>Todos os quadros</Button><IconButton icon={Trash2} label="Excluir quadro" onClick={() => setDrop(true)} /></>}</Toolbar>}
       <Confirm open={drop} title="Excluir quadro" text={`Excluir “${name}”? Não dá para desfazer.`} action="Excluir" onClose={() => setDrop(false)} onConfirm={() => { removeFrom(BOARDS, first.id); app.navigate("quadros-brancos"); }} />
       <div role="toolbar" aria-label="Ferramentas do quadro" className="flex flex-wrap items-center gap-1 rounded-xl border border-line bg-surface p-1">
         {TOOLS.map(([id, label, icon]) => <IconButton key={id} icon={icon} label={label} active={tool === id} aria-pressed={tool === id} onClick={() => { setTool(id); link.current = null; }} />)}
