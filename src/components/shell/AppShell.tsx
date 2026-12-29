@@ -16,6 +16,7 @@ import { StatusConfig } from "./StatusConfig";
 import { StatusDaLista } from "@/components/blocks/status-da-lista";
 import { screenById, SCREENS, type ModuleId } from "@/lib/screens";
 import { load, save } from "@/lib/storage";
+import { registrarRecente } from "@/lib/recentes";
 import { useStored, useVersion } from "@/lib/store";
 import { Kbd } from "../ui/badge";
 import { Button, IconButton } from "../ui/button";
@@ -178,6 +179,9 @@ export function AppShell({ path, go, pagina }: { path: string; go: (path: string
 
   useEffect(() => { setModule(current.module); setViewState("normal"); setWindowOpen(false); main.current?.scrollTo(0, 0); if (!linkAberto()) document.title = `${external?.name ?? current.name} · Grupo SRV`; }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Para o cartão "Recentes" do painel.
+  useEffect(() => { if (current.id === "espaco" || current.id === "pasta" || current.id === "lista" || current.id === "tarefa") registrarRecente(current.id, current.id === "lista" ? param.split("|")[0] : param); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const toggleEmma = useCallback(() => setEmma((v) => !v), []);
 
   useEffect(() => {
@@ -231,6 +235,7 @@ export function AppShell({ path, go, pagina }: { path: string; go: (path: string
     // Aviso que não é de tarefa leva para a tela dele.
     if (id.startsWith("ir:")) { const [tela, p] = id.slice(3).split("~"); navigate(tela, p); return; }
     setTaskId(id); setWindowOpen(true);
+    registrarRecente("tarefa", id);
   };
 
   const state: AppState = {

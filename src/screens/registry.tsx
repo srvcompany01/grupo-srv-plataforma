@@ -1,13 +1,13 @@
 import type { ComponentType } from "react";
 import { AdsScreen, InsightsScreen } from "./marketing";
-import { AgendaScreen, ChatScreen, MeetingsScreen, MyTasks, SpaceScreen, TeamScreen } from "./dia";
+import { AgendaScreen, ChatScreen, MeetingsScreen, MyTasks, TeamScreen } from "./dia";
 import { AppearanceScreen, ClientFieldsScreen, CostsScreen, CustomFieldsScreen, IntegrationsScreen, SpacesScreen, StorageScreen, UsersScreen } from "./config";
 import { ArticleEditor, BlogScreen, BoardEditor, BoardsScreen, DocEditor, DocsScreen, FinanceScreen, ManagementScreen, ProjectsScreen } from "./gestao";
 import { BiolyticsScreen, BusinessScreen, FunnelEditor, FunnelsScreen } from "./marketing2";
 import { ClientPage } from "./cliente";
 import { ClientsScreen, InboxSettings, NetworkScreen, ScheduleScreen, SocialScreen, StrategyScreen, VideoInbox, WorkedScreen } from "./clientes";
 import { AssignedScreen, AllTasksScreen, ChatActivityScreen, DraftsScreen, MailboxScreen, RepliesScreen } from "./inicio";
-import { FolderScreen } from "./visoes";
+import { TelaDaPasta, TelaDoEspaco } from "./local";
 import { FormsScreen } from "./formularios";
 import { DesignGuide } from "./DesignGuide";
 import { EntryScreen } from "./entrada";
@@ -18,9 +18,9 @@ import { PerformanceScreen } from "./performance";
 import { TarefaScreen } from "./tarefa";
 
 export const VIEWS: Record<string, ComponentType> = {
-  entrada: EntryScreen, pasta: FolderScreen,
+  entrada: EntryScreen, pasta: TelaDaPasta,
   "caixa-de-entrada": MailboxScreen, respostas: RepliesScreen, "comentarios-atribuidos": AssignedScreen, "atividade-do-chat": ChatActivityScreen, rascunhos: DraftsScreen, "todas-as-tarefas": AllTasksScreen,
-  home: HomeScreen, "minhas-tarefas": MyTasks, espaco: SpaceScreen, lista: ListaScreen, tarefa: TarefaScreen, chat: ChatScreen, agenda: AgendaScreen, reunioes: MeetingsScreen, time: TeamScreen,
+  home: HomeScreen, "minhas-tarefas": MyTasks, espaco: TelaDoEspaco, lista: ListaScreen, tarefa: TarefaScreen, chat: ChatScreen, agenda: AgendaScreen, reunioes: MeetingsScreen, time: TeamScreen,
   clientes: ClientsScreen, "pagina-do-cliente": ClientPage, "clientes-trabalhados": WorkedScreen, estrategia: StrategyScreen, agendamentos: ScheduleScreen, "caixa-de-videos": VideoInbox, "configuracoes-da-caixa": InboxSettings, "redes-sociais": SocialScreen, rede: NetworkScreen,
   anuncios: AdsScreen, performance: PerformanceScreen, insights: InsightsScreen, "google-meu-negocio": BusinessScreen, biolytics: BiolyticsScreen, funis: FunnelsScreen, "editor-de-funil": FunnelEditor,
   "painel-de-gestao": ManagementScreen, projetos: ProjectsScreen, financeiro: FinanceScreen, documentos: DocsScreen, "editor-de-documento": DocEditor, "quadros-brancos": BoardsScreen, "editor-de-quadro": BoardEditor, blog: BlogScreen, "editor-de-artigo": ArticleEditor,

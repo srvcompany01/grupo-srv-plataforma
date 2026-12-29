@@ -3,6 +3,8 @@ import { definirChecklist, lerAutomacoes, lerChecklist } from '@/servicos/interf
 import * as atalhos from '@/servicos/atalhos'
 import { ANTECEDENCIAS } from '@/dominio/atalhos'
 import * as formularios from '@/servicos/formularios'
+import { lerPainel, salvarCartao } from '@/servicos/painel'
+import { FORMAS, MODELOS, OPERACOES, PERIODOS, SERVICOS, TIPOS_CARTAO, urlDeInsercao } from '@/dominio/painel'
 import { ESTRATEGIA_POR_NOME } from '@/dominio/publicacao'
 import * as z from 'zod'
 import { descricaoParaTexto, textoParaDescricao } from '@/dominio/descricao'
@@ -243,6 +245,7 @@ export const FERRAMENTAS: Ferramenta[] = [
         'Caixa de entrada de vídeos (aba Caixa de entrada): vídeos que chegam por upload na plataforma, pelo computador de quem usa a IA (preparar_envio_caixa + PUT + confirmar_envio_caixa) ou do Google Drive do cliente (buscar_videos_drive + importar_video_drive). Vencimento das tarefas = data + horário opcional (horario HH:MM); nos posts de conteúdo, agendar_post grava o vencimento da tarefa com o mesmo dia e horário do agendamento. Hashtags fixas por cliente e plataforma (hoje Instagram): hashtags_cliente / definir_hashtags_cliente (as cadastradas nas configurações do cliente). Ao criar ou atualizar o post (criar_post_da_caixa, atualizar_conteudo_post) a plataforma acrescenta sozinha, no fim da legenda e depois de uma linha em branco, as hashtags da plataforma do post (reels, feed e stories = Instagram): não as escreva na legenda. O post não pode ir sem legenda (a descrição da tarefa não é publicada). Fluxo de publicação em lote: ficha_conteudo_cliente (tom, hashtags) → listar_caixa_de_entrada → transcricao_video_caixa (texto já transcrito pelo Whisper; se "processando", espere e chame de novo; ouvir_video_caixa e audio_do_video_caixa entregam o áudio como alternativa) → sugerir_horarios_publicacao → criar_post_da_caixa (legenda + descrição da tarefa + vídeo no post) → MOSTRAR a tabela (vídeo, legenda, dia e hora) e esperar o OK da pessoa → agendar_post. Nunca agende sem a confirmação. Para subir o vídeo como ANÚNCIO: guia_publicacao (tipo anuncio_meta) → importar_video_drive com paraBiblioteca=true (ou criativo_da_caixa para vídeo já na caixa) → criar_campanha_meta / adicionar_anuncio_meta com texto, título, descrição e botão. Anúncio do Google é só de Pesquisa (texto); vídeo no Google precisa estar no YouTube e ainda não é suportado.',
         'Estratégia do cliente (aba Estratégia e aba Estratégia na página do cliente): 5 métodos por cliente — publico (persona, mapa de empatia, dores/problemas/desafios/medos/desejos/objeções, jobs to be done, nível de consciência de Schwartz, gatilhos, canais, linguagem), jornada (Descoberta → Atração → Consideração → Ação → Apologia: como acontece, como influenciar, conversão entre etapas e checklists simples/complexo), posicionamento (big idea, círculo dourado, declaração de posicionamento, proposta de valor, slogan, manifesto, arquétipos, tom de voz em 4 escalas 0–4, valores, somos/não somos, pilares, mensagens, universo de palavras), receita (Arquitetura de Receita/bowtie: Consciência, Educação, Seleção, Compromisso, Onboarding, Impacto, Expansão com volume, conversão, tempo e ações, mais ticket, CAC, LTV, churn, receita e meta) e swot (forças, fraquezas, oportunidades, ameaças e a matriz cruzada TOWS). estrategia_cliente lê tudo com o rótulo de cada chave; salvar_estrategia_cliente altera só as chaves enviadas (texto ou lista vazia apaga). Use a estratégia (público, tom de voz, palavras) ao escrever conteúdo e anúncios do cliente. Na seção receita, a tela oferece copiar para a gravata os números reais do último mês fechado (impressões, leads, vendas, CAC e ticket); pela IA, os mesmos números vêm de performance_cliente e entram com salvar_estrategia_cliente.',
         'Avisos automáticos no sino (não há ferramenta para dispará-los): toda segunda, admins e gestores recebem o resumo da semana de cada cliente com anúncios (leads, investido, custo por lead e conversão de clique para lead contra a semana anterior; começa com "Atenção" se os leads caíram ou o custo por lead subiu 25% ou mais); todo dia, campanha ligada sem gasto há 2 dias; e, só para admins, token da Meta inválido ou a 10 dias de vencer e erros do servidor em produção.',
+        'Painel de espaço e de pasta: a tela do espaço ou da pasta tem Visão geral em cartões (lista de tarefas, portfólio, listas, pastas, cálculo, gráficos de linha/barras/pizza/anel/bateria, tempo, notas, discussão, recursos, documentos, favoritos, recentes, atividade, inserções por endereço https) e as mesmas visualizações de uma lista, juntando tudo que está dentro. ver_painel_local mostra os cartões; salvar_cartao_painel cria ou ajusta um. Excluir, mover e redimensionar arrastando é na tela. Precisa da migração 20261229000094.',
         'Subtarefa é uma tarefa com paiId. Ela herda a lista e o cliente da tarefa mãe.',
         'Status são por lista, em 3 categorias: todo (a fazer), in_progress (em andamento), done (concluído). Uma lista nova já vem com status padrão.',
         'Formulários públicos (Configurações → Formulários): listar_formularios traz formulários, listas e campos disponíveis; salvar_formulario cria ou edita perguntas (tipos próprios com key q_<uuid>, nomes, descrições, opções, ordem, pontuação e condição baseada em pergunta anterior), aparência e modo de preenchimento conversa/pagina; configuracao.destinoFinal=whatsapp com whatsappFinal e protocoloFinal configura o botão de WhatsApp com resumo das respostas e protocolo no rodapé; aba Rastreamento: configuracao.metaPixelId (Pixel da Meta: PageView ao abrir, Lead ao enviar), metaApiToken (API de Conversões da Meta, enviada pelo servidor com o mesmo event_id para deduplicar; nunca vai ao navegador), metaCodigoTeste, googleTagId (AW- ou G-; generate_lead ao enviar) e googleRotuloConversao (conversão do Google Ads); configuracao.usarDominioBiolytics usa o endereço Biolytics do cliente selecionado (requer página criada). publicar=false salva rascunho; publicar_formulario libera o último rascunho. duplicar_formulario copia sem respostas e sem landing; respostas_formulario traz os novos envios com tarefa e UTMs; alternar_formulario controla o link; arquivar_formulario preserva as tarefas. Só admin. Cada envio cria uma tarefa com responsável. Não confundir com formulários instantâneos da Meta.',
@@ -2243,6 +2246,54 @@ export const FERRAMENTAS: Ferramenta[] = [
     escrita: false,
     entrada: { listaId: id('Id da lista') },
     executar: async ({ sb }, a) => ({ regras: await lerAutomacoes(sb, a.listaId) }),
+  }),
+
+  definir({
+    nome: 'ver_painel_local',
+    descricao: 'Cartões da Visão geral de um espaço ou de uma pasta (ids de listar_arvore) e os modelos de cartão disponíveis. salvo=false: ninguém mexeu ainda e os cartões são os padrão.',
+    escrita: false,
+    entrada: { tipo: z.enum(['espaco', 'pasta']), localId: id('Id do espaço ou da pasta') },
+    executar: async ({ sb }, a) => ({
+      ...(await lerPainel(sb, { tipo: a.tipo, id: a.localId })),
+      modelos: MODELOS.map((m) => ({ nome: m.nome, descricao: m.descricao, cartao: m.cartao })),
+    }),
+  }),
+  definir({
+    nome: 'salvar_cartao_painel',
+    descricao: 'Cria um cartão no painel de um espaço ou pasta, ou ajusta um existente (informe o id de ver_painel_local; só o que você mandar muda). Gráfico: tipo "grafico" com forma, dimensao (status, prioridade, responsavel, cliente, etiqueta, lista, data ou campo:<id>), op e medida (tarefas, tempo, estimativa ou campo:<id>). No filtro, status usa os ids da tela (pendente, progresso, aprovacao, publicado), cliente o id e lista o nome. Não exclui cartões.',
+    escrita: true,
+    entrada: {
+      tipo: z.enum(['espaco', 'pasta']),
+      localId: id('Id do espaço ou da pasta'),
+      cartao: z.object({
+        id: z.string().max(40).optional().describe('Só para ajustar um cartão que já existe'),
+        tipo: z.enum(TIPOS_CARTAO).optional().describe('Obrigatório num cartão novo'),
+        titulo: z.string().max(120).optional(),
+        w: z.union([z.literal(3), z.literal(4), z.literal(6), z.literal(8), z.literal(12)]).optional().describe('Largura em 12 colunas'),
+        h: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional().describe('Altura: baixa, média, alta'),
+        forma: z.enum(FORMAS).optional(),
+        dimensao: z.string().max(80).optional(),
+        dataCampo: z.enum(['due', 'start', 'criada']).optional(),
+        intervalo: z.enum(['dia', 'semana', 'mes']).optional(),
+        op: z.enum(OPERACOES).optional(),
+        medida: z.string().max(80).optional(),
+        ordem: z.enum(['prazo', 'prioridade', 'criacao']).optional(),
+        texto: z.string().max(20000).optional().describe('Texto do cartão de notas'),
+        servico: z.enum(SERVICOS).optional(),
+        url: z.string().max(2000).optional().describe('Endereço https do cartão de inserção'),
+        filtro: z.object({
+          lista: z.string().optional(), cliente: z.string().optional(), status: z.string().optional(), prioridade: z.enum(PRIORIDADES).optional(),
+          responsavel: z.string().optional(), etiqueta: z.string().optional(), periodo: z.enum(PERIODOS).optional(), concluidas: z.boolean().optional(), subtarefas: z.boolean().optional(),
+        }).optional(),
+      }),
+    },
+    executar: async ({ sb, userId }, a) => {
+      if (a.cartao.url) {
+        const r = urlDeInsercao(a.cartao.servico ?? 'url', a.cartao.url)
+        if ('erro' in r) throw new Error(r.erro)
+      }
+      return { cartao: await salvarCartao(sb, userId, { tipo: a.tipo, id: a.localId }, a.cartao) }
+    },
   }),
 
   definir({
