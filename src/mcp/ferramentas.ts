@@ -1562,10 +1562,11 @@ export const FERRAMENTAS: Ferramenta[] = [
       espacoIds: z.array(z.string().uuid()).max(200).optional(),
       pastaIds: z.array(z.string().uuid()).max(500).optional(),
       listaIds: z.array(z.string().uuid()).max(1000).optional(),
+      excetoListaIds: z.array(z.string().uuid()).max(1000).optional().describe('Listas onde o campo NÃO aparece mesmo estando no alcance (o "fora" atual)'),
     },
     executar: async ({ sb, papel }, a) => {
       if (papel !== 'admin') throw new Error('Só admin muda onde o campo aparece.')
-      await definirLocais(sb, a.campoId, { todos: a.todos, espacos: a.espacoIds, pastas: a.pastaIds, listas: a.listaIds })
+      await definirLocais(sb, a.campoId, { todos: a.todos, espacos: a.espacoIds, pastas: a.pastaIds, listas: a.listaIds, fora: a.excetoListaIds })
       return { ok: true }
     },
   }),
