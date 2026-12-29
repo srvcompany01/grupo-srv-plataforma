@@ -39,7 +39,7 @@ export function lerAparencias(v: unknown): Aparencias {
 export const ICONE_PADRAO = 'lc-padrao'
 export const foiEscolhido = (icone?: string | null): boolean => !!icone?.startsWith('lc-')
 /** Nome no lucide, ou vazio quando é para usar o ícone original do item. */
-export const nomeDoIcone = (icone?: string | null): string => (!icone || icone === ICONE_PADRAO ? '' : icone.replace(/^lc-/, ''))
+export const nomeDoIcone = (icone?: string | null): string => (!foiEscolhido(icone) || icone === ICONE_PADRAO ? '' : icone!.slice(3))
 
 /* ---------- Contraste ---------- */
 const BRANCO = '#ffffff', ESCURO = '#1c1d22', FUNDO_ESCURO = '#262831'
