@@ -44,7 +44,7 @@ export function ClientDot({ id }: { id: string }) {
 export function ClientTag({ id }: { id: string }) {
   const c = CLIENTS.find((x) => x.id === id);
   if (!c) return null;
-  return <span className="inline-flex h-5 items-center gap-1.5 whitespace-nowrap rounded-md border border-line px-1.5 text-xs text-ink"><ClientDot id={id} />{c.name}</span>;
+  return <span className="inline-flex h-5 items-center whitespace-nowrap rounded-full px-2 text-xs font-medium text-white" style={{ background: `color-mix(in srgb, ${c.color} 85%, black)` }}>{c.name}</span>;
 }
 
 export function Avatar({ name, size = 24, online }: { name: string; size?: number; online?: boolean }) {

@@ -12,7 +12,9 @@ import {
 } from "@/acoes/interface";
 import { criarEspacoNavegacao, excluirItemNavegacao, renomearItemNavegacao } from "@/acoes/navegacao";
 import { definirTagClienteDaTarefa } from "@/acoes/tags-clientes";
-import { definirEtiquetasPorNomeAcao } from "@/acoes/tarefa-interface";
+import { definirEtiquetasPorNomeAcao, mudarEtiquetaAcao } from "@/acoes/tarefa-interface";
+import { atualizarTagCliente } from "@/acoes/tags-clientes";
+import { corDaEtiquetaNova } from "@/dominio/etiquetas";
 import { arquivarTarefasAcao, atualizarTarefaAcao, comentarAcao, definirRecorrenciaAcao, definirResponsaveisAcao, lancarTempoAcao, prepararEnvioAnexoAcao } from "@/acoes/tarefas";
 import { MAX_ANEXOS } from "@/dominio/anexos";
 import { descricaoParaTexto } from "@/dominio/descricao";
@@ -59,6 +61,8 @@ function gravarAdicionais(id: string, titulo: string, ref: RefTarefa): void {
 let papel: Carga["eu"]["papel"] = "membro";
 let campoSegmento: string | null = null;
 const espacos = new Map<string, Ref>(), pastas = new Map<string, Ref>();
+let etiquetas: { espacoId: string; nome: string; cor: string }[] = [];
+const paiDoEspaco = new Map<string, string>();
 export const listas = new Map<string, RefLista>();
 /** Identificador da lista no banco, pelo nome que a interface usa. */
 export const idDaLista = (nome: string) => listas.get(nome)?.id;
@@ -235,6 +239,9 @@ export function aplicar(c: Carga & { extras?: Extras }): void {
   papel = c.eu.papel;
   campoSegmento = c.campoSegmento;
   definirHoje(c.hoje);
+  etiquetas = [...(c.etiquetas ?? [])];
+  paiDoEspaco.clear();
+  c.espacos.forEach((e) => { if (e.id && e.paiId) paiDoEspaco.set(e.id, e.paiId); });
 
   const nomesUsados = new Set<string>(), nomeDe = new Map<string, string>();
   for (const p of c.pessoas) { const n = semRepetir(nomesUsados, p.nome); nomeDe.set(p.id, n); pessoas.set(n, p.id); }
@@ -539,6 +546,40 @@ export function arquivarTarefas(ids: string[]): void {
     const alvo = ids.filter((id) => !ids.includes(tarefas.get(id)?.pai ?? "")).map((id) => tarefas.get(id)?.id).filter((x): x is string => !!x);
     for (let i = 0; i < alvo.length; i += 200) { const r = await arquivarTarefasAcao(alvo.slice(i, i + 200)); if (r?.erro) return r; }
   });
+}
+
+/* ---------- Etiquetas e cliente ---------- */
+const mesmo = (a: string, b: string) => a.toLocaleLowerCase("pt-BR") === b.toLocaleLowerCase("pt-BR");
+/** A lista aceita etiquetas do espaço dela e do espaço de cima. Na demonstração, as que forem criadas. */
+function daLista(lista: string) {
+  if (!ligado) return etiquetas;
+  const espaco = listas.get(lista)?.espaco?.id;
+  return espaco ? etiquetas.filter((e) => e.espacoId === espaco || e.espacoId === paiDoEspaco.get(espaco)) : [];
+}
+/** Há onde guardar etiqueta nesta lista? Lista fora de um espaço não aceita. */
+export const aceitaEtiqueta = (lista: string) => !ligado || !!listas.get(lista)?.espaco?.id;
+export const etiquetasDaLista = (lista: string) => daLista(lista).map((e) => e.nome);
+export const corDaEtiqueta = (lista: string, nome: string) => daLista(lista).find((e) => mesmo(e.nome, nome))?.cor ?? corDaEtiquetaNova(nome);
+/** Deixa a etiqueta nova visível na tela enquanto a gravação da tarefa a cria no banco. */
+export function registrarEtiqueta(lista: string, nome: string): void {
+  if (daLista(lista).some((e) => mesmo(e.nome, nome))) return;
+  etiquetas.push({ espacoId: listas.get(lista)?.espaco?.id ?? "", nome, cor: corDaEtiquetaNova(nome) });
+  touch();
+}
+export function mudarEtiqueta(lista: string, atual: string, nome: string, cor: string): void {
+  const achada = daLista(lista).find((e) => mesmo(e.nome, atual));
+  const espaco = achada?.espacoId || listas.get(lista)?.espaco?.id || "";
+  if (achada) Object.assign(achada, { nome, cor }); else etiquetas.push({ espacoId: espaco, nome, cor });
+  touch();
+  if (ligado) void gravar(`Etiqueta “${nome}”`, async () => (espaco ? mudarEtiquetaAcao(espaco, atual, nome, cor) : { erro: "a lista não pertence a um espaço." }));
+}
+/** O nome e a cor da etiqueta de cliente valem para a plataforma inteira. */
+export function mudarCliente(id: string, nome: string, cor: string): void {
+  const c = CLIENTS.find((x) => x.id === id);
+  if (!c) return;
+  Object.assign(c, { name: nome, color: cor });
+  touch();
+  if (ligado) void gravar(`Cliente “${nome}”`, async () => (clientes.get(id)?.id ? atualizarTagCliente(clientes.get(id)!.id!, nome, cor) : { erro: "o cliente não está gravado." }));
 }
 
 /* ---------- Campos personalizados ---------- */

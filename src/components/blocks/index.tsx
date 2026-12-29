@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ArrowDown, ArrowUp, Heart, MessageCircle, Send, Bookmark, Upload, Bold, Italic, Heading2, List, ListOrdered, Link2, Quote, Image as ImageIcon, Plus, Pencil, Trash2, Download, File as FileIcon, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsUpDown, ArrowDown, ArrowUp, Heart, MessageCircle, Send, Bookmark, Upload, Bold, Italic, Heading2, List, ListOrdered, Link2, Quote, Image as ImageIcon, Plus, Pencil, Trash2, Download, File as FileIcon, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { LOGO } from "@/lib/logos";
@@ -10,6 +10,7 @@ import { addDays, clientOf, dm, TODAY, type Post } from "@/lib/example";
 import { Button, IconButton } from "../ui/button";
 import { Checkbox, Field, Input, Select, Switch, Textarea } from "../ui/field";
 import { Dialog } from "../ui/dialog";
+import { Flutuante } from "../ui/flutuante";
 import { EmptyState } from "../ui/states";
 import { useApp } from "../shell/app-context";
 import { ClientSelect } from "../shell/ClientSelect";
@@ -18,14 +19,36 @@ export const Toolbar = ({ children, className }: { children: ReactNode; classNam
 export const Grid = ({ children, min = "16rem" }: { children: ReactNode; min?: string }) => <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(${min}, 100%), 1fr))` }}>{children}</div>;
 
 /* ---------- Tabela ---------- */
-export interface Column<T> { id: string; name: ReactNode; render: (row: T) => ReactNode; sort?: (row: T) => string | number; align?: "right"; width?: string }
+export interface Column<T> { id: string; name: ReactNode; render: (row: T) => ReactNode; sort?: (row: T) => string | number; align?: "right"; width?: string; label?: string }
+export type Ordem = { id: string; dir: 1 | -1 } | null;
 export interface Tree<T> {
   childrenOf: (row: T) => T[]; isOpen: (row: T) => boolean; toggle: (row: T) => void;
   leading: (row: T) => ReactNode; trailing?: (row: T, depth: number) => ReactNode;
 }
-export function Table<T extends { id: string | number }>({ columns, rows, label, selected, onSelect, onOpen, empty, onAddColumn, tree }:
-  { tree?: Tree<T>; onAddColumn?: () => void; columns: Column<T>[]; rows: T[]; label: string; selected?: (string | number)[]; onSelect?: (ids: (string | number)[]) => void; onOpen?: (row: T) => void; empty?: string }) {
-  const [order, setOrder] = useState<{ id: string; dir: 1 | -1 } | null>(null);
+/** Cabeçalho: clique classifica; botão direito (ou a setinha) abre o menu da coluna. */
+function Cabecalho<T>({ c, order, sortBy, menu }: { c: Column<T>; order: Ordem; sortBy: (id: string) => void; menu?: (id: string, fechar: () => void) => ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [aberto, setAberto] = useState(false);
+  const nome = c.label ?? (typeof c.name === "string" ? c.name : c.id);
+  const fechar = () => setAberto(false);
+  return (
+    <th scope="col" style={c.width ? { width: c.width } : undefined} aria-sort={order?.id === c.id ? (order.dir === 1 ? "ascending" : "descending") : undefined}
+      onContextMenu={menu ? (e) => { e.preventDefault(); setAberto(true); } : undefined} className={cn("group/col h-9 px-3 font-medium", c.align && "text-right")}>
+      <div ref={ref} className={cn("flex items-center gap-0.5", c.align && "justify-end")}>
+        {c.sort ? <button type="button" onClick={() => sortBy(c.id)} className="inline-flex items-center gap-1 whitespace-nowrap hover:text-ink">{c.name}{order?.id === c.id ? (order.dir === 1 ? <ArrowUp size={11} aria-hidden /> : <ArrowDown size={11} aria-hidden />) : null}</button> : c.name}
+        {menu ? <IconButton icon={ChevronsUpDown} label={`Opções da coluna ${nome}`} size={12} aria-haspopup="menu" aria-expanded={aberto} onClick={() => setAberto(!aberto)} className={cn("size-6", !aberto && "md:opacity-0 md:focus-visible:opacity-100 md:group-hover/col:opacity-100")} /> : null}
+      </div>
+      {menu ? <Flutuante ancora={ref} aberto={aberto} fechar={fechar} label={`Coluna ${nome}`} role="menu">{aberto ? menu(c.id, fechar) : null}</Flutuante> : null}
+    </th>
+  );
+}
+
+export function Table<T extends { id: string | number }>({ columns, rows, label, selected, onSelect, onOpen, empty, onAddColumn, tree, sort, onSort, columnMenu }:
+  { sort?: Ordem; onSort?: (s: Ordem) => void; columnMenu?: (id: string, fechar: () => void) => ReactNode; tree?: Tree<T>; onAddColumn?: () => void; columns: Column<T>[]; rows: T[]; label: string; selected?: (string | number)[]; onSelect?: (ids: (string | number)[]) => void; onOpen?: (row: T) => void; empty?: string }) {
+  const [own, setOwn] = useState<Ordem>(null);
+  const order = sort === undefined ? own : sort;
+  const setOrder = onSort ?? setOwn;
+  const sortBy = (id: string) => setOrder(order?.id === id ? { id, dir: order.dir === 1 ? -1 : 1 } : { id, dir: 1 });
   const col = columns.find((c) => c.id === order?.id);
   const list = col?.sort && order ? [...rows].sort((a, b) => (col.sort!(a) > col.sort!(b) ? order.dir : col.sort!(a) < col.sort!(b) ? -order.dir : 0)) : rows;
   const shown = list.flatMap((row) => [{ row, depth: 0 }, ...(tree?.isOpen(row) ? tree.childrenOf(row).map((r) => ({ row: r, depth: 1 })) : [])]);
@@ -37,11 +60,7 @@ export function Table<T extends { id: string | number }>({ columns, rows, label,
         <thead>
           <tr className="border-b border-line text-xs text-muted">
             {onSelect ? <th className="w-9 pl-3"><Checkbox label="Selecionar tudo" hideLabel checked={all} indeterminate={!all && !!selected?.length} onChange={(v) => onSelect(v ? shown.map((r) => r.row.id) : [])} /></th> : null}
-            {columns.map((c) => (
-              <th key={c.id} scope="col" style={c.width ? { width: c.width } : undefined} aria-sort={order?.id === c.id ? (order.dir === 1 ? "ascending" : "descending") : undefined} className={cn("h-9 px-3 font-medium", c.align && "text-right")}>
-                {c.sort ? <button type="button" onClick={() => setOrder((o) => (o?.id === c.id ? { id: c.id, dir: o.dir === 1 ? -1 : 1 } : { id: c.id, dir: 1 }))} className="inline-flex items-center gap-1 hover:text-ink">{c.name}{order?.id === c.id ? (order.dir === 1 ? <ArrowUp size={11} aria-hidden /> : <ArrowDown size={11} aria-hidden />) : null}</button> : c.name}
-              </th>
-            ))}
+            {columns.map((c) => <Cabecalho key={c.id} c={c} order={order} sortBy={sortBy} menu={columnMenu} />)}
             {onAddColumn ? <th className="w-10 pr-2 text-right"><IconButton icon={Plus} label="Adicionar campo" size={15} onClick={onAddColumn} className="size-7" /></th> : null}
           </tr>
         </thead>

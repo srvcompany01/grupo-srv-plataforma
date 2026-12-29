@@ -265,6 +265,24 @@ export function AppShell({ path, go, pagina }: { path: string; go: (path: string
       setSetups((all) => Object.fromEntries(Object.entries({ [to]: newSetup(), ...all }).flatMap(([k, s]) => (k === from ? [[to, s]] : k === to && all[from] ? [] : [[k, s]]))));
     },
     values, setValue: (task, field, value) => { gravarValor(task, fields.find((f) => f.id === field), value); setValues((all) => ({ ...all, [task]: { ...all[task], [field]: value } })); },
+    duplicateField: (list, fieldId) => {
+      const from = fields.find((f) => f.id === fieldId);
+      if (!from) return;
+      const names = new Set(fields.map((f) => f.name));
+      let name = `${from.name} (cópia)`;
+      for (let i = 2; names.has(name); i++) name = `${from.name} (cópia ${i})`;
+      const field = { ...from, id: `c${nextField.current++}`, name, options: [...from.options] };
+      campoNovo(field);
+      setFields((all) => [...all, field]);
+      const before = setups[list] ?? newSetup(), patch = { fields: [...before.fields, field.id] };
+      gravarSetup(list, before, patch);
+      setSetups((all) => ({ ...all, [list]: { ...(all[list] ?? newSetup()), ...patch } }));
+      // O campo ainda não está no estado: os valores são gravados com ele direto.
+      const copies = tasks.filter((t) => t.list === list && values[t.id]?.[fieldId]).map((t) => [t.id, values[t.id][fieldId]] as const);
+      copies.forEach(([id, v]) => gravarValor(id, field, v));
+      setValues((all) => copies.reduce((acc, [id, v]) => ({ ...acc, [id]: { ...acc[id], [field.id]: v } }), all));
+    },
+    renameTag: (list, from, to) => setTasks((all) => all.map((t) => (t.tags.includes(from) ? { ...t, tags: t.tags.map((x) => (x === from ? to : x)) } : t))),
   };
 
   const pickModule = (m: ModuleId) => { setModule(m); setPanel(true); };

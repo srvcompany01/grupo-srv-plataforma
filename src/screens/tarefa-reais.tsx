@@ -1,17 +1,15 @@
 "use client";
 
-/** Partes da tela de tarefa que falam direto com o banco: etiquetas, cronômetro, registros de tempo, mover e comentários. */
-import { ArrowRightLeft, Pencil, Play, Plus, Square, Trash2 } from "lucide-react";
+/** Partes da tela de tarefa que falam direto com o banco: cronômetro, registros de tempo, mover e comentários. */
+import { ArrowRightLeft, Pencil, Play, Square, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { etiquetasDaTarefaAcao, meusComentariosAcao, temposDaTarefaAcao } from "@/acoes/tarefa-interface";
+import { meusComentariosAcao, temposDaTarefaAcao } from "@/acoes/tarefa-interface";
 import { apagarComentarioAcao, apagarTempoAcao, editarComentarioAcao, editarTempoAcao, iniciarCronometroAcao, moverParaListaAcao, pararCronometroAcao } from "@/acoes/tarefas";
 import { mencoesDaEdicao, mencoesParaEdicao } from "@/dominio/mencoes";
 import { DeleteButton } from "@/components/blocks";
 import { useApp } from "@/components/shell/app-context";
-import { Badge } from "@/components/ui/badge";
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/field";
 import { MenuItem, Popover } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
 import { acertarTempo, aposGravar, comentarioApagado, idDaLista, pessoasParaMencao, refDaTarefa } from "@/lib/dados-reais";
@@ -23,32 +21,6 @@ async function noBanco(id: string): Promise<string> {
   const banco = refDaTarefa(id)?.id;
   if (!banco) throw new Error("A tarefa ainda não está gravada.");
   return banco;
-}
-
-export function EtiquetasReais({ task }: { task: Task }) {
-  const app = useApp();
-  const [todas, setTodas] = useState<string[]>([]);
-  const [nova, setNova] = useState("");
-  const opcoes = [...new Set([...todas, ...task.tags])].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  const carregar = () => void noBanco(task.id).then(etiquetasDaTarefaAcao).then(setTodas).catch(() => {});
-  const marcar = (nome: string, sim: boolean) => app.patchTask(task.id, { tags: sim ? [...task.tags, nome] : task.tags.filter((t) => t !== nome) }, `${sim ? "adicionou" : "removeu"} a etiqueta ${nome}`);
-  return (
-    <>
-      {task.tags.map((t) => <Badge key={t}>{t}</Badge>)}
-      <Popover label="Etiquetas" trigger={(p) => <IconButton {...p} icon={Plus} label="Editar etiquetas" size={14} className="md:!size-7" onClick={() => { carregar(); p.onClick(); }} />}>
-        {() => (
-          <div className="flex w-56 flex-col gap-1 p-1">
-            {opcoes.map((t) => <label key={t} className="flex min-h-8 items-center gap-2 rounded-md px-1.5 hover:bg-hover"><input type="checkbox" checked={task.tags.includes(t)} onChange={(e) => marcar(t, e.target.checked)} />{t}</label>)}
-            {!opcoes.length ? <p className="px-1.5 py-1 text-muted">Nenhuma etiqueta neste espaço.</p> : null}
-            <form className="flex gap-1 border-t border-line pt-1" onSubmit={(e) => { e.preventDefault(); const nome = nova.trim(); if (!nome || task.tags.includes(nome)) return; marcar(nome, true); setNova(""); }}>
-              <Input aria-label="Nova etiqueta" placeholder="Nova etiqueta" value={nova} maxLength={40} onChange={(e) => setNova(e.target.value)} />
-              <Button type="submit" size="sm">Criar</Button>
-            </form>
-          </div>
-        )}
-      </Popover>
-    </>
-  );
 }
 
 type Tempos = NonNullable<Awaited<ReturnType<typeof temposDaTarefaAcao>>>;

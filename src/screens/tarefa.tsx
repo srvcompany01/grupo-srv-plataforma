@@ -19,6 +19,7 @@ import { duplicarTarefasAcao } from "@/acoes/tarefas";
 import { aposGravar, extrasOk, real, refDaTarefa, segueTarefa, seguirTarefa } from "@/lib/dados-reais";
 import { read } from "@/lib/store";
 import { STANDARD_OPTIONS } from "@/lib/lists";
+import { PilulasDaTarefa, SeletorEtiquetas } from "./etiquetas";
 import { Avatar, Badge, ClientDot, Priority, StatusPill } from "@/components/ui/badge";
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -31,7 +32,7 @@ import { useApp } from "@/components/shell/app-context";
 import { Check, PostPreview, Toolbar } from "@/components/blocks";
 import { StatusPicker, StatusRing } from "@/components/ui/status-ring";
 import { FieldIcon, FieldsPanel, FieldValue } from "./campos";
-import { AcoesDoComentario, EtiquetasReais, MoverTarefa, TempoReal } from "./tarefa-reais";
+import { AcoesDoComentario, MoverTarefa, TempoReal } from "./tarefa-reais";
 
 export const APPROVAL: Record<Post["approval"], { name: string; tone: "neutral" | "warn" | "bad" | "info" | "ok" }> = {
   rascunho: { name: "Rascunho", tone: "neutral" }, aguardando: { name: "Aguardando o cliente", tone: "warn" }, ajustes: { name: "Ajustes pedidos", tone: "bad" },
@@ -519,7 +520,7 @@ export function TaskDetail({ task, page }: { task: Task; page?: boolean }) {
                   <Pick label="Cliente" value={task.client} onChange={(v) => patch({ client: v }, "mudou o cliente")} options={[["", "Sem cliente"], ...CLIENTS.map((c): [string, string] => [c.id, c.name])]} className="!px-0">
                     {client ? <span className="rounded-full px-2.5 py-0.5 text-xs font-medium text-white" style={{ background: `color-mix(in srgb, ${client.color} 82%, black)` }}>{client.name}</span> : <span className="px-1.5 text-faint">Escolher cliente</span>}
                   </Pick>
-                  {real() ? <EtiquetasReais task={task} /> : task.tags.map((t) => <Badge key={t}>{t}</Badge>)}
+                  <PilulasDaTarefa task={task} /><SeletorEtiquetas task={task} sempreVisivel />
                 </Prop>
               </dl>
             </div>

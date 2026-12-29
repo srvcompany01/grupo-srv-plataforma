@@ -5,6 +5,7 @@ import { exigirEquipe } from '@/infra/supabase/sessao'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
 import { tentar, type Resultado } from '@/servicos/acao'
 import { listarComentarios } from '@/servicos/comentarios'
+import * as etiquetas from '@/servicos/etiquetas'
 import { listarTags } from '@/servicos/listas'
 import { listarModelos } from '@/servicos/modelos'
 import * as tarefas from '@/servicos/tarefas'
@@ -31,21 +32,15 @@ export async function etiquetasDaTarefaAcao(tarefaId: string): Promise<string[]>
 export async function definirEtiquetasPorNomeAcao(tarefaId: string, nomes: string[]): Promise<Resultado> {
   const t = await daTarefa(tarefaId)
   if (!t) return { erro: 'Você não tem permissão para isso.' }
-  const espacoId = t.tarefa.lista.espacoId
-  if (!espacoId) return { erro: 'A lista não pertence a um espaço, por isso não aceita etiqueta.' }
-  const querem = [...new Set(nomes.map((n) => n.trim().slice(0, 40)).filter(Boolean))].slice(0, 30)
-  return tentar(async () => {
-    const disponiveis = await listarTags(t.sb, espacoId)
-    const chave = (n: string) => n.toLocaleLowerCase('pt-BR')
-    const ligadas = new Map(t.tarefa.tags.map((e) => [chave(e.nome), e.id]))
-    for (const nome of querem) {
-      if (ligadas.has(chave(nome))) continue
-      const id = disponiveis.find((e) => chave(e.nome) === chave(nome))?.id ?? (await tarefas.criarEtiqueta(t.sb, espacoId, nome, '#64748b'))
-      await tarefas.definirEtiqueta(t.sb, tarefaId, id, true)
-    }
-    const ficam = new Set(querem.map(chave))
-    for (const [nome, id] of ligadas) if (!ficam.has(nome)) await tarefas.definirEtiqueta(t.sb, tarefaId, id, false)
-  })
+  return tentar(() => etiquetas.definirPorNome(t.sb, tarefaId, nomes))
+}
+
+/** Troca o nome e a cor de uma etiqueta. Só gestor do espaço consegue (a regra fica no banco). */
+export async function mudarEtiquetaAcao(espacoId: string, nomeAtual: string, nome: string, cor: string): Promise<Resultado> {
+  await exigirEquipe()
+  if (!UUID.test(espacoId)) return { erro: 'Informe um nome e uma cor válidos.' }
+  const sb = await criarClienteServidor()
+  return tentar(() => etiquetas.mudar(sb, espacoId, nomeAtual, nome, cor))
 }
 
 /** Registros de tempo da tarefa, do mais novo para o mais antigo. */
