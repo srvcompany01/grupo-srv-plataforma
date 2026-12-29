@@ -9,6 +9,8 @@ import { exigirEquipe } from '@/infra/supabase/sessao'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
 import { autores, categorias, desempenho, palavrasChaveDosPosts, postDaEquipe, postsDaEquipe } from '@/servicos/blog'
 
+import '../../desenho-paginas.css'
+
 // A IA pode levar até 2 minutos para escrever o rascunho.
 export const maxDuration = 180
 
@@ -31,9 +33,9 @@ export default async function EditarArtigo({ params }: PageProps<'/editor-blog/[
   const situacao = !post || post.status === 'rascunho' ? 'Rascunho' : post.status === 'revisao' ? 'Em revisão' : post.publicadoEmBruto && new Date(post.publicadoEmBruto) > agora ? 'Agendado' : 'Publicado'
   const chave = new Map(chaves.map((c) => [c.id, c.palavraChave]))
   return (
-    <div className="page-shell">
+    <div className="page-shell dsn">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href="/editor-blog" className="text-rotulo text-texto-2 hover:text-texto">← Blog</Link>
+        <Link href="/editor-blog" className="botao botao-fantasma botao-mini">← Blog</Link>
         {novo && <ImportarArtigo />}
       </div>
       <EditorArtigo

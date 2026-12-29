@@ -18,6 +18,8 @@ import { botaoPrimario, campo } from '@/lib/ui'
 import { listarClientes, type Cliente } from '@/servicos/clientes-plataforma'
 import * as places from '@/servicos/places'
 
+import '../desenho-paginas.css'
+
 // O geogrid 9×9 faz até 243 buscas.
 export const maxDuration = 300
 
@@ -36,8 +38,8 @@ export default async function Gmn({ searchParams }: PageProps<'/gmn'>) {
   const abas: [string, string, typeof Radar][] = [...(escolhido ? ([['perfil', 'Perfil e saúde', BarChart3], ['geogrid', 'Geogrid de ranking', Radar]] as [string, string, typeof Radar][]) : ([['panorama', 'Todos os clientes', Users]] as [string, string, typeof Radar][])), ['prospeccao', 'Prospecção', Target]]
 
   return (
-    <div className="page-shell relatorio">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="page-shell relatorio dsn">
+      <div className="dsn-barra">
         <div>
           <p className="eyebrow">Google Meu Negócio</p>
           <h1 className="page-title mt-1">GMN</h1>

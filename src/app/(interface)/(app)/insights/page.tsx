@@ -25,6 +25,8 @@ import { instagramDoCliente } from '@/servicos/insights-instagram'
 import { NomeCliente } from '@/componentes/NomeCliente'
 import { FunilOrganico } from '@/componentes/FunilConversao'
 
+import '../desenho-paginas.css'
+
 // O botão "Atualizar agora" dos comentários lê a Meta de todos os clientes.
 export const maxDuration = 300
 
@@ -47,7 +49,7 @@ export default async function Insights({ searchParams }: PageProps<'/insights'>)
   const linkAba = (a: string, f?: string) => `/insights?${[a !== 'geral' ? `aba=${a}` : '', escolhido ? `cliente=${escolhido.id}` : '', f && f !== 'todos' ? `filtro=${f}` : ''].filter(Boolean).join('&')}`.replace(/\?$/, '')
 
   return (
-    <div className="ins">
+    <div className="ins dsn">
       <div className="ins-topo">
       <CabecalhoPagina assunto="Redes sociais" titulo="Insights">
         <SeletorCliente social base={aba === 'geral' ? '/insights' : `/insights?aba=${aba}`} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={escolhido?.id ?? null} consultaPeriodo={consultaPeriodo(periodo)} />
@@ -73,11 +75,11 @@ export default async function Insights({ searchParams }: PageProps<'/insights'>)
           direita={<AtualizarComentarios clienteId={escolhido?.id ?? null} />}
         >
           <div className="space-y-3">
-            <div className="flex flex-wrap gap-1.5">
+            <nav className="segmentos" aria-label="Filtrar comentários">
               {([['todos', 'Todos'], ['sem_resposta', 'Sem resposta'], ['alerta', 'Negativos e agressivos'], ['respondidos', 'Respondidos'], ['ocultos', 'Ocultos']] as const).map(([f, r]) => (
-                <Link key={f} href={linkAba(aba, f)} data-ativo={filtro === f || undefined} className="botao botao-mini">{r}</Link>
+                <Link key={f} href={linkAba(aba, f)} data-ativo={filtro === f || undefined}>{r}</Link>
               ))}
-            </div>
+            </nav>
             <Suspense fallback={<p className="py-6 text-center text-rotulo text-texto-3">Carregando os comentários…</p>}>
               <Comentarios origem={aba === 'organico' ? 'organico' : 'anuncio'} clienteId={escolhido?.id ?? null} filtro={filtro} />
             </Suspense>

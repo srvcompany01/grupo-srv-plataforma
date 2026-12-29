@@ -204,7 +204,7 @@ export function EditorFunil({ id, titulo, dadosIniciais }: { id: string; titulo:
         <div
           ref={area}
           onPointerDown={aoPressionarFundo}
-          className="relative min-w-0 flex-1 touch-none overflow-hidden bg-[#f8f8f6] select-none"
+          className="relative min-w-0 flex-1 touch-none overflow-hidden bg-fundo select-none"
           style={{ backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)', backgroundSize: `${24 * camera.z}px ${24 * camera.z}px`, backgroundPosition: `${camera.x}px ${camera.y}px` }}
           aria-label="Funil"
         >
