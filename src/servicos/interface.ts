@@ -1,3 +1,4 @@
+import type { Aparencia } from '@/dominio/aparencia'
 import { descreverAtividade } from '@/dominio/atividade'
 import type { NoEspaco, NoPasta } from '@/dominio/arvore-espacos'
 import { dataDeHoje, lerFiltros } from '@/dominio/filtros'
@@ -30,8 +31,8 @@ export type Carga = {
   pessoas: { id: string; nome: string }[]
   clientes: { id: string; nome: string; cor: string; email: string; status: StatusCliente; segmento: string; desde: string }[]
   campoSegmento: string | null
-  etiquetas?: { espacoId: string; nome: string; cor: string }[]
-  espacos: { id: string | null; paiId?: string | null; nome: string; icone: string; pastas: { id: string | null; nome: string; listas: { id: string; nome: string }[] }[] }[]
+  etiquetas?: { id?: string; espacoId: string; nome: string; cor: string }[]
+  espacos: { id: string | null; paiId?: string | null; nome: string; icone: string; cor?: string; pastas: { id: string | null; nome: string; cor?: string; icone?: string; listas: ListaCarga[] }[] }[]
   status: Record<string, StatusLista[]>
   tarefas: TarefaCarga[]
   comentarios: { id: string; autorId: string; tarefaId: string; autor: string; texto: string; em: string }[]
@@ -39,12 +40,14 @@ export type Carga = {
   modelos: ModeloTarefa[]
   marcas: { clienteId: string; dia: string }[]
   favoritas: string[]
-  campos: { id: string; espacoId: string | null; nome: string; tipo: TipoCampoPersonalizado; opcoes: string[]; formula?: string; formato?: ConfigCampo['formato']; decimals?: number }[]
+  campos: { id: string; espacoId: string | null; nome: string; tipo: TipoCampoPersonalizado; opcoes: string[]; cor?: string; icone?: string; coresDasOpcoes?: Record<string, string>; efeitosDasOpcoes?: Record<string, Aparencia>; formula?: string; formato?: ConfigCampo['formato']; decimals?: number }[]
   camposDasListas: { listaId: string; campoId: string }[]
   valores: { tarefaId: string; campoId: string; valor: Json }[]
   posts: PostCarga[]
   visoes: { id: string; listaId: string; tipo: string; privada: boolean; fixada: boolean; minha: boolean }[]
 }
+
+export type ListaCarga = { id: string; nome: string; cor?: string; icone?: string }
 
 export type TarefaCarga = {
   id: string
@@ -82,18 +85,18 @@ async function todas<T>(consulta: (de: number, ate: number) => PromiseLike<{ dat
   }
 }
 
-const somenteNomes = (listas: { id: string; nome: string }[]) => listas.map((l) => ({ id: l.id, nome: l.nome }))
+const resumoDasListas = (listas: ListaCarga[]) => listas.map((l) => ({ id: l.id, nome: l.nome, cor: l.cor, icone: l.icone }))
 
-function pastasDe(espaco: { pastas: NoPasta[]; listas: { id: string; nome: string }[] }) {
+function pastasDe(espaco: { pastas: NoPasta[]; listas: ListaCarga[] }): Carga['espacos'][number]['pastas'] {
   return [
-    ...espaco.pastas.map((p) => ({ id: p.id as string | null, nome: p.nome, listas: somenteNomes(p.listas) })),
+    ...espaco.pastas.map((p) => ({ id: p.id as string | null, nome: p.nome, cor: p.cor, icone: p.icone, listas: resumoDasListas(p.listas) })),
     // A interface só mostra listas dentro de pastas: as soltas aparecem juntas em "Sem pasta".
-    ...(espaco.listas.length ? [{ id: null, nome: 'Sem pasta', listas: somenteNomes(espaco.listas) }] : []),
+    ...(espaco.listas.length ? [{ id: null, nome: 'Sem pasta', listas: resumoDasListas(espaco.listas) }] : []),
   ]
 }
 
 function achatar(espacos: NoEspaco[], paiId: string | null = null): Carga['espacos'] {
-  return espacos.flatMap((e) => [{ id: e.id, paiId, nome: e.nome, icone: e.icone, pastas: pastasDe(e) }, ...achatar(e.filhos, e.id)])
+  return espacos.flatMap((e) => [{ id: e.id, paiId, nome: e.nome, icone: e.icone, cor: e.cor, pastas: pastasDe(e) }, ...achatar(e.filhos, e.id)])
 }
 
 export async function carregarDados(sb: Supabase, eu: Perfil, email: string): Promise<Carga> {
@@ -112,14 +115,14 @@ export async function carregarDados(sb: Supabase, eu: Perfil, email: string): Pr
     marcasDeTrabalhoDesde(sb, semanaPassada < inicioDoAno ? semanaPassada : inicioDoAno),
     listasFavoritas(sb),
     todas((de, ate) => sb.from('comments').select('id, task_id, author_id, body, created_at, profiles!comments_author_id_fkey(full_name)').order('created_at').order('id').range(de, ate)),
-    todas((de, ate) => sb.from('custom_fields').select('id, space_id, name, type, config').is('archived_at', null).order('position').order('id').range(de, ate)),
+    todas((de, ate) => sb.from('custom_fields').select('id, space_id, name, type, config, color, icon').is('archived_at', null).order('position').order('id').range(de, ate)),
     todas((de, ate) => sb.from('list_custom_fields').select('list_id, field_id').order('position').order('field_id').order('list_id').range(de, ate)),
     todas((de, ate) => sb.from('task_custom_field_values').select('task_id, field_id, value').order('task_id').order('field_id').range(de, ate)),
     todas((de, ate) => sb.from('list_views').select('id, list_id, kind, is_private, pinned, created_by').order('position').order('id').range(de, ate)),
     carregarPosts(sb),
     todas((de, ate) => sb.from('task_recurrences').select('task_id, frequency, every, lead_days, active').order('task_id').range(de, ate)),
     listarModelos(sb),
-    todas((de, ate) => sb.from('tags').select('space_id, name, color').order('name').order('id').range(de, ate)),
+    todas((de, ate) => sb.from('tags').select('id, space_id, name, color').order('name').order('id').range(de, ate)),
   ])
 
   const espacos = achatar(arvore.espacos)
@@ -153,14 +156,14 @@ export async function carregarDados(sb: Supabase, eu: Perfil, email: string): Pr
     })),
     recorrencias: recorrencias.map((r) => ({ tarefaId: r.task_id, frequencia: r.frequency as Frequencia, cada: r.every, antecedencia: r.lead_days, ativa: r.active })),
     modelos,
-    etiquetas: etiquetas.map((e) => ({ espacoId: e.space_id, nome: e.name, cor: e.color })),
+    etiquetas: etiquetas.map((e) => ({ id: e.id, espacoId: e.space_id, nome: e.name, cor: e.color })),
     comentarios: comentarios.map((c) => ({ id: c.id, autorId: c.author_id, tarefaId: c.task_id, autor: c.profiles?.full_name ?? '', texto: c.body, em: c.created_at })),
     marcas,
     favoritas: favoritas.map((f) => f.id),
     campos: campos.map((c) => {
-      const config = (c.config ?? {}) as ConfigCampo
+      const config = (c.config ?? {}) as ConfigCampo & { optionColors?: Record<string, string>; optionEffects?: Record<string, Aparencia> }
       const formula = c.type === 'formula' ? { formula: config.formula, formato: config.formato, decimals: typeof config.decimals === 'number' ? config.decimals : undefined } : {}
-      return { id: c.id, espacoId: c.space_id, nome: c.name, tipo: c.type as TipoCampoPersonalizado, opcoes: Array.isArray(config.options) ? config.options.map(String) : [], ...formula }
+      return { id: c.id, espacoId: c.space_id, nome: c.name, tipo: c.type as TipoCampoPersonalizado, opcoes: Array.isArray(config.options) ? config.options.map(String) : [], cor: c.color, icone: c.icon, coresDasOpcoes: config.optionColors, efeitosDasOpcoes: config.optionEffects, ...formula }
     }),
     // Lista criada depois que o campo passou a valer para a pasta, o espaço ou todos também o recebe.
     camposDasListas: completarLigacoes(

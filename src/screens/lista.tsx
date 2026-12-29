@@ -27,8 +27,9 @@ import { DocumentosDaLista } from "@/components/blocks/documentos-da-lista";
 import { abrirCanalDaLista } from "@/lib/dados-gerais";
 import { idDaLista, real } from "@/lib/dados-reais";
 import { PRIORITIES } from "./tarefa";
+import { estiloPreenchido } from "@/dominio/aparencia";
 import { StatusPicker, StatusRing } from "@/components/ui/status-ring";
-import { STANDARD_OPTIONS, type FieldKind } from "@/lib/lists";
+import { STANDARD_OPTIONS, type CustomField, type FieldKind } from "@/lib/lists";
 import { itensComSubtarefas, selecaoDoGrupo, subtarefasSoltas, type PrefSubtarefas } from "@/dominio/subtarefas";
 import { FieldIcon, FieldsPanel, FieldValue } from "./campos";
 
@@ -48,7 +49,7 @@ import { Crumbs, findList } from "./visoes";
 import { AddViewMenu, EXTRA, ExtraView, viewDef, ViewTemplates } from "./visualizacoes";
 
 /** Nome do campo no cabeçalho da coluna. */
-const NomeDaColuna = ({ field }: { field: { name: string; kind: FieldKind } }) => <span className="inline-flex items-center gap-1.5"><FieldIcon kind={field.kind} size={18} />{field.name}</span>;
+const NomeDaColuna = ({ field }: { field: CustomField }) => <span className="inline-flex items-center gap-1.5"><FieldIcon kind={field.kind} field={field} size={18} />{field.name}</span>;
 /** Visualizações que mostram tarefas: nelas vale a escolha de subtarefas. */
 const COM_SUBTAREFAS = ["lista", "tabela", "kanban", "calendario", "gantt", "galeria", "linha", "mapamental", "equipe", "mapa", "carga", "atividade", "painel", "arquivos"];
 
@@ -205,7 +206,7 @@ function parseCsv(text: string) {
   return lines.slice(1).map((l) => { const c = cells(l); return { title: c[at] ?? "", due: /^\d{4}-\d\d-\d\d$/.test(c[due] ?? "") ? c[due] : "", client: CLIENTS.find((x) => x.name.toLowerCase() === (c[cli] ?? "").toLowerCase())?.id ?? "" }; }).filter((r) => r.title);
 }
 
-function ImportCsv({ open, onClose, list }: { open: boolean; onClose: () => void; list: string }) {
+export function ImportCsv({ open, onClose, list }: { open: boolean; onClose: () => void; list: string }) {
   const app = useApp();
   const toast = useToast();
   const [text, setText] = useState("");
@@ -361,7 +362,7 @@ export function ListaScreen() {
   const groupKey = (t: Task): string => (f.group === "status" ? t.status : f.group === "prioridade" ? t.priority : f.group === "responsavel" ? t.owners[0] ?? "" : f.group === "cliente" ? t.client
     : f.group === "vence" ? dueBucket(t.due) : f.group === "formato" ? t.format : f.group === "departamento" ? t.department : byField ? valueOf(t, byField.id).split("\n")[0] : "");
   const plain = (keys: string[], empty: string): [string, React.ReactNode][] => [...new Set([...keys.filter(Boolean), ""])].map((k) => [k, k || empty]);
-  const groups: [string, React.ReactNode][] = f.group === "status" ? statuses.map((s) => [s.id, <span key={s.id} className="inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs font-bold uppercase text-white" style={{ background: `var(--tile-${s.color})` }}><StatusRing status={s.id} size={14} inverse list={list} />{s.name}</span>]) : f.group === "prioridade" ? PRIORITIES.map(([p]) => [p, <Priority key={p} level={p} />])
+  const groups: [string, React.ReactNode][] = f.group === "status" ? statuses.map((s) => [s.id, <span key={s.id} className="inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs font-bold uppercase text-white" style={s.cor ? estiloPreenchido(s.cor, s.aparencia) : { background: `var(--tile-${s.color})` }}><StatusRing status={s.id} size={14} inverse list={list} />{s.name}</span>]) : f.group === "prioridade" ? PRIORITIES.map(([p]) => [p, <Priority key={p} level={p} />])
     : f.group === "responsavel" ? plain(PEOPLE, "Sem responsável") : f.group === "cliente" ? [...CLIENTS.map((c): [string, React.ReactNode] => [c.id, <ClientTag key={c.id} id={c.id} />]), ["", "Sem cliente"]]
       : f.group === "vence" ? [["atrasadas", "Atrasadas"], ["hoje", "Hoje"], ["semana", "Próximos 7 dias"], ["depois", "Depois"], ["sem", "Sem vencimento"]]
         : f.group ? plain([...(byField?.options ?? []), ...all.map(groupKey)], "Sem valor") : [["", "Todas"]];

@@ -530,7 +530,7 @@ export function TaskDetail({ task, page }: { task: Task; page?: boolean }) {
 
             <Section title="Campos" open={open.campos} onToggle={() => setOpen({ ...open, campos: !open.campos })}>
               <div className="border-t border-line">
-                {custom.filter((f) => !hideEmpty || !empties.includes(f.id)).map((f) => <div key={f.id} className={row}><span className="flex min-w-0 items-center gap-2"><FieldIcon kind={f.kind} size={20} /><span className="truncate">{f.name}</span></span><FieldValue field={f} task={task} /></div>)}
+                {custom.filter((f) => !hideEmpty || !empties.includes(f.id)).map((f) => <div key={f.id} className={row}><span className="flex min-w-0 items-center gap-2"><FieldIcon kind={f.kind} field={f} size={20} /><span className="truncate">{f.name}</span></span><FieldValue field={f} task={task} /></div>)}
                 {builtIn.map(([key, name, options]) => (
                   <div key={key} className={row}>
                     <span className="flex items-center gap-2"><FieldIcon kind="dropdown" size={20} />{name}</span>

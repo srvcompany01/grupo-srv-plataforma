@@ -22,7 +22,8 @@ export interface AppState {
   togglePin: (id: string) => void;
   openEmma: () => void;
   openHelp: () => void;
-  openCreate: () => void;
+  /** Abre a janela de tarefa nova, se quiser já numa lista. */
+  openCreate: (list?: unknown) => void;
   /** Só as tarefas principais. */
   tasks: Task[];
   /** Tarefas e subtarefas. */

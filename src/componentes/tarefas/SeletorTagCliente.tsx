@@ -2,10 +2,13 @@
 
 import { ChipCliente } from '@/componentes/NomeCliente'
 import { Check, ChevronLeft, Settings2, Tag } from 'lucide-react'
+import { SeletorDeCor } from '@/components/ui/seletor-cor'
+import { definirAparenciaAcao } from '@/acoes/aparencia'
+import { estiloPreenchido, type Aparencia } from '@/dominio/aparencia'
+import { aparenciaDe, guardarAparencia } from '@/lib/aparencia'
 import { useState, useTransition } from 'react'
 import { atualizarTagCliente, definirTagClienteDaTarefa } from '@/acoes/tags-clientes'
 import { Popover, PopoverContent, PopoverTrigger } from '@/componentes/ui/popover'
-import { CORES_PERSONALIZACAO } from '@/dominio/personalizacao'
 import { avisar } from './avisar'
 import styles from './SeletorTagCliente.module.css'
 
@@ -13,9 +16,11 @@ export type TagCliente = { id: string; nome: string; cor: string }
 
 const COR_HEX = /^#[0-9a-f]{6}$/i
 
-function Chip({ tag }: { tag: TagCliente; compacto?: boolean }) {
+function Chip({ tag, efeito }: { tag: TagCliente; compacto?: boolean; efeito?: Aparencia | null }) {
   // Redesign 2026: cliente = bolinha (iniciais sobre a cor da tag) + pílula com o nome em negrito azul.
-  return <ChipCliente nome={tag.nome} cor={COR_HEX.test(tag.cor) ? tag.cor : undefined} />
+  const cor = COR_HEX.test(tag.cor) ? tag.cor : undefined
+  const aparencia = efeito === undefined ? aparenciaDe(`cliente:${tag.id}`) : efeito
+  return <ChipCliente nome={tag.nome} cor={cor} estilo={cor && aparencia ? estiloPreenchido(cor, aparencia, false) : undefined} />
 }
 
 /** Tag de cliente da tarefa (opcional). Alterar em qualquer linha atualiza a mãe e todas as subtarefas. */
@@ -32,6 +37,7 @@ export function SeletorTagCliente({ tarefaId, atual: atualOuNulo, opcoes = [], p
   const [configurando, setConfigurando] = useState(false)
   const [nome, setNome] = useState(atual.nome)
   const [cor, setCor] = useState(atual.cor)
+  const [efeito, setEfeito] = useState<Aparencia | null>(null)
   const [pendente, iniciar] = useTransition()
   const editavel = podeGerir && opcoes.length > 0
 
@@ -40,6 +46,7 @@ export function SeletorTagCliente({ tarefaId, atual: atualOuNulo, opcoes = [], p
   const abrirConfiguracao = () => {
     setNome(atual.nome)
     setCor(atual.cor)
+    setEfeito(aparenciaDe(`cliente:${atual.id}`) ?? null)
     setConfigurando(true)
   }
 
@@ -53,6 +60,10 @@ export function SeletorTagCliente({ tarefaId, atual: atualOuNulo, opcoes = [], p
   const salvar = () => {
     iniciar(async () => {
       if (!avisar(await atualizarTagCliente(atual.id, nome, cor), true)) return
+      const chave = `cliente:${atual.id}`
+      if (JSON.stringify(aparenciaDe(chave) ?? null) !== JSON.stringify(efeito)) {
+        if (avisar(await definirAparenciaAcao(chave, efeito), true)) guardarAparencia(chave, efeito)
+      }
       setConfigurando(false)
       setAberto(false)
     })
@@ -71,27 +82,14 @@ export function SeletorTagCliente({ tarefaId, atual: atualOuNulo, opcoes = [], p
             <div className={styles.header}>
               <button type="button" onClick={() => setConfigurando(false)} aria-label="Voltar para as tags"><ChevronLeft /></button>
               <div><p>Configurar tag</p><p>A alteração vale em toda a plataforma</p></div>
-              <Chip tag={{ ...atual, nome: nome || atual.nome, cor: COR_HEX.test(cor) ? cor : atual.cor }} />
+              <Chip tag={{ ...atual, nome: nome || atual.nome, cor: COR_HEX.test(cor) ? cor : atual.cor }} efeito={efeito} />
             </div>
             <div>
               <label>
                 Nome da tag
                 <input value={nome} onChange={(evento) => setNome(evento.target.value)} maxLength={80} />
               </label>
-              <fieldset>
-                <legend>Cor</legend>
-                <div className={styles.swatches}>
-                  {CORES_PERSONALIZACAO.map((item) => (
-                    <button key={item} type="button" onClick={() => setCor(item)} aria-label={`Usar cor ${item}`} style={{ backgroundColor: item, borderColor: cor.toLowerCase() === item ? '#202020' : 'transparent' }}>
-                      {cor.toLowerCase() === item && <Check />}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <div className={styles.colorInputs}>
-                <input type="color" value={COR_HEX.test(cor) ? cor : atual.cor} onChange={(evento) => setCor(evento.target.value)} aria-label="Selecionar cor personalizada" />
-                <input value={cor} onChange={(evento) => setCor(evento.target.value.startsWith('#') ? evento.target.value : `#${evento.target.value}`)} maxLength={7} aria-label="Cor hexadecimal" placeholder="#3b82f6" />
-              </div>
+              <SeletorDeCor cor={COR_HEX.test(cor) ? cor : atual.cor} aparencia={efeito} aoMudar={(c, a) => { setCor(c); setEfeito(a) }} />
               <button className={styles.save} type="button" onClick={salvar} disabled={pendente || !nome.trim() || !COR_HEX.test(cor)}>{pendente ? 'Salvando…' : 'Salvar configuração'}</button>
             </div>
           </div>

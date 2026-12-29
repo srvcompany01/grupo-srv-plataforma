@@ -1,12 +1,13 @@
 import Link from 'next/link'
+import { estiloPreenchido, type Aparencia } from '@/dominio/aparencia'
 import { iniciais } from '@/dominio/clientes-galeria'
 import { ROTULO_STATUS_CLIENTE, type Cliente } from '@/servicos/clientes-plataforma'
 import type { Capa } from '@/servicos/clientes-galeria'
 import { BotaoTrabalhado } from './BotaoTrabalhado'
 
-export type InfoCartao = { id: string; nome: string; texto: string; cor?: string }
+export type InfoCartao = { id: string; nome: string; texto: string; cor?: string; aparencia?: Aparencia }
 
-export function CartaoCliente({ cliente: c, capa, info, trabalhadoHoje = false }: { cliente: Pick<Cliente, 'id' | 'nome' | 'cor' | 'status' | 'interno'>; capa?: Capa; info: InfoCartao[]; trabalhadoHoje?: boolean }) {
+export function CartaoCliente({ cliente: c, capa, info, trabalhadoHoje = false, aparencia }: { aparencia?: Aparencia; cliente: Pick<Cliente, 'id' | 'nome' | 'cor' | 'status' | 'interno'>; capa?: Capa; info: InfoCartao[]; trabalhadoHoje?: boolean }) {
   return (
     // O botão fica ao lado do link (não dentro dele), por cima da capa.
     <div className="cl-cartao">
@@ -14,7 +15,7 @@ export function CartaoCliente({ cliente: c, capa, info, trabalhadoHoje = false }
     <Link
       href={`/clientes/${c.id}`}
     >
-      <div className="cl-capa" style={{ background: c.cor }}>
+      <div className="cl-capa" style={{ background: estiloPreenchido(c.cor, aparencia, false).background }}>
         {capa?.url ? (
           // eslint-disable-next-line @next/next/no-img-element -- origem externa (Unsplash) ou URL assinada do R2
           <img src={capa.url} alt="" width={640} height={360} loading="lazy" />
@@ -48,7 +49,7 @@ export function CartaoCliente({ cliente: c, capa, info, trabalhadoHoje = false }
               <div key={i.id}>
                 <dt>{i.nome}</dt>
                 <dd title={i.texto}>
-                  {i.cor ? <span style={{ background: `${i.cor}26`, color: i.cor }}>{i.texto}</span> : i.texto}
+                  {i.cor ? <span style={i.aparencia ? estiloPreenchido(i.cor, i.aparencia) : { background: `${i.cor}26`, color: i.cor }}>{i.texto}</span> : i.texto}
                 </dd>
               </div>
             ))}

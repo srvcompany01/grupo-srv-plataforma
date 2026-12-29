@@ -23,6 +23,7 @@ import { Confirm, Grid, Toolbar } from "@/components/blocks";
 import { copyText } from "./cliente";
 import { Answers, Report } from "./formulario-relatorio";
 import { linkOf, liveOnly, routeOf, useEvents, useForms, useSubmissions } from "./formularios-dados";
+import { BotaoCor } from "@/components/ui/seletor-cor";
 
 const ownerName = (id: string) => clientOf(id)?.name ?? "Grupo SRV (interno)";
 
@@ -264,7 +265,7 @@ function Design({ form, update }: { form: FormDoc; update: (p: Partial<FormDoc>)
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
       <Card title="Aparência e animações">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Cor principal" hint="Use uma cor escura: o texto do botão é branco.">{(p) => <input {...p} type="color" value={t.color} onChange={(e) => set({ color: e.target.value })} className="h-9 w-24 cursor-pointer rounded border border-line-strong" />}</Field>
+          <Field label="Cor principal" hint="Use uma cor escura: o texto do botão é branco.">{(p) => <BotaoCor semEfeito rotulo="Cor principal" cor={t.color} aoMudar={(color) => set({ color })} />}</Field>
           {pick("Fundo", "background", [["claro", "Claro"], ["suave", "Tom suave da cor"], ["escuro", "Escuro"]])}
           {pick("Cantos", "radius", [["reto", "Retos"], ["medio", "Arredondados"], ["redondo", "Pílula"]])}
           {pick("Barra de progresso", "progress", [["barra", "Barra contínua"], ["etapas", "Dividida por etapas"], ["nenhuma", "Sem barra"]])}

@@ -14,14 +14,31 @@ import {
   reposicionarStatusAcao,
 } from '@/acoes/tarefas'
 import { avisar } from './avisar'
+import { BotaoCorEmJanela } from '@/components/ui/seletor-cor-janela'
+import { criarStatusComEfeitoAcao, definirAparenciaAcao } from '@/acoes/aparencia'
+import type { Aparencia } from '@/dominio/aparencia'
+import { aparenciaDe, guardarAparencia } from '@/lib/aparencia'
 
 type S = StatusLista & { posicao: string }
 
 export function EditorStatus({ listaId, status, aoFechar, aoMudar }: { listaId: string; status: S[]; /** Com `aoFechar`, a janela já abre e não tem botão próprio. */ aoFechar?: () => void; aoMudar?: () => void }) {
   const [pendente, iniciar] = useTransition()
   const confirmar = useConfirmar()
-  const [novo, setNovo] = useState({ nome: '', cor: '#7c3aed', categoria: 'in_progress' as Categoria })
+  const [novo, setNovo] = useState({ nome: '', cor: '#7c3aed', aparencia: null as Aparencia | null, categoria: 'in_progress' as Categoria })
   const rodar = (fn: () => Promise<Parameters<typeof avisar>[0]>) => iniciar(async () => { if (avisar(await fn())) aoMudar?.() })
+
+  /** A cor vai para o status; o efeito (vidro ou degradê) fica no mapa de aparência. */
+  function trocarCor(s: S, cor: string, aparencia: Aparencia | null) {
+    const chave = `status:${s.id}`
+    const mudouEfeito = JSON.stringify(aparenciaDe(chave) ?? null) !== JSON.stringify(aparencia)
+    rodar(async () => {
+      const r = cor !== s.cor ? await atualizarStatusAcao(s.id, { cor }) : null
+      if (r?.erro || !mudouEfeito) return r
+      const efeito = await definirAparenciaAcao(chave, aparencia)
+      if (!efeito?.erro) guardarAparencia(chave, aparencia)
+      return efeito
+    })
+  }
 
   function mover(i: number, direcao: -1 | 1) {
     const alvo = i + direcao
@@ -38,13 +55,7 @@ export function EditorStatus({ listaId, status, aoFechar, aoMudar }: { listaId: 
         <div className="space-y-2">
           {status.map((s, i) => (
             <div key={s.id} className="flex items-center gap-2">
-              <input
-                type="color"
-                defaultValue={s.cor}
-                aria-label="Cor"
-                onBlur={(e) => e.target.value !== s.cor && rodar(() => atualizarStatusAcao(s.id, { cor: e.target.value }))}
-                className="h-8 w-9 rounded border border-borda"
-              />
+              <BotaoCorEmJanela rotulo={`Cor de ${s.nome}`} cor={s.cor} aparencia={aparenciaDe(`status:${s.id}`)} aoConcluir={(cor, a) => trocarCor(s, cor, a)} />
               <input
                 defaultValue={s.nome}
                 aria-label="Nome"
@@ -89,14 +100,16 @@ export function EditorStatus({ listaId, status, aoFechar, aoMudar }: { listaId: 
           onSubmit={(e) => {
             e.preventDefault()
             rodar(async () => {
-              const r = await criarStatusAcao(listaId, novo.nome, novo.cor, novo.categoria)
+              const r = novo.aparencia
+                ? await criarStatusComEfeitoAcao(listaId, novo.nome, novo.cor, novo.categoria, novo.aparencia)
+                : await criarStatusAcao(listaId, novo.nome, novo.cor, novo.categoria)
               if (!r?.erro) setNovo({ ...novo, nome: '' })
               return r
             })
           }}
           className="flex items-center gap-2 border-t border-borda pt-3"
         >
-          <input type="color" value={novo.cor} onChange={(e) => setNovo({ ...novo, cor: e.target.value })} aria-label="Cor" className="h-8 w-9 rounded border border-borda" />
+          <BotaoCorEmJanela rotulo="Cor do novo status" cor={novo.cor} aparencia={novo.aparencia} aoMudar={(cor, aparencia) => setNovo((n) => ({ ...n, cor, aparencia }))} />
           <input value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} placeholder="Novo status" className={campo} />
           <select
             value={novo.categoria}

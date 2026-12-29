@@ -1,13 +1,16 @@
 "use client";
 
 import { ME } from "@/lib/profile";
-import { aposGravar, idDaLista, real } from "@/lib/dados-reais";
+import { aposGravar, chaveDoCampo, idDaLista, real } from "@/lib/dados-reais";
 import { EditorFormula, erroDaFormula, type ContaDoCampo } from "@/components/campos/EditorFormula";
 import { NestaLista } from "@/components/campos/NestaLista";
 import { ValorFormula } from "@/components/campos/ValorFormula";
 import { camposParaFormula, previasDaLista } from "@/lib/formula-tarefa";
+import { estiloPreenchido, foiEscolhido } from "@/dominio/aparencia";
+import { aparenciaDe } from "@/lib/aparencia";
+import { MarcaVisual, SeletorVisual, type Visual } from "@/components/ui/seletor-icone";
 import {
-  ArrowLeft, ArrowLeftRight, ArrowUpRight, Calendar, ChartColumn, DollarSign, Globe, Hash, Layers, Mail, MapPin, Paperclip, PenLine, Phone, RectangleHorizontal, Settings,
+  ArrowLeft, ArrowLeftRight, ArrowUpRight, Calendar, ChartColumn, DollarSign, Globe, Hash, Layers, Mail, MapPin, Palette, Paperclip, PenLine, Phone, RectangleHorizontal, Settings,
   SquareChevronDown, SquareCheck, SquareFunction, Star, Tag, TextCursorInput, ThumbsUp, Trash2, Type, User, BatteryMedium, BatteryCharging, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -61,7 +64,11 @@ const COMPUTED: Partial<Record<FieldKind, string>> = {
   formula: "Calcula sozinho em cada tarefa, a partir dos campos que você citar.", progressAuto: "Calculado pelas subtarefas concluídas.",
 };
 
-export const FieldIcon = ({ kind, size = 22 }: { kind: FieldKind; size?: number }) => <IconTile icon={FIELD_TYPES[kind].icon} color={FIELD_TYPES[kind].color} size={size} />;
+/** Com `field`, mostra o ícone e a cor escolhidos para aquele campo; sem escolha, os do tipo. */
+export function FieldIcon({ kind, size = 22, field }: { kind: FieldKind; size?: number; field?: CustomField }) {
+  if (!field || !foiEscolhido(field.icone)) return <IconTile icon={FIELD_TYPES[kind].icon} color={FIELD_TYPES[kind].color} size={size} />;
+  return <MarcaVisual cor={field.cor ?? "#5d606b"} aparencia={field.aparencia ?? aparenciaDe(chaveDoCampo(field.id))} icone={field.icone} padrao={FIELD_TYPES[kind].icon} size={size} />;
+}
 
 /** Painel lateral “Campos”: criar um campo novo ou adicionar um que já existe. */
 export function FieldsPanel({ open, onClose, list, columns, visible, onColumns, excluidas = [], onRestaurar }:
@@ -75,15 +82,16 @@ export function FieldsPanel({ open, onClose, list, columns, visible, onColumns, 
   const [options, setOptions] = useState("");
   const [apagar, setApagar] = useState<CustomField | null>(null);
   const [conta, setConta] = useState<ContaDoCampo>({ formula: "", formato: "auto" });
+  const [visual, setVisual] = useState<Visual | null>(null);
   useEffect(() => { if (open) { setTab("novo"); setQ(""); setKind(null); } }, [open]);
   const mine = app.setupOf(list).fields;
   const match = (n: string) => n.toLocaleLowerCase("pt-BR").includes(q.trim().toLocaleLowerCase("pt-BR"));
-  const pick = (k: FieldKind) => { setKind(k); setName(FIELD_TYPES[k].name); setConta({ formula: "", formato: "auto" }); setOptions(k === "dropdown" || k === "labels" ? "Opção 1\nOpção 2\nOpção 3" : ""); };
+  const pick = (k: FieldKind) => { setKind(k); setVisual(null); setName(FIELD_TYPES[k].name); setConta({ formula: "", formato: "auto" }); setOptions(k === "dropdown" || k === "labels" ? "Opção 1\nOpção 2\nOpção 3" : ""); };
   const paraConta = kind === "formula" ? camposParaFormula(app, list) : [];
   const erroDaConta = kind === "formula" ? erroDaFormula(conta.formula, paraConta) : null;
   const create = () => {
     if (!name.trim() || !kind || erroDaConta) return;
-    const field = app.addField({ name: name.trim(), kind, options: options.split("\n").map((o) => o.trim()).filter(Boolean), ...(kind === "formula" ? conta : {}) });
+    const field = app.addField({ name: name.trim(), kind, options: options.split("\n").map((o) => o.trim()).filter(Boolean), ...(kind === "formula" ? conta : {}), ...(visual ? { cor: visual.cor, icone: visual.icone, aparencia: visual.aparencia } : {}) });
     app.setSetup(list, { fields: [...mine, field.id] });
     toast(`Campo “${field.name}” adicionado à lista.`);
     onClose();
@@ -120,6 +128,8 @@ export function FieldsPanel({ open, onClose, list, columns, visible, onColumns, 
           <Field label="Nome do campo" error={name.trim() ? undefined : "Dê um nome ao campo."} hint={COMPUTED[kind]}>{(p) => <Input {...p} autoFocus value={name} onChange={(e) => setName(e.target.value)} />}</Field>
           {kind === "dropdown" || kind === "labels" ? <Field label="Opções (uma por linha)">{(p) => <Textarea {...p} rows={4} value={options} onChange={(e) => setOptions(e.target.value)} />}</Field> : null}
           {kind === "formula" ? <EditorFormula conta={conta} mudar={setConta} campos={paraConta} previas={previasDaLista(list, app)} /> : null}
+          {visual ? <SeletorVisual valor={visual} aoMudar={setVisual} padrao={FIELD_TYPES[kind].icon} />
+            : <Button type="button" variant="ghost" icon={Palette} className="self-start" onClick={() => setVisual({ cor: "#1d66c9", icone: "", aparencia: null })}>Escolher cor e ícone</Button>}
           <Button type="submit" variant="primary" disabled={!name.trim() || !!erroDaConta}>Criar campo</Button>
         </form>
       ) : (
@@ -130,7 +140,7 @@ export function FieldsPanel({ open, onClose, list, columns, visible, onColumns, 
             <div className="flex flex-col gap-3">
               <section aria-label="Campos personalizados">
                 <h3 className="pb-1 text-xs font-medium text-faint">Campos personalizados</h3>
-                {existing.map((f) => <div key={f.id} className="flex min-h-9 items-center gap-2"><Checkbox label={f.name} checked={mine.includes(f.id)} onChange={(v) => app.setSetup(list, { fields: v ? [...mine, f.id] : mine.filter((x) => x !== f.id) })} /><span className="ml-auto"><FieldIcon kind={f.kind} /></span><IconButton icon={Trash2} label={`Excluir campo ${f.name} de vez`} size={14} onClick={() => setApagar(f)} /></div>)}
+                {existing.map((f) => <div key={f.id} className="flex min-h-9 items-center gap-2"><Checkbox label={f.name} checked={mine.includes(f.id)} onChange={(v) => app.setSetup(list, { fields: v ? [...mine, f.id] : mine.filter((x) => x !== f.id) })} /><span className="ml-auto"><FieldIcon kind={f.kind} field={f} /></span><IconButton icon={Trash2} label={`Excluir campo ${f.name} de vez`} size={14} onClick={() => setApagar(f)} /></div>)}
                 {existing.length ? null : <p className="text-muted">Nenhum campo com esse nome.</p>}
               </section>
               {columns.length ? <section aria-label="Colunas da tarefa" className="border-t border-line pt-2">
@@ -159,7 +169,8 @@ export function FieldValue({ field, task }: { field: CustomField; task: Task }) 
   const label = `${field.name} de ${task.title}`;
   const many = value ? value.split("\n") : [];
   const input = (type: string, extra?: string) => <input type={type} aria-label={label} value={value} placeholder="—" onChange={(e) => set(e.target.value)} className={cn(cell, extra)} />;
-  const select = (options: string[]) => <select aria-label={label} value={value} onChange={(e) => set(e.target.value)} className={cell}><option value="">—</option>{options.map((o) => <option key={o}>{o}</option>)}</select>;
+  const corDaEscolhida = value ? field.coresDasOpcoes?.[value] : undefined;
+  const select = (options: string[]) => <select aria-label={label} value={value} onChange={(e) => set(e.target.value)} className={cell} style={corDaEscolhida ? estiloPreenchido(corDaEscolhida, field.efeitosDasOpcoes?.[value]) : undefined}><option value="" className="bg-raised text-ink">—</option>{options.map((o) => <option key={o} className="bg-raised text-ink">{o}</option>)}</select>;
   const children = app.childrenOf(task.id);
   const done = children.filter((s) => s.status === "publicado").length;
 

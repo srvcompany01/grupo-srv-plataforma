@@ -12,10 +12,13 @@ export async function criarStatus(sb: Supabase, listaId: string, nome: string, c
     .order('position', { ascending: false })
     .limit(1)
   if (e1) throw e1
-  const { error } = await sb
+  const { data, error } = await sb
     .from('list_statuses')
     .insert({ list_id: listaId, name: nome, color: cor, category: categoria, position: posicaoEntre(ultimos[0]?.position ?? null, null) })
+    .select('id')
+    .single()
   if (error) throw error
+  return data.id as string
 }
 
 export async function atualizarStatus(sb: Supabase, id: string, campos: { nome?: string; cor?: string; categoria?: Categoria }) {

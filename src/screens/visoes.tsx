@@ -9,6 +9,7 @@ import { Card, EmptyState, Stat } from "@/components/ui/states";
 import { Tabs } from "@/components/ui/tabs";
 import { useApp } from "@/components/shell/app-context";
 import { SPACE_ICON } from "@/components/shell/ModulePanel";
+import { marcaDoAlvo } from "@/components/shell/marca";
 import { Grid, Table } from "@/components/blocks";
 import { HBars } from "@/components/blocks/chart";
 import { taskColumns } from "./lista";
@@ -22,9 +23,9 @@ export function findList(spaces: Space[], list: string) {
 /** Caminho Espaço / Pasta / Lista: cada parte abre a sua visualização. */
 export function Crumbs({ space, folder, list, current }: { space: string; folder?: string; list?: string; current?: ReactNode }) {
   const app = useApp();
-  const parts: { name: string; icon: LucideIcon; go?: () => void; square?: boolean }[] = [{ name: space, icon: SPACE_ICON[app.spaces.find((x) => x.name === space)?.icon ?? ""] ?? Folder, go: () => app.navigate("espaco", space), square: true }];
-  if (folder) parts.push({ name: folder, icon: Folder, go: () => app.navigate("pasta", `${space}|${folder}`) });
-  if (list) parts.push({ name: list, icon: List });
+  const parts: { name: string; icon: LucideIcon; go?: () => void; square?: boolean; marca?: ReactNode }[] = [{ marca: marcaDoAlvo({ tipo: "espaco", espaco: space }, SPACE_ICON[app.spaces.find((x) => x.name === space)?.icon ?? ""] ?? Folder, 20), name: space, icon: SPACE_ICON[app.spaces.find((x) => x.name === space)?.icon ?? ""] ?? Folder, go: () => app.navigate("espaco", space), square: true }];
+  if (folder) parts.push({ marca: marcaDoAlvo({ tipo: "pasta", espaco: space, pasta: folder }, Folder, 18), name: folder, icon: Folder, go: () => app.navigate("pasta", `${space}|${folder}`) });
+  if (list) parts.push({ marca: marcaDoAlvo({ tipo: "lista", espaco: space, pasta: folder, lista: list }, List, 18), name: list, icon: List });
   return (
     <nav aria-label="Caminho">
       <ol className="flex flex-wrap items-center gap-1">
@@ -34,8 +35,8 @@ export function Crumbs({ space, folder, list, current }: { space: string; folder
           return (
             <Fragment key={i}>
               {i ? <li aria-hidden><ChevronRight size={14} className="text-faint" /></li> : null}
-              <li>{last && current ? current : last ? <span aria-current="page" className="flex min-h-8 items-center gap-1.5 px-1 text-base font-semibold"><Icon size={16} aria-hidden />{p.name}</span>
-                : <button type="button" onClick={p.go} className="flex min-h-8 items-center gap-1.5 rounded-md px-1 text-muted hover:bg-hover hover:text-ink max-md:min-h-10">{p.square ? <span aria-hidden className="flex size-5 items-center justify-center rounded bg-[#d93a40] text-white"><Icon size={12} strokeWidth={2.4} /></span> : <Icon size={14} aria-hidden />}{p.name}</button>}</li>
+              <li>{last && current ? current : last ? <span aria-current="page" className="flex min-h-8 items-center gap-1.5 px-1 text-base font-semibold">{p.marca ?? <Icon size={16} aria-hidden />}{p.name}</span>
+                : <button type="button" onClick={p.go} className="flex min-h-8 items-center gap-1.5 rounded-md px-1 text-muted hover:bg-hover hover:text-ink max-md:min-h-10">{p.marca ?? (p.square ? <span aria-hidden className="flex size-5 items-center justify-center rounded bg-[#d93a40] text-white"><Icon size={12} strokeWidth={2.4} /></span> : <Icon size={14} aria-hidden />)}{p.name}</button>}</li>
             </Fragment>
           );
         })}

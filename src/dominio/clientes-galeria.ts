@@ -1,7 +1,8 @@
+import { lerAparencia, type Aparencia } from './aparencia'
 import { formatarData } from './formatar'
 
 export type TipoCampoCliente = 'texto' | 'numero' | 'data' | 'link' | 'selecao'
-export type OpcaoCampoCliente = { nome: string; cor: string }
+export type OpcaoCampoCliente = { nome: string; cor: string; aparencia?: Aparencia }
 export const TIPOS_CAMPO_CLIENTE: { tipo: TipoCampoCliente; rotulo: string }[] = [
   { tipo: 'texto', rotulo: 'Texto' },
   { tipo: 'numero', rotulo: 'Número' },
@@ -22,7 +23,8 @@ export function limparOpcoes(bruto: unknown): OpcaoCampoCliente[] {
     const nome = typeof o?.nome === 'string' ? o.nome.trim().slice(0, 40) : ''
     if (!nome || vistos.has(nome.toLowerCase())) continue
     vistos.add(nome.toLowerCase())
-    saida.push({ nome, cor: typeof o?.cor === 'string' && HEX.test(o.cor) ? o.cor : COR_OPCAO_PADRAO })
+    const aparencia = lerAparencia(o?.aparencia)
+    saida.push({ nome, cor: typeof o?.cor === 'string' && HEX.test(o.cor) ? o.cor : COR_OPCAO_PADRAO, ...(aparencia ? { aparencia } : {}) })
   }
   return saida.slice(0, 20)
 }

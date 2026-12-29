@@ -15,7 +15,8 @@ type AlvoMovimento = { tipo: 'root' } | { tipo: 'space' | 'folder' | 'list'; id:
 function validarVisual(visual: Visual): Visual {
   return {
     cor: /^#[0-9a-f]{6}$/i.test(visual.cor) ? visual.cor : '#70262d',
-    icone: (ICONES_PERSONALIZACAO as readonly string[]).includes(visual.icone) ? visual.icone : 'layers-3',
+    // Nomes do banco de ícones ("lc-<nome>") também valem.
+    icone: (ICONES_PERSONALIZACAO as readonly string[]).includes(visual.icone) || /^lc-[a-z0-9-]{1,37}$/.test(visual.icone) ? visual.icone : 'layers-3',
     emoji: visual.emoji?.trim().slice(0, 8) || null,
   }
 }

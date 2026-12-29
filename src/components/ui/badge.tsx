@@ -6,6 +6,8 @@ import { useStored } from "@/lib/store";
 import { ME, myProfile } from "@/lib/profile";
 import { StatusRing } from "./status-ring";
 import { CLIENTS, type PriorityId, type StatusId } from "@/lib/example";
+import { estiloPreenchido, estiloSuave, fundoSimples } from "@/dominio/aparencia";
+import { aparenciaDe } from "@/lib/aparencia";
 
 type Tone = "neutral" | "ok" | "warn" | "bad" | "info" | "tint";
 const tones: Record<Tone, string> = {
@@ -21,8 +23,8 @@ export function StatusPill({ status, list }: { status: StatusId; list?: string }
   const statuses = useApp().statusesOf(list, status);
   const def = statuses.find((s) => s.id === status) ?? statuses[0];
   return (
-    <span className="inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-xs font-medium text-ink" style={{ background: `color-mix(in srgb, var(--ic-${def.color}) 14%, transparent)` }}>
-      <StatusRing status={def.id} size={12} list={list} />{def.name}
+    <span className="inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-xs font-medium text-ink" style={estiloSuave(def.cor ?? `var(--ic-${def.color})`, def.aparencia)}>
+      <StatusRing status={def.id} size={12} list={list} inverse={def.aparencia?.efeito === "degrade"} />{def.name}
     </span>
   );
 }
@@ -38,13 +40,13 @@ export function Priority({ level }: { level: PriorityId }) {
 
 export function ClientDot({ id }: { id: string }) {
   const c = CLIENTS.find((x) => x.id === id);
-  return <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: c?.color ?? "var(--action)" }} />;
+  return <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: c ? fundoSimples(c.color, aparenciaDe(`cliente:${id}`)) : "var(--action)" }} />;
 }
 
 export function ClientTag({ id }: { id: string }) {
   const c = CLIENTS.find((x) => x.id === id);
   if (!c) return null;
-  return <span className="inline-flex h-5 items-center whitespace-nowrap rounded-full px-2 text-xs font-medium text-white" style={{ background: `color-mix(in srgb, ${c.color} 85%, black)` }}>{c.name}</span>;
+  return <span className="inline-flex h-5 items-center whitespace-nowrap rounded-full px-2 text-xs font-medium" style={estiloPreenchido(c.color, aparenciaDe(`cliente:${id}`))}>{c.name}</span>;
 }
 
 export function Avatar({ name, size = 24, online }: { name: string; size?: number; online?: boolean }) {
