@@ -10,12 +10,10 @@ import { cn } from "@/lib/cn";
 import { Badge } from "../ui/badge";
 import { NetLogo } from "../blocks";
 import { useApp } from "./app-context";
-import { COR_DO_ITEM, MenuDeItem, type Pedido } from "./MenuDeItem";
-import { MarcaVisual } from "../ui/seletor-icone";
-import { foiEscolhido } from "@/dominio/aparencia";
-import { aparenciaDe } from "@/lib/aparencia";
+import { MenuDeItem, type Pedido } from "./MenuDeItem";
+import { chaveDoItem, marcaDoAlvo as marca } from "./marca";
 import { alternarNaBarra, barra, BARRA_VAZIA, type Barra } from "@/lib/barra-lateral";
-import { real, refDoAlvo, type Alvo } from "@/lib/dados-reais";
+import { real, type Alvo } from "@/lib/dados-reais";
 import { useVersion } from "@/lib/store";
 
 const NETWORKS = [
@@ -37,15 +35,6 @@ function Opcoes({ alvo, abrir }: { alvo: Alvo; abrir: AbrirMenu }) {
 
 /** Os itens que a interface monta para agrupar não existem no banco: não têm menu. */
 const temMenu = (a: Alvo) => !real() || !(a.tipo === "espaco" ? a.espaco === "Sem espaço" : a.tipo === "pasta" && a.pasta === "Sem pasta");
-const chaveDoItem = (a: Alvo) => `${a.tipo}:${refDoAlvo(a)?.id ?? a.lista ?? a.pasta ?? a.espaco}`;
-
-/** Cor e ícone escolhidos para o item; sem escolha, o desenho de sempre. */
-function marca(a: Alvo, padrao: LucideIcon, size: number): ReactNode {
-  const ref = refDoAlvo(a);
-  if (!foiEscolhido(ref?.icone)) return null;
-  return <MarcaVisual cor={ref?.cor ?? COR_DO_ITEM[a.tipo]} aparencia={aparenciaDe(chaveDoItem(a))} icone={ref?.icone} padrao={padrao} size={size} />;
-}
-
 function alvoDaLista(spaces: ReturnType<typeof useApp>["spaces"], lista: string): Alvo | null {
   for (const s of spaces) for (const f of s.folders) if (f.lists.includes(lista)) return { tipo: "lista", espaco: s.name, pasta: f.name, lista };
   return null;

@@ -74,7 +74,7 @@ export function BotaoCor({ cor, aparencia, aoMudar, aoConcluir, semEfeito, rotul
       <button ref={ref} type="button" aria-label={rotulo} title={rotulo} aria-haspopup="dialog" aria-expanded={aberto}
         onClick={() => { if (aberto) return fechar(); setEscolha({ cor, aparencia: aparencia ?? null }); setAberto(true); }}
         className={cn("size-8 shrink-0 rounded-lg ring-1 ring-line-strong", className)} style={{ background: estiloPreenchido(atual.cor, atual.aparencia, false).background }} />
-      <Flutuante ancora={ref} aberto={aberto} fechar={fechar} label={rotulo} className="max-h-[85vh]">
+      <Flutuante ancora={ref} aberto={aberto} fechar={fechar} label={rotulo} className="!max-h-[85vh]">
         {aberto ? <SeletorDeCor cor={escolha.cor} aparencia={escolha.aparencia} semEfeito={semEfeito} aoMudar={(c, a) => { setEscolha({ cor: c, aparencia: a }); aoMudar?.(c, a); }} /> : null}
       </Flutuante>
     </>

@@ -27,6 +27,7 @@ import { BotaoCor } from "../ui/seletor-cor";
 import { SeletorVisual, type Visual } from "../ui/seletor-icone";
 import { useToast } from "../ui/toast";
 import { useApp } from "./app-context";
+import { chaveDoItem, COR_DO_ITEM } from "./marca";
 
 // Carregados só quando abertos (e sem ciclo entre a barra lateral e as telas).
 const ImportCsv = lazy(() => import("@/screens/lista").then((m) => ({ default: m.ImportCsv })));
@@ -41,7 +42,6 @@ type Tela = "menu" | "renomear" | "nova-pasta" | "nova-lista" | "visual" | "etiq
 
 const TIPO = { espaco: "espaço", pasta: "pasta", lista: "lista" } as const;
 const NO_BANCO = { espaco: "space", pasta: "folder", lista: "list" } as const;
-export const COR_DO_ITEM = { espaco: "#d93a40", pasta: "#5d606b", lista: "#5d606b" } as const;
 const igual = (a: string, b: string) => a.localeCompare(b, "pt-BR", { sensitivity: "accent" }) === 0;
 const contar = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
@@ -59,7 +59,7 @@ export function MenuDeItem({ pedido, prefs, icone, fechar, onGo }: { pedido: Ped
   const { tipo, espaco } = alvo;
   const nome = alvo.lista ?? alvo.pasta ?? espaco;
   const id = refDoAlvo(alvo)?.id;
-  const chave = `${tipo}:${id ?? nome}`;
+  const chave = chaveDoItem(alvo);
   const no = app.spaces.find((s) => s.name === espaco);
   const pasta = no?.folders.find((f) => f.name === alvo.pasta);
   const listasDentro = tipo === "lista" ? [alvo.lista!] : tipo === "pasta" ? pasta?.lists ?? [] : no?.folders.flatMap((f) => f.lists) ?? [];
@@ -196,7 +196,7 @@ export function MenuDeItem({ pedido, prefs, icone, fechar, onGo }: { pedido: Ped
   return (
     <>
       <span ref={ancora} aria-hidden style={{ position: "fixed", left: pedido.x, top: pedido.y, width: 0, height: 0 }} />
-      <Flutuante ancora={ancora} aberto={tela === "menu"} fechar={fechar} role="menu" label={`Opções de ${nome}`} className="max-h-[85vh] w-64">
+      <Flutuante ancora={ancora} aberto={tela === "menu"} fechar={fechar} role="menu" label={`Opções de ${nome}`} className="!max-h-[85vh] w-72">
         <div ref={corpo}>
           {menu}
           {erro ? <p role="alert" className="px-2 py-1 text-xs text-bad">{erro}</p> : null}
@@ -304,7 +304,7 @@ type Executar = (acao: (id: string) => Promise<{ ok?: string; erro?: string } | 
 /* ---------- Cor e ícone ---------- */
 function JanelaVisual({ alvo, icone, fechar, executar, ocupado, erro }: { alvo: Alvo; icone: LucideIcon; fechar: () => void; executar: Executar; ocupado: boolean; erro: string }) {
   const ref = refDoAlvo(alvo);
-  const chave = `${alvo.tipo}:${ref?.id ?? alvo.lista ?? alvo.pasta ?? alvo.espaco}`;
+  const chave = chaveDoItem(alvo);
   const [valor, setValor] = useState<Visual>(() => ({
     cor: foiEscolhido(ref?.icone) && ref?.cor ? ref.cor : COR_DO_ITEM[alvo.tipo],
     icone: ref?.icone ?? "",
