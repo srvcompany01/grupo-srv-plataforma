@@ -1,5 +1,6 @@
 "use client";
 
+import { atribuidosAMim } from "@/lib/dados-extras";
 import { ME } from "@/lib/profile";
 import { feedsDoChat } from "@/lib/dados-gerais";
 import { real } from "@/lib/dados-reais";
@@ -16,7 +17,7 @@ import { useApp } from "@/components/shell/app-context";
 import { Table } from "@/components/blocks";
 import { taskColumns } from "./lista";
 
-type Entry = { id: number; who: string; title: string; text: string; when: string };
+type Entry = { id: number | string; task?: string; who: string; title: string; text: string; when: string };
 
 function Feed({ items, empty, icon, action }: { items: Entry[]; empty: string; icon: typeof Inbox; action: (e: Entry) => ReactNode }) {
   if (!items.length) return <div className="max-w-3xl rounded-xl border border-line bg-surface"><EmptyState icon={icon} title="Nada por aqui" text={empty} /></div>;
@@ -37,7 +38,7 @@ export function MailboxScreen() {
   const app = useApp();
   const [done, setDone] = useStored<number[]>("entradaConcluidas", []);
   const items = NOTICES.filter((n) => !done.includes(n.id)).map((n) => ({ id: n.id, who: n.who ?? "Grupo SRV", title: n.title, text: n.text, when: n.when }));
-  return <Feed items={items} icon={Inbox} empty="Você limpou a sua caixa de entrada." action={(e) => <span className="flex gap-2"><Button size="sm" onClick={() => app.openTask(NOTICES.find((n) => n.id === e.id)!.task)}>Abrir</Button><Button size="sm" variant="ghost" icon={Check} onClick={() => setDone([...done, e.id])}>Concluir</Button></span>} />;
+  return <Feed items={items} icon={Inbox} empty="Você limpou a sua caixa de entrada." action={(e) => <span className="flex gap-2"><Button size="sm" onClick={() => app.openTask(NOTICES.find((n) => n.id === e.id)!.task)}>Abrir</Button><Button size="sm" variant="ghost" icon={Check} onClick={() => setDone([...done, Number(e.id)])}>Concluir</Button></span>} />;
 }
 
 export function RepliesScreen() {
@@ -48,9 +49,10 @@ export function RepliesScreen() {
 
 export function AssignedScreen() {
   const app = useApp();
-  const [done, setDone] = useStored<number[]>("atribuidosResolvidos", []);
-  const items = (real() ? [] : [{ id: 1, who: "Bruno Exemplo", title: "Bruno Exemplo atribuiu a você", text: "Revisar a legenda antes de enviar ao cliente.", when: "hoje, 09:10" }, { id: 2, who: "Diego Exemplo", title: "Diego Exemplo atribuiu a você", text: "Escolher as fotos do carrossel.", when: "ontem" }]).filter((i) => !done.includes(i.id));
-  return <Feed icon={MessageSquare} empty="Nenhum comentário para resolver." items={items} action={(e) => <span className="flex gap-2"><Button size="sm" onClick={() => app.openTask(e.id === 1 ? "T-105" : "T-103")}>Abrir tarefa</Button><Button size="sm" variant="ghost" icon={Check} onClick={() => setDone([...done, e.id])}>Resolver</Button></span>} />;
+  const [done, setDone] = useStored<(number | string)[]>("atribuidosResolvidos", []);
+  useVersion();
+  const items = (real() ? atribuidosAMim() : [{ id: 1, who: "Bruno Exemplo", title: "Bruno Exemplo atribuiu a você", text: "Revisar a legenda antes de enviar ao cliente.", when: "hoje, 09:10" }, { id: 2, who: "Diego Exemplo", title: "Diego Exemplo atribuiu a você", text: "Escolher as fotos do carrossel.", when: "ontem" }]).filter((i) => !done.includes(i.id));
+  return <Feed icon={MessageSquare} empty="Nenhum comentário para resolver." items={items} action={(e) => <span className="flex gap-2"><Button size="sm" onClick={() => app.openTask(e.task ?? (e.id === 1 ? "T-105" : "T-103"))}>Abrir tarefa</Button><Button size="sm" variant="ghost" icon={Check} onClick={() => setDone([...done, e.id])}>Resolver</Button></span>} />;
 }
 
 export function ChatActivityScreen() {

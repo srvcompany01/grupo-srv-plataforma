@@ -24,16 +24,38 @@ import { addDays, CLIENTS, daysBetween, definirHoje, PEOPLE, SPACES, SUBTASKS, T
 import { esquecerPosts, mudarPost, postDoBanco } from "./dados-posts";
 import { DEFAULT_STATUSES, EXAMPLE_FIELDS, newSetup, type CustomField, type FieldKind, type ListSetup, type StatusDef } from "./lists";
 import { enviarAnexo } from "./envios/anexo";
+import { comentarAtribuindoAcao, gravarExtraAcao, removerAnexoAcao, seguirTarefaAcao } from "@/acoes/interface-extras";
+import type { Extras } from "@/servicos/interface-extras";
 import { definirEu } from "./profile";
-import { update } from "./store";
+import { touch, update } from "./store";
 
 type Ref = { id?: string };
 type RefLista = Ref & { nome: string; espaco?: Ref; paraBanco: Map<string, string> };
 type Repeticao = { nome: string; detalhe?: Task["repeat"]; prazo: string };
-type RefTarefa = Ref & { lista?: RefLista; pai?: string; segundos: number; comentarios: number; doc: Json | null; texto: string; repeticao?: Repeticao };
+type Adicionais = Pick<Task, "checklist" | "links" | "kind" | "format" | "channel" | "department">;
+type RefTarefa = Ref & { lista?: RefLista; pai?: string; segundos: number; comentarios: number; doc: Json | null; texto: string; repeticao?: Repeticao; extras?: Adicionais; anexos?: Map<string, string>; locais?: Record<string, string> };
 
 const SEP = "\u0000";
 let ligado = false;
+/** O banco já tem onde guardar o que é da interface nova (migração 94)? */
+let comExtras = false;
+export const extrasOk = () => comExtras;
+const ADICIONAIS = ["checklist", "links", "kind", "format", "channel", "department"] as const;
+const seguidas = new Set<string>();
+export const segueTarefa = (id: string) => seguidas.has(id);
+export function seguirTarefa(id: string, seguir: boolean): void {
+  if (seguir) seguidas.add(id); else seguidas.delete(id);
+  touch();
+  void gravar("Seguir a tarefa", async () => { const ref = tarefas.get(id); return ref?.id ? seguirTarefaAcao(ref.id, seguir) : { erro: "a tarefa não está gravada." }; });
+}
+/** As ligações vão para o banco com o identificador dele, que não muda; o número da tela é só daqui. */
+function gravarAdicionais(id: string, titulo: string, ref: RefTarefa): void {
+  adiar(`extras:${id}`, 800, () => void gravar(`“${titulo || "Tarefa"}”`, async () => {
+    if (!ref.id) return { erro: "a tarefa não está gravada." };
+    const links = ref.extras?.links?.map((l) => ({ ...l, id: tarefas.get(l.id)?.id ?? l.id }));
+    return gravarExtraAcao("tarefa", ref.id, "extras", { ...ref.extras, links });
+  }));
+}
 let papel: Carga["eu"]["papel"] = "membro";
 let campoSegmento: string | null = null;
 const espacos = new Map<string, Ref>(), pastas = new Map<string, Ref>();
@@ -46,6 +68,12 @@ const tarefas = new Map<string, RefTarefa>(), visoes = new Map<string, Ref[]>();
 let setups: Record<string, ListSetup> = {};
 let valores: Record<string, Record<string, string>> = {};
 let marcas = new Map<string, Set<string>>();
+
+/** Os status da lista com o identificador do banco, na ordem da tela. */
+export function statusNoBanco(nome: string, daTela: StatusDef[]): { id: string; name: string }[] {
+  const lista = listas.get(nome);
+  return daTela.flatMap((s) => { const id = lista?.paraBanco.get(s.id); return id ? [{ id, name: s.name }] : []; });
+}
 
 /** Links antigos (avisos, e-mails, favoritos, IA) trazem o identificador do banco; as telas usam número ou nome. */
 export function paramDaTela(tela: string, param: string): string {
@@ -158,6 +186,7 @@ function traduzirStatus(lista: StatusLista[]): { defs: StatusDef[]; paraBanco: M
 
 const TIPO: Record<string, FieldKind> = { long_text: "textarea", progress_auto: "progressAuto", progress_manual: "progress", relationship: "relation", vote: "voting", instagram: "text", tiktok: "text" };
 const TIPO_BANCO: Partial<Record<FieldKind, string>> = { textarea: "long_text", progressAuto: "progress_auto", progress: "progress_manual", relation: "relationship", voting: "vote" };
+const VALOR_NOS_EXTRAS: FieldKind[] = ["relation", "tasks", "button"];
 const SEM_TIPO: FieldKind[] = ["rollup", "aggregate"];
 const VALOR_LOCAL: FieldKind[] = ["files", "relation", "tasks", "rollup", "aggregate", "formula", "button", "progressAuto"];
 const VISAO: Record<string, string> = { cronograma: "linha" };
@@ -201,7 +230,7 @@ export const semRepetir = (usados: Set<string>, nome: string) => { let n = nome,
 const ICONE_ESPACO: Record<string, string> = { briefcase: "admin", "badge-dollar-sign": "comercial", rocket: "operacao", users: "pessoas", megaphone: "marketing", package: "produtos", folder: "projetos", "folder-kanban": "projetos" };
 const SITUACAO = { ativo: "Ativo", pausado: "Pausado", encerrado: "Encerrado" } as const;
 
-export function aplicar(c: Carga): void {
+export function aplicar(c: Carga & { extras?: Extras }): void {
   [espacos, pastas, listas, pessoas, clientes, campos, tarefas, visoes].forEach((m) => m.clear());
   papel = c.eu.papel;
   campoSegmento = c.campoSegmento;
@@ -246,11 +275,14 @@ export function aplicar(c: Carga): void {
   const existe = new Set(c.campos.map((f) => f.id));
   for (const [id, ref] of listaPorId) {
     const defs = tradutor.get(id)!.defs, minhas = c.visoes.filter((v) => v.listaId === id), s = newSetup();
-    const tipos = [...new Set(minhas.map((v) => VISAO[v.tipo] ?? v.tipo))];
+    const extraDe = (escopo: string, chave: string) => c.extras?.linhas.find((l) => l.escopo === escopo && l.chave === chave && (escopo === "pessoa" || l.alvo === id))?.valor as { views?: string[]; pinned?: string[] } | undefined;
+    const daEquipe = extraDe("lista", "visoes"), sóMinhas = extraDe("pessoa", `visoes:${id}`);
+    const doBanco = minhas.map((v) => VISAO[v.tipo] ?? v.tipo);
+    const tipos = [...new Set([...(doBanco.length ? doBanco : ["lista"]), ...(daEquipe?.views ?? []), ...(sóMinhas?.views ?? [])])];
     minhas.forEach((v) => { const k = ref.nome + SEP + (VISAO[v.tipo] ?? v.tipo); visoes.set(k, [...(visoes.get(k) ?? []), { id: v.id }]); });
-    s.views = tipos.length ? tipos : ["lista"];
-    s.pinned = [...new Set(minhas.filter((v) => v.fixada).map((v) => VISAO[v.tipo] ?? v.tipo))];
-    s.privateViews = tipos.filter((k) => minhas.filter((v) => (VISAO[v.tipo] ?? v.tipo) === k).every((v) => v.privada));
+    s.views = tipos;
+    s.pinned = [...new Set([...minhas.filter((v) => v.fixada).map((v) => VISAO[v.tipo] ?? v.tipo), ...(daEquipe?.pinned ?? []), ...(sóMinhas?.pinned ?? [])])];
+    s.privateViews = [...tipos.filter((k) => { const g = minhas.filter((v) => (VISAO[v.tipo] ?? v.tipo) === k); return g.length > 0 && g.every((v) => v.privada); }), ...(sóMinhas?.views ?? [])];
     s.favorite = c.favoritas.includes(id);
     s.fields = c.camposDasListas.filter((x) => x.listaId === id && existe.has(x.campoId)).map((x) => x.campoId);
     if (defs.length && JSON.stringify(defs) !== chavePadrao) s.statuses = defs;
@@ -278,6 +310,22 @@ export function aplicar(c: Carga): void {
       post: post ? postDoBanco(id, post, t.prazo ?? "") : undefined,
     };
   });
+  comExtras = !!c.extras?.disponivel;
+  seguidas.clear();
+  const porTarefa = new Map(todas.map((t) => [tarefas.get(t.id)!.id!, t]));
+  const responsavel = new Map((c.extras?.atribuidos ?? []).map((a) => [a.comentarioId, nomeDe.get(a.pessoaId)]));
+  for (const t of todas) for (const fala of t.comments) if (fala.cid) fala.assignee = responsavel.get(fala.cid);
+  for (const linha of c.extras?.linhas ?? []) {
+    const t = linha.escopo === "tarefa" ? porTarefa.get(linha.alvo) : undefined;
+    if (!t) continue;
+    if (linha.chave === "seguidores" && Array.isArray(linha.valor) && linha.valor.includes(c.extras!.eu)) seguidas.add(t.id);
+    if (linha.chave !== "extras") continue;
+    const v = (linha.valor ?? {}) as Partial<Adicionais>;
+    const adicionais = Object.fromEntries(ADICIONAIS.filter((k) => v[k] != null).map((k) => [k, v[k]])) as Partial<Adicionais>;
+    if (adicionais.links) adicionais.links = adicionais.links.map((l) => ({ ...l, id: ids.get(l.id) ?? l.id }));
+    Object.assign(t, adicionais);
+    tarefas.get(t.id)!.extras = adicionais as Adicionais;
+  }
   preencher(TASKS, todas.filter((t) => !t.parent));
   preencher(SUBTASKS, todas.filter((t) => t.parent));
 
@@ -286,6 +334,13 @@ export function aplicar(c: Carga): void {
   for (const v of c.valores) {
     const id = ids.get(v.tarefaId), kind = kindDe.get(v.campoId);
     if (id && kind) (valores[id] ??= {})[v.campoId] = valorParaTela(kind, v.valor, nomeDe);
+  }
+  for (const linha of c.extras?.linhas ?? []) {
+    const t = linha.escopo === "tarefa" && linha.chave === "valores" ? porTarefa.get(linha.alvo) : undefined;
+    if (!t) continue;
+    const locais = (linha.valor ?? {}) as Record<string, string>;
+    tarefas.get(t.id)!.locais = { ...locais };
+    Object.assign((valores[t.id] ??= {}), locais);
   }
 
   marcas = new Map();
@@ -304,6 +359,7 @@ export function detalhar(id: string, contar: () => number, juntar: (d: { histori
   let jaVistos = 1;
   void fila.then(() => { jaVistos = contar(); return detalhesTarefa(ref.id!); }).then((d) => {
     if (!d) { detalhadas.delete(id); return; }
+    ref.anexos = new Map(d.anexos.map((a) => [a.url, a.id]));
     juntar({ historico: d.historico.map((h) => ({ who: h.quem, text: h.texto, when: quando(h.em) })), anexos: d.anexos.map((a) => ({ name: a.nome, size: tamanho(a.tamanho), url: a.url, type: a.tipo })) }, jaVistos);
   }).catch((e) => { detalhadas.delete(id); console.error(e); });
 }
@@ -356,7 +412,11 @@ function enviarArquivos(ref: RefTarefa, arquivos: Task["attachments"]): number {
 export function gravarTarefa(id: string, patch: Partial<Task>, titulo: string): void {
   const ref = tarefas.get(id);
   if (!ligado || !ref) return;
-  for (const k of Object.keys(patch) as (keyof Task)[]) if (NOMES_SEM_LIGACAO[k]) semLigacao(NOMES_SEM_LIGACAO[k]!);
+  const adicionais = ADICIONAIS.filter((k) => k in patch);
+  if (adicionais.length && comExtras) {
+    ref.extras = { ...ref.extras, ...Object.fromEntries(adicionais.map((k) => [k, patch[k]])) } as Adicionais;
+    gravarAdicionais(id, titulo, ref);
+  } else for (const k of adicionais) semLigacao(NOMES_SEM_LIGACAO[k]!);
   const meus = Object.fromEntries(LIGADOS.filter((k) => k in patch).map((k) => [k, patch[k]])) as Partial<Task>;
   if (meus.status && ref.lista && !ref.lista.paraBanco.has(meus.status)) { semLigacao(`Status que não existe na lista ${ref.lista.nome}`); delete meus.status; }
   if (meus.due !== undefined && ref.repeticao) ref.repeticao.prazo = meus.due;
@@ -366,7 +426,12 @@ export function gravarTarefa(id: string, patch: Partial<Task>, titulo: string): 
     adiar(`tarefa:${id}`, 700, () => { const e = edicoes.get(id)!; edicoes.delete(id); void gravar(`“${titulo || "Tarefa"}”`, () => enviarEdicao(ref, e)); });
   }
   // Sem arquivo novo na lista, a mudança foi uma exclusão, que ainda não vai para o banco.
-  if (patch.attachments && !enviarArquivos(ref, patch.attachments)) semLigacao("Excluir arquivo da tarefa");
+  if (patch.attachments) {
+    const ficam = new Set(patch.attachments.map((a) => a.url));
+    const saem = [...(ref.anexos ?? [])].filter(([url]) => !ficam.has(url));
+    for (const [url, anexoId] of saem) { ref.anexos!.delete(url); void gravar("Excluir arquivo", async () => removerAnexoAcao(anexoId)); }
+    if (!enviarArquivos(ref, patch.attachments) && !saem.length) avisar("Este arquivo acabou de ser enviado. Recarregue a página para excluí-lo.");
+  }
   if ("post" in patch) mudarPost(id, ref, patch.post);
   if (patch.comments && patch.comments.length > ref.comentarios) {
     const novos = patch.comments.slice(ref.comentarios);
@@ -375,6 +440,8 @@ export function gravarTarefa(id: string, patch: Partial<Task>, titulo: string): 
     for (const c of novos) {
       if (c.kind === "email") { semLigacao("E-mail pela tarefa"); continue; }
       const texto = mencoesDaEdicao(c.text, [...pessoas].map(([nome, pid]) => ({ nome, id: pid })));
+      const pessoa = c.assignee ? pessoas.get(c.assignee) : undefined;
+      if (pessoa && comExtras) { void gravar("Comentário", async () => (ref.id ? comentarAtribuindoAcao(ref.id, texto, extrairMencoes(texto), pessoa) : undefined)); continue; }
       if (c.assignee) semLigacao("Responsável do comentário");
       void gravar("Comentário", async () => (ref.id ? comentarAcao(ref.id, texto, true, extrairMencoes(texto), []) : undefined));
     }
@@ -443,7 +510,7 @@ export function gravarTarefaNova(t: Task): void {
   const ref: RefTarefa = { lista, pai: t.parent, segundos: 0, comentarios: t.comments.length, doc: null, texto: "" };
   tarefas.set(t.id, ref);
   if (t.parent) soltar(`tarefa:${t.parent}`);
-  if (t.checklist?.length) semLigacao("Checklist");
+  if (!comExtras && t.checklist?.length) semLigacao("Checklist");
   void gravar(`“${t.title}”`, async () => {
     if (!lista?.id) return { erro: "a lista desta tarefa não está gravada." };
     if (t.parent && !pai?.id) return { erro: "a tarefa principal não está gravada." };
@@ -456,6 +523,10 @@ export function gravarTarefaNova(t: Task): void {
     if (r.id && t.tags.length) return definirEtiquetasPorNomeAcao(r.id, t.tags);
     return r;
   });
+  if (comExtras && ADICIONAIS.some((k) => t[k]?.length)) {
+    ref.extras = Object.fromEntries(ADICIONAIS.filter((k) => t[k]?.length).map((k) => [k, t[k]])) as Adicionais;
+    gravarAdicionais(t.id, t.title, ref);
+  }
   enviarArquivos(ref, t.attachments);
   if (t.post) mudarPost(t.id, ref, t.post);
 }
@@ -473,6 +544,14 @@ export function arquivarTarefas(ids: string[]): void {
 /* ---------- Campos personalizados ---------- */
 export function gravarValor(tarefaId: string, campo: CustomField | undefined, valor: string): void {
   if (!ligado || !campo) return;
+  if (VALOR_NOS_EXTRAS.includes(campo.kind) && comExtras) {
+    const t = tarefas.get(tarefaId), f = campos.get(campo.id);
+    if (!t || !f) return;
+    (t.locais ??= {})[campo.id] = valor;
+    return adiar(`locais:${tarefaId}`, 600, () => void gravar(`Campo “${campo.name}”`, async () => (t.id
+      ? gravarExtraAcao("tarefa", t.id, "valores", Object.fromEntries(Object.entries(t.locais ?? {}).map(([k, v]) => [campos.get(k)?.id ?? k, v])))
+      : undefined)));
+  }
   if (VALOR_LOCAL.includes(campo.kind)) return semLigacao(`Campo “${campo.name}”`);
   const t = tarefas.get(tarefaId), f = campos.get(campo.id), v = valorParaBanco(campo.kind, valor);
   if (!t || !f || v === undefined) return;
@@ -529,9 +608,19 @@ export function gravarSetup(nome: string, antes: ListSetup, patch: Partial<ListS
   }
   const chave = (v: string) => nome + SEP + v;
   const depois = { ...antes, ...patch };
+  // Os tipos que a tabela de visualizações não conhece ficam juntos: os da equipe na lista, os privados com a pessoa.
+  const fora = (s: ListSetup, privadas: boolean) => {
+    const views = s.views.filter((v) => !VISOES_GRAVAVEIS.has(v) && !!s.privateViews?.includes(v) === privadas);
+    return { views, pinned: (s.pinned ?? []).filter((v) => views.includes(v)) };
+  };
+  if (comExtras && (patch.views || patch.pinned || patch.privateViews)) for (const privadas of [false, true]) {
+    const agora = fora(depois, privadas);
+    if (JSON.stringify(agora) === JSON.stringify(fora(antes, privadas))) continue;
+    void gravar("Visualização", async () => (lista.id ? gravarExtraAcao(privadas ? "pessoa" : "lista", lista.id, privadas ? `visoes:${lista.id}` : "visoes", agora) : { erro: "a lista não está gravada." }));
+  }
   if (patch.views) {
     for (const v of patch.views.filter((x) => !antes.views.includes(x))) {
-      if (!VISOES_GRAVAVEIS.has(v)) { semLigacao("Este tipo de visualização"); continue; }
+      if (!VISOES_GRAVAVEIS.has(v)) { if (!comExtras) semLigacao("Este tipo de visualização"); continue; }
       const ref: Ref = {};
       visoes.set(chave(v), [ref]);
       void gravar("Visualização", async () => {
@@ -549,12 +638,23 @@ export function gravarSetup(nome: string, antes: ListSetup, patch: Partial<ListS
     }
   }
   const mudou = (a: string[] | undefined, b: string[] | undefined, v: string) => !!a?.includes(v) !== !!b?.includes(v);
-  for (const v of depois.views.filter((x) => antes.views.includes(x))) {
+  for (const v of depois.views.filter((x) => antes.views.includes(x) && !(comExtras && !VISOES_GRAVAVEIS.has(x)))) {
     const fixada = patch.pinned && mudou(antes.pinned, patch.pinned, v) ? patch.pinned.includes(v) : undefined;
     const privada = patch.privateViews && mudou(antes.privateViews, patch.privateViews, v) ? patch.privateViews.includes(v) : undefined;
     if (fixada === undefined && privada === undefined) continue;
-    const refs = visoes.get(chave(v));
-    if (!refs?.length) { semLigacao("Fixar a visualização padrão"); continue; }
+    let refs = visoes.get(chave(v));
+    if (!refs?.length) {
+      // A lista padrão ainda não tem linha no banco: cria agora, já com o que foi escolhido.
+      const ref: Ref = {};
+      visoes.set(chave(v), [ref]);
+      void gravar("Visualização", async () => {
+        if (!lista.id) return { erro: "a lista não está gravada." };
+        const r = await criarVisaoInterface({ listaId: lista.id, tipo: visaoBanco(v), privada: !!depois.privateViews?.includes(v), fixada: !!depois.pinned?.includes(v) });
+        ref.id = r.id;
+        return r;
+      });
+      continue;
+    }
     void gravar("Visualização", async () => { for (const r of refs) if (r.id) { const x = await mudarVisaoInterface(r.id, { fixada, privada }); if (x?.erro) return x; } });
   }
 }

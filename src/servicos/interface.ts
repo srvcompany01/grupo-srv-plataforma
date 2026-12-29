@@ -65,7 +65,7 @@ export type TarefaCarga = {
 
 export type DetalhesTarefa = {
   historico: { quem: string; texto: string; em: string }[]
-  anexos: { nome: string; tamanho: number; url: string; tipo: string }[]
+  anexos: { id: string; nome: string; tamanho: number; url: string; tipo: string }[]
 }
 
 const LOTE = 1000
@@ -187,7 +187,7 @@ export async function buscarDetalhes(sb: Supabase, tarefaId: string): Promise<De
       const quem = a.ator ?? 'Sistema'
       return { quem, texto: descreverAtividade(a, nomes).slice(quem.length + 1), em: a.criadoEm }
     }),
-    anexos: comentarios.flatMap((c) => c.anexos.map((a) => ({ nome: a.nome, tamanho: a.tamanho, url: a.url, tipo: a.mime }))),
+    anexos: comentarios.flatMap((c) => c.anexos.map((a) => ({ id: a.id, nome: a.nome, tamanho: a.tamanho, url: a.url, tipo: a.mime }))),
   }
 }
 

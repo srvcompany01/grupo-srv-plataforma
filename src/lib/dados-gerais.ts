@@ -22,6 +22,7 @@ import { aplicarBlog } from "./dados-blog";
 import { aplicarEstrategia } from "./dados-estrategia";
 import { aplicarMarketing } from "./dados-marketing";
 import { aplicarCores } from "./cores";
+import { aplicarExtras } from "./dados-extras";
 import { addDays, NOTICES, TODAY, type EVENTS } from "./example";
 import { integrationSeed, type Link } from "./integrations";
 import { ME } from "./profile";
@@ -393,7 +394,7 @@ function aplicarModelos(l: ModeloTarefa[]): void {
 let pedido: Promise<void> | null = null;
 /** Busca os dados uma vez por aba. Se falhar, dá para tentar de novo. */
 export function carregar(): Promise<void> {
-  pedido ??= carregarInterface().then((c) => { aplicar(c); aplicarGeral(c.geral, c.clientes); aplicarModelos(c.modelos); aplicarMarketing(c.marketing); aplicarBlog(c.blog); aplicarEstrategia(c.estrategias); }).catch((e) => { pedido = null; throw e; });
+  pedido ??= carregarInterface().then((c) => { aplicar(c); aplicarGeral(c.geral, c.clientes); aplicarModelos(c.modelos); aplicarMarketing(c.marketing); aplicarBlog(c.blog); aplicarEstrategia(c.estrategias); aplicarExtras(c.extras); }).catch((e) => { pedido = null; throw e; });
   return pedido;
 }
 

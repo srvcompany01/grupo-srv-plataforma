@@ -4,7 +4,7 @@ import { DeleteButton } from "@/components/blocks";
 import { ArrowDown, ArrowUp, Copy, CopyPlus, Download, ExternalLink, Folder, List, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { salvarCoresAcao } from "@/acoes/config/personalizacao";
-import { CORES_PADRAO, contrasteComBranco, type Cores } from "@/dominio/cores";
+import { CORES_PADRAO, CORES_DE_FUNDO, contrasteComBranco, fundoLegivel, type Cores } from "@/dominio/cores";
 import { cn } from "@/lib/cn";
 import { aplicarCores, coresAtuais } from "@/lib/cores";
 import { real } from "@/lib/dados-reais";
@@ -220,8 +220,11 @@ export function AppearanceScreen() {
     setSalvando(false);
     toast(r?.erro ?? r?.ok ?? "Cores salvas para toda a equipe.");
   };
+  const erroDaCor = (key: keyof Cores) => CORES_DE_FUNDO.includes(key)
+    ? (fundoLegivel(v[key]) ? undefined : "Cor escura demais para o texto. Escolha uma mais clara.")
+    : (contrasteComBranco(v[key]) < 4.5 ? "Cor clara demais para texto branco. Escolha uma mais escura." : undefined);
   const picker = (label: string, key: keyof Cores) => (
-    <Field label={label} hint={v[key]} error={contrasteComBranco(v[key]) < 4.5 ? "Cor clara demais para texto branco. Escolha uma mais escura." : undefined}>{(p) => <input {...p} type="color" value={v[key]} onChange={(e) => setV({ ...v, [key]: e.target.value })} className="h-9 w-24 cursor-pointer rounded border border-line-strong bg-surface" />}</Field>
+    <Field label={label} hint={v[key]} error={erroDaCor(key)}>{(p) => <input {...p} type="color" value={v[key]} onChange={(e) => setV({ ...v, [key]: e.target.value })} className="h-9 w-24 cursor-pointer rounded border border-line-strong bg-surface" />}</Field>
   );
   return (
     <AdminOnly>
@@ -230,6 +233,9 @@ export function AppearanceScreen() {
         <Card title="Cores da barra">
           <div className="flex gap-3">{picker("Topo", "r1")}{picker("Meio", "r2")}{picker("Base", "r3")}</div>
           <div aria-hidden className="rail-gradient mt-3 h-24 w-14 rounded-xl" />
+        </Card>
+        <Card title="Fundo e cartões (tema claro)">
+          <div className="flex gap-3">{picker("Fundo", "bg")}{picker("Superfície", "surface")}</div>
         </Card>
         <Card title="Tema"><div className="flex flex-col gap-2">{([["claro", "Claro"], ["escuro", "Escuro"], ["sistema", "Igual ao aparelho"]] as const).map(([id, n]) => <button key={id} type="button" aria-pressed={app.theme === id} onClick={() => app.setTheme(id)} className={cn("min-h-9 rounded-lg border px-3 text-left", app.theme === id ? "border-action bg-tint font-semibold text-tint-ink" : "border-line hover:bg-hover")}>{n}</button>)}</div></Card>
       </Grid>

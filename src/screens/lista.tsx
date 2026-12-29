@@ -6,7 +6,7 @@ import {
   ListFilter, ListTree, Mic, MicOff, Phone, PhoneOff, Plus, Save, Search, Send, Settings, Settings2, Star, Table2, Trash2, Upload, Users, Video, VideoOff,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { touch, useStored } from "@/lib/store";
+import { touch, useStored, update } from "@/lib/store";
 import { ChevronLeft, ChevronRight, Lock, Pencil, Pin } from "lucide-react";
 import { DOCS } from "./gestao";
 import { cn } from "@/lib/cn";
@@ -36,6 +36,7 @@ const EMPTY: Filter = { q: "", status: "", priority: "", owner: "", group: "stat
 const savedFilters = (): [string, Filter][] => [["Tudo", EMPTY], ["Minhas urgentes", { ...EMPTY, priority: "urgente", owner: ME }], ["Aguardando aprovação", { ...EMPTY, status: "aprovacao", group: "cliente" }]];
 const COLS = [["cliente", "Cliente"], ["status", "Status"], ["prioridade", "Prioridade"], ["vence", "Vencimento"], ["responsavel", "Responsável"], ["formato", "Formato"], ["departamento", "Departamento"]] as const;
 
+import { AutomacoesReais } from "./automacoes";
 import { Crumbs, findList } from "./visoes";
 import { AddViewMenu, EXTRA, ExtraView, viewDef, ViewTemplates } from "./visualizacoes";
 
@@ -91,14 +92,13 @@ type Rule = { id: string; text: string; on: boolean };
 const TRIGGERS = ["Uma tarefa for criada", "O status mudar para Em aprovação", "O cliente aprovar o post", "O vencimento for hoje", "A tarefa for concluída"];
 const ACTIONS = ["avisar o responsável", "mudar o status", "atribuir a uma pessoa", "criar uma subtarefa", "enviar mensagem no canal da lista"];
 
-function Automations({ open, onClose, list }: { open: boolean; onClose: () => void; list: string }) {
+function AutomacoesDemo({ open, onClose, list }: { open: boolean; onClose: () => void; list: string }) {
   const [rules, setRules] = useStored<Rule[]>(`automacoes:${list}`, () => RULES.map((text, i) => ({ id: String(i), text, on: i === 0 })));
   const [when, setWhen] = useState(TRIGGERS[0]);
   const [then, setThen] = useState(ACTIONS[0]);
   return (
     <Dialog open={open} onClose={onClose} title="Automatizar" footer={<Button variant="primary" onClick={onClose}>Concluir</Button>}>
-      <p className="mb-2 text-muted">{EXEMPLO ? "Regras de exemplo desta lista. Nada é executado nesta demonstração." : "As automações ainda não funcionam na plataforma."}</p>
-      {EXEMPLO ? <>
+      <p className="mb-2 text-muted">Regras de exemplo desta lista. Nada é executado nesta demonstração.</p>
       <ul className="flex flex-col divide-y divide-line">{rules.map((r) => <li key={r.id} className="flex items-center gap-2 py-1.5"><Switch label={r.text} checked={r.on} onChange={(on) => setRules(rules.map((x) => (x.id === r.id ? { ...x, on } : x)))} /><IconButton icon={Trash2} label={`Excluir regra ${r.text}`} size={14} className="ml-auto" onClick={() => setRules(rules.filter((x) => x.id !== r.id))} /></li>)}</ul>
       <form className="mt-3 flex flex-col gap-2 rounded-xl border border-line p-3" onSubmit={(e) => { e.preventDefault(); setRules([...rules, { id: String(Date.now()), text: `Quando ${when.charAt(0).toLowerCase()}${when.slice(1)}, ${then}`, on: true }]); }}>
         <p className="font-semibold">Nova regra</p>
@@ -106,7 +106,33 @@ function Automations({ open, onClose, list }: { open: boolean; onClose: () => vo
         <Field label="Então">{(p) => <Select {...p} value={then} onChange={(e) => setThen(e.target.value)}>{ACTIONS.map((x) => <option key={x}>{x}</option>)}</Select>}</Field>
         <Button type="submit" icon={Plus}>Criar regra</Button>
       </form>
-      </> : null}
+    </Dialog>
+  );
+}
+
+const Automations = EXEMPLO ? AutomacoesDemo : AutomacoesReais;
+
+/** A conversa acontece no Google Meet; o link vai para o canal da lista para a equipe entrar. */
+function ChamadaReal({ open, onClose, list }: { open: boolean; onClose: () => void; list: string }) {
+  const [link, setLink] = useState("");
+  const [erro, setErro] = useState("");
+  const [enviado, setEnviado] = useState(false);
+  const enviar = () => {
+    let u: URL | null = null;
+    try { u = new URL(link.trim()); } catch { /* mostrado abaixo */ }
+    if (u?.protocol !== "https:") { setErro("Cole o link completo da chamada, começando com https://"); return; }
+    setErro(""); setLink(""); setEnviado(true);
+    update<Record<string, { id: number; who: string; text: string; when: string; replies: { who: string; text: string }[] }[]>>("chat", {}, (c) => ({ ...c, [list]: [...(c[list] ?? []), { id: Date.now(), who: ME, text: `Chamada aberta: ${u.href}`, when: "agora", replies: [] }] }));
+  };
+  return (
+    <Dialog open={open} onClose={onClose} title={`Chamada: ${list}`} footer={<Button variant="primary" onClick={onClose}>Concluir</Button>}>
+      <p className="text-muted">A chamada é feita no Google Meet. Crie a sala, copie o link e envie para o canal desta lista.</p>
+      <a href="https://meet.google.com/new" target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 font-medium text-link hover:bg-hover"><Video size={14} aria-hidden />Criar sala no Google Meet</a>
+      <form className="mt-3 flex items-start gap-2" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
+        <div className="min-w-0 flex-1"><Field label="Link da chamada" error={erro || undefined}>{(p) => <Input {...p} type="url" placeholder="https://meet.google.com/…" value={link} onChange={(e) => { setLink(e.target.value); setEnviado(false); }} />}</Field></div>
+        <Button type="submit" className="mt-5">Enviar no canal</Button>
+      </form>
+      <p role="status" className="mt-2 text-xs text-faint">{enviado ? "Link enviado para o canal da lista." : ""}</p>
     </Dialog>
   );
 }
@@ -117,11 +143,7 @@ function Call({ open, onClose, list }: { open: boolean; onClose: () => void; lis
   const [cam, setCam] = useState(false);
   const [secs, setSecs] = useState(0);
   useEffect(() => { if (!open) return; setSecs(0); const i = window.setInterval(() => setSecs((s) => s + 1), 1000); return () => window.clearInterval(i); }, [open]);
-  if (!EXEMPLO) return (
-    <Dialog open={open} onClose={onClose} title={`Chamada: ${list}`} footer={<Button variant="primary" onClick={onClose}>Entendi</Button>}>
-      <p className="text-muted">A chamada dentro da plataforma ainda não funciona. Para marcar uma conversa, use “Agendar reunião” no mesmo menu.</p>
-    </Dialog>
-  );
+  if (!EXEMPLO) return <ChamadaReal open={open} onClose={onClose} list={list} />;
   return (
     <Dialog open={open} onClose={onClose} title={`Chamada: ${list}`} footer={<><Button icon={mic ? Mic : MicOff} aria-pressed={mic} onClick={() => setMic(!mic)}>{mic ? "Microfone ligado" : "Microfone desligado"}</Button><Button icon={cam ? Video : VideoOff} aria-pressed={cam} onClick={() => setCam(!cam)}>{cam ? "Câmera ligada" : "Câmera desligada"}</Button><Button variant="danger" icon={PhoneOff} onClick={onClose}>Encerrar</Button></>}>
       <p role="status" className="mb-2 text-center tabular-nums text-muted">{String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")}</p>

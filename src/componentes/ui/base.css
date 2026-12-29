@@ -77,15 +77,15 @@
 [data-slot='checkbox'][data-state='checked'] { background: var(--primary); border-color: var(--primary); }
 [data-slot='checkbox'] svg { width: 12px; height: 12px; }
 
-/* Interruptor (componentes/ui/interruptor e qualquer role=switch): 28×16, bolinha 12. */
-[role='switch']:not(.botao) {
+/* Interruptor (componentes/ui/interruptor e qualquer role=switch, menos o da interface nova): 28×16, bolinha 12. */
+[role='switch']:not(.botao):not([data-novo]) {
   position: relative; display: inline-block; width: 28px; height: 16px; flex: none; padding: 0; border: 0; border-radius: var(--r-pill);
   background: var(--border-strong); cursor: pointer; transition: background 150ms;
 }
-[role='switch']:not(.botao)[aria-checked='true'] { background: var(--primary); }
-[role='switch']:not(.botao):disabled { opacity: .5; cursor: default; }
-[role='switch']:not(.botao) > span { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); transition: left 150ms; }
-[role='switch']:not(.botao)[aria-checked='true'] > span { left: 14px; }
+[role='switch']:not(.botao):not([data-novo])[aria-checked='true'] { background: var(--primary); }
+[role='switch']:not(.botao):not([data-novo]):disabled { opacity: .5; cursor: default; }
+[role='switch']:not(.botao):not([data-novo]) > span { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); transition: left 150ms; }
+[role='switch']:not(.botao):not([data-novo])[aria-checked='true'] > span { left: 14px; }
 
 /* Tamanho e espaço do que flutua: medida padrão, que a tela pode ajustar com as classes dela. */
 @layer components {

@@ -1,4 +1,5 @@
 import { EntradaFormularioSchema } from '@/dominio/formularios'
+import { definirChecklist, lerAutomacoes, lerChecklist } from '@/servicos/interface-extras'
 import * as formularios from '@/servicos/formularios'
 import { ESTRATEGIA_POR_NOME } from '@/dominio/publicacao'
 import * as z from 'zod'
@@ -243,6 +244,7 @@ export const FERRAMENTAS: Ferramenta[] = [
         'Status são por lista, em 3 categorias: todo (a fazer), in_progress (em andamento), done (concluído). Uma lista nova já vem com status padrão.',
         'Formulários públicos (Configurações → Formulários): listar_formularios traz formulários, listas e campos disponíveis; salvar_formulario cria ou edita perguntas (tipos próprios com key q_<uuid>, nomes, descrições, opções, ordem, pontuação e condição baseada em pergunta anterior), aparência e modo de preenchimento conversa/pagina; configuracao.destinoFinal=whatsapp com whatsappFinal e protocoloFinal configura o botão de WhatsApp com resumo das respostas e protocolo no rodapé; aba Rastreamento: configuracao.metaPixelId (Pixel da Meta: PageView ao abrir, Lead ao enviar), metaApiToken (API de Conversões da Meta, enviada pelo servidor com o mesmo event_id para deduplicar; nunca vai ao navegador), metaCodigoTeste, googleTagId (AW- ou G-; generate_lead ao enviar) e googleRotuloConversao (conversão do Google Ads); configuracao.usarDominioBiolytics usa o endereço Biolytics do cliente selecionado (requer página criada). publicar=false salva rascunho; publicar_formulario libera o último rascunho. duplicar_formulario copia sem respostas e sem landing; respostas_formulario traz os novos envios com tarefa e UTMs; alternar_formulario controla o link; arquivar_formulario preserva as tarefas. Só admin. Cada envio cria uma tarefa com responsável. Não confundir com formulários instantâneos da Meta.',
         'Campos personalizados pertencem a um espaço e são ligados a listas; o valor de cada tarefa vai em definir_valor_campo (ou em valoresCampos ao criar em lote). Gestão: listar_campos_do_espaco, criar_campo, atualizar_campo (nome, cor, ícone, opções), ligar_campo_a_lista, desligar_campo_da_lista e arquivar_campo (nunca exclui; os valores ficam). Só gestor do espaço altera campos.',
+        'Automações da lista (botão "Automatizar"): o banco as executa ao criar tarefa, mudar status, concluir, o cliente aprovar o post ou no dia do vencimento; podem avisar, mudar status, atribuir, criar subtarefa ou escrever no canal da lista. Atenção: criar ou mover tarefas pela IA também dispara essas regras. Checklist: checklist_tarefa / definir_checklist.',
         'Descrições e comentários são texto simples; use quebras de linha para parágrafos.',
         'Financeiro (só o admin): lançamentos de entrada e despesa (equipe, tráfego pago, ferramentas…) com valor em reais, data, categoria, cliente opcional e situação paga/pendente. Use listar_lancamentos e resumir_financeiro (que traz também a margem de lucro do mês: líquida e de contribuição, pelo que está lançado, pago ou não, sem separar mensalidade de projeto e avulso; a de contribuição desconta só tráfego pago, freelancers e equipe; impostos entram na líquida); criar_lancamento grava um lançamento (repetirMeses repete todo mês). Para LER um item já subido (inclusive ativo, com texto, público e criativo) use detalhar_objeto_meta; para EDITAR nome, texto, título, descrição, botão, link, faixa etária ou fim use editar_objeto_meta (mostre o antes e o depois e confirme com a pessoa; item ativo exige confirmarAlteracaoEmAtivo). Status e orçamento continuam só por pausar_anuncio e propor_alteracao_anuncio. Não há exclusão por aqui.',
         'Funis: desenhos de funil (tráfego → página → lead → venda) com taxa de conversão em cada ligação. calcular_funil devolve visitantes por etapa, leads, vendas, receita, custo por lead/venda e ROAS. Quadros brancos são desenhados só na tela (listar_quadros mostra os nomes).',
@@ -2116,6 +2118,31 @@ export const FERRAMENTAS: Ferramenta[] = [
       return { ok: true }
     },
   }),
+  definir({
+    nome: 'checklist_tarefa',
+    descricao: 'Itens do checklist de uma tarefa (texto e se está feito).',
+    escrita: false,
+    entrada: { tarefaId: id('Id da tarefa') },
+    executar: async ({ sb }, a) => ({ itens: await lerChecklist(sb, a.tarefaId) }),
+  }),
+  definir({
+    nome: 'definir_checklist',
+    descricao: 'Grava o checklist de uma tarefa. Envie a lista COMPLETA: o que não vier sai. Leia antes com checklist_tarefa.',
+    escrita: true,
+    entrada: { tarefaId: id('Id da tarefa'), itens: z.array(z.object({ texto: z.string().min(1).max(300), feito: z.boolean().optional() })).max(100) },
+    executar: async ({ sb, userId }, a) => {
+      await definirChecklist(sb, userId, a.tarefaId, a.itens)
+      return { ok: true }
+    },
+  }),
+  definir({
+    nome: 'automacoes_lista',
+    descricao: 'Regras de automação de uma lista e se estão ligadas. Criar e mudar regras é só na tela (botão "Automatizar" da lista).',
+    escrita: false,
+    entrada: { listaId: id('Id da lista') },
+    executar: async ({ sb }, a) => ({ regras: await lerAutomacoes(sb, a.listaId) }),
+  }),
+
   definir({
     nome: 'listar_lancamentos',
     descricao: 'Lançamentos financeiros (entradas e despesas) de um mês, do mais recente ao mais antigo. Só o admin tem acesso. Valores em reais.',
