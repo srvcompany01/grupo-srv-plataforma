@@ -29,7 +29,10 @@ export async function estrategiasDeTodos(sb: Supabase): Promise<Record<string, E
 
 // ponytail: grava o documento inteiro (último a salvar vence); se duas pessoas editarem o mesmo método ao mesmo tempo, salvar por chave.
 export async function salvarEstrategia(sb: Supabase, clienteId: string, metodo: Metodo, dados: DadosEstrategia): Promise<void> {
-  const { error } = await sb.from('client_strategy').upsert({ client_id: clienteId, method: metodo, data: normalizar(dados) as unknown as Json, updated_at: new Date().toISOString() }, { onConflict: 'client_id,method' })
+  // A linha da jornada também guarda o que só a tela tem (cores, ícones, mapa): quem salva o método não pode apagar.
+  const antes = metodo === 'jornada' ? (await sb.from('client_strategy').select('data').eq('client_id', clienteId).eq('method', metodo).maybeSingle()).data?.data : null
+  const tela = (antes as { tela?: Json } | null)?.tela
+  const { error } = await sb.from('client_strategy').upsert({ client_id: clienteId, method: metodo, data: { ...normalizar(dados), ...(tela && { tela }) } as unknown as Json, updated_at: new Date().toISOString() }, { onConflict: 'client_id,method' })
   if (error) throw error
 }
 

@@ -3,7 +3,7 @@
 import { Check, PencilLine } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { responderPostAcao } from '@/app/cliente/[slug]/acoes'
+import { responderPostAcao } from '@/app/(publico)/cliente/[slug]/acoes'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { botaoFantasma, botaoPrimario, campo } from '@/lib/ui'

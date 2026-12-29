@@ -2,7 +2,7 @@
 
 import { Download, ExternalLink, FileText, MessageCircle } from 'lucide-react'
 import { useState, useTransition } from 'react'
-import { gerarRelatorioAcao } from '@/app/(app)/clientes/acoes-relatorio'
+import { gerarRelatorioAcao } from '@/acoes/clientes/relatorio'
 import { CopiarTexto } from '@/componentes/CopiarTexto'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { botaoPrimario, botaoSecundario, campo, rotulo } from '@/lib/ui'

@@ -2,7 +2,7 @@
 
 import { Ic } from '@/componentes/app/Ic'
 import { useState, useTransition } from 'react'
-import { criarTarefaAcao } from '@/app/(app)/tarefas/acoes'
+import { criarTarefaAcao } from '@/acoes/tarefas'
 import { avisar } from './avisar'
 
 /** Criação rápida: título + Enter. Responsável inicial é quem criou. */

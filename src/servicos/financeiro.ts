@@ -42,6 +42,16 @@ export async function criarLancamentos(sb: Supabase, n: NovoLancamento, meses = 
   return linhas.length
 }
 
+/** Um lançamento só, devolvendo o identificador para a tela continuar editando. */
+export async function criarLancamento(sb: Supabase, n: NovoLancamento): Promise<string> {
+  const { data, error } = await sb
+    .from('finance_entries')
+    .insert({ kind: n.tipo, category: n.categoria.trim(), description: n.descricao.trim(), amount_cents: n.centavos, occurred_on: n.data, paid: n.pago, client_id: n.clienteId })
+    .select('id').single()
+  if (error) throw error
+  return data.id
+}
+
 export async function atualizarLancamento(sb: Supabase, id: string, n: Partial<NovoLancamento>): Promise<void> {
   const campos = {
     ...(n.tipo !== undefined && { kind: n.tipo }),

@@ -3,7 +3,7 @@
 import { Download, FileUp } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useRef, useState, useTransition } from 'react'
-import { importarArquivoAcao } from '@/app/(app)/editor-blog/acoes'
+import { importarArquivoAcao } from '@/acoes/editor-blog'
 import { SeloTom } from '@/componentes/insights/tom'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { botaoFantasma, botaoPrimario, botaoSecundario } from '@/lib/ui'

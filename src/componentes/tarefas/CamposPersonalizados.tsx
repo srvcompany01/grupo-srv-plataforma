@@ -3,7 +3,7 @@
 import { Ic } from '@/componentes/app/Ic'
 import { ChevronDown, ExternalLink, Save } from 'lucide-react'
 import { useState, useTransition, type ReactNode } from 'react'
-import { salvarValorCampo } from '@/app/(app)/acoes-campos'
+import { salvarValorCampo } from '@/acoes/campos'
 import { IconeVisual } from '@/componentes/IconeVisual'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { Avatar } from '@/componentes/Avatar'

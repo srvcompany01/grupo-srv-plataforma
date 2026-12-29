@@ -2,11 +2,11 @@ export type LimiteColuna = { largura: number; minima: number; maxima: number }
 
 /** Colunas nativas da lista (além de Nome). `padrao` = aparece sem configurar; as demais começam ocultas. */
 export const COLUNAS_PADRAO = [
-  { id: 'responsavel', nome: 'Responsável', padrao: true, largura: 110, minima: 80, maxima: 320 },
-  { id: 'prazo', nome: 'Vencimento', padrao: true, largura: 156, minima: 92, maxima: 260 },
-  { id: 'prioridade', nome: 'Prioridade', padrao: true, largura: 100, minima: 36, maxima: 120 },
-  { id: 'status', nome: 'Status', padrao: false, largura: 150, minima: 110, maxima: 320 },
-  { id: 'tagcliente', nome: 'Tag do cliente', padrao: false, largura: 150, minima: 100, maxima: 320 },
+  { id: 'tagcliente', nome: 'Cliente', padrao: true, largura: 192, minima: 100, maxima: 320 },
+  { id: 'status', nome: 'Status', padrao: true, largura: 152, minima: 110, maxima: 320 },
+  { id: 'prioridade', nome: 'Prioridade', padrao: true, largura: 120, minima: 36, maxima: 200 },
+  { id: 'prazo', nome: 'Vencimento', padrao: true, largura: 128, minima: 92, maxima: 260 },
+  { id: 'responsavel', nome: 'Responsável', padrao: true, largura: 128, minima: 80, maxima: 320 },
   { id: 'etiquetas', nome: 'Etiquetas', padrao: false, largura: 180, minima: 100, maxima: 480 },
   { id: 'comentarios', nome: 'Comentários', padrao: false, largura: 100, minima: 70, maxima: 200 },
   { id: 'criado_por', nome: 'Criado por', padrao: false, largura: 140, minima: 90, maxima: 320 },
@@ -21,7 +21,7 @@ export const COLUNAS_PADRAO = [
   { id: 'tempo_rastreado', nome: 'Tempo rastreado', padrao: false, largura: 130, minima: 100, maxima: 260 },
 ] as const
 
-export const COLUNA_NOME = { id: 'nome', largura: 360, minima: 160, maxima: 800 } as const
+export const COLUNA_NOME = { id: 'nome', largura: 260, minima: 160, maxima: 800 } as const
 export const COLUNAS_BASE: readonly ({ id: string } & LimiteColuna)[] = [COLUNA_NOME, ...COLUNAS_PADRAO]
 
 export const LIMITE_CAMPO: LimiteColuna = { largura: 180, minima: 120, maxima: 600 }

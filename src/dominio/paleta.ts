@@ -21,14 +21,16 @@ export function itensDaNavegacao(nav: Navegacao): ItemPaleta[] {
   return itens
 }
 
-/** Atalhos de uma tecla (fora de campos de texto). A tela de atalhos e o teclado leem a mesma lista. */
+/** Sequência "G e depois a letra" (fora de campos de texto). A tela de atalhos e o teclado leem a mesma lista. */
 export const ATALHOS_DE_NAVEGACAO: { tecla: string; href: string; rotulo: string }[] = [
   { tecla: 'h', href: '/home', rotulo: 'Ir para a Home' },
-  { tecla: 'i', href: '/inicio', rotulo: 'Ir para Minhas tarefas' },
+  { tecla: 'm', href: '/inicio', rotulo: 'Ir para Minhas tarefas' },
+  { tecla: 'c', href: '/clientes', rotulo: 'Ir para Clientes' },
   { tecla: 'a', href: '/agenda', rotulo: 'Ir para a Agenda' },
-  { tecla: 'c', href: '/chat', rotulo: 'Ir para o Chat' },
-  { tecla: 'd', href: '/painel-de-gestao', rotulo: 'Ir para o Painel de Gestão' },
 ]
+
+/** Tempo para apertar a segunda tecla depois do G. */
+export const ESPERA_DO_G = 1200
 
 export const rotaDoAtalho = (tecla: string): string | null => ATALHOS_DE_NAVEGACAO.find((a) => a.tecla === tecla.toLowerCase())?.href ?? null
 

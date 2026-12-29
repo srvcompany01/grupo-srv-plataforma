@@ -2,7 +2,7 @@
 
 import { Search } from 'lucide-react'
 import { useState, useTransition } from 'react'
-import { atualizarCampoGestaoAcao, criarCampoGestaoAcao } from '@/app/(app)/config/campos/acoes'
+import { atualizarCampoGestaoAcao, criarCampoGestaoAcao } from '@/acoes/config/campos'
 import { IconeVisual } from '@/componentes/IconeVisual'
 import { normalizarHex, type Local } from '@/dominio/campos-gestao'
 import { CATALOGO_CAMPOS, configuracaoPadrao, type ConfigCampo, type ItemCatalogoCampo } from '@/dominio/personalizacao'

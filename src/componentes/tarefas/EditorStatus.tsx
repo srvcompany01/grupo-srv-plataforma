@@ -12,16 +12,16 @@ import {
   criarStatusAcao,
   removerStatusAcao,
   reposicionarStatusAcao,
-} from '@/app/(app)/tarefas/acoes'
+} from '@/acoes/tarefas'
 import { avisar } from './avisar'
 
 type S = StatusLista & { posicao: string }
 
-export function EditorStatus({ listaId, status }: { listaId: string; status: S[] }) {
+export function EditorStatus({ listaId, status, aoFechar, aoMudar }: { listaId: string; status: S[]; /** Com `aoFechar`, a janela já abre e não tem botão próprio. */ aoFechar?: () => void; aoMudar?: () => void }) {
   const [pendente, iniciar] = useTransition()
   const confirmar = useConfirmar()
   const [novo, setNovo] = useState({ nome: '', cor: '#7c3aed', categoria: 'in_progress' as Categoria })
-  const rodar = (fn: () => Promise<Parameters<typeof avisar>[0]>) => iniciar(async () => void avisar(await fn()))
+  const rodar = (fn: () => Promise<Parameters<typeof avisar>[0]>) => iniciar(async () => { if (avisar(await fn())) aoMudar?.() })
 
   function mover(i: number, direcao: -1 | 1) {
     const alvo = i + direcao
@@ -31,8 +31,8 @@ export function EditorStatus({ listaId, status }: { listaId: string; status: S[]
   }
 
   return (
-    <Dialog>
-      <DialogTrigger className="botao botao-fantasma botao-mini"><Ic n="adjust" s={16} />Editar status</DialogTrigger>
+    <Dialog {...(aoFechar ? { open: true, onOpenChange: (v: boolean) => { if (!v) aoFechar() } } : {})}>
+      {!aoFechar && <DialogTrigger className="botao botao-fantasma botao-mini"><Ic n="adjust" s={16} />Editar status</DialogTrigger>}
       <DialogContent className="max-w-lg">
         <DialogTitle>Status da lista</DialogTitle>
         <div className="space-y-2">

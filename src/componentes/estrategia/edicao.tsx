@@ -2,7 +2,7 @@
 
 import { X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { salvarEstrategiaAcao } from '@/app/(app)/estrategia/acoes'
+import { salvarEstrategiaAcao } from '@/acoes/estrategia'
 import { avisar } from '@/componentes/tarefas/avisar'
 import type { DadosEstrategia, Metodo } from '@/dominio/estrategia'
 

@@ -1,11 +1,11 @@
 import 'server-only'
-import { intervaloDoMes, mesDe } from '@/dominio/performance'
+import { diasDe, intervaloDoMes, mesDe, totalLeads } from '@/dominio/performance'
 import { slugify } from '@/dominio/blog'
 import type { Supabase } from '@/infra/supabase/servidor'
 import type { Cliente } from './clientes-plataforma'
-import { googlePorMes } from './google-agencia'
+import { googlePorMes, pagoPorDiaGoogle } from './google-agencia'
 import { cliquesNoPerfilPorMes } from './insights-instagram'
-import { metaPorMes } from './meta-anuncios'
+import { metaPorDiaPorTipo, metaPorMes } from './meta-anuncios'
 import { dados } from './resultado'
 
 /**
@@ -93,6 +93,28 @@ export async function historicoDoCliente(sb: Supabase, c: Cliente, meses: string
       }
     }),
   }
+}
+
+/**
+ * Contatos por dia (anúncios da Meta e do Google + orgânicos da bio), somando os clientes pedidos. Peça até ontem: período
+ * fechado fica guardado por 30 minutos e não gasta o limite de consultas da Meta. `null` = nenhuma fonte de anúncio respondeu.
+ */
+export async function contatosPorDia(sb: Supabase, clientes: Cliente[], de: string, ate: string, googleConectado: boolean): Promise<{ dias: string[]; valores: number[]; parcial: boolean } | null> {
+  const dias = diasDe(de, ate)
+  if (!dias.length || !clientes.length) return null
+  const soma = new Map(dias.map((d) => [d, 0]))
+  const mais = (dia: string, n: number) => { if (soma.has(dia)) soma.set(dia, soma.get(dia)! + n) }
+  const [bio, ...fontes] = await Promise.all([
+    sb.from('bio_leads').select('day').in('client_id', clientes.map((c) => c.id)).gte('day', de).lte('day', ate).limit(20000),
+    ...clientes.flatMap((c) => [
+      c.metaContaId ? metaPorDiaPorTipo(c.metaContaId, { de, ate }).then((r) => ('erro' in r ? false : (r.forEach((v, dia) => mais(dia, totalLeads(v.total))), true))) : null,
+      c.googleAdsId && googleConectado ? pagoPorDiaGoogle(c.googleAdsId, { de, ate }).then((r) => ('erro' in r ? false : (r.forEach((v) => mais(v.dia, v.conversoes ?? 0)), true))) : null,
+    ]),
+  ])
+  for (const l of bio.data ?? []) mais(l.day, 1)
+  const lidas = fontes.filter((f) => f !== null)
+  if (lidas.length && !lidas.some(Boolean)) return null
+  return { dias, valores: dias.map((d) => Math.round(soma.get(d)!)), parcial: !!bio.error || lidas.some((f) => !f) }
 }
 
 /** Lança (ou corrige) o faturamento e as vendas do mês. Vazio = não informado. */

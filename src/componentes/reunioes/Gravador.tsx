@@ -3,7 +3,7 @@
 import { Loader2, Mic, MonitorSpeaker, Pause, Play, Square, Upload } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { processarReuniaoAcao, urlEnvioReuniaoAcao } from '@/app/(app)/reunioes/acoes'
+import { processarReuniaoAcao, urlEnvioReuniaoAcao } from '@/acoes/reunioes'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { LIMITE_GRAVACAO_MB } from '@/dominio/ata'
 import { botaoPrimario, botaoSecundario, campo, rotulo } from '@/lib/ui'

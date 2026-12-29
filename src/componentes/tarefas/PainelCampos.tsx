@@ -5,7 +5,7 @@ import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } 
 import { CSS } from '@dnd-kit/utilities'
 import Link from 'next/link'
 import { useEffect, useId, useMemo, useState, useTransition } from 'react'
-import { adicionarCampoExistente, criarCampoPersonalizado } from '@/app/(app)/acoes-campos'
+import { adicionarCampoExistente, criarCampoPersonalizado } from '@/acoes/campos'
 import { Ic } from '@/componentes/app/Ic'
 import { IconeVisual } from '@/componentes/IconeVisual'
 import { configuracaoPadrao, type ConfigCampo, type DefinicaoCampo, type ItemCatalogoCampo } from '@/dominio/personalizacao'

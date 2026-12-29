@@ -8,7 +8,7 @@ import { TituloMenu } from '@/componentes/ui/opcao-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/componentes/ui/popover'
 import { opcoesResponsaveis } from '@/dominio/convite'
 import type { Pessoa } from '@/dominio/tarefas'
-import { definirResponsaveisAcao } from '@/app/(app)/tarefas/acoes'
+import { definirResponsaveisAcao } from '@/acoes/tarefas'
 import { avisar } from './avisar'
 import { Pessoas } from './Pessoas'
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useTransition } from 'react'
-import { atualizarTarefaAcao } from '@/app/(app)/tarefas/acoes'
+import { atualizarTarefaAcao } from '@/acoes/tarefas'
 import { Ic } from '@/componentes/app/Ic'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/componentes/ui/dropdown-menu'
 import { PRIORIDADES, ROTULO_PRIORIDADE, type Prioridade } from '@/dominio/tarefas'

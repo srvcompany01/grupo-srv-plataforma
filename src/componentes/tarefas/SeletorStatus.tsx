@@ -4,7 +4,7 @@ import { useTransition } from 'react'
 import { Ic } from '@/componentes/app/Ic'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/componentes/ui/dropdown-menu'
 import type { StatusLista } from '@/dominio/tarefas'
-import { atualizarTarefaAcao } from '@/app/(app)/tarefas/acoes'
+import { atualizarTarefaAcao } from '@/acoes/tarefas'
 import { avisar } from './avisar'
 
 export function SeletorStatus({

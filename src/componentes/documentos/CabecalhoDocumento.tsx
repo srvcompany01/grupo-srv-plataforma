@@ -4,7 +4,7 @@ import { Archive, ArchiveRestore, BookOpen, ChevronRight, Star, Trash2 } from 'l
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { atualizarDocumentoAcao, excluirDocumentoAcao, favoritarAcao } from '@/app/(app)/documentos/acoes'
+import { atualizarDocumentoAcao, excluirDocumentoAcao, favoritarAcao } from '@/acoes/documentos'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import type { PessoaDocumento, ResumoDocumento } from '@/dominio/documentos'

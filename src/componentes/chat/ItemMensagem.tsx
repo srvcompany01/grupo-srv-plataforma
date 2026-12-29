@@ -3,7 +3,7 @@
 import { CheckSquare, FileText, MessageSquareReply, Pencil, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { useState, useTransition } from 'react'
-import { editarMensagemAcao, excluirMensagemAcao } from '@/app/(app)/chat/acoes'
+import { editarMensagemAcao, excluirMensagemAcao } from '@/acoes/chat'
 import { Avatar } from '@/componentes/Avatar'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import { avisar } from '@/componentes/tarefas/avisar'

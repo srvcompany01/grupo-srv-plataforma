@@ -97,9 +97,9 @@ async function paraPost(l: Linha, comMidias: 'todas' | 'capa'): Promise<PostPort
 }
 
 /** Posts do cliente que já foram enviados a ele: os que esperam resposta primeiro. */
-export async function postsDoCliente(clienteId: string): Promise<PostPortal[]> {
+export async function postsDoCliente(clienteId: string, comMidias: 'todas' | 'capa' = 'capa'): Promise<PostPortal[]> {
   const linhas = dados(await criarClienteAdmin().from('content_posts').select(CAMPOS).eq('tasks.client_id', clienteId).is('tasks.archived_at', null).neq('approval', 'rascunho').order('publish_at', { ascending: false, nullsFirst: false }).limit(60)) as unknown as Linha[]
-  const posts = await Promise.all(linhas.map((l) => paraPost(l, 'capa')))
+  const posts = await Promise.all(linhas.map((l) => paraPost(l, comMidias)))
   return posts.sort((a, b) => Number(b.aprovacao === 'aguardando') - Number(a.aprovacao === 'aguardando'))
 }
 

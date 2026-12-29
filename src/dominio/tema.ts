@@ -22,10 +22,14 @@ export const ROTULO_COR_TEMA: Record<keyof Tema, { nome: string; dica: string }>
   superficie: { nome: 'Superfície', dica: 'Cartões, menus e campos' },
 }
 
-export const TEMA_PADRAO: Tema = { acao: '#111111', acento: '#d80d12', fundo: '#f7f7f8', superficie: '#ffffff' }
+export const TEMA_PADRAO: Tema = { acao: '#d9246d', acento: '#d9246d', fundo: '#f8f8f9', superficie: '#ffffff' }
+
+/** Padrão até dez/2026. Quem só tinha o padrão salvo no banco acompanha o novo; tema escolhido à mão continua valendo. */
+const PADRAO_ANTIGO: Tema = { acao: '#111111', acento: '#d80d12', fundo: '#f7f7f8', superficie: '#ffffff' }
 
 export const PREDEFINICOES: { nome: string; tema: Tema }[] = [
   { nome: 'SRV', tema: TEMA_PADRAO },
+  { nome: 'SRV clássico', tema: { acao: '#111113', acento: '#d80d12', fundo: '#f7f7f8', superficie: '#ffffff' } },
   { nome: 'SRV 2026', tema: { acao: '#111113', acento: '#d80d12', fundo: '#ffffff', superficie: '#ffffff' } },
   { nome: 'Neutro azul', tema: { acao: '#111111', acento: '#3b5bdb', fundo: '#ffffff', superficie: '#ffffff' } },
   { nome: 'Reddit', tema: { acao: '#d93900', acento: '#d93900', fundo: '#f6f9fb', superficie: '#ffffff' } },
@@ -78,12 +82,59 @@ export function lerTema(valor: unknown): Tema {
   if (!valor || typeof valor !== 'object') return TEMA_PADRAO
   const r = validarTema(valor as Record<string, unknown>)
   if (!('tema' in r)) return TEMA_PADRAO
-  return r.tema
+  const intocado = (Object.keys(PADRAO_ANTIGO) as (keyof Tema)[]).every((k) => r.tema[k] === PADRAO_ANTIGO[k])
+  return intocado ? TEMA_PADRAO : r.tema
+}
+
+/** Fundo dos cartões no tema escuro (--bg em globals.css). */
+export const FUNDO_ESCURO = '#17181d'
+
+/** Mistura branco na cor, de 5 em 5%, até atingir o contraste pedido sobre o fundo. */
+function clarearAte(hex: string, fundo: string, minimo: number): string {
+  for (let branco = 0; branco < 1; branco += 0.05) {
+    const cor = `#${[1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16); return Math.round(c + (255 - c) * branco).toString(16).padStart(2, '0') }).join('')}`
+    if (contraste(cor, fundo) >= minimo) return cor
+  }
+  return TEXTO_CLARO
+}
+
+/**
+ * Tons que o design aprovado define à mão para a cor padrão (globals.css). Só quem escolhe outra cor na Personalização
+ * precisa deles calculados; no padrão ficam de fora e valem os tons exatos do design.
+ */
+function derivadas(tema: Tema): Record<string, string> {
+  const v: Record<string, string> = {}
+  if (tema.acao !== TEMA_PADRAO.acao) {
+    v['--tema-acao-hover'] = `color-mix(in srgb, ${tema.acao}, #fff 14%)`
+    v['--tema-acao-escuro-hover'] = `color-mix(in srgb, ${tema.acao}, #fff 12%)`
+  }
+  if (tema.acento !== TEMA_PADRAO.acento) {
+    v['--tema-link'] = `color-mix(in srgb, ${tema.acento} 88%, #000)`
+    v['--tema-tint'] = `color-mix(in srgb, ${tema.acento} 10%, #fff)`
+    v['--tema-tint-ink'] = `color-mix(in srgb, ${tema.acento} 80%, #000)`
+    // Valores fixos: um var() aqui seria resolvido no :root, com as cores do tema claro.
+    const claro = clarearAte(tema.acento, FUNDO_ESCURO, 6)
+    v['--tema-link-escuro'] = claro
+    v['--tema-tint-escuro'] = `color-mix(in srgb, ${claro} 16%, ${FUNDO_ESCURO})`
+    v['--tema-tint-ink-escuro'] = `color-mix(in srgb, ${claro} 80%, #fff)`
+  }
+  return v
 }
 
 /** Variáveis CSS do tema. Só recebe cores já validadas (#rrggbb), então não há como injetar CSS. */
 export function variaveisTema(tema: Tema): Record<string, string> {
-  return { '--tema-acao': tema.acao, '--tema-acento': tema.acento, '--tema-fundo': tema.fundo, '--tema-superficie': tema.superficie }
+  // No tema escuro, uma ação quase preta sumiria (vira botão claro) e o acento clareia até ficar legível como texto.
+  const acaoVisivel = contraste(tema.acao, FUNDO_ESCURO) >= 2.5
+  return {
+    '--tema-acao': tema.acao,
+    '--tema-acento': tema.acento,
+    '--tema-fundo': tema.fundo,
+    '--tema-superficie': tema.superficie,
+    '--tema-acao-escuro': acaoVisivel ? tema.acao : '#f4f4f5',
+    '--tema-acao-escuro-texto': acaoVisivel ? TEXTO_CLARO : TEXTO,
+    '--tema-acento-escuro': tema.acento === TEMA_PADRAO.acento ? '#f583b1' : clarearAte(tema.acento, FUNDO_ESCURO, 6),
+    ...derivadas(tema),
+  }
 }
 
 export function cssTema(tema: Tema): string {

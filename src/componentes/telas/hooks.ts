@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { salvarTelaAcao } from '@/app/(app)/telas/acoes'
+import { salvarTelaAcao } from '@/acoes/telas'
 import { CAMERA_INICIAL, telaParaMundo, zoomNoPonto, type Camera } from '@/dominio/tela'
 import type { TipoTela } from '@/servicos/telas'
 

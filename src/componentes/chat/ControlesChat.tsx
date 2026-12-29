@@ -3,7 +3,7 @@
 import { Archive, Lock, Plus, Users } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { arquivarCanalAcao, criarCanalAcao, criarTarefaNoChatAcao, definirMembrosAcao, enviarMensagemAcao, prepararEnvioChatAcao } from '@/app/(app)/chat/acoes'
+import { arquivarCanalAcao, criarCanalAcao, criarTarefaNoChatAcao, definirMembrosAcao, enviarMensagemAcao, prepararEnvioChatAcao } from '@/acoes/chat'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import { CaixaMensagem } from '@/componentes/mensagens/CaixaMensagem'
 import { avisar } from '@/componentes/tarefas/avisar'

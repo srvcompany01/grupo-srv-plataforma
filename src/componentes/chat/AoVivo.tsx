@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { marcarCanalLidoAcao } from '@/app/(app)/chat/acoes'
+import { marcarCanalLidoAcao } from '@/acoes/chat'
 import { criarClienteNavegador } from '@/infra/supabase/navegador'
 
 /**

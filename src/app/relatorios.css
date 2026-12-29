@@ -2,7 +2,6 @@
  * Paginas, cartoes, numeros e graficos: a mesma familia em todas as telas (Home, Anuncios, Insights, GMN, Performance...).
  * Fica na camada `components`: as classes de espaco e largura da tela continuam valendo por cima.
  */
-@custom-variant dark (&:is(body:has(.app-ui[data-tema='escuro']) *));
 
 @layer components {
   /* ── Pagina ── */

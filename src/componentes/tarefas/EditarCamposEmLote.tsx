@@ -3,7 +3,7 @@
 import { SlidersHorizontal } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { salvarValorCampoEmLote } from '@/app/(app)/acoes-campos'
+import { salvarValorCampoEmLote } from '@/acoes/campos'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/componentes/ui/dialog'
 import type { DefinicaoCampo } from '@/dominio/personalizacao'
 import type { Pessoa } from '@/dominio/tarefas'

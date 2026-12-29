@@ -2,7 +2,7 @@
 
 import { Ic } from '@/componentes/app/Ic'
 import { useOptimistic, useState, useTransition } from 'react'
-import { atualizarTarefaAcao } from '@/app/(app)/tarefas/acoes'
+import { atualizarTarefaAcao } from '@/acoes/tarefas'
 import { Popover, PopoverContent, PopoverTrigger } from '@/componentes/ui/popover'
 import { somarDias } from '@/dominio/filtros'
 import { formatarPrazo } from '@/dominio/prazo'

@@ -34,6 +34,6 @@ export async function exigirAdmin(): Promise<Perfil> {
 export async function exigirCliente(): Promise<Perfil> {
   const eu = await usuarioAtual()
   if (!eu || !eu.ativo) redirect('/login')
-  if (eu.papel !== 'cliente') redirect('/inicio')
+  if (eu.papel !== 'cliente') redirect('/')
   return eu
 }

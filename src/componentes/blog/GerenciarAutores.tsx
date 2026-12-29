@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { salvarAutorAcao } from '@/app/(app)/editor-blog/acoes'
+import { salvarAutorAcao } from '@/acoes/editor-blog'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { botaoFantasma, botaoPrimario, botaoSecundario, campo } from '@/lib/ui'
 import type { Autor } from '@/servicos/blog'

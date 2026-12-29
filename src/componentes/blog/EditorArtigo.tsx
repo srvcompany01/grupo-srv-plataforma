@@ -9,7 +9,7 @@ import { BadgeCheck, Bold, Trash2, CalendarClock, ClipboardPaste, Copy, External
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
-import { enviarImagemAcao, excluirPostAcao, gerarRascunhoAcao, publicacaoAcao, revisaoAcao, salvarPostAcao, validarAcao } from '@/app/(app)/editor-blog/acoes'
+import { enviarImagemAcao, excluirPostAcao, gerarRascunhoAcao, publicacaoAcao, revisaoAcao, salvarPostAcao, validarAcao } from '@/acoes/editor-blog'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import { ESTILO_TOM, SeloTom } from '@/componentes/insights/tom'
 import { avisar } from '@/componentes/tarefas/avisar'

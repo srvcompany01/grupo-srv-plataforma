@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useEffect, useRef } from 'react'
-import { acaoCriarCliente } from '@/app/admin/(protegido)/acoes'
+import { acaoCriarCliente } from '@/app/(publico)/admin/(protegido)/acoes'
 import { Icone } from './Icone'
 
 /** Linha "+ Novo cliente" no fim da lista, como o "+ Add task" do ClickUp. */

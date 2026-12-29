@@ -2,7 +2,7 @@
 
 import { Sparkles } from 'lucide-react'
 import { useTransition } from 'react'
-import { analisarPostAcao } from '@/app/(app)/agendamentos/acoes'
+import { analisarPostAcao } from '@/acoes/agendamentos'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { botaoPrimario, botaoSecundario } from '@/lib/ui'
 

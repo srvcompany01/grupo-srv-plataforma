@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { salvarContextoAcao } from '@/app/(app)/editor-blog/acoes'
+import { salvarContextoAcao } from '@/acoes/editor-blog'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { botaoPrimario, campo, rotulo } from '@/lib/ui'
 

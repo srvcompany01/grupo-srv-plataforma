@@ -4,7 +4,7 @@ import { CalendarClock, ExternalLink, MoreHorizontal, RotateCcw, XCircle, Zap } 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { agendarPostAcao, cancelarAgendamentoAcao, publicarAgoraAcao } from '@/app/(app)/conteudo/acoes'
+import { agendarPostAcao, cancelarAgendamentoAcao, publicarAgoraAcao } from '@/acoes/conteudo'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/componentes/ui/dialog'

@@ -3,7 +3,7 @@
 import { Ic } from '@/componentes/app/Ic'
 import { Check, Plus, Search, X } from 'lucide-react'
 import { useMemo, useState, useTransition } from 'react'
-import { adicionarCampoExistente, criarCampoPersonalizado, removerCampoDaLista } from '@/app/(app)/acoes-campos'
+import { adicionarCampoExistente, criarCampoPersonalizado, removerCampoDaLista } from '@/acoes/campos'
 import { IconeVisual } from '@/componentes/IconeVisual'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/componentes/ui/dialog'

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { acaoPedirUpload } from '@/app/admin/(protegido)/acoes'
+import { acaoPedirUpload } from '@/app/(publico)/admin/(protegido)/acoes'
 import { TIPOS_ACEITOS } from '@/dominio/midias'
 import type { MidiaEntrada, TipoMidia } from '@/dominio/tipos'
 import { botaoFantasma } from '@/lib/ui'

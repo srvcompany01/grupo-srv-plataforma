@@ -3,7 +3,7 @@
 import { ChipCliente } from '@/componentes/NomeCliente'
 import { Check, ChevronLeft, Settings2, Tag } from 'lucide-react'
 import { useState, useTransition } from 'react'
-import { atualizarTagCliente, definirTagClienteDaTarefa } from '@/app/(app)/acoes-tags-clientes'
+import { atualizarTagCliente, definirTagClienteDaTarefa } from '@/acoes/tags-clientes'
 import { Popover, PopoverContent, PopoverTrigger } from '@/componentes/ui/popover'
 import { CORES_PERSONALIZACAO } from '@/dominio/personalizacao'
 import { avisar } from './avisar'

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useSyncExternalStore, useTransition } from 'react'
-import { acaoResponder } from '@/app/c/[token]/acoes'
+import { acaoResponder } from '@/app/(publico)/c/[token]/acoes'
 import type { Decisao } from '@/dominio/tipos'
 import { botao, botaoPrimario, botaoSecundario, campo, rotulo } from '@/lib/ui'
 import { Icone } from './Icone'

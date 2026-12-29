@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
-import { abrirConversaAcao } from '@/app/(app)/chat/acoes'
+import { abrirConversaAcao } from '@/acoes/chat'
 import { avisar } from '@/componentes/tarefas/avisar'
 
 export type PessoaConversa = { id: string; nome: string; situacao: 'ativo' | 'ocioso' | 'offline'; canal?: string; naoLidas: number; aberta: boolean }

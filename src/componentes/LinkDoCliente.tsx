@@ -3,7 +3,7 @@
 import { Check, Copy, ExternalLink, RefreshCw } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { novoLinkAcao } from '@/app/(app)/clientes/acoes'
+import { novoLinkAcao } from '@/acoes/clientes'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { botaoFantasma, botaoSecundario } from '@/lib/ui'

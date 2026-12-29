@@ -3,7 +3,7 @@
 import { Ic } from '@/componentes/app/Ic'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { criarPostAcao } from '@/app/(app)/conteudo/acoes'
+import { criarPostAcao } from '@/acoes/conteudo'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/componentes/ui/dialog'
 import { FORMATOS, ROTULO_FORMATO } from '@/dominio/conteudo'

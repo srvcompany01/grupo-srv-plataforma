@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
-import { acaoNovoPost } from '@/app/admin/(protegido)/acoes'
+import { acaoNovoPost } from '@/app/(publico)/admin/(protegido)/acoes'
 import { ROTULO_FORMATO } from '@/dominio/formatar'
 import { FORMATOS } from '@/dominio/tipos'
 import { botaoPrimario, botaoSecundario, campo, rotulo } from '@/lib/ui'

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useState, useTransition } from 'react'
-import { acaoSalvar } from '@/app/admin/(protegido)/acoes'
+import { acaoSalvar } from '@/app/(publico)/admin/(protegido)/acoes'
 import { ROTULO_FORMATO } from '@/dominio/formatar'
 import { FORMATOS, type CamposPost, type MidiaEntrada, type Status } from '@/dominio/tipos'
 import { botaoPrimario, botaoSecundario, rotulo } from '@/lib/ui'

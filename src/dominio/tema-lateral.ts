@@ -1,7 +1,7 @@
 export type ModoLateral = 'fixa' | 'recolhida'
 export const COOKIE_MODO_LATERAL = 'srv-lateral-modo'
 export const COOKIE_LARGURA_LATERAL = 'srv-lateral-largura'
-export const LARGURA_LATERAL = { padrao: 256, minima: 200, maxima: 420 } as const
+export const LARGURA_LATERAL = { padrao: 224, minima: 200, maxima: 420 } as const
 
 export function lerModoLateral(valor: string | undefined): ModoLateral {
   return valor === 'recolhida' ? 'recolhida' : 'fixa'
@@ -48,7 +48,23 @@ export function ordenarItens<T extends { id: string }>(itens: T[], ordem: string
 }
 
 export const COOKIE_TEMA = 'srv-tema'
-export type ModoTema = 'claro' | 'escuro'
+/** O que aparece na tela. */
+export type TemaVisivel = 'claro' | 'escuro'
+/** O que a pessoa escolheu: claro, escuro ou igual ao aparelho. */
+export type ModoTema = TemaVisivel | 'sistema'
 
-/** Tema escolhido pela pessoa (botão sol/lua). O padrão e o principal é o claro; qualquer valor estranho cai nele. */
-export const lerModoTema = (valor: string | undefined): ModoTema => (valor === 'escuro' ? 'escuro' : 'claro')
+/** Tema escolhido pela pessoa (menu do perfil). O padrão e o principal é o claro; qualquer valor estranho cai nele. */
+export const lerModoTema = (valor: string | undefined): ModoTema => (valor === 'escuro' || valor === 'sistema' ? valor : 'claro')
+
+/** Tema que vai para a tela: "igual ao aparelho" segue a preferência do sistema. */
+export const temaVisivel = (modo: ModoTema, aparelhoEscuro: boolean): TemaVisivel => (modo === 'sistema' ? (aparelhoEscuro ? 'escuro' : 'claro') : modo)
+
+export const COOKIE_ORDEM_MODULOS = 'srv-nav-ordem-modulos'
+
+export const COOKIE_FIXADOS = 'srv-fixados'
+const FIXADOS_PADRAO = ['tarefas', 'performance']
+
+/** Telas fixadas no alto do painel. Sem cookie vale o padrão; cookie vazio quer dizer que a pessoa desafixou tudo. */
+export const lerFixados = (valor: string | undefined): string[] => (valor === undefined ? FIXADOS_PADRAO : lerOrdem(valor))
+
+export const alternarFixado = (fixados: string[], id: string): string[] => (fixados.includes(id) ? fixados.filter((f) => f !== id) : [...fixados, id])

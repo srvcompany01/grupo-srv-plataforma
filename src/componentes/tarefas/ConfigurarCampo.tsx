@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { dadosGestaoCamposAcao } from '@/app/(app)/config/campos/acoes'
+import { dadosGestaoCamposAcao } from '@/acoes/config/campos'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/componentes/ui/dialog'
 import type { DadosGestaoCampos } from '@/servicos/campos-gestao'
 import { EditorCampo } from './EditorCampo'
