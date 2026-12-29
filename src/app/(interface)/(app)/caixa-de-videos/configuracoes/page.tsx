@@ -1,6 +1,5 @@
-import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
 import Link from 'next/link'
-import { Ic } from '@/componentes/app/Ic'
+import { Card } from '@/components/ui/states'
 import { exigirEquipe } from '@/infra/supabase/sessao'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
 import { buscarFicha } from '@/servicos/caixa-de-entrada'
@@ -21,24 +20,24 @@ export default async function ConfiguracoesDaCaixa({ searchParams }: { searchPar
   const drive = driveConfigurado()
   const email = emailDaContaDoDrive()
   return (
-    <div className="page-shell">
-      <CabecalhoPagina assunto={<Link href="/caixa-de-videos" className="hover:underline">Caixa de entrada</Link>} titulo="Configurações">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <SeletorCliente clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={cliente?.id ?? ''} base="/caixa-de-videos/configuracoes" />
-      </CabecalhoPagina>
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(260px,1fr)]">
-        {cliente && ficha ? <FichaDeConteudo key={cliente.id} clienteId={cliente.id} clienteNome={cliente.nome} ficha={ficha} /> : <p className="text-corpo text-texto-3">Nenhum cliente ativo cadastrado.</p>}
-        <aside className="h-fit space-y-2 surface-card p-5 text-[13px]">
-          <h2 className="font-semibold">Google Drive</h2>
+        <Link href="/caixa-de-videos" className="ml-auto inline-flex h-8 items-center rounded-lg px-3 font-medium text-muted hover:bg-hover hover:text-ink">Voltar à caixa</Link>
+      </div>
+      <div className="grid items-start gap-3 lg:grid-cols-2">
+        {cliente && ficha ? <FichaDeConteudo key={cliente.id} clienteId={cliente.id} clienteNome={cliente.nome} ficha={ficha} /> : <p className="text-muted">Nenhum cliente ativo cadastrado.</p>}
+        <Card title="Google Drive" className="h-fit">
           {drive ? (
             <>
-              <p className="text-texto-2">Integração ligada. Compartilhe a pasta do cliente, como <b>Leitor</b>, com este e-mail:</p>
-              <p className="break-all rounded bg-[var(--bg-active)] px-2 py-1 font-mono text-[12px]">{email ?? '—'}</p>
-              <p className="text-texto-3">Depois cole o link da pasta na ficha ao lado. Pastas com “orgânico” ou “anúncio” no nome são reconhecidas sozinhas.</p>
+              <p className="text-muted">Integração ligada. Compartilhe a pasta do cliente, como <b>Leitor</b>, com este e-mail:</p>
+              <p className="my-2 break-all rounded-lg bg-subtle px-2 py-1 font-mono text-xs">{email ?? '—'}</p>
+              <p className="text-xs text-faint">Depois cole o link da pasta na ficha ao lado. Pastas com “orgânico” ou “anúncio” no nome são reconhecidas sozinhas.</p>
             </>
           ) : (
-            <p className="text-texto-2">Ainda não ligada: falta a variável <code>GOOGLE_DRIVE_SA_JSON</code> (chave da conta de serviço) no servidor.</p>
+            <p className="text-muted">Ainda não ligada: falta a variável <code>GOOGLE_DRIVE_SA_JSON</code> (chave da conta de serviço) no servidor.</p>
           )}
-        </aside>
+        </Card>
       </div>
     </div>
   )

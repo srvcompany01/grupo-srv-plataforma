@@ -19,7 +19,7 @@ export function SeloNota({ nota }: { nota: Nota }) {
 /** Números do post numa linha (lista e Kanban). */
 export function MetricasMini({ m }: { m: MetricasPost }) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-legenda tabular-nums text-texto-2">
+    <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs tabular-nums text-muted">
       <span className="inline-flex items-center gap-1" title="Visualizações"><Eye className="h-3 w-3 text-[#1d6fe0]" />{n(m.visualizacoes)}</span>
       <span className="inline-flex items-center gap-1" title="Alcance"><Radar className="h-3 w-3 text-[#16a34a]" />{n(m.alcance)}</span>
       <span className="inline-flex items-center gap-1" title="Interações"><Heart className="h-3 w-3 text-[#db2777]" />{n(m.interacoes)}</span>
@@ -30,10 +30,10 @@ export function MetricasMini({ m }: { m: MetricasPost }) {
 
 function Numero({ icone: Icone, cor, rotulo, valor, media }: { icone: LucideIcon; cor: string; rotulo: string; valor: string; media?: string }) {
   return (
-    <div className="numero">
-      <p className="numero-rotulo flex items-center gap-1"><Icone className="h-3.5 w-3.5 shrink-0" style={{ color: cor }} />{rotulo}</p>
-      <p className="numero-valor">{valor}</p>
-      {media && <p className="numero-detalhe">perfil: {media}</p>}
+    <div className="min-w-0 rounded-xl border border-line bg-surface p-3">
+      <p className="flex items-center gap-1 text-xs text-muted"><Icone className="h-3.5 w-3.5 shrink-0" style={{ color: cor }} />{rotulo}</p>
+      <p className="text-xl font-semibold tabular-nums">{valor}</p>
+      {media && <p className="text-xs text-faint">perfil: {media}</p>}
     </div>
   )
 }
@@ -41,9 +41,9 @@ function Numero({ icone: Icone, cor, rotulo, valor, media }: { icone: LucideIcon
 function Bloco({ titulo, icone: Icone, tom, itens }: { titulo: string; icone: LucideIcon; tom: string; itens: string[] }) {
   if (!itens.length) return null
   return (
-    <div className={`rounded-lg border p-3 ${tom}`}>
-      <p className="mb-1.5 flex items-center gap-1.5 text-rotulo font-semibold"><Icone className="h-4 w-4" />{titulo}</p>
-      <ul className="list-disc space-y-1 pl-5 text-rotulo text-texto">{itens.map((i) => <li key={i}>{i}</li>)}</ul>
+    <div className="rounded-lg border border-line p-2.5">
+      <p className={`mb-1 flex items-center gap-1.5 text-xs font-semibold ${tom}`}><Icone className="h-4 w-4" />{titulo}</p>
+      <ul className="list-disc space-y-1 pl-5 text-xs text-muted">{itens.map((i) => <li key={i}>{i}</li>)}</ul>
     </div>
   )
 }
@@ -55,28 +55,28 @@ export async function PainelInsight({ id, fechar }: { id: string; fechar: string
   const r = p.referencia
   const a = p.analise
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="eyebrow">Insight do post</p>
-          <h2 className="mt-0.5 text-destaque font-bold text-texto">{p.titulo}</h2>
-          <p className="flex flex-wrap items-center gap-x-2 text-legenda text-texto-3">
+          <h2 className="text-base font-semibold">{p.titulo}</h2>
+          <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
             {p.cliente && <NomeCliente nome={p.cliente.nome} href={`/clientes/${p.cliente.id}`} />}
             <span>{ROTULO_FORMATO[p.formato]}</span>
             {p.publicadoEm && <span>publicado em {new Date(p.publicadoEm).toLocaleDateString('pt-BR', { timeZone: 'America/Belem' })}</span>}
-            {p.link && <a href={p.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline font-medium text-cliente">Ver no Instagram <ExternalLink className="h-3 w-3" /></a>}
+            {p.link && <a href={p.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-link hover:underline">Ver no Instagram <ExternalLink className="h-3 w-3" /></a>}
           </p>
         </div>
-        <Link href={fechar} aria-label="Fechar" className="botao botao-fantasma botao-icone botao-mini"><X className="h-4 w-4" /></Link>
+        <Link href={fechar} aria-label="Fechar" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-ink max-md:size-10"><X className="h-4 w-4" /></Link>
       </div>
 
-      {p.erro && <p className="rounded-lg border border-aviso-fundo bg-aviso-fundo/40 px-3 py-2 text-rotulo text-aviso-forte">{p.erro}</p>}
+      {p.erro && <p className="rounded-lg bg-warn-bg px-3 py-2 text-xs text-warn">{p.erro}</p>}
 
       {m && r && p.nota && (
         <>
           <div className="flex flex-wrap items-center gap-2">
             <SeloNota nota={p.nota} />
-            <span className="text-legenda text-texto-3">números atualizados a cada 5 minutos{r.posts ? ` · comparado com ${r.posts} posts dos últimos 90 dias` : ''}</span>
+            <span className="text-xs text-faint">números atualizados a cada 5 minutos{r.posts ? ` · comparado com ${r.posts} posts dos últimos 90 dias` : ''}</span>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Numero icone={Eye} cor="#1d6fe0" rotulo="Visualizações" valor={n(m.visualizacoes)} media={r.posts ? n(r.visualizacoes) : undefined} />
@@ -86,32 +86,32 @@ export async function PainelInsight({ id, fechar }: { id: string; fechar: string
             <Numero icone={MessageCircle} cor="#e0620d" rotulo="Comentários" valor={n(m.comentarios)} />
             <Numero icone={Send} cor="#0866ff" rotulo="Compartilhamentos" valor={n(m.compartilhamentos)} media={r.posts ? n(r.compartilhamentos) : undefined} />
             <Numero icone={Bookmark} cor="#e08a00" rotulo="Salvamentos" valor={n(m.salvamentos)} media={r.posts ? n(r.salvamentos) : undefined} />
-            {m.tempoMedioSeg ? <Numero icone={Clock} cor="#52514e" rotulo="Tempo médio assistido" valor={`${m.tempoMedioSeg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s`} /> : <Numero icone={Repeat2} cor="#52514e" rotulo="Interações" valor={n(m.interacoes)} />}
+            {m.tempoMedioSeg ? <Numero icone={Clock} cor="#8b8b94" rotulo="Tempo médio assistido" valor={`${m.tempoMedioSeg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s`} /> : <Numero icone={Repeat2} cor="#8b8b94" rotulo="Interações" valor={n(m.interacoes)} />}
           </div>
-          <ul className="space-y-0.5 text-legenda text-texto-2">{p.motivos.map((x) => <li key={x}>• {x}</li>)}</ul>
+          <ul className="space-y-0.5 text-xs text-muted">{p.motivos.map((x) => <li key={x}>• {x}</li>)}</ul>
         </>
       )}
 
-      <div className="space-y-3 rounded-lg border border-borda bg-fundo/50 p-3">
+      <div className="space-y-3 rounded-xl border border-line bg-surface p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="flex items-center gap-1.5 text-rotulo font-semibold text-texto"><Sparkles className="h-4 w-4 text-[#7c3aed]" /> Análise da IA</p>
+          <p className="flex items-center gap-1.5 font-semibold"><Sparkles className="h-4 w-4 text-[#7c3aed]" /> Análise da IA</p>
           {m && <BotaoAnalisar id={p.id} refazer={!!a} />}
         </div>
         {!a ? (
-          <p className="text-rotulo text-texto-3">{m ? 'A IA assiste o post (vídeo ou imagem), cruza com os números e diz o que deu certo, o que não deu e o que replicar.' : 'A análise fica disponível quando o post tiver métricas.'}</p>
+          <p className="text-xs text-muted">{m ? 'A IA assiste o post (vídeo ou imagem), cruza com os números e diz o que deu certo, o que não deu e o que replicar.' : 'A análise fica disponível quando o post tiver métricas.'}</p>
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-2">
               <SeloNota nota={a.nota} />
-              {a.tipo && <span className="rounded-md bg-white px-2 py-0.5 text-micro font-semibold text-texto-2">{a.tipo}</span>}
-              <span className="text-micro text-texto-3">{a.assistiuVideo ? 'assistiu o arquivo' : 'sem o arquivo (só números e legenda)'} · {new Date(a.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Belem' })}</span>
+              {a.tipo && <span className="inline-flex h-5 items-center rounded-md bg-subtle px-1.5 text-xs font-medium text-muted">{a.tipo}</span>}
+              <span className="text-xs text-faint">{a.assistiuVideo ? 'assistiu o arquivo' : 'sem o arquivo (só números e legenda)'} · {new Date(a.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Belem' })}</span>
             </div>
-            <p className="text-rotulo text-texto">{a.resumo}</p>
+            <p>{a.resumo}</p>
             <div className="grid gap-2">
-              <Bloco titulo="O que deu certo" icone={CheckCircle2} tom="border-sucesso/30 bg-sucesso-fundo/50 text-sucesso-forte" itens={a.deuCerto} />
-              <Bloco titulo="O que não deu certo" icone={XCircle} tom="border-perigo/30 bg-perigo-fundo/50 text-perigo-forte" itens={a.naoDeuCerto} />
-              <Bloco titulo="Replicar nos próximos" icone={Repeat2} tom="border-[#1d6fe0]/30 bg-[#e6f0fb] text-[#1d6fe0]" itens={a.replicar} />
-              <Bloco titulo="Não replicar" icone={Ban} tom="border-aviso/40 bg-aviso-fundo/50 text-aviso-forte" itens={a.evitar} />
+              <Bloco titulo="O que deu certo" icone={CheckCircle2} tom="text-ok" itens={a.deuCerto} />
+              <Bloco titulo="O que não deu certo" icone={XCircle} tom="text-bad" itens={a.naoDeuCerto} />
+              <Bloco titulo="Replicar nos próximos" icone={Repeat2} tom="text-info" itens={a.replicar} />
+              <Bloco titulo="Não replicar" icone={Ban} tom="text-warn" itens={a.evitar} />
             </div>
           </>
         )}
