@@ -2,7 +2,11 @@
 
 import Link from 'next/link'
 import { useState, useTransition } from 'react'
-import { Ic } from '@/componentes/app/Ic'
+import { FileVideo, Search } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input, Select } from '@/components/ui/field'
+import { Card } from '@/components/ui/states'
+import { SELO, TONS } from './pecas'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import { avisoDeVideoGrande, formatarTamanho, ROTULO_TIPO_VIDEO, type TipoDoVideo } from '@/dominio/caixa-de-entrada'
@@ -34,33 +38,33 @@ export function PainelDrive({ clienteId, configurado, emailDaConta }: { clienteI
   }
 
   return (
-    <section>
+    <Card title="Google Drive">
       {!configurado ? (
-        <p className="p-3 text-[13px] text-texto-2">A integração com o Google Drive ainda não foi ligada. Falta cadastrar a chave da conta de serviço (<code>GOOGLE_DRIVE_SA_JSON</code>) no servidor. {emailDaConta}</p>
+        <p className="text-muted">A integração com o Google Drive ainda não foi ligada. Falta cadastrar a chave da conta de serviço (<code>GOOGLE_DRIVE_SA_JSON</code>) no servidor. {emailDaConta}</p>
       ) : (
-        <div className="space-y-2 p-3">
+        <div className="flex flex-col gap-2">
           <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); procurar() }}>
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome do vídeo (opcional)" aria-label="Nome do vídeo" className="campo min-w-48 flex-1" />
-            <select value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)} aria-label="Tipo" className="campo w-auto"><option value="todos">Todos</option><option value="organico">Conteúdo</option><option value="anuncio">Criativo</option></select>
-            <button disabled={pendente} className="botao botao-primario"><Ic n="search" s={16} />{pendente ? 'Buscando…' : 'Buscar no Drive'}</button>
+            <span className="min-w-48 flex-1"><Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome do vídeo (opcional)" aria-label="Nome do vídeo" /></span>
+            <span className="w-40"><Select value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)} aria-label="Tipo"><option value="todos">Todos</option><option value="organico">Conteúdo</option><option value="anuncio">Criativo</option></Select></span>
+            <Button type="submit" variant="primary" disabled={pendente}><Search className="h-4 w-4" aria-hidden />{pendente ? 'Buscando…' : 'Buscar no Drive'}</Button>
           </form>
-          {erro && <p className="text-[13px] text-[var(--red)]">{erro} {erro.includes('pasta do Google Drive') && <Link href="/caixa-de-videos/configuracoes" className="underline">Abrir configurações</Link>}</p>}
-          {achados && achados.length === 0 && <p className="text-[13px] text-texto-3">Nenhum vídeo encontrado.</p>}
+          {erro && <p className="text-bad">{erro} {erro.includes('pasta do Google Drive') && <Link href="/caixa-de-videos/configuracoes" className="underline">Abrir configurações</Link>}</p>}
+          {achados && achados.length === 0 && <p className="text-muted">Nenhum vídeo encontrado.</p>}
           {achados && achados.length > 0 && (
-            <ul className="max-h-80 overflow-y-auto rounded-md border border-borda">
+            <ul className="max-h-80 divide-y divide-line overflow-y-auto rounded-lg border border-line">
               {achados.map((a) => (
-                <li key={a.id} className="flex items-center gap-3 border-b border-[var(--border-soft)] px-3 py-1.5 text-[13px] last:border-b-0">
-                  <Ic n="movie" s={16} style={{ color: 'var(--text-3)' }} />
-                  <span className="min-w-0 flex-1"><span className="block truncate">{a.nome}</span><span className="block truncate text-[12px] text-texto-3">{a.caminho || 'pasta do cliente'}</span></span>
-                  <span className="rounded bg-[var(--bg-active)] px-1.5 text-[11px] text-texto-2">{ROTULO_TIPO_VIDEO[a.tipo as TipoDoVideo]}</span>
-                  <span className="w-16 text-right text-[12px] tabular-nums text-texto-3">{formatarTamanho(a.tamanho)}</span>
-                  <button type="button" disabled={pendente || enviados.has(a.id)} onClick={() => importar(a)} className="botao botao-mini">{enviados.has(a.id) ? 'Importando…' : 'Importar'}</button>
+                <li key={a.id} className="flex min-h-10 items-center gap-2 px-3 py-1.5">
+                  <FileVideo className="shrink-0 text-muted" aria-hidden />
+                  <span className="min-w-0 flex-1"><span className="block truncate">{a.nome}</span><span className="block truncate text-xs text-faint">{a.caminho || 'pasta do cliente'}</span></span>
+                  <span className={`${SELO} ${TONS.neutro}`}>{ROTULO_TIPO_VIDEO[a.tipo as TipoDoVideo]}</span>
+                  <span className="w-20 text-right text-xs tabular-nums text-faint">{formatarTamanho(a.tamanho)}</span>
+                  <Button size="sm" disabled={pendente || enviados.has(a.id)} onClick={() => importar(a)}>{enviados.has(a.id) ? 'Importando…' : 'Importar'}</Button>
                 </li>
               ))}
             </ul>
           )}
         </div>
       )}
-    </section>
+    </Card>
   )
 }

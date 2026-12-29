@@ -1,7 +1,4 @@
-import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
-import Link from 'next/link'
 import { after } from 'next/server'
-import { Ic } from '@/componentes/app/Ic'
 import { exigirEquipe } from '@/infra/supabase/sessao'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
 import { listarCaixa, processarPendentes } from '@/servicos/caixa-de-entrada'
@@ -25,10 +22,8 @@ export default async function CaixaDeEntrada() {
   // Vídeos enviados antes (ou que ficaram para trás) passam pela extração do áudio e pela transcrição aos poucos, em segundo plano.
   after(() => processarPendentes(sb).catch(() => {}))
   return (
-    <div className="page-shell">
-      <CabecalhoPagina assunto="Conteúdo" titulo="Caixa de entrada" descricao="Vídeos que chegam e viram posts">
-        <Link href="/caixa-de-videos/configuracoes" className="botao"><Ic n="settings" s={16} />Configurações</Link>
-      </CabecalhoPagina>
+    <div className="flex max-w-4xl flex-col gap-3">
+      <p className="text-xs text-muted">Vídeos que chegam e viram posts</p>
       <AreaDeEntrada arvore={arvore} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} itens={itens} driveConfigurado={driveConfigurado()} emailDaConta={emailDaContaDoDrive()} />
     </div>
   )
