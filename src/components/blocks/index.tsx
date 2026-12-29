@@ -24,10 +24,12 @@ export type Ordem = { id: string; dir: 1 | -1 } | null;
 export interface Tree<T> {
   childrenOf: (row: T) => T[]; isOpen: (row: T) => boolean; toggle: (row: T) => void;
   leading: (row: T) => ReactNode; trailing?: (row: T, depth: number) => ReactNode;
+  /** Antes do status (ex.: botão de subtarefa) e entre o status e o nome (ex.: renomear). */
+  antes?: (row: T, depth: number) => ReactNode; depois?: (row: T, depth: number) => ReactNode;
 }
 export type Larguras = { valores: Record<string, number>; mudar: (id: string, px: number) => void };
 /** Largura de partida, em pixels, quando a pessoa ainda não mexeu na coluna. */
-const larguraPadrao = <T,>(c: Column<T>) => (c.width?.endsWith("rem") ? parseFloat(c.width) * 16 : c.id === "titulo" ? 440 : 176);
+const larguraPadrao = <T,>(c: Column<T>) => (c.width?.endsWith("rem") ? parseFloat(c.width) * 16 : c.id === "titulo" ? 500 : 176);
 const limitar = (px: number) => Math.round(Math.min(800, Math.max(72, px)));
 
 /** Cabeçalho: clique classifica; botão direito (ou a setinha) abre o menu da coluna; arrastar troca de lugar; a borda direita muda a largura. */
@@ -104,16 +106,18 @@ export function Table<T extends { id: string | number }>({ columns, rows, label,
             const kids = tree && !depth ? tree.childrenOf(row).length : 0;
             const open = !!tree && !depth && tree.isOpen(row);
             return (
-              <tr key={row.id} aria-selected={selected ? on : undefined} data-depth={tree ? depth : undefined} className={cn("group border-b border-line last:border-0 hover:bg-hover", on && "bg-tint hover:bg-tint")}>
+              <tr key={row.id} data-tarefa={tree ? row.id : undefined} aria-selected={selected ? on : undefined} data-depth={tree ? depth : undefined} className={cn("group border-b border-line last:border-0 hover:bg-hover", on && "bg-tint hover:bg-tint")}>
                 {onSelect ? <td className={cn("pl-3", tree && !on && "md:opacity-0 md:focus-within:opacity-100 md:group-hover:opacity-100")}><Checkbox label="Selecionar linha" hideLabel checked={on} onChange={(v) => onSelect(v ? [...(selected ?? []), row.id] : (selected ?? []).filter((x) => x !== row.id))} /></td> : null}
                 {columns.map((c) => (
                   <td key={c.id} className={cn("h-10 px-3 py-1", c.align && "text-right tabular-nums", larguras && "overflow-hidden")}>
                     {c.id === principal && tree ? (
                       <span className={cn("flex items-center gap-1", depth > 0 && "pl-10")}>
                         {/* Coluna estreita: primeiro somem as marcas do fim; depois o nome ganha reticências. A linha não cresce. */}
-                        <span className={cn("flex items-center gap-1", larguras && "min-w-[min(9rem,100%)]")}>
+                        <span className={cn("flex items-center gap-1", larguras && (tree.antes ? "min-w-[min(12rem,100%)]" : "min-w-[min(9rem,100%)]"))}>
                         {depth ? null : kids ? <button type="button" aria-expanded={open} aria-label={`${open ? "Recolher" : "Expandir"} subtarefas`} onClick={() => tree.toggle(row)} className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink max-md:size-9"><ChevronRight size={14} aria-hidden className={cn("fill-current", open && "rotate-90")} /></button> : <span aria-hidden className="size-6 shrink-0 max-md:size-9" />}
+                        {tree.antes?.(row, depth)}
                         {tree.leading(row)}
+                        {tree.depois?.(row, depth)}
                         <button type="button" onClick={() => onOpen?.(row)} title={larguras && c.sort ? String(c.sort(row)) : undefined} className={cn("ml-0.5 text-left hover:text-link hover:underline", larguras && "min-w-0 truncate", !depth && "font-medium")}>{c.render(row)}</button>
                         </span>
                         <span className={cn(larguras && "min-w-0 shrink-[5] overflow-hidden")}>{tree.trailing?.(row, depth)}</span>
@@ -132,13 +136,20 @@ export function Table<T extends { id: string | number }>({ columns, rows, label,
 }
 
 /* ---------- Quadro (kanban) ---------- */
-export function Board<T extends { id: string }>({ columns, items, colOf, render, onMove, onAdd }:
-  { columns: { id: string; name: ReactNode; label: string }[]; items: T[]; colOf: (t: T) => string; render: (t: T) => ReactNode; onMove: (id: string, col: string) => void; onAdd?: (col: string) => void }) {
+export function Board<T extends { id: string }>({ columns, items, colOf, render, onMove, onAdd, marcado }:
+  { marcado?: (t: T) => boolean; columns: { id: string; name: ReactNode; label: string; /** Recolhida: vira uma faixa estreita que abre ao clicar. */ abrir?: () => void }[]; items: T[]; colOf: (t: T) => string; render: (t: T) => ReactNode; onMove: (id: string, col: string) => void; onAdd?: (col: string) => void }) {
   const [over, setOver] = useState<string | null>(null);
   return (
     <div className="flex snap-x gap-3 overflow-x-auto pb-2">
       {columns.map((c) => {
         const list = items.filter((t) => colOf(t) === c.id);
+        if (c.abrir) return (
+          <section key={c.id} aria-label={c.label} className="flex w-11 shrink-0 snap-start flex-col items-center gap-2 rounded-xl bg-subtle py-2">
+            <IconButton icon={ChevronRight} label={`Expandir ${c.label}`} size={14} onClick={c.abrir} className="!size-6" />
+            <span className="text-xs text-faint">{list.length}</span>
+            <h3 className="font-semibold [writing-mode:vertical-rl]">{c.label}</h3>
+          </section>
+        );
         return (
           <section key={c.id} aria-label={c.label} onDragOver={(e) => { e.preventDefault(); setOver(c.id); }} onDragLeave={() => setOver(null)}
             onDrop={(e) => { e.preventDefault(); setOver(null); onMove(e.dataTransfer.getData("text/plain"), c.id); }}
@@ -146,7 +157,7 @@ export function Board<T extends { id: string }>({ columns, items, colOf, render,
             <header className="flex items-center gap-2 px-1"><h3 className="min-w-0 font-semibold">{c.name}</h3><span className="text-xs text-faint">{list.length}</span>
               {onAdd ? <IconButton icon={Plus} label={`Adicionar em ${c.label}`} onClick={() => onAdd(c.id)} className="ml-auto size-6" size={14} /> : null}</header>
             {list.map((t) => (
-              <article key={t.id} draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", t.id)} className="rounded-lg border border-line bg-surface p-2.5">
+              <article key={t.id} data-tarefa={t.id} draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", t.id)} className={cn("rounded-lg border border-line bg-surface p-2.5", marcado?.(t) && "ring-2 ring-action")}>
                 {render(t)}
                 <label className="mt-2 flex items-center gap-1.5 border-t border-line pt-1.5 text-xs text-faint">Mover para
                   <select value={c.id} onChange={(e) => onMove(t.id, e.target.value)} className="min-w-0 flex-1 rounded bg-transparent py-0.5 text-muted max-md:min-h-9">{columns.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
@@ -162,12 +173,12 @@ export function Board<T extends { id: string }>({ columns, items, colOf, render,
 }
 
 /* ---------- Calendário ---------- */
-export interface CalItem { id: string | number; date: string; title: string; color?: string; onClick?: () => void }
+export interface CalItem { id: string | number; date: string; title: string; color?: string; detail?: string; onClick?: () => void }
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 export const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const Chip = ({ it }: { it: CalItem }) => (
   <button type="button" onClick={it.onClick} title={it.title} className="flex w-full min-w-0 items-center gap-1 rounded bg-subtle px-1 py-0.5 text-left text-xs hover:bg-hover">
-    <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: it.color ?? "var(--action)" }} /><span className="truncate">{it.title}</span>
+    <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: it.color ?? "var(--action)" }} /><span className="min-w-0 truncate">{it.title}{it.detail ? <span className="block truncate text-faint">{it.detail}</span> : null}</span>
   </button>
 );
 

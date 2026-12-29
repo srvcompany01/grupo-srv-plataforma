@@ -24,6 +24,10 @@ import { reportOf, type FormDoc } from "@/lib/forms";
 import { liveOnly, useEvents, useForms, useSubmissions } from "./formularios-dados";
 import { touch, useStored } from "@/lib/store";
 import { real } from "@/lib/dados-reais";
+import { FunilMapa } from "./funil-mapa";
+import { CardDeAvaliacao, NovaVarredura } from "./gmn-extra";
+import { FUNIL_MODELO, type DadosFunil, type TipoNo } from "@/dominio/funil";
+import { Segmented } from "@/components/ui/tabs";
 import { avaliacoesDoGoogle, bioVazia, enderecoDaBio, gradeDoGoogle, numerosDaBio, perfisDoGoogle, termoDoGoogle } from "@/lib/dados-marketing";
 
 const ClientBar = ({ children }: { children?: React.ReactNode }) => <Toolbar><span className="w-64 max-sm:w-full"><ClientSelect /></span>{children}</Toolbar>;
@@ -87,7 +91,9 @@ function Profile({ id }: { id: string }) {
           </form>
         </Card>
         <Card title="Avaliações recentes"><ul className="divide-y divide-line">{(avaliacoesDoGoogle(id) ?? [["5", "Atendimento ótimo."], ["4", "Gostei, mas demorou um pouco."], ["5", "Voltarei com certeza."]]).map(([n, t]) => <li key={t} className="flex items-center gap-2 py-2"><Badge tone={n === "5" ? "ok" : "warn"}>{n} estrelas</Badge><span className="min-w-0 flex-1">{t}{replies[t] ? <span className="mt-1 block rounded-lg bg-subtle px-2 py-1 text-muted">Resposta: {replies[t]}</span> : null}</span><Button size="sm" onClick={() => setReply(t)}>{replies[t] ? "Editar resposta" : "Responder"}</Button></li>)}</ul></Card>
+        <CardDeAvaliacao id={id} />
       </Grid> : null}
+      {tab === "mapa" ? <NovaVarredura /> : null}
       {tab === "mapa" ? <Grid min="22rem">
         <Card title="Grade de posição">
           <Field label="Termo buscado">{(p) => <Input {...p} value={term} onChange={(e) => setTerm(e.target.value)} />}</Field>
@@ -238,7 +244,7 @@ export function FunnelsScreen() {
   const items = FUNNELS;
   return (
     <div className="flex flex-col gap-3">
-      <ClientBar><Button variant="primary" icon={Plus} className="ml-auto" onClick={() => setForm(true)}>Novo funil</Button></ClientBar>
+      <ClientBar><Button className="ml-auto" onClick={() => { const id = `modelo-${Date.now()}`; FUNNELS.push({ id, name: "Funil de modelo", client: app.client === "all" ? CLIENTS[0].id : app.client, stages: FUNIL_MODELO.nos.map((n, i) => ({ id: i, name: n.nome, people: [5000, 5000, 600, 420, 168, 50][i], cost: n.custo, revenue: n.tipo === "venda" ? 50 * n.valor : 0 })) }); touch(); toast("Funil criado a partir do modelo."); app.navigate("editor-de-funil", id); }}>Começar de um modelo</Button><Button variant="primary" icon={Plus} onClick={() => setForm(true)}>Novo funil</Button></ClientBar>
       <Table label="Funis" rows={items.filter((f) => app.client === "all" || f.client === app.client)} onOpen={(f) => app.navigate("editor-de-funil", f.id)} empty="Nenhum funil para este cliente."
         columns={[{ id: "n", name: "Funil", render: (f) => f.name, sort: (f) => f.name }, { id: "c", name: "Cliente", render: (f) => <ClientTag id={f.client} /> }, { id: "e", name: "Etapas", align: "right", render: (f) => f.stages.length }, { id: "v", name: "Conversão total", align: "right", render: (f) => `${dec(totals(f.stages).conv, 2)}%` }, { id: "cu", name: "Custo", align: "right", render: (f) => brl(totals(f.stages).cost) }, { id: "r", name: "Receita", align: "right", render: (f) => brl(totals(f.stages).revenue) }, { id: "ro", name: "ROAS", align: "right", render: (f) => `${dec(totals(f.stages).roas)}x`, sort: (f) => totals(f.stages).roas }, { id: "x", name: "Ações", align: "right", render: (f) => <IconButton icon={Trash2} label={`Excluir ${f.name}`} onClick={() => setDrop(f)} /> }]} />
       <Confirm open={!!drop} title="Excluir funil" text={`Excluir “${drop?.name ?? ""}”?`} action="Excluir" onClose={() => setDrop(null)} onConfirm={() => { FUNNELS.splice(FUNNELS.indexOf(drop!), 1); touch(); }} />
@@ -247,12 +253,18 @@ export function FunnelsScreen() {
   );
 }
 
+const emMapa = (stages: Stage[]): DadosFunil => ({
+  nos: stages.map((s, i) => ({ id: `n${s.id}`, tipo: (i === 0 ? "trafego" : s.revenue || s.kind === "venda" ? "venda" : /conversa|whats/i.test(s.name) ? "whatsapp" : /cadastro|simula|formul/i.test(s.name) ? "formulario" : i === 1 ? "pagina" : "outro") as TipoNo, nome: s.name, x: i * 280, y: 120, visitantes: i === 0 ? s.people : 0, custo: s.cost, valor: s.revenue && s.people ? Math.round(s.revenue / s.people) : 0 })),
+  ligacoes: stages.slice(1).map((s, i) => ({ id: `l${s.id}`, de: `n${stages[i].id}`, para: `n${s.id}`, taxa: stages[i].people ? Math.min(100, Math.round((s.people / stages[i].people) * 1000) / 10) : 0 })),
+});
+
 export function FunnelEditor() {
   const app = useApp();
   const toast = useToast();
   const found = FUNNELS.find((f) => f.id === app.param) ?? FUNNELS[0];
   const funnel = found ?? { id: "", name: "", client: "", stages: [{ id: 0, name: "Entrada", people: 0, cost: 0, revenue: 0 }] };
   const [rename, setRename] = useState(false);
+  const [modo, setModo] = useState("etapas");
   const [stages, setStages] = useState(funnel.stages);
   const [at, setAt] = useState(0);
   const [loaded, setLoaded] = useState(funnel.id);
@@ -265,6 +277,9 @@ export function FunnelEditor() {
   return (
     <div className="flex flex-col gap-3">
       <Toolbar><span className="w-72 max-sm:w-full"><Select aria-label="Funil aberto" value={funnel.id} onChange={(e) => app.navigate("editor-de-funil", e.target.value)}>{FUNNELS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></span><ClientTag id={funnel.client} /><IconButton icon={Pencil} label="Renomear funil" onClick={() => setRename(true)} /><Button className="ml-auto" onClick={() => app.navigate("funis")}>Todos os funis</Button><Button variant="primary" onClick={() => { funnel.stages = stages; touch(); toast("Funil guardado nesta sessão."); }}>Salvar</Button></Toolbar>
+      <span><Segmented label="Modo de ver o funil" value={modo} onChange={setModo} items={[{ id: "etapas", name: "Etapas" }, { id: "mapa", name: "Mapa (ligações)" }]} /></span>
+      {modo === "mapa" ? <FunilMapa key={funnel.id} id={funnel.id} inicial={funnel.id.startsWith("modelo") ? FUNIL_MODELO : emMapa(stages)} /> : null}
+      <div className={modo === "mapa" ? "hidden" : "contents"}>
       <FormDialog open={rename} title="Renomear funil" onClose={() => setRename(false)} initial={{ name: funnel.name }} fields={[{ key: "name", label: "Nome", required: true }]} onSave={(v) => { funnel.name = v.name; touch(); }} />
       <Grid min="11rem"><Stat label="Conversão total" value={`${dec(t.conv, 2)}%`} /><Stat label="Custo" value={brl(t.cost)} /><Stat label="Receita" value={brl(t.revenue)} /><Stat label="ROAS" value={t.cost ? `${dec(t.roas)}x` : "—"} /><Stat label="Custo por lead" value={stageOf(stages, "lead")?.people ? brl2(t.cost / stageOf(stages, "lead")!.people) : "—"} /><Stat label="Custo por venda" value={stageOf(stages, "venda")?.people ? brl2(t.cost / stageOf(stages, "venda")!.people) : "—"} /></Grid>
       <ol aria-label="Etapas do funil" className="flex items-stretch gap-0 overflow-x-auto rounded-xl border border-line bg-surface p-3 max-md:flex-col">
@@ -282,6 +297,7 @@ export function FunnelEditor() {
         <div className="grid gap-3 sm:grid-cols-5"><Field label="Conta como">{(p) => <Select {...p} value={stageOf(stages, "lead")?.id === s.id ? "lead" : stageOf(stages, "venda")?.id === s.id ? "venda" : ""} onChange={(e) => { const kind = e.target.value as "lead" | "venda" | ""; setStages(stages.map((x) => (x.id === s.id ? { ...x, kind: kind || undefined } : kind && x.kind === kind ? { ...x, kind: undefined } : x))); }}><option value="">Etapa comum</option><option value="lead">Lead</option><option value="venda">Venda</option></Select>}</Field><Field label="Nome">{(p) => <Input {...p} value={s.name} onChange={(e) => set({ name: e.target.value })} />}</Field>{num("Pessoas", "people")}{num("Custo (R$)", "cost")}{num("Receita (R$)", "revenue")}</div>
       </Card>
       {stages.length === 0 ? <EmptyState title="Sem etapas" text="Adicione a primeira etapa." /> : null}
+      </div>
     </div>
   );
 }

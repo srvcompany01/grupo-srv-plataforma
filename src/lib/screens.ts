@@ -6,7 +6,7 @@ import {
   AtSign, CheckCheck, Reply, UserRoundCheck, FolderOpen, type LucideIcon,
 } from "lucide-react";
 
-export type ModuleId = "dia" | "clientes" | "marketing" | "gestao" | "config";
+export type ModuleId = "dia" | "clientes" | "marketing" | "gestao" | "documentos" | "config";
 
 export interface Module { id: ModuleId; name: string; icon: LucideIcon }
 
@@ -26,6 +26,7 @@ export const MODULES: Module[] = [
   { id: "clientes", name: "Clientes e conteúdo", icon: Building2 },
   { id: "marketing", name: "Marketing e resultados", icon: ChartLine },
   { id: "gestao", name: "Gestão e criação", icon: FolderKanban },
+  { id: "documentos", name: "Documentos", icon: Files },
   { id: "config", name: "Configurações", icon: Settings },
 ];
 
@@ -78,12 +79,14 @@ export const SCREENS: Screen[] = [
     [26, "painel-de-gestao", "Painel de Gestão", Presentation, "Tarefas por cliente e por departamento."],
     [27, "projetos", "Projetos", Briefcase, "Andamento, foco e tempo investido."],
     [28, "financeiro", "Financeiro", Wallet, "Entradas, despesas, saldo e margens."],
-    [29, "documentos", "Documentos", Files, "Lista de documentos."],
-    [30, "editor-de-documento", "Editor de documento", FileText, "Subpáginas, versões, comentários e compartilhamento."],
     [31, "quadros-brancos", "Quadros brancos", PencilRuler, "Lista de quadros."],
     [32, "editor-de-quadro", "Editor de quadro branco", PenLine, "Desenho e organização livre."],
     [33, "blog", "Blog", Newspaper, "Artigos, autores, contexto da marca e newsletter."],
     [34, "editor-de-artigo", "Editor de artigo", PenLine, "Edição com checklist de SEO."],
+  ]),
+  ...group("documentos", [
+    [29, "documentos", "Documentos", Files, "Lista de documentos."],
+    [30, "editor-de-documento", "Editor de documento", FileText, "Subpáginas, versões, comentários e compartilhamento."],
   ]),
   ...group("config", [
     [35, "usuarios", "Usuários", UserCog, "Pessoas e papéis."],

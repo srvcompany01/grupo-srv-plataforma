@@ -134,7 +134,7 @@ function Spaces({ onGo, prefs, abrir }: { onGo?: () => void; prefs: Barra; abrir
             <li key={space.name}>
               <div className="group flex items-center" onContextMenu={temMenu(alvo) ? (e) => abrir(alvo, e) : undefined}>
                 <button type="button" onClick={() => { setOpen({ ...open, [space.name]: true }); go("espaco", space.name); }} className={cn(row, "flex-1", tone(app.screen === "espaco" && app.param === space.name))}>
-                  {marca(alvo, Icon, 24) ?? <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#d93a40] text-white"><Icon size={14} strokeWidth={2.4} /></span>}
+                  {marca(alvo, Icon, 24) ?? <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#d93a40] text-white [&_svg]:!size-2.5"><Icon size={10} strokeWidth={2.4} /></span>}
                   <span className="truncate">{space.name}</span>
                 </button>
                 {temMenu(alvo) ? <Opcoes alvo={alvo} abrir={abrir} /> : null}
@@ -216,7 +216,7 @@ const semAssinar = () => () => {};
 export function ModulePanel({ module, onGo }: { module: ModuleId; onGo?: () => void }) {
   const app = useApp();
   const info = MODULES.find((m) => m.id === module)!;
-  const screens = SCREENS.filter((s) => s.module === module && (!s.adminOnly || app.role === "Administrador"));
+  const screens = SCREENS.filter((s) => s.module === module && s.id !== "editor-de-documento" && (!s.adminOnly || app.role === "Administrador"));
   const home = module === "dia";
   useVersion();
   const [pedido, setPedido] = useState<Pedido | null>(null);

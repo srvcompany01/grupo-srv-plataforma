@@ -7,6 +7,8 @@ export type FieldKind =
 
 export type SubMode = "recolhidas" | "expandidas" | "tarefas";
 export interface StatusDef { id: string; name: string; color: "gray" | "blue" | "indigo" | "violet" | "pink" | "red" | "orange" | "amber" | "brown" | "green" | "teal";
+  /** Onde aparece em "Editar status"; sem isso, o último é "fechado" e os demais são "ativo". */
+  grupo?: "ativo" | "feito" | "fechado";
   /** Cor exata (Hex) e efeito; sem eles, vale o nome de cor acima. */
   cor?: string; aparencia?: Aparencia | null }
 /** A primeira é o início e a última é a conclusão; a rodinha enche conforme a posição. */

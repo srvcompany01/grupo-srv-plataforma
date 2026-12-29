@@ -2,7 +2,7 @@
 
 import { ME } from "@/lib/profile";
 import {
-  Bot, CalendarDays, CalendarPlus, ChartColumn, ChevronDown, CircleCheck, Columns3, CornerDownRight, FileText, GanttChart, Hash, History, Images, Kanban, LayoutDashboard, Layers, Link2, List,
+  Bot, CalendarDays, CalendarPlus, ChartColumn, ChevronDown, CircleCheck, Columns3, CornerDownRight, FileText, GanttChart, Hash, History, Images, Kanban, LayoutDashboard, Link2, List,
   ListFilter, Mic, MicOff, Phone, PhoneOff, Plus, Save, Search, Send, Settings, Settings2, Star, Table2, Trash2, Upload, Users, Video, VideoOff,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -18,7 +18,6 @@ import { IconTile } from "@/components/ui/icon-tile";
 import { Field, Input, SearchInput, Select, Switch, Textarea } from "@/components/ui/field";
 import { MenuItem, MenuLabel, MenuSeparator, Popover } from "@/components/ui/menu";
 import { Card, EmptyState, Stat } from "@/components/ui/states";
-import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { useApp } from "@/components/shell/app-context";
 import { Board, Calendar, Check, Confirm, DeleteButton, FormDialog, Grid, Table, Toolbar, type Column, type Ordem, type Tree } from "@/components/blocks";
@@ -33,6 +32,8 @@ import { STANDARD_OPTIONS, type CustomField, type FieldKind } from "@/lib/lists"
 import { itensComSubtarefas, selecaoDoGrupo, subtarefasSoltas, type PrefSubtarefas } from "@/dominio/subtarefas";
 import { FieldIcon, FieldsPanel, FieldValue } from "./campos";
 
+type ConfigDaLista = { group: string; status: string; priority: string; owner: string; closed: boolean; sorts: Record<string, Ordem>; sortAll: Ordem;
+  nativas: string[]; ocultas: string[]; ordem: string[]; larguras: Record<string, number>; subModo: PrefSubtarefas["modo"]; ocultarMae: boolean; periodo: "month" | "week"; ocultos: string[] };
 type Filter = { q: string; status: string; priority: string; owner: string; group: string };
 const EMPTY: Filter = { q: "", status: "", priority: "", owner: "", group: "status" };
 const savedFilters = (): [string, Filter][] => [["Tudo", EMPTY], ["Minhas urgentes", { ...EMPTY, priority: "urgente", owner: ME }], ["Aguardando aprovação", { ...EMPTY, status: "aprovacao", group: "cliente" }]];
@@ -44,10 +45,16 @@ import { EditarCampo, EditarPadrao, MenuDaColuna, useColunas } from "./colunas";
 import { ExcluirCampo, ExcluirCampoPadrao } from "./excluir-campo";
 import { BotaoSubtarefas, NomeDaMae, OpcoesSubtarefas, usePrefSubtarefas } from "./subtarefas";
 import { ordemDaFormula, textoDaFormula } from "@/lib/formula-tarefa";
-import { PilulasDaTarefa, SeletorEtiquetas } from "./etiquetas";
+import { PilulasDaTarefa } from "./etiquetas";
+import { MenuDaTarefa } from "./menu-tarefa";
+import { MenuDoStatus, type AcoesDoGrupo } from "./menu-status";
 import { Crumbs, findList } from "./visoes";
 import { AddViewMenu, EXTRA, ExtraView, viewDef, ViewTemplates } from "./visualizacoes";
+import { AbasDeVistas, AvisoSalvarVista, BotaoAgrupar, CamposDoCartao, Legenda, type Aba } from "./vista-config";
+import { nomePadrao, novaInstancia, tipoDaVista, useNomesDeVistas, useVista } from "@/lib/vistas";
 
+/** Botões da linha que só aparecem ao passar o mouse; o lugar fica reservado para a linha não pular. */
+const ACAO_DA_LINHA = "!size-5 shrink-0 max-md:!size-9 md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100";
 /** Nome do campo no cabeçalho da coluna. */
 const NomeDaColuna = ({ field }: { field: CustomField }) => <span className="inline-flex items-center gap-1.5"><FieldIcon kind={field.kind} field={field} size={18} />{field.name}</span>;
 /** Visualizações que mostram tarefas: nelas vale a escolha de subtarefas. */
@@ -177,14 +184,16 @@ export function taskColumns(visible: string[], order: string[] = ["pendente", "p
   return all.filter((c) => c.id === "titulo" || visible.includes(c.id));
 }
 
-const Card_ = ({ t, subs, aberta, alternar }: { t: Task; subs: Task[]; aberta: boolean; alternar: () => void }) => {
+const Card_ = ({ t, subs, aberta, alternar, nativas, campos }: { t: Task; subs: Task[]; aberta: boolean; alternar: () => void; nativas: string[]; campos: CustomField[] }) => {
   const app = useApp();
+  const ver = (id: string) => nativas.includes(id);
   return (
     <>
       <button type="button" onClick={() => app.openTask(t.id)} className="block w-full text-left font-medium hover:text-link">{t.title}</button>
       <NomeDaMae task={t} />
-      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">{t.client ? <ClientTag id={t.client} /> : null}<PilulasDaTarefa task={t} /><Priority level={t.priority} /></div>
-      <div className="mt-1.5 flex items-center justify-between text-xs text-muted"><span className="tabular-nums">{dm(t.due)}</span><span className="flex gap-1">{t.owners.map((o) => <Avatar key={o} name={o} size={20} />)}</span></div>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">{t.client && ver("cliente") ? <ClientTag id={t.client} /> : null}<PilulasDaTarefa task={t} />{ver("prioridade") ? <Priority level={t.priority} /> : null}{ver("formato") && t.format ? <span className="rounded-md bg-subtle px-1.5 text-xs text-muted">{t.format}</span> : null}{ver("departamento") && t.department ? <span className="rounded-md bg-subtle px-1.5 text-xs text-muted">{t.department}</span> : null}</div>
+      <div className="mt-1.5 flex items-center justify-between text-xs text-muted"><span className="tabular-nums">{ver("vence") ? dm(t.due) : ""}</span><span className="flex gap-1">{ver("responsavel") ? t.owners.map((o) => <Avatar key={o} name={o} size={20} />) : null}</span></div>
+      <CamposDoCartao task={t} campos={campos} />
       {subs.length ? (
         <div className="mt-1.5">
           <button type="button" aria-expanded={aberta} onClick={alternar} className="flex items-center gap-1 rounded text-xs text-muted hover:text-ink max-md:min-h-9"><ChevronRight size={12} aria-hidden className={cn(aberta && "rotate-90")} />{subs.length} {subs.length === 1 ? "subtarefa" : "subtarefas"}</button>
@@ -261,7 +270,7 @@ function Gantt({ tasks }: { tasks: Task[] }) {
 }
 
 /** A capa é a arte enviada no post (ou uma imagem anexada). Sem arte, dá para enviar ali mesmo. */
-function GalleryCard({ task: t }: { task: Task }) {
+function GalleryCard({ task: t, campos }: { task: Task; campos: CustomField[] }) {
   const app = useApp();
   const media = t.post?.media?.find((m) => m.url) ?? t.attachments.find((a) => a.url && /^(image|video)/.test(a.type ?? ""));
   const send = (file?: File) => {
@@ -277,6 +286,7 @@ function GalleryCard({ task: t }: { task: Task }) {
       </button>
       <div className="flex flex-col gap-1.5 p-3">
         <p className="font-medium">{t.title}</p><div className="flex flex-wrap gap-1.5">{t.client ? <ClientTag id={t.client} /> : null}<StatusPill status={t.status} list={t.list} /></div>
+        <CamposDoCartao task={t} campos={campos} />
         <label className="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-lg border border-line-strong px-2 text-xs font-medium hover:bg-hover focus-within:outline-2 focus-within:outline-action">{media ? "Trocar arte" : "Enviar arte"}<input type="file" accept="image/*,video/*" aria-label={`Enviar arte de ${t.title}`} className="sr-only" onChange={(e) => send(e.target.files?.[0])} /></label>
       </div>
     </article>
@@ -312,12 +322,39 @@ export function ListaScreen() {
   const [view, setView] = useState(() => wantedView ?? setup.pinned?.[0] ?? "lista");
   useEffect(() => { if (wantedView) setView(wantedView); }, [app.param]); // eslint-disable-line react-hooks/exhaustive-deps
   const [templates, setTemplates] = useState(false);
-  const [f, setF] = useState<Filter>(EMPTY);
+  const [q, setQ] = useState("");
   const [saved, setSaved] = useStored("filtrosSalvos", savedFilters());
   const [naming, setNaming] = useState<{ old?: string } | null>(null);
-  const [colunas, setColunas] = useColunas(list);
-  const [sorts, setSorts] = useState<Record<string, Ordem>>({});
-  const [sortAll, setSortAll] = useState<Ordem>(null);
+  // Fixadas na frente, na ordem em que foram arrumadas; as outras na ordem da lista. A privada só aparece para quem criou.
+  const pinned = setup.pinned ?? [], hidden = setup.privateViews ?? [];
+  const visiveis = setup.views.filter((id) => viewDef(id) && (app.role === "Administrador" || !hidden.includes(id)));
+  const views = [...pinned.filter((id) => visiveis.includes(id)), ...visiveis.filter((id) => !pinned.includes(id))];
+  const current = view === "canal" ? (temCanal ? "canal" : "lista") : views.includes(view) ? view : "lista";
+  const tipo = tipoDaVista(current);
+  // Cada visualização de cada lista tem a sua configuração. O ponto de partida é o que já estava neste navegador.
+  const [legadoColunas] = useColunas(list);
+  const [legadoSub] = usePrefSubtarefas(idDaLista(list) ?? list, setup.subMode);
+  const vista = useVista<ConfigDaLista>(`${list}|${current}`, {
+    group: tipo === "lista" || tipo === "kanban" ? "status" : tipo === "calendario" ? "cliente" : "",
+    status: "", priority: "", owner: "", closed: true, sorts: {}, sortAll: null,
+    ...legadoColunas, subModo: legadoSub.modo, ocultarMae: legadoSub.ocultarMae, periodo: "month", ocultos: [],
+  });
+  const cfg = vista.config;
+  // A busca também é de cada visualização.
+  useEffect(() => { setQ(""); }, [list, current]);
+  const f: Filter = { q, status: cfg.status, priority: cfg.priority, owner: cfg.owner, group: cfg.group };
+  const setF = ({ q: busca, ...resto }: Filter) => {
+    setQ(busca);
+    const mudou = Object.fromEntries(Object.entries(resto).filter(([k, v]) => cfg[k as keyof typeof resto] !== v));
+    if (Object.keys(mudou).length) vista.mudar(mudou);
+  };
+  const colunas = cfg, setColunas = vista.mudar;
+  const { sorts, sortAll, closed, periodo: mode } = cfg;
+  const setSorts = (x: Record<string, Ordem> | ((atual: Record<string, Ordem>) => Record<string, Ordem>)) => vista.mudar({ sorts: typeof x === "function" ? x(cfg.sorts) : x });
+  const setSortAll = (x: Ordem) => vista.mudar({ sortAll: x });
+  const setClosed = (x: boolean) => vista.mudar({ closed: x });
+  const [nomes, guardarNome] = useNomesDeVistas();
+  const [renomeando, setRenomeando] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [standardEdit, setStandardEdit] = useState<"format" | "department" | null>(null);
   const [apagar, setApagar] = useState<string | null>(null);
@@ -327,18 +364,15 @@ export function ListaScreen() {
   const [rules, setRules] = useState<string | null>(null);
   const [dropField, setDropField] = useState<string | null>(null);
   const [rename, setRename] = useState<Task | null>(null);
-  useEffect(() => { setSorts({}); setSortAll(null); }, [list]);
   const [sel, setSel] = useState<string[]>([]);
   const [csv, setCsv] = useState(false);
   const [drop, setDrop] = useState(false);
-  const [mode, setMode] = useState<"month" | "week">("month");
   const [panel, setPanel] = useState(false);
   const [share, setShare] = useState(false);
   const [auto, setAuto] = useState(false);
   const [call, setCall] = useState(false);
-  const [closed, setClosed] = useState(true);
   const [search, setSearch] = useState(false);
-  const [subPref, setSubPref] = usePrefSubtarefas(idDaLista(list) ?? list, setup.subMode);
+  const subPref: PrefSubtarefas = { modo: cfg.subModo, ocultarMae: cfg.ocultarMae };
   const flat = subtarefasSoltas(subPref);
   const statuses = app.statusesOf(list);
   const ids = statuses.map((s) => s.id);
@@ -409,8 +443,8 @@ export function ListaScreen() {
     return (
       <MenuDaColuna fechar={close} a={{
         classificar: () => setSorts({ ...sorts, [groupId]: flip(local, id) }), sentido: local?.id === id ? local.dir : undefined,
-        classificarTudo: () => { setSorts({}); setSortAll(flip(sortAll, id)); }, sentidoTudo: sortAll?.id === id ? sortAll.dir : undefined,
-        agrupar: isTitle ? undefined : () => { setF({ ...f, group: id }); setView("lista"); },
+        classificarTudo: () => vista.mudar({ sorts: {}, sortAll: flip(sortAll, id) }), sentidoTudo: sortAll?.id === id ? sortAll.dir : undefined,
+        agrupar: isTitle ? undefined : () => setF({ ...f, group: id }),
         editar: field ? () => setEditing(field.id) : id === "status" ? () => app.openStatuses(list) : standard ? () => setStandardEdit(standard) : undefined,
         permissoes: field ? () => setRules(field.name) : undefined,
         inicio: () => move(id, false), fim: () => move(id, true),
@@ -429,31 +463,49 @@ export function ListaScreen() {
   const tree: Tree<Task> = {
     childrenOf: (t) => (flat || t.parent ? [] : subsOf(t)), isOpen: (t) => !flat && isOpen(t), toggle,
     leading: (t) => <StatusPicker status={t.status} label={`Status de ${t.title}`} list={list} onChange={(v) => app.patchTask(t.id, { status: v }, `mudou o status para ${statusName(v)}`)} />,
+    // Ordem da linha: setinha, botão de subtarefa, status, renomear, nome e etiquetas.
+    antes: (t, depth) => (flat ? null : depth ? <span aria-hidden className="size-5 shrink-0 max-md:size-9" />
+      : <IconButton icon={Plus} label={`Adicionar subtarefa em ${t.title}`} size={14} onClick={() => addSub(t)} className={ACAO_DA_LINHA} />),
+    depois: (t) => <IconButton icon={Pencil} label={`Renomear ${t.title}`} size={14} onClick={() => setRename(t)} className={ACAO_DA_LINHA} />,
     trailing: (t, depth) => {
       const kids = flat || depth ? [] : app.childrenOf(t.id);
-      // Os botões que só aparecem ao passar o mouse não ocupam lugar, para o nome caber na coluna.
-      const reveal = "size-6 md:w-0 md:overflow-hidden md:opacity-0 md:focus-visible:w-6 md:focus-visible:opacity-100 md:group-hover:w-6 md:group-hover:opacity-100";
       return (
         <span className="ml-1 flex items-center gap-1">
           {kids.length ? <span className="flex items-center gap-0.5 text-xs tabular-nums text-faint" title="Subtarefas concluídas"><Workflow size={12} aria-hidden />{kids.filter((c) => c.status === "publicado").length}/{kids.length}</span> : null}
           {t.description ? <span title="Tem descrição" className="text-faint"><AlignLeft size={13} aria-hidden /></span> : null}
           {t.client && !colunas.nativas.includes("cliente") ? <ClientTag id={t.client} /> : null}
           <PilulasDaTarefa task={t} />
-          {flat || depth ? null : <IconButton icon={Plus} label={`Adicionar subtarefa em ${t.title}`} size={14} onClick={() => addSub(t)} className={reveal} />}
-          <SeletorEtiquetas task={t} />
-          <IconButton icon={Pencil} label={`Renomear ${t.title}`} size={14} onClick={() => setRename(t)} className={reveal} />
         </span>
       );
     },
   };
-  const chooseSubs = (m: Partial<PrefSubtarefas>) => { setSubPref(m); app.setSetup(list, { subMode: m.modo ?? subPref.modo, open: [] }); setSel([]); };
-  const pinned = setup.pinned ?? [], hidden = setup.privateViews ?? [];
-  // Na ordem em que foram adicionadas; a privada só aparece para quem criou e a fixada vem primeiro.
-  const views = setup.views.map(viewDef).filter((d) => !!d).filter((d) => app.role === "Administrador" || !hidden.includes(d.id))
-    .sort((a, b) => Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)));
-  const tabs = [...(temCanal ? [{ id: "canal", name: "Canal", icon: Hash, color: "pink" as const }] : []), ...views.map(({ id, name, icon, color }) => ({ id, name, icon, color, mark: <>{pinned.includes(id) ? <Pin size={12} aria-label="fixada" /> : null}{hidden.includes(id) ? <Lock size={12} aria-label="privada" /> : null}</> }))];
-  const current = view === "canal" ? (temCanal ? "canal" : "lista") : views.some((d) => d.id === view) ? view : "lista";
-  const data = !["documentos", "atividade", "canal", "whiteboard", "planilha", "formulario", "inserir", "colecao", "arquivos"].includes(current);
+  const chooseSubs = (m: Partial<PrefSubtarefas>) => { vista.mudar({ subModo: m.modo ?? subPref.modo, ocultarMae: m.ocultarMae ?? subPref.ocultarMae }); app.setSetup(list, { open: [] }); setSel([]); };
+  const nomeDaVista = (id: string) => nomes[`${list}|${id}`] ?? nomePadrao(id, viewDef(id)?.name ?? id);
+  const tabs: Aba[] = [...(temCanal ? [{ id: "canal", name: "Canal", icon: Hash, color: "pink" as const, fixa: true }] : []),
+    ...views.map((id) => ({ id, name: nomeDaVista(id), icon: viewDef(id)!.icon, color: viewDef(id)!.color, fixada: pinned.includes(id), privada: hidden.includes(id) }))];
+  const data = !["documentos", "atividade", "canal", "whiteboard", "planilha", "formulario", "inserir", "colecao", "arquivos"].includes(tipo);
+  const moverAba = (de: string, para: string, fixada: boolean) => {
+    const ordem = [...(fixada ? pinned : setup.views)], a = ordem.indexOf(de), b = ordem.indexOf(para);
+    if (a < 0 || b < 0) return;
+    ordem.splice(a, 1); ordem.splice(b, 0, de);
+    app.setSetup(list, fixada ? { pinned: ordem } : { views: ordem });
+  };
+  const fixar = (id: string) => app.setSetup(list, { pinned: pinned.includes(id) ? pinned.filter((v) => v !== id) : [...pinned, id] });
+  const removerVista = (id: string) => {
+    app.setSetup(list, { views: setup.views.filter((v) => v !== id), pinned: pinned.filter((v) => v !== id), privateViews: hidden.filter((v) => v !== id) });
+    vista.guardar(`${list}|${id}`, undefined); guardarNome(`${list}|${id}`, undefined);
+    if (id === current) setView("lista");
+  };
+  const duplicarVista = (id: string) => {
+    const nova = novaInstancia(tipoDaVista(id), [...setup.views, "lista"]);
+    const copia = id === current ? cfg : vista.salvas[`${list}|${id}`];
+    if (copia) vista.guardar(`${list}|${nova}`, copia);
+    guardarNome(`${list}|${nova}`, `${nomeDaVista(id)} (cópia)`);
+    app.setSetup(list, { views: [...setup.views, nova] });
+    setView(nova);
+  };
+  /** Pelo menu, escolher um tipo que a lista já tem cria outra visualização dele. */
+  const novasVistas = (ids: string[], o?: { priv: boolean; pin: boolean }) => addViews(ids.map((id) => novaInstancia(id, [...setup.views, "lista"])), o);
   const addViews = (add: string[], o: { priv: boolean; pin: boolean } = { priv: false, pin: false }) => {
     const fresh = add.filter((id) => !setup.views.includes(id));
     app.setSetup(list, {
@@ -463,52 +515,133 @@ export function ListaScreen() {
     });
     setView(add[0]);
   };
+  // Grupos e colunas de status: recolher, ocultar, selecionar tudo (o mesmo menu na lista e no quadro).
+  const [recolhidos, setRecolhidos] = useState<string[]>([]);
+  const ocultos = cfg.ocultos, setOcultos = (x: string[]) => vista.mudar({ ocultos: x });
+  const statusVisiveis = statuses.filter((s) => !ocultos.includes(s.id));
+  const recolhe = (k: string, sim: boolean) => setRecolhidos((r) => (sim ? [...new Set([...r, k])] : r.filter((x) => x !== k)));
+  const acoesDoStatus = (id: string): AcoesDoGrupo => {
+    const chave = `${list}:${current}:${id}`;
+    const todas = statusVisiveis.filter((s) => tasks.some((t) => t.status === s.id)).map((s) => `${list}:${current}:${s.id}`);
+    const todosRecolhidos = todas.length > 0 && todas.every((k) => recolhidos.includes(k));
+    return {
+      recolhido: recolhidos.includes(chave), todosRecolhidos,
+      recolher: () => recolhe(chave, !recolhidos.includes(chave)),
+      recolherTodos: () => setRecolhidos((r) => (todosRecolhidos ? r.filter((x) => !todas.includes(x)) : [...new Set([...r, ...todas])])),
+      selecionarTudo: () => setSel((s) => [...new Set([...s, ...family(tasks.filter((t) => t.status === id))])]),
+      editar: () => app.openStatuses(list), ocultar: () => setOcultos([...ocultos, id]), automatizar: () => setAuto(true),
+    };
+  };
   const where = findList(app.spaces, list);
   const groupName: Record<string, string> = { status: "Status", prioridade: "Prioridade", responsavel: "Responsável", cliente: "Cliente", vence: "Vencimento", formato: "Formato", departamento: "Departamento", ...Object.fromEntries(custom.map((x) => [x.id, x.name])), "": "Sem agrupamento" };
   for (const id of ["formato", "departamento"]) if (excluida(id)) delete groupName[id];
   const create = () => app.addTask({ title: "Nova tarefa", list, client: app.client === "all" ? "" : app.client });
   const filtering = !!(f.status || f.priority);
 
+  const camposVisiveis = custom.filter((x) => !colunas.ocultas.includes(x.id));
+  const textoDoGrupo = (k: string): string => f.group === "status" ? statusName(k) : f.group === "prioridade" ? PRIORITIES.find(([p]) => p === k)?.[1] ?? "Sem prioridade"
+    : f.group === "responsavel" ? k || "Sem responsável" : f.group === "cliente" ? clientOf(k)?.name ?? "Sem cliente"
+      : f.group === "vence" ? String(groups.find(([g]) => g === k)?.[1] ?? k) : k || "Sem valor";
+  const corDoGrupo = (k: string): string => {
+    const s = statuses.find((x) => x.id === k);
+    if (f.group === "status") return s?.cor ?? `var(--tile-${s?.color ?? "gray"})`;
+    if (f.group === "cliente") return clientOf(k)?.color ?? "var(--tile-gray)";
+    if (f.group === "prioridade") return `var(--tile-${({ urgente: "red", alta: "amber", normal: "blue" } as Record<string, string>)[k] ?? "gray"})`;
+    const i = groups.findIndex(([g]) => g === k);
+    return k ? byField?.coresDasOpcoes?.[k] ?? `var(--tile-${["blue", "pink", "teal", "amber", "violet", "green", "orange", "indigo", "red", "brown"][i % 10]})` : "var(--tile-gray)";
+  };
+  const secoes: [string, React.ReactNode][] = f.group ? groups.filter(([k]) => tasks.some((t) => groupKey(t) === k)) : [["", "Todas"]];
+  // No quadro o agrupamento define as colunas; soltar um cartão muda o valor agrupado.
+  const colunasDoQuadro = f.group === "status" || f.group === "vence" ? groups : groups.filter(([k]) => k || tasks.some((t) => !groupKey(t)));
+  const doGrupo = (k: string): Partial<Task> | null => f.group === "status" ? { status: k as StatusId } : f.group === "prioridade" ? { priority: k as PriorityId }
+    : f.group === "responsavel" ? { owners: k ? [k] : [] } : f.group === "cliente" ? { client: k } : f.group === "formato" ? { format: k } : f.group === "departamento" ? { department: k } : null;
+  const moverNoQuadro = (id: string, k: string) => {
+    const patch = doGrupo(k);
+    if (patch) app.patchTask(id, patch, `moveu para ${textoDoGrupo(k)}`);
+    else if (byField && byField.kind !== "formula") app.setValue(id, byField.id, k);
+    else toast("Neste agrupamento os cartões não mudam de coluna.");
+  };
+  const criarNoGrupo = (k: string) => {
+    const id = app.addTask({ title: "Nova tarefa", list, client: app.client === "all" ? "" : app.client, ...doGrupo(k) });
+    if (byField && k && byField.kind !== "formula") app.setValue(id, byField.id, k);
+  };
+  /** As visualizações que, agrupadas, se repetem uma vez por grupo. */
+  const visao = (itens: Task[], tasks: Task[]) => (
+    <>
+      {tipo === "galeria" ? <Grid min="14rem">{itens.map((t) => <GalleryCard key={t.id} task={t} campos={camposVisiveis} />)}</Grid> : null}
+      {tipo === "gantt" ? <Gantt tasks={itens} /> : null}
+      {EXTRA.includes(tipo) ? <ExtraView id={tipo} list={list} tasks={tipo === "mapamental" ? tasks : itens} subtarefas={{ soltas: flat, aberta: isOpen, alternar: toggle }} campos={(t) => <CamposDoCartao task={t} campos={camposVisiveis} />} /> : null}
+      {tipo === "carga" ? (
+        <Grid min="18rem">{PEOPLE.map((p) => {
+          const mine = itens.filter((t) => t.owners.includes(p) && t.status !== "publicado");
+          return (
+            <Card key={p} title={p} action={<span className="text-xs text-muted">{mine.length} de 5</span>}>
+              <Progress value={Math.min(100, mine.length * 20)} label={`Carga de ${p}`} />
+              {mine.length > 5 ? <p className="mt-1 text-bad">Acima da capacidade</p> : null}
+              <ul className="mt-2 flex flex-col gap-1">{mine.map((t) => <li key={t.id} className="flex items-center gap-2"><ClientDot id={t.client} /><button type="button" onClick={() => app.openTask(t.id)} className="min-w-0 flex-1 truncate text-left hover:text-link">{t.title}</button><span className="text-xs text-faint">{dm(t.due)}</span></li>)}</ul>
+            </Card>
+          );
+        })}</Grid>
+      ) : null}
+      {tipo === "atividade" ? (
+        <Card title="Atividade da lista">
+          <ol className="flex flex-col divide-y divide-line">{itensComSubtarefas(app.allTasks.filter((t) => t.list === list), app.childrenOf, subPref).flatMap((t) => [...t.history, ...t.comments.map((c) => ({ ...c, text: `comentou: ${c.text}` }))].map((h, i) => ({ ...h, t, i }))).sort((a, b) => (a.when === "agora" ? -1 : b.when === "agora" ? 1 : 0)).slice(0, 20).map((h) => (
+            <li key={h.t.id + h.i + h.text} className="flex items-start gap-2 py-2"><Avatar name={h.who} /><p className="min-w-0 flex-1"><strong>{h.who}</strong> {h.text} em <button type="button" onClick={() => app.openTask(h.t.id)} className="text-link hover:underline">{h.t.title}</button></p><span className="text-xs text-faint">{h.when}</span></li>
+          ))}</ol>
+        </Card>
+      ) : null}
+      {tipo === "painel" ? (
+        <div className="flex flex-col gap-3">
+          <Grid min="10rem"><Stat label="Tarefas" value={String(itens.length)} /><Stat label="Atrasadas" value={String(itens.filter((t) => t.due && t.due < TODAY && t.status !== "publicado").length)} /><Stat label="Em aprovação" value={String(itens.filter((t) => t.status === "aprovacao").length)} /><Stat label="Publicadas" value={String(itens.filter((t) => t.status === "publicado").length)} /></Grid>
+          <Grid min="22rem">
+            <Card title="Por status"><HBars rows={statuses.map((s) => ({ label: s.name, value: itens.filter((t) => t.status === s.id).length }))} /></Card>
+            <Card title="Por cliente"><HBars rows={CLIENTS.map((c) => ({ label: c.name, value: itens.filter((t) => t.client === c.id).length })).filter((r) => r.value)} /></Card>
+            <Card title="Vencimentos nos próximos 7 dias"><Chart title="Vencimentos por dia" type="bar" labels={Array.from({ length: 7 }, (_, i) => dm(addDays(TODAY, i)))} series={[{ name: "Tarefas", values: Array.from({ length: 7 }, (_, i) => itens.filter((t) => t.due === addDays(TODAY, i)).length) }]} /></Card>
+          </Grid>
+        </div>
+      ) : null}
+    </>
+  );
+
   const switcher = (
     <span className="flex items-center gap-0.5">
-      <Popover label="Trocar de lista" role="menu" trigger={(p) => <button type="button" {...p} aria-label={`Lista aberta: ${list}. Trocar de lista`} className="flex min-h-8 items-center gap-1.5 rounded-md px-1 text-base font-semibold hover:bg-hover max-md:min-h-10"><List size={16} aria-hidden />{list}<ChevronDown size={14} aria-hidden className="text-muted" /></button>}>
+      <Popover label="Trocar de lista" role="menu" trigger={(p) => <button type="button" {...p} aria-label={`Lista aberta: ${list}. Trocar de lista`} className="flex min-h-7 items-center gap-1 rounded-md px-1 text-[13px] font-semibold hover:bg-hover max-md:min-h-10"><List size={14} aria-hidden />{list}<ChevronDown size={12} aria-hidden className="text-muted" /></button>}>
         {(close) => <>{lists.map((l) => <MenuItem key={l} icon={List} checked={l === list} onSelect={() => { close(); app.navigate("lista", l); }}>{l}</MenuItem>)}<MenuSeparator /><MenuItem icon={Plus} onSelect={() => { close(); app.newList(where.space, where.folder ?? "Planejamentos"); }}>Nova lista nesta pasta</MenuItem></>}
       </Popover>
-      <IconButton icon={Star} label={setup.favorite ? "Tirar dos favoritos" : "Favoritar lista"} aria-pressed={setup.favorite} onClick={() => app.setSetup(list, { favorite: !setup.favorite })} className={cn("size-7", setup.favorite && "text-[var(--ic-amber)] [&_svg]:fill-current")} />
+      <IconButton icon={Star} label={setup.favorite ? "Tirar dos favoritos" : "Favoritar lista"} aria-pressed={setup.favorite} onClick={() => app.setSetup(list, { favorite: !setup.favorite })} size={14} className={cn("size-6", setup.favorite && "text-[var(--ic-amber)] [&_svg]:fill-current")} />
     </span>
   );
 
   return (
-    <div className="-mt-1 flex flex-col gap-3">
+    <div className="-mt-2 flex flex-col gap-2.5">
       <div className="flex flex-col">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Crumbs {...where} list={list} current={switcher} />
+          <Crumbs {...where} list={list} current={switcher} compacto />
           <div className="ml-auto flex flex-wrap items-center gap-1 max-md:ml-0">
-            <Popover label="Chamada" role="menu" align="end" trigger={(p) => <Button {...p} variant="ghost" icon={Phone} aria-label="Chamada"><span className="max-sm:sr-only">Chamada</span><ChevronDown size={13} aria-hidden /></Button>}>
+            <Popover label="Chamada" role="menu" align="end" trigger={(p) => <Button {...p} size="sm" variant="ghost" icon={Phone} aria-label="Chamada"><span className="max-sm:sr-only">Chamada</span><ChevronDown size={13} aria-hidden /></Button>}>
               {(close) => <><MenuItem icon={Phone} onSelect={() => { close(); setCall(true); }}>Iniciar chamada agora</MenuItem><MenuItem icon={CalendarPlus} onSelect={() => { close(); app.navigate("agenda"); }}>Agendar reunião</MenuItem></>}
             </Popover>
-            <Button variant="ghost" icon={Bot} aria-label="Automatizar" onClick={() => setAuto(true)}><span className="max-sm:sr-only">Automatizar</span></Button>
-            <Button variant="ghost" icon={Users} aria-label="Compartilhar" onClick={() => setShare(true)}><span className="max-sm:sr-only">Compartilhar</span></Button>
-            <Popover label="Gerenciar lista" role="menu" align="end" trigger={(p) => <Button {...p}>Gerenciar</Button>}>
+            <Button size="sm" variant="ghost" icon={Bot} aria-label="Automatizar" onClick={() => setAuto(true)}><span className="max-sm:sr-only">Automatizar</span></Button>
+            <Button size="sm" variant="ghost" icon={Users} aria-label="Compartilhar" onClick={() => setShare(true)}><span className="max-sm:sr-only">Compartilhar</span></Button>
+            <Popover label="Gerenciar lista" role="menu" align="end" trigger={(p) => <Button {...p} size="sm">Gerenciar</Button>}>
               {(close) => <><MenuItem icon={Columns3} onSelect={() => { close(); setPanel(true); }}>Campos</MenuItem><MenuItem icon={CircleCheck} onSelect={() => { close(); app.openStatuses(list); }}>Configurar status</MenuItem><MenuItem icon={Users} onSelect={() => { close(); app.navigate("espaco", where.space); }}>Membros do espaço</MenuItem><MenuItem icon={Settings2} onSelect={() => { close(); app.navigate("espacos"); }}>Espaços, pastas e listas</MenuItem></>}
             </Popover>
           </div>
         </div>
         <div className="flex items-center gap-1 border-b border-line">
           {temCanal ? null : <Button size="sm" variant="ghost" className="mr-1 shrink-0 !border-line" onClick={() => { if (real()) abrirCanalDaLista(list); else app.setSetup(list, { channel: true }); setView("canal"); toast("Canal criado para esta lista."); }}>Adicionar canal</Button>}
-          <div className="min-w-0"><Tabs bare label="Visualizações" value={current} onChange={setView} items={tabs} /></div>
-          <AddViewMenu added={[...setup.views, "lista"]} onAdd={addViews} onTemplates={() => setTemplates(true)} />
+          <div className="min-w-0"><AbasDeVistas abas={tabs} value={current} onChange={setView} mover={moverAba} acoes={{ fixar, renomear: setRenomeando, duplicar: duplicarVista, remover: removerVista }} /></div>
+          <AddViewMenu added={[...setup.views, "lista"].map(tipoDaVista)} onAdd={novasVistas} onTemplates={() => setTemplates(true)} />
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        {current === "lista" ? (
-          <Popover label="Agrupar por" role="menu" trigger={(p) => <button type="button" {...p} aria-label={`Agrupar por: ${groupName[f.group]}`} className="flex h-7 items-center gap-1.5 rounded-full bg-tint px-2.5 text-xs font-semibold text-tint-ink max-md:h-10"><Layers size={14} aria-hidden />{groupName[f.group]}</button>}>
-            {(close) => <><MenuLabel>Agrupar por</MenuLabel>{Object.entries(groupName).map(([id, n]) => <MenuItem key={id} checked={f.group === id} onSelect={() => { close(); setF({ ...f, group: id }); }}>{n}</MenuItem>)}<MenuSeparator /><MenuLabel>Subtarefas</MenuLabel><OpcoesSubtarefas pref={subPref} mudar={chooseSubs} fechar={close} /><MenuSeparator /><MenuItem icon={Settings2} onSelect={() => { close(); app.openStatuses(list); }}>Configurar status</MenuItem></>}
-          </Popover>
+        {COM_SUBTAREFAS.includes(tipo) ? (
+          <BotaoAgrupar valor={f.group} opcoes={Object.entries(groupName).filter(([id]) => id || tipo !== "kanban")} mudar={(group) => setF({ ...f, group })}
+            extra={(close) => <><MenuSeparator /><MenuLabel>Subtarefas</MenuLabel><OpcoesSubtarefas pref={subPref} mudar={chooseSubs} fechar={close} /><MenuSeparator /><MenuItem icon={Settings2} onSelect={() => { close(); app.openStatuses(list); }}>Configurar status</MenuItem></>} />
         ) : null}
-        {COM_SUBTAREFAS.includes(current) ? <BotaoSubtarefas pref={subPref} mudar={chooseSubs} /> : null}
-        {current === "calendario" ? <span className="w-32"><Select aria-label="Período do calendário" value={mode} onChange={(e) => setMode(e.target.value as "month" | "week")}><option value="month">Mês</option><option value="week">Semana</option></Select></span> : null}
+        {COM_SUBTAREFAS.includes(tipo) ? <BotaoSubtarefas pref={subPref} mudar={chooseSubs} /> : null}
+        {tipo === "calendario" ? <span className="w-32"><Select aria-label="Período do calendário" value={mode} onChange={(e) => vista.mudar({ periodo: e.target.value as "month" | "week" })}><option value="month">Mês</option><option value="week">Semana</option></Select></span> : null}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-0.5">
           {data ? (
             <>
@@ -541,9 +674,9 @@ export function ListaScreen() {
               <>
                 <MenuItem icon={Columns3} onSelect={() => { close(); setPanel(true); }}>Campos e colunas</MenuItem>
                 <MenuItem icon={Upload} onSelect={() => { close(); setCsv(true); }}>Importar CSV</MenuItem>
-                {current !== "canal" ? <MenuItem icon={Pin} onSelect={() => { close(); app.setSetup(list, { pinned: pinned.includes(current) ? pinned.filter((v) => v !== current) : [...pinned, current] }); }}>{pinned.includes(current) ? "Desafixar esta visualização" : "Fixar esta visualização"}</MenuItem> : null}
+                {current !== "canal" ? <MenuItem icon={Pin} onSelect={() => { close(); fixar(current); }}>{pinned.includes(current) ? "Desafixar esta visualização" : "Fixar esta visualização"}</MenuItem> : null}
                 {current !== "canal" && current !== "lista" ? <MenuItem icon={Lock} onSelect={() => { close(); app.setSetup(list, { privateViews: hidden.includes(current) ? hidden.filter((v) => v !== current) : [...hidden, current] }); }}>{hidden.includes(current) ? "Tornar visível para a equipe" : "Tornar privada"}</MenuItem> : null}
-                {current !== "lista" && current !== "canal" ? <MenuItem icon={Trash2} onSelect={() => { close(); app.setSetup(list, { views: setup.views.filter((v) => v !== current) }); setView("lista"); }}>Remover esta visualização</MenuItem> : null}
+                {current !== "lista" && current !== "canal" ? <MenuItem icon={Trash2} onSelect={() => { close(); removerVista(current); }}>Remover esta visualização</MenuItem> : null}
                 {setup.channel && !real() ? <MenuItem icon={Trash2} onSelect={() => { close(); app.setSetup(list, { channel: false }); setView("lista"); }}>Remover o canal</MenuItem> : null}
               </>
             )}
@@ -568,51 +701,40 @@ export function ListaScreen() {
         </div>
       ) : null}
 
-      {current === "lista" ? (tasks.length ? groups.filter(([k]) => !f.group || tasks.some((t) => groupKey(t) === k)).map(([k, label]) => {
+      {ocultos.some((id) => statuses.some((x) => x.id === id)) && (tipo === "kanban" || (tipo === "lista" && f.group === "status")) ? (
+        <p className="flex items-center gap-2 text-xs text-muted">Status ocultos: {statuses.filter((x) => ocultos.includes(x.id)).map((x) => x.name).join(", ")}<Button size="sm" variant="ghost" onClick={() => setOcultos([])}>Mostrar</Button></p>
+      ) : null}
+      {tipo === "lista" || tipo === "tabela" ? (tasks.length ? secoes.filter(([k]) => !(tipo === "lista" && f.group === "status" && ocultos.includes(k))).map(([k, label]) => {
         const rows = f.group ? tasks.filter((t) => groupKey(t) === k) : tasks;
+        const tabela = <Table {...tableProps(tipo === "tabela" ? `tabela${k}` : f.group + k)} label={tipo === "tabela" && !f.group ? "Tabela de tarefas" : `Tarefas: ${k || "todas"}`} tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={rows} selected={selection(rows).marcadas} onSelect={(ids) => setSel(selection(rows).trocar(ids as string[]))} onOpen={(t) => app.openTask(t.id)} />;
+        if (tipo === "tabela" && !f.group) return <div key="tabela">{tabela}</div>;
+        const chave = `${list}:${current}:${k}`;
         return (
-          <details key={f.group + k} open className="group">
-            <summary className="mb-1.5 flex min-h-8 items-center gap-2"><span className="font-semibold">{label}</span><span className="text-xs text-faint">{rows.length}</span></summary>
-            <Table {...tableProps(f.group + k)} label={`Tarefas: ${k || "todas"}`} tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={rows} selected={selection(rows).marcadas} onSelect={(ids) => setSel(selection(rows).trocar(ids as string[]))} onOpen={(t) => app.openTask(t.id)} />
+          <details key={f.group + k} open={!recolhidos.includes(chave)} onToggle={(e) => recolhe(chave, !e.currentTarget.open)}>
+            <summary className="mb-1.5 flex min-h-8 items-center gap-2">{f.group === "status"
+              ? <MenuDoStatus nome={statusName(k)} acoes={acoesDoStatus(k)}><span className="font-semibold">{label}</span><span className="text-xs text-faint">{rows.length}</span></MenuDoStatus>
+              : <><span className="font-semibold">{label}</span><span className="text-xs text-faint">{rows.length}</span></>}</summary>
+            {tabela}
           </details>
         );
       }) : <div className="rounded-xl border border-line bg-surface"><EmptyState title="Nenhuma tarefa" text={all.length ? "Mude os filtros ou o cliente." : "Esta lista ainda está vazia."} action={<Button variant="primary" icon={Plus} onClick={create}>Criar tarefa</Button>} /></div>) : null}
-      {current === "tabela" ? <Table {...tableProps("tabela")} label="Tabela de tarefas" tree={tree} columns={columns} onAddColumn={() => setPanel(true)} rows={tasks} selected={selected} onSelect={(picked) => setSel(picked as string[])} onOpen={(t) => app.openTask(t.id)} /> : null}
-      {current === "kanban" ? <Board columns={statuses.map((s) => ({ id: s.id, label: s.name, name: <StatusPill status={s.id} list={list} /> }))} items={tasks} colOf={(t) => t.status} onMove={(id, s) => app.patchTask(id, { status: s as StatusId }, `moveu para ${statusName(s)}`)} onAdd={(s) => app.addTask({ title: "Nova tarefa", list, status: s as StatusId })} render={(t) => <Card_ t={t} subs={flat || t.parent ? [] : subsOf(t)} aberta={isOpen(t)} alternar={() => toggle(t)} />} /> : null}
-      {current === "calendario" ? <Calendar mode={mode} items={itens.filter((t) => t.due).map((t) => ({ id: t.id, date: t.due, title: t.parent && !flat ? `↳ ${t.title}` : t.title, color: clientOf(t.client)?.color, onClick: () => app.openTask(t.id) }))} /> : null}
-      {current === "galeria" ? <Grid min="14rem">{itens.map((t) => <GalleryCard key={t.id} task={t} />)}</Grid> : null}
-      {current === "gantt" ? <Gantt tasks={itens} /> : null}
-      {EXTRA.includes(current) ? <ExtraView id={current} list={list} tasks={current === "mapamental" ? tasks : itens} subtarefas={{ soltas: flat, aberta: isOpen, alternar: toggle }} /> : null}
-      {current === "carga" ? (
-        <Grid min="18rem">{PEOPLE.map((p) => {
-          const mine = itens.filter((t) => t.owners.includes(p) && t.status !== "publicado");
-          return (
-            <Card key={p} title={p} action={<span className="text-xs text-muted">{mine.length} de 5</span>}>
-              <Progress value={Math.min(100, mine.length * 20)} label={`Carga de ${p}`} />
-              {mine.length > 5 ? <p className="mt-1 text-bad">Acima da capacidade</p> : null}
-              <ul className="mt-2 flex flex-col gap-1">{mine.map((t) => <li key={t.id} className="flex items-center gap-2"><ClientDot id={t.client} /><button type="button" onClick={() => app.openTask(t.id)} className="min-w-0 flex-1 truncate text-left hover:text-link">{t.title}</button><span className="text-xs text-faint">{dm(t.due)}</span></li>)}</ul>
-            </Card>
-          );
-        })}</Grid>
+      {tipo === "kanban" ? <Board columns={colunasDoQuadro.filter(([k]) => !(f.group === "status" && ocultos.includes(k))).map(([k, label]) => ({ id: k, label: textoDoGrupo(k), name: f.group === "status" ? <MenuDoStatus nome={statusName(k)} acoes={acoesDoStatus(k)}><StatusPill status={k} list={list} /></MenuDoStatus> : label, abrir: f.group === "status" && recolhidos.includes(`${list}:${current}:${k}`) ? () => recolhe(`${list}:${current}:${k}`, false) : undefined }))} marcado={(t) => selected.includes(t.id)} items={tasks} colOf={groupKey} onMove={moverNoQuadro} onAdd={criarNoGrupo} render={(t) => <Card_ t={t} subs={flat || t.parent ? [] : subsOf(t)} aberta={isOpen(t)} alternar={() => toggle(t)} nativas={colunas.nativas} campos={camposVisiveis} />} /> : null}
+      {tipo === "calendario" ? (
+        <>
+          {f.group ? <Legenda titulo={groupName[f.group]} itens={groups.filter(([k]) => itens.some((t) => t.due && groupKey(t) === k)).map(([k]) => ({ id: k, nome: textoDoGrupo(k), cor: corDoGrupo(k) }))} /> : null}
+          <Calendar mode={mode} items={itens.filter((t) => t.due).map((t) => ({ id: t.id, date: t.due, title: t.parent && !flat ? `↳ ${t.title}` : t.title, color: f.group ? corDoGrupo(groupKey(t)) : clientOf(t.client)?.color, detail: camposVisiveis.map((c) => valueOf(t, c.id)).filter(Boolean).join(" · "), onClick: () => app.openTask(t.id) }))} />
+        </>
       ) : null}
-      {current === "atividade" ? (
-        <Card title="Atividade da lista">
-          <ol className="flex flex-col divide-y divide-line">{itensComSubtarefas(app.allTasks.filter((t) => t.list === list), app.childrenOf, subPref).flatMap((t) => [...t.history, ...t.comments.map((c) => ({ ...c, text: `comentou: ${c.text}` }))].map((h, i) => ({ ...h, t, i }))).sort((a, b) => (a.when === "agora" ? -1 : b.when === "agora" ? 1 : 0)).slice(0, 20).map((h) => (
-            <li key={h.t.id + h.i + h.text} className="flex items-start gap-2 py-2"><Avatar name={h.who} /><p className="min-w-0 flex-1"><strong>{h.who}</strong> {h.text} em <button type="button" onClick={() => app.openTask(h.t.id)} className="text-link hover:underline">{h.t.title}</button></p><span className="text-xs text-faint">{h.when}</span></li>
-          ))}</ol>
-        </Card>
+      {COM_SUBTAREFAS.includes(tipo) && !["lista", "tabela", "kanban", "calendario"].includes(tipo) ? (
+        f.group ? groups.filter(([k]) => itens.some((t) => groupKey(t) === k)).map(([k, label]) => (
+          <details key={f.group + k} open>
+            <summary className="mb-1.5 flex min-h-8 items-center gap-2"><span className="font-semibold">{label}</span><span className="text-xs text-faint">{itens.filter((t) => groupKey(t) === k).length}</span></summary>
+            {visao(itens.filter((t) => groupKey(t) === k), tasks.filter((t) => groupKey(t) === k))}
+          </details>
+        )) : visao(itens, tasks)
       ) : null}
-      {current === "painel" ? (
-        <div className="flex flex-col gap-3">
-          <Grid min="10rem"><Stat label="Tarefas" value={String(itens.length)} /><Stat label="Atrasadas" value={String(itens.filter((t) => t.due && t.due < TODAY && t.status !== "publicado").length)} /><Stat label="Em aprovação" value={String(itens.filter((t) => t.status === "aprovacao").length)} /><Stat label="Publicadas" value={String(itens.filter((t) => t.status === "publicado").length)} /></Grid>
-          <Grid min="22rem">
-            <Card title="Por status"><HBars rows={statuses.map((s) => ({ label: s.name, value: itens.filter((t) => t.status === s.id).length }))} /></Card>
-            <Card title="Por cliente"><HBars rows={CLIENTS.map((c) => ({ label: c.name, value: itens.filter((t) => t.client === c.id).length })).filter((r) => r.value)} /></Card>
-            <Card title="Vencimentos nos próximos 7 dias"><Chart title="Vencimentos por dia" type="bar" labels={Array.from({ length: 7 }, (_, i) => dm(addDays(TODAY, i)))} series={[{ name: "Tarefas", values: Array.from({ length: 7 }, (_, i) => itens.filter((t) => t.due === addDays(TODAY, i)).length) }]} /></Card>
-          </Grid>
-        </div>
-      ) : null}
-      {current === "documentos" ? (real() && idDaLista(list) ? <DocumentosDaLista key={list} listaId={idDaLista(list)!} /> : <ListDocs list={list} />) : null}
+      {EXTRA.includes(tipo) && !COM_SUBTAREFAS.includes(tipo) ? <ExtraView id={tipo} list={list} tasks={itens} subtarefas={{ soltas: flat, aberta: isOpen, alternar: toggle }} /> : null}
+      {tipo === "documentos" ? (real() && idDaLista(list) ? <DocumentosDaLista key={list} listaId={idDaLista(list)!} /> : <ListDocs list={list} />) : null}
       <ViewTemplates open={templates} onClose={() => setTemplates(false)} views={setup.views} onApply={(ids) => addViews(ids)} />
 
       {current === "canal" ? <Channel list={list} /> : null}
@@ -630,8 +752,12 @@ export function ListaScreen() {
         <p className="mt-2 text-muted">Restringir um campo só a algumas pessoas ainda não existe nesta plataforma.</p>
       </Dialog>
       <Confirm open={dropField !== null} title="Remover desta lista" text={`Tirar o campo “${custom.find((x) => x.id === dropField)?.name ?? ""}” desta lista? Os valores ficam guardados e voltam se você adicionar o campo de novo.`} action="Remover" onClose={() => setDropField(null)} onConfirm={() => app.setSetup(list, { fields: setup.fields.filter((x) => x !== dropField) })} />
+      <AvisoSalvarVista aberto={vista.perguntar && current !== "canal"} salvar={() => { vista.salvar(); toast("Visualização salva."); }} reverter={vista.reverter} dispensar={vista.dispensar} />
+      <FormDialog open={!!renomeando} title="Renomear visualização" onClose={() => setRenomeando(null)} initial={{ name: renomeando ? nomeDaVista(renomeando) : "" }} fields={[{ key: "name", label: "Nome", required: true }]}
+        onSave={({ name }) => renomeando && guardarNome(`${list}|${renomeando}`, name.trim())} />
       <FormDialog open={!!rename} title="Renomear tarefa" onClose={() => setRename(null)} initial={{ name: rename?.title ?? "" }} fields={[{ key: "name", label: "Nome da tarefa", required: true }]}
         onSave={({ name }) => rename && app.patchTask(rename.id, { title: name.trim() }, "renomeou a tarefa")} />
+      <MenuDaTarefa renomear={setRename} subtarefa={addSub} />
       <Share open={share} onClose={() => setShare(false)} list={list} />
       <Automations key={list} open={auto} onClose={() => setAuto(false)} list={list} />
       <Call open={call} onClose={() => setCall(false)} list={list} />

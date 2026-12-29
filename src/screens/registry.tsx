@@ -23,7 +23,7 @@ export const VIEWS: Record<string, ComponentType> = {
   home: HomeScreen, "minhas-tarefas": MyTasks, espaco: TelaDoEspaco, lista: ListaScreen, tarefa: TarefaScreen, chat: ChatScreen, agenda: AgendaScreen, reunioes: MeetingsScreen, time: TeamScreen,
   clientes: ClientsScreen, "pagina-do-cliente": ClientPage, "clientes-trabalhados": WorkedScreen, estrategia: StrategyScreen, agendamentos: ScheduleScreen, "caixa-de-videos": VideoInbox, "configuracoes-da-caixa": InboxSettings, "redes-sociais": SocialScreen, rede: NetworkScreen,
   anuncios: AdsScreen, performance: PerformanceScreen, insights: InsightsScreen, "google-meu-negocio": BusinessScreen, biolytics: BiolyticsScreen, funis: FunnelsScreen, "editor-de-funil": FunnelEditor,
-  "painel-de-gestao": ManagementScreen, projetos: ProjectsScreen, financeiro: FinanceScreen, documentos: DocsScreen, "editor-de-documento": DocEditor, "quadros-brancos": BoardsScreen, "editor-de-quadro": BoardEditor, blog: BlogScreen, "editor-de-artigo": ArticleEditor,
+  "painel-de-gestao": ManagementScreen, projetos: ProjectsScreen as ComponentType, financeiro: FinanceScreen, documentos: DocsScreen, "editor-de-documento": DocEditor, "quadros-brancos": BoardsScreen, "editor-de-quadro": BoardEditor, blog: BlogScreen, "editor-de-artigo": ArticleEditor,
   usuarios: UsersScreen, espacos: SpacesScreen, "campos-personalizados": CustomFieldsScreen, formularios: FormsScreen, "campos-de-cliente": ClientFieldsScreen, integracoes: IntegrationsScreen, armazenamento: StorageScreen, "custos-e-usos": CostsScreen, personalizacao: AppearanceScreen, design: DesignGuide,
 };
 export const EXTERNAL: { id: string; name: string; view: ComponentType<{ param: string }> }[] = EXTERNAL_SCREENS;

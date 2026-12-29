@@ -21,22 +21,22 @@ export function findList(spaces: Space[], list: string) {
 }
 
 /** Caminho Espaço / Pasta / Lista: cada parte abre a sua visualização. */
-export function Crumbs({ space, folder, list, current }: { space: string; folder?: string; list?: string; current?: ReactNode }) {
+export function Crumbs({ space, folder, list, current, compacto }: { space: string; folder?: string; list?: string; current?: ReactNode; compacto?: boolean }) {
   const app = useApp();
-  const parts: { name: string; icon: LucideIcon; go?: () => void; square?: boolean; marca?: ReactNode }[] = [{ marca: marcaDoAlvo({ tipo: "espaco", espaco: space }, SPACE_ICON[app.spaces.find((x) => x.name === space)?.icon ?? ""] ?? Folder, 20), name: space, icon: SPACE_ICON[app.spaces.find((x) => x.name === space)?.icon ?? ""] ?? Folder, go: () => app.navigate("espaco", space), square: true }];
-  if (folder) parts.push({ marca: marcaDoAlvo({ tipo: "pasta", espaco: space, pasta: folder }, Folder, 18), name: folder, icon: Folder, go: () => app.navigate("pasta", `${space}|${folder}`) });
-  if (list) parts.push({ marca: marcaDoAlvo({ tipo: "lista", espaco: space, pasta: folder, lista: list }, List, 18), name: list, icon: List });
+  const parts: { name: string; icon: LucideIcon; go?: () => void; square?: boolean; marca?: ReactNode }[] = [{ marca: marcaDoAlvo({ tipo: "espaco", espaco: space }, SPACE_ICON[app.spaces.find((x) => x.name === space)?.icon ?? ""] ?? Folder, compacto ? 16 : 20), name: space, icon: SPACE_ICON[app.spaces.find((x) => x.name === space)?.icon ?? ""] ?? Folder, go: () => app.navigate("espaco", space), square: true }];
+  if (folder) parts.push({ marca: marcaDoAlvo({ tipo: "pasta", espaco: space, pasta: folder }, Folder, compacto ? 15 : 18), name: folder, icon: Folder, go: () => app.navigate("pasta", `${space}|${folder}`) });
+  if (list) parts.push({ marca: marcaDoAlvo({ tipo: "lista", espaco: space, pasta: folder, lista: list }, List, compacto ? 15 : 18), name: list, icon: List });
   return (
     <nav aria-label="Caminho">
-      <ol className="flex flex-wrap items-center gap-1">
+      <ol className={compacto ? "flex flex-wrap items-center gap-0.5 text-[13px]" : "flex flex-wrap items-center gap-1"}>
         {parts.map((p, i) => {
           const last = i === parts.length - 1;
           const Icon = p.icon;
           return (
             <Fragment key={i}>
-              {i ? <li aria-hidden><ChevronRight size={14} className="text-faint" /></li> : null}
-              <li>{last && current ? current : last ? <span aria-current="page" className="flex min-h-8 items-center gap-1.5 px-1 text-base font-semibold">{p.marca ?? <Icon size={16} aria-hidden />}{p.name}</span>
-                : <button type="button" onClick={p.go} className="flex min-h-8 items-center gap-1.5 rounded-md px-1 text-muted hover:bg-hover hover:text-ink max-md:min-h-10">{p.marca ?? (p.square ? <span aria-hidden className="flex size-5 items-center justify-center rounded bg-[#d93a40] text-white"><Icon size={12} strokeWidth={2.4} /></span> : <Icon size={14} aria-hidden />)}{p.name}</button>}</li>
+              {i ? <li aria-hidden><ChevronRight size={compacto ? 12 : 14} className="text-faint" /></li> : null}
+              <li>{last && current ? current : last ? <span aria-current="page" className={compacto ? "flex min-h-7 items-center gap-1.5 px-1 font-semibold" : "flex min-h-8 items-center gap-1.5 px-1 text-base font-semibold"}>{p.marca ?? <Icon size={16} aria-hidden />}{p.name}</span>
+                : <button type="button" onClick={p.go} className={compacto ? "flex min-h-7 items-center gap-1 rounded-md px-1 text-muted hover:bg-hover hover:text-ink max-md:min-h-10" : "flex min-h-8 items-center gap-1.5 rounded-md px-1 text-muted hover:bg-hover hover:text-ink max-md:min-h-10"}>{p.marca ?? (p.square ? <span aria-hidden className={compacto ? "flex size-4 items-center justify-center rounded bg-[#d93a40] text-white [&_svg]:!size-2.5" : "flex size-5 items-center justify-center rounded bg-[#d93a40] text-white [&_svg]:!size-2.5"}><Icon size={10} strokeWidth={2.4} /></span> : <Icon size={14} aria-hidden />)}{p.name}</button>}</li>
             </Fragment>
           );
         })}

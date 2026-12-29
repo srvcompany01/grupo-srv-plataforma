@@ -59,7 +59,7 @@ export function Rail({ active, screen, onPick, onInsights, onGo, onEmma, onHelp,
   );
 }
 
-const SHORT: Record<ModuleId, string> = { dia: "Dia a dia", clientes: "Clientes", marketing: "Marketing", gestao: "Gestão", config: "Config." };
+const SHORT: Record<ModuleId, string> = { dia: "Dia a dia", clientes: "Clientes", marketing: "Marketing", gestao: "Gestão", documentos: "Docs", config: "Config." };
 
 export function BottomBar({ active, screen, onPick, onInsights }: Props) {
   const insights = screen === "insights";

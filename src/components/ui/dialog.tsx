@@ -7,7 +7,7 @@ import { IconButton } from "./button";
 
 /** Janela modal sobre <dialog>: o navegador prende o foco e fecha com Esc. */
 export function Dialog({ open, onClose, title, children, footer, variant = "center", bare, actions }:
-  { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; variant?: "center" | "wide" | "task" | "right" | "left" | "top"; bare?: boolean; actions?: ReactNode }) {
+  { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; variant?: "center" | "medium" | "wide" | "task" | "right" | "left" | "top"; bare?: boolean; actions?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
 
@@ -25,6 +25,7 @@ export function Dialog({ open, onClose, title, children, footer, variant = "cent
       className={cn(
         "overflow-hidden border border-line bg-raised p-0 shadow-pop open:flex open:flex-col",
         variant === "center" && "m-auto max-h-[88dvh] w-[min(30rem,calc(100vw-1rem))] rounded-2xl",
+        variant === "medium" && "m-auto max-h-[88dvh] w-[min(44rem,calc(100vw-1rem))] rounded-2xl",
         variant === "wide" && "m-auto h-[92dvh] max-h-[92dvh] w-[min(64rem,calc(100vw-1rem))] rounded-2xl",
         variant === "task" && "m-auto h-[94dvh] max-h-[94dvh] w-[min(86rem,calc(100vw-1rem))] rounded-2xl",
         variant === "top" && "mx-auto mt-[10dvh] mb-auto max-h-[75dvh] w-[min(36rem,calc(100vw-1rem))] rounded-2xl",

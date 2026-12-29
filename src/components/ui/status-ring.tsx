@@ -4,10 +4,14 @@ import { useId } from "react";
 import { useApp } from "@/components/shell/app-context";
 import { corDeTraco, estiloPreenchido } from "@/dominio/aparencia";
 import { cn } from "@/lib/cn";
+import type { StatusDef } from "@/lib/lists";
 
 /** Rodinha do status: tracejada no início, enche a cada etapa e fecha com o visto. */
-export function StatusRing({ status, size = 16, inverse, list }: { status: string; size?: number; inverse?: boolean; list?: string }) {
-  const statuses = useApp().statusesOf(list, status);
+export function StatusRing({ status, size = 16, inverse, list, conjunto }: { status: string; size?: number; inverse?: boolean; list?: string;
+  /** Conjunto ainda não aplicado (rascunho em "Editar status"). */
+  conjunto?: StatusDef[] }) {
+  const daLista = useApp().statusesOf(list, status);
+  const statuses = conjunto ?? daLista;
   const id = useId();
   const at = Math.max(0, statuses.findIndex((s) => s.id === status));
   const def = statuses[at];

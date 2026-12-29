@@ -303,8 +303,12 @@ export function aplicar(c: Carga & { extras?: Extras }): void {
     const doBanco = minhas.map((v) => VISAO[v.tipo] ?? v.tipo);
     const tipos = [...new Set([...(doBanco.length ? doBanco : ["lista"]), ...(daEquipe?.views ?? []), ...(sóMinhas?.views ?? [])])];
     minhas.forEach((v) => { const k = ref.nome + SEP + (VISAO[v.tipo] ?? v.tipo); visoes.set(k, [...(visoes.get(k) ?? []), { id: v.id }]); });
-    s.views = tipos;
-    s.pinned = [...new Set([...minhas.filter((v) => v.fixada).map((v) => VISAO[v.tipo] ?? v.tipo), ...(daEquipe?.pinned ?? []), ...(sóMinhas?.pinned ?? [])])];
+    // A ordem das abas e das fixadas, como a equipe arrumou.
+    const abas = c.extras?.linhas.find((l) => l.escopo === "lista" && l.chave === "abas" && l.alvo === id)?.valor as { ordem?: string[]; fixadas?: string[] } | undefined;
+    const naOrdem = (itens: string[], ordem: string[] = []) => { const lugar = (v: string) => { const i = ordem.indexOf(v); return i < 0 ? ordem.length : i; }; return [...itens].sort((a, b) => lugar(a) - lugar(b)); };
+    // A aba Lista não é removível: continua mesmo quando só as outras têm linha no banco.
+    s.views = naOrdem(tipos.includes("lista") ? tipos : ["lista", ...tipos], abas?.ordem);
+    s.pinned = naOrdem([...new Set([...minhas.filter((v) => v.fixada).map((v) => VISAO[v.tipo] ?? v.tipo), ...(daEquipe?.pinned ?? []), ...(sóMinhas?.pinned ?? [])])], abas?.fixadas);
     s.privateViews = [...tipos.filter((k) => { const g = minhas.filter((v) => (VISAO[v.tipo] ?? v.tipo) === k); return g.length > 0 && g.every((v) => v.privada); }), ...(sóMinhas?.views ?? [])];
     s.favorite = c.favoritas.includes(id);
     s.fields = c.camposDasListas.filter((x) => x.listaId === id && existe.has(x.campoId)).map((x) => x.campoId);
@@ -646,7 +650,15 @@ export function salvarAparencia(chave: string, a: Aparencia | null): void {
 export type Alvo = { tipo: "espaco" | "pasta" | "lista"; espaco: string; pasta?: string; lista?: string };
 /** Identificador no banco, cor e ícone de um espaço, pasta ou lista (o mesmo objeto: mudar aqui vale na tela). */
 export function refDoAlvo(a: Alvo): { id?: string; cor?: string; icone?: string } | undefined {
-  return a.tipo === "espaco" ? espacos.get(a.espaco) : a.tipo === "pasta" ? pastas.get(a.espaco + SEP + a.pasta) : listas.get(a.lista!);
+  return (a.tipo === "espaco" ? espacos.get(a.espaco) : a.tipo === "pasta" ? pastas.get(a.espaco + SEP + a.pasta) : listas.get(a.lista!)) ?? visuaisDeExemplo.get(chaveDeExemplo(a));
+}
+/** Só na demonstração, sem banco: guarda a cor e o ícone escolhidos para aparecerem na tela. */
+const visuaisDeExemplo = new Map<string, { id?: string; cor?: string; icone?: string }>();
+const chaveDeExemplo = (a: Alvo) => [a.tipo, a.espaco, a.pasta ?? "", a.lista ?? ""].join(SEP);
+export function refDeExemplo(a: Alvo): { id?: string; cor?: string; icone?: string } {
+  const ref = visuaisDeExemplo.get(chaveDeExemplo(a)) ?? {};
+  visuaisDeExemplo.set(chaveDeExemplo(a), ref);
+  return ref;
 }
 /** Deixa o espaço pronto para receber lista solta (sem criar uma pasta no banco). */
 export function prepararSemPasta(espaco: string): void {
@@ -712,7 +724,11 @@ export function gravarCampo(antes: CustomField | undefined, patch: Partial<Custo
   const conta = mudouFormula ? { formula: patch.formula ?? antes.formula ?? "", formato: patch.formato ?? antes.formato ?? "auto", decimals: ("decimals" in patch ? patch.decimals : antes.decimals) ?? null } : undefined;
   const cor = patch.cor && patch.cor !== antes.cor ? patch.cor : undefined;
   const icone = patch.icone && patch.icone !== antes.icone ? patch.icone : undefined;
-  if (ref && (nome || opcoes || conta || cor || icone)) void gravar(`Campo “${antes.name}”`, async () => (ref.id ? atualizarCampoInterface(ref.id, { nome, opcoes, conta, cor, icone }) : undefined));
+  // Cores e efeitos vão pelo texto da opção: quando as opções mudam, vão junto para não se perderem.
+  const mapa = (m?: Record<string, unknown>) => JSON.stringify(Object.entries(m ?? {}).sort(([a], [b]) => a.localeCompare(b)));
+  const cores = patch.coresDasOpcoes && (opcoes || mapa(patch.coresDasOpcoes) !== mapa(antes.coresDasOpcoes)) ? patch.coresDasOpcoes : undefined;
+  const efeitos = patch.efeitosDasOpcoes && (opcoes || mapa(patch.efeitosDasOpcoes) !== mapa(antes.efeitosDasOpcoes)) ? patch.efeitosDasOpcoes : undefined;
+  if (ref && (nome || opcoes || conta || cor || icone || cores || efeitos)) void gravar(`Campo “${antes.name}”`, async () => (ref.id ? atualizarCampoInterface(ref.id, { nome, opcoes, conta, cor, icone, cores, efeitos }) : undefined));
 }
 export function arquivarCampo(id: string): void {
   const ref = campos.get(id);
@@ -760,6 +776,7 @@ export function gravarSetup(nome: string, antes: ListSetup, patch: Partial<ListS
     if (JSON.stringify(agora) === JSON.stringify(fora(antes, privadas))) continue;
     void gravar("Visualização", async () => (lista.id ? gravarExtraAcao(privadas ? "pessoa" : "lista", lista.id, privadas ? `visoes:${lista.id}` : "visoes", agora) : { erro: "a lista não está gravada." }));
   }
+  if (comExtras && (patch.views || patch.pinned)) void gravar("Visualização", async () => (lista.id ? gravarExtraAcao("lista", lista.id, "abas", { ordem: depois.views, fixadas: depois.pinned ?? [] }) : { erro: "a lista não está gravada." }));
   if (patch.views) {
     for (const v of patch.views.filter((x) => !antes.views.includes(x))) {
       if (!VISOES_GRAVAVEIS.has(v)) { if (!comExtras) semLigacao("Este tipo de visualização"); continue; }

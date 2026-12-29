@@ -1,8 +1,8 @@
 import { Briefcase } from 'lucide-react'
-import { redirect } from 'next/navigation'
 import { EstadoVazio } from '@/componentes/EstadoVazio'
 import { exigirEquipe } from '@/infra/supabase/sessao'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
+import { ProjectsScreen } from '@/screens/gestao'
 import { listaDeProjetos } from '@/servicos/painel-projetos'
 import { BotaoConfigurar } from './BotaoConfigurar'
 
@@ -12,7 +12,7 @@ export default async function Projetos() {
   const sb = await criarClienteServidor()
   // Sem a migration (coluna is_projects), a página explica em vez de quebrar.
   const lista = await listaDeProjetos(sb).catch(() => null)
-  if (lista) redirect(`/listas/${lista.id}`)
+  if (lista) return <ProjectsScreen listaId={lista.id} />
 
   return (
     <div className="page-shell relatorio">

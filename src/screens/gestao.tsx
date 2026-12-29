@@ -3,8 +3,8 @@
 import { ME } from "@/lib/profile";
 import { corpoImportado, excluirArtigo, salvarArtigo } from "@/lib/dados-blog";
 import { seisMeses } from "@/lib/dados-gerais";
-import { real } from "@/lib/dados-reais";
-import { Diamond, Triangle } from "lucide-react";
+import { idDaLista, real } from "@/lib/dados-reais";
+import { Star, Diamond, Triangle } from "lucide-react";
 import { download, toCsv } from "@/lib/files";
 import { ArrowRight, Copy, FileText, MousePointer2, Pencil, PenLine, Plus, Square, StickyNote, Trash2, Type, History, Share2, Circle, CircleCheck } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
@@ -20,8 +20,9 @@ import { useToast } from "@/components/ui/toast";
 import { useApp } from "@/components/shell/app-context";
 import { ClientSelect } from "@/components/shell/ClientSelect";
 import { Confirm, Crud, DeleteAction, FileDrop, FormDialog, Grid, NeedClient, RichEditor, Table, Toolbar } from "@/components/blocks";
-import { touch, useStored } from "@/lib/store";
+import { read, touch, update, useStored } from "@/lib/store";
 import { Newsletter } from "./newsletter";
+import { ArtigoExtras } from "./artigo-extra";
 import { Chart, HBars } from "@/components/blocks/chart";
 import { copyText } from "./cliente";
 
@@ -70,7 +71,7 @@ function ProjectsReport({ open, onClose, list }: { open: boolean; onClose: () =>
   return (
     <Dialog open={open} onClose={onClose} title="Relatório de projetos" variant="wide" footer={<><Button onClick={exportCsv}>Exportar CSV</Button><Button onClick={() => window.print()}>Imprimir ou salvar em PDF</Button><Button variant="primary" onClick={onClose}>Fechar</Button></>}>
       <div data-print className="flex flex-col gap-3">
-        <h3 className="hidden text-lg font-semibold print:block">Grupo SRV: relatório de projetos, dezembro de 2026</h3>
+        <h3 className="hidden text-lg font-semibold print:block">Grupo SRV: relatório de projetos, {new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</h3>
         <Grid min="9rem"><Stat label="Projetos" value={String(list.length)} /><Stat label="No prazo" value={String(list.filter((p) => p.state === "No prazo" || p.state === "Concluído").length)} /><Stat label="Em risco ou atrasados" value={String(list.filter((p) => p.state === "Em risco" || p.state === "Atrasado").length)} /><Stat label="Horas investidas" value={`${list.reduce((a, p) => a + hours(p), 0)} h`} /></Grid>
         <Table label="Projetos" rows={list} columns={[{ id: "n", name: "Projeto", render: (p) => p.name, sort: (p) => p.name }, { id: "c", name: "Cliente", render: (p) => clientOf(p.client)?.name }, { id: "s", name: "Situação", render: (p) => p.state }, { id: "a", name: "Andamento", align: "right", render: (p) => `${p.progress}%`, sort: (p) => p.progress }, { id: "e", name: "Etapas", align: "right", render: done }, { id: "h", name: "Horas", align: "right", render: (p) => hours(p), sort: (p) => hours(p) }, { id: "d", name: "Entrega", render: (p) => dm(p.due), sort: (p) => p.due }]} />
         <Card title="Andamento"><HBars format={(n) => `${n}%`} rows={list.map((p) => ({ label: p.name, value: p.progress }))} /></Card>
@@ -79,7 +80,41 @@ function ProjectsReport({ open, onClose, list }: { open: boolean; onClose: () =>
   );
 }
 
-export function ProjectsScreen() {
+/**
+ * Com o banco, cada tarefa da lista de projetos é um projeto e as subtarefas são as etapas.
+ * Foco, entrega por área e situação escolhida à mão ainda não têm onde ser gravados.
+ */
+function ProjetosGravados({ listaId }: { listaId: string }) {
+  const app = useApp();
+  const [report, setReport] = useState(false);
+  const nome = app.spaces.flatMap((s) => s.folders.flatMap((f) => f.lists)).find((l) => idDaLista(l) === listaId);
+  const list: Project[] = app.tasks.filter((t) => t.list === nome && (app.client === "all" || t.client === app.client)).map((t) => {
+    const subs = app.childrenOf(t.id), feitas = subs.filter((s) => s.status === "publicado").length;
+    const progress = t.status === "publicado" ? 100 : subs.length ? Math.round((feitas / subs.length) * 100) : 0;
+    const seconds = [t, ...subs].reduce((a, x) => a + x.seconds, 0);
+    return { id: t.id, name: t.title, client: t.client, progress, focus: "", owner: t.owners[0] ?? "", hours: [Math.round(seconds / 360) / 10], due: t.due, state: progress === 100 ? "Concluído" : t.due && t.due < TODAY ? "Atrasado" : "No prazo", steps: subs.map((s) => ({ title: s.title, done: s.status === "publicado" })) };
+  });
+  return (
+    <div className="flex flex-col gap-3">
+      <ClientBar><Button variant="primary" icon={Plus} className="ml-auto" onClick={() => app.openCreate(nome)}>Novo projeto</Button><Button onClick={() => setReport(true)}>Relatório de projetos</Button>{nome ? <Button onClick={() => app.navigate("lista", nome)}>Abrir como lista</Button> : null}</ClientBar>
+      <ProjectsReport open={report} onClose={() => setReport(false)} list={list} />
+      {list.length === 0 ? <Card><EmptyState title="Sem projetos" text="Crie um projeto ou mude o cliente escolhido." /></Card> : <Grid min="18rem">{list.map((p) => (
+        <Card key={p.id} title={p.name} action={<Badge tone={stateTone(p.state)}>{p.state}</Badge>}>
+          <div className="flex items-center justify-between">{p.client ? <ClientTag id={p.client} /> : <span className="text-muted">Sem cliente</span>}{p.owner ? <Avatar name={p.owner} /> : null}</div>
+          <div className="mt-2 flex items-center gap-2"><Progress value={p.progress} label={`Andamento de ${p.name}`} /><span className="tabular-nums">{p.progress}%</span></div>
+          <p className="mt-2 text-xs text-muted">{p.due ? `Entrega ${dm(p.due)}, ` : ""}{hm(p.hours[0] * 3600)} investidas</p>
+          <Button size="sm" className="mt-2" onClick={() => app.openTask(p.id)}>Abrir projeto</Button>
+        </Card>
+      ))}</Grid>}
+    </div>
+  );
+}
+
+export function ProjectsScreen({ listaId }: { listaId?: string }) {
+  return listaId ? <ProjetosGravados listaId={listaId} /> : <ProjetosDeExemplo />;
+}
+
+function ProjetosDeExemplo() {
   const app = useApp();
   const [report, setReport] = useState(false);
   const [projects, setProjects] = useStored("projetos", PROJECTS);
@@ -182,7 +217,7 @@ export function FinanceScreen() {
 /* ---------- Documentos ---------- */
 type Note = { who: string; text: string; done: boolean };
 type Version = { n: number; when: string; who: string; pages: Doc["pages"] };
-type Doc = { id: string; title: string; client: string; updated: string; pages: { id: string; title: string; html: string }[]; comments?: Note[]; versions?: Version[]; access?: Record<string, string>; portal?: boolean; publicLink?: boolean; lists?: string[] };
+type Doc = { id: string; title: string; client: string; updated: string; pages: { id: string; title: string; html: string; parent?: string }[]; comments?: Note[]; versions?: Version[]; access?: Record<string, string>; portal?: boolean; publicLink?: boolean; lists?: string[]; fav?: boolean; wiki?: boolean; archived?: boolean; private?: boolean; owner?: string; seen?: string };
 export const DOCS: Doc[] = [
   { id: "d1", lists: ["Máquina de Conteúdo"], title: "Guia da marca", client: "aurora", updated: "2026-12-22", portal: true, comments: [{ who: "Bruno Exemplo", text: "Falta citar o horário de atendimento.", done: false }], pages: [{ id: "a", title: "Visão geral", html: "<h2>Quem somos</h2><p>Texto de exemplo sobre a marca.</p><ul><li>Acolhedora</li><li>Direta</li></ul>" }, { id: "b", title: "Tom de voz", html: "<p>Fale como quem atende no balcão. (exemplo)</p>" }] },
   { id: "d2", title: "Plano de mídia de janeiro", client: "bemviver", updated: "2026-12-23", portal: true, pages: [{ id: "a", title: "Plano", html: "<h2>Objetivo</h2><p>Gerar contatos para matrículas. (exemplo)</p>" }] },
@@ -194,11 +229,18 @@ export function DocsScreen() {
   const app = useApp();
   const [q, setQ] = useState("");
   const [drop, setDrop] = useState<Doc | null>(null);
+  const [aba, setAba] = useState("todos");
+  const [, setTick] = useState(0);
+  const dono = (d: Doc) => d.owner ?? ME;
+  const marcar = (d: Doc, p: Partial<Doc>) => { const i = DOCS.findIndex((x) => x.id === d.id); if (i >= 0) DOCS[i] = { ...d, ...p }; touch(); setTick((t) => t + 1); };
+  const naAba = (d: Doc) => (aba === "arquivados" ? !!d.archived : !d.archived && (aba === "todos" || (aba === "meus" && dono(d) === ME) || (aba === "compartilhados" && dono(d) !== ME) || (aba === "privados" && !!d.private) || (aba === "favoritos" && !!d.fav)));
+  const busca = (d: Doc) => `${d.title} ${(d.lists ?? []).join(" ")} ${clientOf(d.client)?.name ?? ""}`.toLowerCase().includes(q.toLowerCase());
   return (
     <div className="flex flex-col gap-3">
-      <ClientBar><SearchInput aria-label="Buscar documento" placeholder="Buscar documento" className="w-56 max-sm:w-full" value={q} onChange={(e) => setQ(e.target.value)} /><Button variant="primary" icon={Plus} className="ml-auto" onClick={() => app.navigate("editor-de-documento", "novo")}>Novo documento</Button></ClientBar>
-      <Table label="Documentos" rows={DOCS.filter((d) => (app.client === "all" || !d.client || d.client === app.client) && d.title.toLowerCase().includes(q.toLowerCase()))} onOpen={(d) => app.navigate("editor-de-documento", d.id)}
-        columns={[{ id: "t", name: "Título", render: (d) => <span className="flex items-center gap-2"><FileText size={15} aria-hidden />{d.title || "Sem título"}</span>, sort: (d) => d.title }, { id: "c", name: "Cliente", render: (d) => (d.client ? <ClientTag id={d.client} /> : "Interno") }, { id: "p", name: "Páginas", align: "right", render: (d) => d.pages.length }, { id: "u", name: "Atualizado", render: (d) => dm(d.updated), sort: (d) => d.updated },
+      <Tabs label="Filtro de documentos" value={aba} onChange={setAba} items={[["todos", "Todos os documentos"], ["meus", "Meus documentos"], ["compartilhados", "Compartilhado comigo"], ["privados", "Privados"], ["favoritos", "Favoritos"], ["arquivados", "Arquivados"]].map(([id, name]) => ({ id, name }))} />
+      <ClientBar><SearchInput aria-label="Buscar documento, lista ou cliente" placeholder="Buscar documento" className="w-56 max-sm:w-full" value={q} onChange={(e) => setQ(e.target.value)} /><Button variant="primary" icon={Plus} className="ml-auto" onClick={() => app.navigate("editor-de-documento", "novo")}>Novo documento</Button></ClientBar>
+      <Table label="Documentos" rows={DOCS.filter((d) => (app.client === "all" || !d.client || d.client === app.client) && naAba(d) && busca(d))} empty={aba === "favoritos" ? "Marque um documento com estrela para ele aparecer aqui." : "Nenhum documento aqui."} onOpen={(d) => app.navigate("editor-de-documento", d.id)}
+        columns={[{ id: "f", name: "", label: "Favorito", render: (d) => <IconButton icon={Star} label={d.fav ? `Tirar ${d.title} dos favoritos` : `Favoritar ${d.title}`} aria-pressed={!!d.fav} className={cn("size-7", d.fav && "text-warn [&_svg]:fill-current")} onClick={() => marcar(d, { fav: !d.fav })} /> }, { id: "titulo", name: "Título", render: (d) => <span className="flex items-center gap-2"><FileText size={15} aria-hidden />{d.title || "Sem título"}{d.wiki ? <Badge tone="warn">Wiki</Badge> : null}</span>, sort: (d) => d.title }, { id: "l", name: "Localização", render: (d) => (d.lists?.length ? <span className="flex gap-1">{d.lists.map((l) => <button key={l} type="button" onClick={() => app.navigate("lista", l)}><Badge>{l}</Badge></button>)}</span> : "—") }, { id: "d", name: "Dono", render: (d) => dono(d), sort: dono }, { id: "vi", name: "Visto", render: (d) => (d.seen ? dm(d.seen) : "—") }, { id: "ac", name: "Acesso", render: (d) => (d.private ? "Só eu" : "Equipe toda") }, { id: "c", name: "Cliente", render: (d) => (d.client ? <ClientTag id={d.client} /> : "Interno") }, { id: "p", name: "Páginas", align: "right", render: (d) => d.pages.length }, { id: "u", name: "Atualizado", render: (d) => dm(d.updated), sort: (d) => d.updated },
           { id: "x", name: "Ações", align: "right", render: (d) => <IconButton icon={Trash2} label={`Excluir ${d.title}`} onClick={() => setDrop(d)} /> }]} />
       <Confirm open={!!drop} title="Excluir documento" text={`Excluir “${drop?.title ?? ""}”? Não dá para desfazer.`} action="Excluir" onClose={() => setDrop(null)} onConfirm={() => removeFrom(DOCS, drop!.id)} />
     </div>
@@ -220,6 +262,8 @@ export function DocEditor() {
   const [share, setShare] = useState(false);
   const [drop, setDrop] = useState<"doc" | "page" | null>(null);
   const [rev, setRev] = useState(0);
+  const [vincular, setVincular] = useState(false);
+  useEffect(() => { const i = DOCS.findIndex((d) => d.id === first.id); if (i >= 0) DOCS[i].seen = TODAY; }, [first]);
   // Salva sozinho: um documento novo entra na lista na primeira alteração.
   useEffect(() => {
     const i = DOCS.findIndex((d) => d.id === doc.id);
@@ -239,11 +283,12 @@ export function DocEditor() {
         <Input aria-label="Título do documento" value={doc.title} onChange={(e) => change({ title: e.target.value })} className="!w-80 text-base font-semibold max-sm:!w-full" />
         <span className="w-52"><Select aria-label="Cliente do documento" value={doc.client} onChange={(e) => change({ client: e.target.value })}><option value="">Interno</option>{CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></span>
         <span className="text-xs text-faint">Salvo automaticamente</span>
-        <span className="ml-auto flex flex-wrap gap-2"><Button variant="ghost" onClick={() => app.navigate("documentos")}>Todos os documentos</Button><IconButton icon={Trash2} label="Excluir documento" onClick={() => setDrop("doc")} /><Button icon={History} onClick={() => { change({ versions: [{ n: versions.length + 1, when: "agora", who: "Ana Exemplo", pages: doc.pages }, ...versions] }); setSide("versoes"); toast("Versão guardada."); }}>Guardar versão</Button><Button variant="primary" icon={Share2} onClick={() => setShare(true)}>Compartilhar</Button></span>
+        <span className="ml-auto flex flex-wrap gap-2"><Button variant="ghost" onClick={() => app.navigate("documentos")}>Todos os documentos</Button><IconButton icon={Star} label={doc.fav ? "Tirar dos favoritos" : "Favoritar"} aria-pressed={!!doc.fav} className={cn(doc.fav && "text-warn [&_svg]:fill-current")} onClick={() => change({ fav: !doc.fav })} /><Button aria-pressed={!!doc.wiki} onClick={() => change({ wiki: !doc.wiki })}>{doc.wiki ? "É wiki" : "Marcar como wiki"}</Button><Button onClick={() => setVincular(true)}>Listas{doc.lists?.length ? ` (${doc.lists.length})` : ""}</Button><Button onClick={() => { change({ archived: !doc.archived }); toast(doc.archived ? "Documento restaurado." : "Documento arquivado."); }}>{doc.archived ? "Desarquivar" : "Arquivar"}</Button><IconButton icon={Trash2} label="Excluir documento" onClick={() => setDrop("doc")} /><Button icon={History} onClick={() => { change({ versions: [{ n: versions.length + 1, when: "agora", who: "Ana Exemplo", pages: doc.pages }, ...versions] }); setSide("versoes"); toast("Versão guardada."); }}>Guardar versão</Button><Button variant="primary" icon={Share2} onClick={() => setShare(true)}>Compartilhar</Button></span>
       </Toolbar>
       <div className="grid items-start gap-3 lg:grid-cols-[13rem_minmax(0,1fr)_16rem]">
         <Card title="Subpáginas" action={<IconButton icon={Plus} label="Nova subpágina" onClick={() => { const id = `p${Date.now()}`; change({ pages: [...doc.pages, { id, title: `Página ${doc.pages.length + 1}`, html: "" }] }); setPage(id); }} />}>
-          <ul className="-m-1">{doc.pages.map((p) => <li key={p.id}><button type="button" aria-current={p.id === current.id ? "page" : undefined} onClick={() => setPage(p.id)} className={cn("flex min-h-8 w-full items-center gap-2 rounded-lg px-2 text-left", p.id === current.id ? "bg-tint font-semibold text-tint-ink" : "hover:bg-hover")}><FileText size={14} aria-hidden /><span className="truncate">{p.title || "Sem título"}</span></button></li>)}</ul>
+          <ul className="-m-1">{doc.pages.flatMap((p) => (p.parent && doc.pages.some((x) => x.id === p.parent) ? [] : [p, ...doc.pages.filter((x) => x.parent === p.id)])).map((p) => <li key={p.id} className={p.parent ? "pl-4" : undefined}><button type="button" aria-current={p.id === current.id ? "page" : undefined} onClick={() => setPage(p.id)} className={cn("flex min-h-8 w-full items-center gap-2 rounded-lg px-2 text-left", p.id === current.id ? "bg-tint font-semibold text-tint-ink" : "hover:bg-hover")}><FileText size={14} aria-hidden /><span className="truncate">{p.title || "Sem título"}</span></button></li>)}</ul>
+          <Button size="sm" variant="ghost" icon={Plus} className="mt-2" onClick={() => { const id = `p${Date.now()}`; change({ pages: [...doc.pages, { id, title: "Nova subpágina", html: "", parent: current.id }] }); setPage(id); }}>Subpágina dentro desta</Button>
           {doc.pages.length > 1 ? <Button size="sm" variant="ghost" icon={Trash2} className="mt-2" onClick={() => setDrop("page")}>Excluir subpágina</Button> : null}
         </Card>
         <div className="flex min-w-0 flex-col gap-2"><Input aria-label="Título da página" value={current.title} onChange={(e) => setPageData({ title: e.target.value })} /><RichEditor key={current.id + rev} label="Conteúdo da página" html={current.html} onChange={(html) => setPageData({ html })} /></div>
@@ -261,11 +306,15 @@ export function DocEditor() {
       <Dialog open={share} onClose={() => setShare(false)} title="Compartilhar documento">
         <div className="flex flex-col gap-3">
           {PEOPLE.map((p) => <div key={p} className="flex items-center gap-2"><Avatar name={p} /><span className="min-w-0 flex-1 truncate">{p}</span><span className="w-40"><Select aria-label={`Acesso de ${p}`} value={access[p]} onChange={(e) => change({ access: { ...access, [p]: e.target.value } })}>{["Pode editar", "Pode comentar", "Só leitura", "Sem acesso"].map((a) => <option key={a}>{a}</option>)}</Select></span></div>)}
+          <Field label="Quem pode ver este documento">{(p) => <Select {...p} value={doc.private ? "eu" : "equipe"} onChange={(e) => change({ private: e.target.value === "eu" })}><option value="equipe">Equipe toda (ou as pessoas acima)</option><option value="eu">Só eu</option></Select>}</Field>
           <Switch label="Mostrar no portal do cliente" checked={!!doc.portal} onChange={(portal) => change({ portal })} />
           {doc.portal && !doc.client ? <p className="text-warn">Escolha um cliente para o documento aparecer no portal.</p> : null}
           <Switch label="Qualquer pessoa com o link pode ler" checked={!!doc.publicLink} onChange={(publicLink) => change({ publicLink })} />
           {doc.publicLink ? <Button icon={Copy} onClick={() => copyText(`https://exemplo.com.br/doc/${doc.id}`, toast)}>Copiar link de exemplo</Button> : null}
         </div>
+      </Dialog>
+      <Dialog open={vincular} onClose={() => setVincular(false)} title="Vincular a listas" footer={<Button variant="primary" onClick={() => setVincular(false)}>Pronto</Button>}>
+        {app.spaces.flatMap((s) => s.folders.flatMap((f) => f.lists.map((l) => ({ l, caminho: `${s.name} / ${f.name}` })))).map(({ l, caminho }) => <div key={`${caminho}/${l}`} className="flex min-h-9 items-center gap-2 border-b border-line last:border-0"><Checkbox label={l} checked={!!doc.lists?.includes(l)} onChange={(v) => change({ lists: v ? [...(doc.lists ?? []), l] : (doc.lists ?? []).filter((x) => x !== l) })} /><span className="ml-auto text-xs text-faint">{caminho}</span></div>)}
       </Dialog>
       <Confirm open={drop !== null} title={drop === "page" ? "Excluir subpágina" : "Excluir documento"} text={drop === "page" ? `Excluir “${current.title}”?` : `Excluir “${doc.title}”? Não dá para desfazer.`} action="Excluir" onClose={() => setDrop(null)}
         onConfirm={() => { if (drop === "page") { const pages = doc.pages.filter((p) => p.id !== current.id); change({ pages }); setPage(pages[0].id); } else { removeFrom(DOCS, doc.id); app.navigate("documentos"); } }} />
@@ -274,7 +323,7 @@ export function DocEditor() {
 }
 
 /* ---------- Quadros brancos ---------- */
-type Item = { id: number; kind: "nota" | "caixa" | "elipse" | "losango" | "triangulo" | "texto" | "linha" | "traco"; x: number; y: number; text?: string; from?: number; to?: number; points?: string; color?: string };
+type Item = { id: number; kind: "nota" | "caixa" | "elipse" | "losango" | "triangulo" | "texto" | "linha" | "traco"; x: number; y: number; text?: string; from?: number; to?: number; points?: string; color?: string; stroke?: string; size?: number; scale?: number };
 type BoardDoc = { id: string; name: string; client: string; updated: string; items: Item[] };
 const note = (id: number, x: number, y: number, text: string, color: string): Item => ({ id, kind: "nota", x, y, text, color });
 const BOARDS: BoardDoc[] = [
@@ -308,21 +357,38 @@ const TOOLS = [["selecionar", "Selecionar e mover", MousePointer2], ["nota", "No
 const W = 140, H = 80;
 export function BoardEditor({ embedded }: { embedded?: { id: string; name: string } }) {
   const app = useApp();
-  const [first] = useState<BoardDoc>(() => BOARDS.find((b) => b.id === (embedded?.id ?? app.param))
-    ?? (embedded ? { ...embedded, client: "", updated: TODAY, items: [] } : app.param === "novo" || !BOARDS.length ? { id: `q${Date.now()}`, name: "Quadro sem título", client: "", updated: TODAY, items: [] } : BOARDS[0]));
+  // Com o banco, o quadro de dentro da lista é gravado com ela (veja lib/dados-extras).
+  const chaveDaLista = embedded && real() ? `quadro:${embedded.id.slice("lista:".length)}` : null;
+  const [first] = useState<BoardDoc>(() => (embedded && chaveDaLista ? { ...embedded, client: "", updated: TODAY, items: read<Item[]>(chaveDaLista, []) } : BOARDS.find((b) => b.id === (embedded?.id ?? app.param))
+    ?? (embedded ? { ...embedded, client: "", updated: TODAY, items: [] } : app.param === "novo" || !BOARDS.length ? { id: `q${Date.now()}`, name: "Quadro sem título", client: "", updated: TODAY, items: [] } : BOARDS[0])));
   const [name, setName] = useState(first.name);
   const [client, setClient] = useState(first.client);
   const [items, setItems] = useState<Item[]>(first.items);
   const [drop, setDrop] = useState(false);
+  const [view, setView] = useState({ x: 0, y: 0, z: 1 });
+  const pan = useRef<{ x: number; y: number } | null>(null);
+  const hist = useRef<{ passado: Item[][]; futuro: Item[][]; ultimo: Item[]; pular: boolean }>({ passado: [], futuro: [], ultimo: first.items, pular: false });
+  useEffect(() => {
+    const h = hist.current;
+    if (drag.current || draw.current || h.ultimo === items) return;
+    if (h.pular) h.pular = false; else { h.passado = [...h.passado.slice(-49), h.ultimo]; h.futuro = []; }
+    h.ultimo = items;
+  }, [items]);
+  const voltar = (frente: boolean) => { const h = hist.current; const de = frente ? h.futuro : h.passado; const alvo = de.pop(); if (!alvo) return; (frente ? h.passado : h.futuro).push(items); h.pular = true; setItems([...alvo]); setSel(null); };
+  const mudarSel = (p: Partial<Item>) => setItems((l) => l.map((i) => (i.id === sel ? { ...i, ...p } : i)));
+  useEffect(() => {
+    if (chaveDaLista && !drag.current && !draw.current && read<Item[]>(chaveDaLista, []) !== items) update<Item[]>(chaveDaLista, [], () => items);
+  }, [items, chaveDaLista]);
   // Salva sozinho: um quadro novo entra na lista na primeira alteração.
   useEffect(() => {
+    if (chaveDaLista) return;
     const changed = name !== first.name || client !== first.client || items !== first.items;
     const i = BOARDS.findIndex((b) => b.id === first.id);
     if (i < 0 && !changed && !embedded) return;
     const next = { id: first.id, name, client, updated: changed ? TODAY : first.updated, items };
     if (i >= 0) { if (BOARDS[i].name === name && BOARDS[i].client === client && BOARDS[i].items === items) return; BOARDS[i] = next; } else BOARDS.unshift(next);
     touch();
-  }, [name, client, items, first]);
+  }, [name, client, items, first, chaveDaLista]);
   const [tool, setTool] = useState<string>("selecionar");
   const [sel, setSel] = useState<number | null>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -334,6 +400,7 @@ export function BoardEditor({ embedded }: { embedded?: { id: string; name: strin
   const add = (i: Omit<Item, "id">) => { const id = next.current++; setItems((l) => [...l, { ...i, id }]); setSel(id); return id; };
   const create = (kind: "nota" | "caixa" | "elipse" | "losango" | "triangulo" | "texto", x: number, y: number) => { add({ kind, x, y, text: kind === "nota" ? "Nova nota" : kind === "texto" ? "Texto" : "Forma", color: kind === "nota" ? "#fde68a" : undefined }); setTool("selecionar"); };
   const down = (e: PointerEvent) => {
+    if (tool === "mao") { svg.current!.setPointerCapture(e.pointerId); pan.current = { x: e.clientX, y: e.clientY }; return; }
     const p = at(e);
     const hit = Number((e.target as Element).closest("[data-id]")?.getAttribute("data-id")) || null;
     svg.current!.setPointerCapture(e.pointerId);
@@ -343,13 +410,15 @@ export function BoardEditor({ embedded }: { embedded?: { id: string; name: strin
     else create(tool as "nota", p.x - W / 2, p.y - H / 2);
   };
   const move = (e: PointerEvent) => {
+    if (pan.current) { const a = pan.current, escala = 900 / view.z / svg.current!.getBoundingClientRect().width; setView({ ...view, x: view.x - (e.clientX - a.x) * escala, y: view.y - (e.clientY - a.y) * escala }); pan.current = { x: e.clientX, y: e.clientY }; return; }
     const p = at(e);
     if (drag.current) { const d = drag.current; setItems((l) => l.map((i) => (i.id === d.id ? { ...i, x: p.x - d.dx, y: p.y - d.dy } : i))); }
     else if (draw.current) { const id = draw.current; setItems((l) => l.map((i) => (i.id === id ? { ...i, points: `${i.points} ${p.x},${p.y}` } : i))); }
   };
-  const up = () => { drag.current = null; draw.current = null; };
+  const up = () => { const mexeu = drag.current || draw.current; drag.current = null; draw.current = null; pan.current = null; if (mexeu) setItems((l) => [...l]); };
   const remove = () => { setItems((l) => l.filter((i) => i.id !== sel && i.from !== sel && i.to !== sel)); setSel(null); };
   const onKey = (e: KeyboardEvent) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); voltar(e.shiftKey); return; }
     if (sel === null) return;
     if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); remove(); return; }
     const d: Record<string, [number, number]> = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
@@ -359,28 +428,39 @@ export function BoardEditor({ embedded }: { embedded?: { id: string; name: strin
   const center = (id?: number) => { const i = items.find((x) => x.id === id); return i ? { x: i.x + W / 2, y: i.y + H / 2 } : null; };
   return (
     <div className="flex flex-col gap-3">
-      <Toolbar><Input aria-label="Nome do quadro" value={name} onChange={(e) => setName(e.target.value)} className="!w-64 font-semibold" /><span className="w-52"><Select aria-label="Cliente do quadro" value={client} onChange={(e) => setClient(e.target.value)}><option value="">Interno</option>{CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></span><span className="text-xs text-faint">Salvo automaticamente</span>{embedded ? <Button variant="ghost" className="ml-auto" onClick={() => app.navigate("editor-de-quadro", first.id)}>Abrir em tela cheia</Button> : <><Button variant="ghost" className="ml-auto" onClick={() => app.navigate("quadros-brancos")}>Todos os quadros</Button><IconButton icon={Trash2} label="Excluir quadro" onClick={() => setDrop(true)} /></>}</Toolbar>
+      {chaveDaLista ? <span className="text-xs text-faint">Salvo automaticamente nesta lista</span> : <Toolbar><Input aria-label="Nome do quadro" value={name} onChange={(e) => setName(e.target.value)} className="!w-64 font-semibold" /><span className="w-52"><Select aria-label="Cliente do quadro" value={client} onChange={(e) => setClient(e.target.value)}><option value="">Interno</option>{CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></span><span className="text-xs text-faint">Salvo automaticamente</span>{embedded ? <Button variant="ghost" className="ml-auto" onClick={() => app.navigate("editor-de-quadro", first.id)}>Abrir em tela cheia</Button> : <><Button variant="ghost" className="ml-auto" onClick={() => app.navigate("quadros-brancos")}>Todos os quadros</Button><IconButton icon={Trash2} label="Excluir quadro" onClick={() => setDrop(true)} /></>}</Toolbar>}
       <Confirm open={drop} title="Excluir quadro" text={`Excluir “${name}”? Não dá para desfazer.`} action="Excluir" onClose={() => setDrop(false)} onConfirm={() => { removeFrom(BOARDS, first.id); app.navigate("quadros-brancos"); }} />
       <div role="toolbar" aria-label="Ferramentas do quadro" className="flex flex-wrap items-center gap-1 rounded-xl border border-line bg-surface p-1">
         {TOOLS.map(([id, label, icon]) => <IconButton key={id} icon={icon} label={label} active={tool === id} aria-pressed={tool === id} onClick={() => { setTool(id); link.current = null; }} />)}
+        <Button size="sm" variant="ghost" aria-pressed={tool === "mao"} onClick={() => setTool(tool === "mao" ? "selecionar" : "mao")}>Mover a tela</Button>
         <Button size="sm" variant="ghost" icon={Plus} onClick={() => create("nota", 120, 140)}>Adicionar nota</Button>
+        <Button size="sm" variant="ghost" onClick={() => voltar(false)}>Desfazer</Button><Button size="sm" variant="ghost" onClick={() => voltar(true)}>Refazer</Button>
+        <Button size="sm" variant="ghost" aria-label="Diminuir zoom" onClick={() => setView({ ...view, z: Math.max(0.4, view.z / 1.25) })}>−</Button><span className="text-xs tabular-nums">{Math.round(view.z * 100)}%</span><Button size="sm" variant="ghost" aria-label="Aumentar zoom" onClick={() => setView({ ...view, z: Math.min(3, view.z * 1.25) })}>+</Button><Button size="sm" variant="ghost" onClick={() => setView({ x: 0, y: 0, z: 1 })}>Enquadrar tudo</Button>
+        {selected && selected.kind !== "linha" ? <>
+          <span role="group" aria-label="Preenchimento" className="flex gap-1">{["#fde68a", "#bbf7d0", "#bfdbfe", "#fbcfe8", "#ffffff"].map((c) => <button key={c} type="button" aria-label={`Preencher com ${c}`} onClick={() => mudarSel({ color: c })} className="size-5 rounded-full border border-line-strong" style={{ background: c }} />)}</span>
+          <span role="group" aria-label="Cor do traço" className="flex gap-1">{["#1c1d22", "#d64545", "#1d6fe0", "#16a34a"].map((c) => <button key={c} type="button" aria-label={`Traço ${c}`} onClick={() => mudarSel({ stroke: c })} className="size-5 rounded-md border-2" style={{ borderColor: c }} />)}</span>
+          <span className="w-28"><Select aria-label="Tamanho do texto" value={selected.size ?? 14} onChange={(e) => mudarSel({ size: Number(e.target.value) })}><option value={12}>Pequeno</option><option value={14}>Médio</option><option value={20}>Grande</option></Select></span>
+          <span className="w-28"><Select aria-label="Tamanho do item" value={selected.scale ?? 1} onChange={(e) => mudarSel({ scale: Number(e.target.value) })}><option value={0.75}>75%</option><option value={1}>100%</option><option value={1.5}>150%</option><option value={2}>200%</option></Select></span>
+          <Button size="sm" variant="ghost" onClick={() => setItems((l) => [...l.filter((i) => i.id !== sel), selected])}>Trazer para a frente</Button>
+          <Button size="sm" variant="ghost" onClick={() => add({ ...selected, x: selected.x + 20, y: selected.y + 20 })}>Duplicar</Button>
+        </> : null}
         {selected && selected.text !== undefined ? <Input aria-label="Texto do item selecionado" value={selected.text} onChange={(e) => setItems(items.map((i) => (i.id === sel ? { ...i, text: e.target.value } : i)))} className="!w-56" /> : null}
         <IconButton icon={Trash2} label="Excluir item selecionado" disabled={sel === null} onClick={remove} className="ml-auto" />
       </div>
       <p className="text-xs text-muted">{tool === "linha" ? "Clique no primeiro item e depois no segundo." : "Use Tab para escolher um item, setas para mover e Delete para excluir."}</p>
-      <svg ref={svg} viewBox="0 0 900 520" role="application" aria-label={`Quadro ${name}`} onKeyDown={onKey} onPointerDown={down} onPointerMove={move} onPointerUp={up}
+      <svg ref={svg} viewBox={`${view.x} ${view.y} ${900 / view.z} ${520 / view.z}`} role="application" aria-label={`Quadro ${name}`} onKeyDown={onKey} onPointerDown={down} onPointerMove={move} onPointerUp={up}
         className={cn("w-full touch-none select-none rounded-xl border border-line bg-surface", tool !== "selecionar" && "cursor-crosshair")}>
         <defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="var(--line-strong)" /></pattern><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)" /></marker></defs>
         <rect width="900" height="520" fill="url(#dots)" />
         {items.filter((i) => i.kind === "linha").map((i) => { const a = center(i.from), b = center(i.to); if (!a || !b) return null; const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, cut = Math.min(len / 2, 78); return <g key={i.id} data-id={i.id} tabIndex={0} role="button" onFocus={() => setSel(i.id)} aria-label="Ligação"><line x1={a.x + (dx / len) * cut} y1={a.y + (dy / len) * cut} x2={b.x - (dx / len) * cut} y2={b.y - (dy / len) * cut} stroke={sel === i.id ? "var(--action)" : "var(--muted)"} strokeWidth={sel === i.id ? 3 : 2} markerEnd="url(#arrow)" /></g>; })}
         {items.filter((i) => i.kind !== "linha").map((i) => (
-          <g key={i.id} data-id={i.id} tabIndex={0} role="button" onFocus={() => setSel(i.id)} aria-label={i.kind === "traco" ? "Desenho" : `${i.kind}: ${i.text}`} transform={`translate(${i.x} ${i.y})`} style={{ cursor: tool === "selecionar" ? "move" : undefined }}>
-            {i.kind === "traco" ? <polyline points={i.points} fill="none" stroke={sel === i.id ? "var(--action)" : "var(--ink)"} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" /> : (
+          <g key={i.id} data-id={i.id} tabIndex={0} role="button" onFocus={() => setSel(i.id)} aria-label={i.kind === "traco" ? "Desenho" : `${i.kind}: ${i.text}`} transform={`translate(${i.x} ${i.y}) scale(${i.kind === "traco" ? 1 : i.scale ?? 1})`} style={{ cursor: tool === "selecionar" ? "move" : undefined }}>
+            {i.kind === "traco" ? <polyline points={i.points} fill="none" stroke={sel === i.id ? "var(--action)" : i.stroke ?? "var(--ink)"} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" /> : (
               <>
-                {i.kind === "elipse" ? <ellipse cx={W / 2} cy={H / 2} rx={W / 2} ry={H / 2} fill="var(--raised)" stroke={sel === i.id ? "var(--action)" : "var(--line-strong)"} strokeWidth={sel === i.id ? 2.5 : 1.5} />
-                  : i.kind === "losango" || i.kind === "triangulo" ? <polygon points={i.kind === "losango" ? `${W / 2},-8 ${W + 8},${H / 2} ${W / 2},${H + 8} -8,${H / 2}` : `${W / 2},-10 ${W + 6},${H} -6,${H}`} fill="var(--raised)" stroke={sel === i.id ? "var(--action)" : "var(--line-strong)"} strokeWidth={sel === i.id ? 2.5 : 1.5} />
-                  : <rect width={W} height={H} rx={8} fill={i.kind === "nota" ? i.color : i.kind === "caixa" ? "var(--raised)" : "transparent"} stroke={sel === i.id ? "var(--action)" : i.kind === "caixa" ? "var(--line-strong)" : "transparent"} strokeWidth={sel === i.id ? 2.5 : 1.5} />}
-                <foreignObject width={W} height={H}><div className={cn("flex h-full items-center justify-center overflow-hidden p-2 text-center text-sm font-medium", i.kind === "nota" ? "text-[#1c1d22]" : "text-ink")}>{i.text}</div></foreignObject>
+                {i.kind === "elipse" ? <ellipse cx={W / 2} cy={H / 2} rx={W / 2} ry={H / 2} fill={i.color ?? "var(--raised)"} stroke={sel === i.id ? "var(--action)" : i.stroke ?? "var(--line-strong)"} strokeWidth={sel === i.id ? 2.5 : 1.5} />
+                  : i.kind === "losango" || i.kind === "triangulo" ? <polygon points={i.kind === "losango" ? `${W / 2},-8 ${W + 8},${H / 2} ${W / 2},${H + 8} -8,${H / 2}` : `${W / 2},-10 ${W + 6},${H} -6,${H}`} fill={i.color ?? "var(--raised)"} stroke={sel === i.id ? "var(--action)" : i.stroke ?? "var(--line-strong)"} strokeWidth={sel === i.id ? 2.5 : 1.5} />
+                  : <rect width={W} height={H} rx={8} fill={i.kind === "nota" ? i.color : i.color ?? (i.kind === "caixa" ? "var(--raised)" : "transparent")} stroke={sel === i.id ? "var(--action)" : i.stroke ?? (i.kind === "caixa" ? "var(--line-strong)" : "transparent")} strokeWidth={sel === i.id ? 2.5 : 1.5} />}
+                <foreignObject width={W} height={H}><div className={cn("flex h-full items-center justify-center overflow-hidden p-2 text-center text-sm font-medium", i.kind === "nota" || i.color ? "text-[#1c1d22]" : "text-ink")} style={{ fontSize: i.size }}>{i.text}</div></foreignObject>
               </>
             )}
           </g>
@@ -448,9 +528,9 @@ export function BlogScreen() {
   const [drop, setDrop] = useState<Article | null>(null);
   return (
     <div className="flex flex-col gap-3">
-      <ClientBar><Button onClick={() => app.navigate("blog-publico")}>Ver blog público</Button><Button onClick={() => setImporting(true)}>Importar artigo</Button><Button variant="primary" icon={Plus} className="ml-auto" onClick={() => app.navigate("editor-de-artigo", "novo")}>Novo artigo</Button></ClientBar>
+      <ClientBar><Button onClick={() => app.navigate("blog-publico")}>Ver blog público</Button><Button onClick={() => setImporting(true)}>Importar artigo</Button><Button variant="ghost" onClick={() => download("modelo-artigo.md", "# Título do artigo\n\nResumo em uma frase.\n\n## Subtítulo\n\nTexto.\n", "text/markdown;charset=utf-8")}>Baixar modelo</Button><Button variant="primary" icon={Plus} className="ml-auto" onClick={() => app.navigate("editor-de-artigo", "novo")}>Novo artigo</Button></ClientBar>
       <Tabs label="Seções do blog" value={tab} onChange={setTab} items={[{ id: "artigos", name: "Artigos" }, { id: "autores", name: "Autores" }, { id: "marca", name: "Contexto da marca" }, { id: "news", name: "Newsletter" }]} />
-      {tab === "artigos" ? <Table label="Artigos" rows={ARTICLES.filter((a) => app.client === "all" || a.client === app.client)} onOpen={(a) => app.navigate("editor-de-artigo", a.id)} empty="Nenhum artigo para este cliente." columns={[{ id: "t", name: "Título", render: (a) => a.title, sort: (a) => a.title }, { id: "c", name: "Cliente", render: (a) => <ClientTag id={a.client} /> }, { id: "a", name: "Autor", render: (a) => a.author }, { id: "s", name: "Situação", render: (a) => <Badge tone={a.status === "Publicado" ? "ok" : a.status === "Agendado" ? "info" : "neutral"}>{a.status}</Badge> }, { id: "d", name: "Data", render: (a) => dm(a.date), sort: (a) => a.date }, { id: "x", name: "Ações", align: "right", render: (a) => <IconButton icon={Trash2} label={`Excluir ${a.title}`} onClick={() => setDrop(a)} /> }]} /> : null}
+      {tab === "artigos" ? <Table label="Artigos" rows={ARTICLES.filter((a) => app.client === "all" || a.client === app.client)} onOpen={(a) => app.navigate("editor-de-artigo", a.id)} empty="Nenhum artigo para este cliente." columns={[{ id: "t", name: "Título", render: (a) => a.title, sort: (a) => a.title }, { id: "c", name: "Cliente", render: (a) => <ClientTag id={a.client} /> }, { id: "a", name: "Autor", render: (a) => a.author }, { id: "s", name: "Situação", render: (a) => <Badge tone={a.status === "Publicado" ? "ok" : a.status === "Agendado" ? "info" : "neutral"}>{a.status}</Badge> }, { id: "d", name: "Data", render: (a) => dm(a.date), sort: (a) => a.date }, { id: "vi", name: "Visitas", align: "right", render: (a) => (a.status === "Publicado" ? a.title.length * 23 : "—") }, { id: "le", name: "Leitura 50%", align: "right", render: (a) => (a.status === "Publicado" ? `${48 + (a.title.length % 25)}%` : "—") }, { id: "ct", name: "Taxa do CTA", align: "right", render: (a) => (a.status === "Publicado" ? `${2 + (a.title.length % 5)},${a.title.length % 9}%` : "—") }, { id: "x", name: "Ações", align: "right", render: (a) => <IconButton icon={Trash2} label={`Excluir ${a.title}`} onClick={() => setDrop(a)} /> }]} /> : null}
       <ImportArticle open={importing} onClose={() => setImporting(false)} />
       <Confirm open={!!drop} title="Excluir artigo" text={`Excluir “${drop?.title ?? ""}”? Não dá para desfazer.`} action="Excluir" onClose={() => setDrop(null)} onConfirm={() => removeArticle(drop!.id)} />
       {tab === "autores" ? <Crud noun="autor" fields={[{ key: "nome", label: "Nome", required: true }, { key: "cargo", label: "Cargo" }, { key: "bio", label: "Sobre", type: "textarea" }]} initial={AUTHORS()} /> : null}
@@ -494,6 +574,7 @@ export function ArticleEditor() {
         <Field label="Resumo" hint={`${a.excerpt.length} caracteres`}>{(p) => <Textarea {...p} value={a.excerpt} onChange={(e) => set({ excerpt: e.target.value })} />}</Field>
         {a.cover ? <div className="flex flex-col gap-1.5"><img src={a.cover} alt="Capa do artigo" className="max-h-64 w-full rounded-xl object-cover" /><DeleteAction size="sm" className="self-start" onConfirm={() => set({ cover: "" })}>Remover capa</DeleteAction></div> : <FileDrop label="Enviar imagem de capa" accept="image/*" onFiles={(f) => set({ cover: f[0].url })} />}
         <RichEditor label="Texto do artigo" html={html} onChange={setHtml} />
+        <ArtigoExtras id={a.id} titulo={a.title} resumo={a.excerpt} slug={a.slug} outros={ARTICLES.filter((x) => x.id !== a.id).map((x) => x.title)} onStatus={(status) => set({ status })} onVer={() => app.navigate("blog-publico")} />
       </div>
       <div className="flex flex-col gap-3 lg:sticky lg:top-0">
         <Card title="Checklist de SEO" action={<Badge tone={score >= 7 ? "ok" : score >= 4 ? "warn" : "bad"}>{score} de {checks.length}</Badge>}>

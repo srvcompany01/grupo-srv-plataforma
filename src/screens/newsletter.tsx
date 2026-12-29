@@ -6,6 +6,7 @@ import { useState } from "react";
 import { addDays, dm, TODAY } from "@/lib/example";
 import { assinarBlog, noBlogPublico } from "@/lib/dados-publicos";
 import { useStored } from "@/lib/store";
+import { download, toCsv } from "@/lib/files";
 import { Badge } from "@/components/ui/badge";
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -66,7 +67,7 @@ export function Newsletter() {
           ))}</ul>}
         </Card>
       </Grid>
-      <Toolbar><h2 className="text-base font-semibold">Assinantes</h2><SearchInput aria-label="Buscar assinante" placeholder="Buscar assinante" className="w-56 max-sm:w-full" value={q} onChange={(e) => setQ(e.target.value)} /><Button className="ml-auto" onClick={() => setAdding(true)}>Adicionar assinante</Button></Toolbar>
+      <Toolbar><h2 className="text-base font-semibold">Assinantes</h2><Button size="sm" onClick={() => download("inscritos.csv", "\ufeff" + toCsv([["Nome", "E-mail"], ...shown.map((x) => [String((x as { name?: string }).name ?? ""), String((x as { email?: string }).email ?? "")])]), "text/csv;charset=utf-8")}>Baixar CSV</Button><SearchInput aria-label="Buscar assinante" placeholder="Buscar assinante" className="w-56 max-sm:w-full" value={q} onChange={(e) => setQ(e.target.value)} /><Button className="ml-auto" onClick={() => setAdding(true)}>Adicionar assinante</Button></Toolbar>
       <Table label="Assinantes" rows={shown} empty="Nenhum assinante com esse nome." columns={[
         { id: "n", name: "Nome", render: (p) => p.name, sort: (p) => p.name }, { id: "e", name: "E-mail", render: (p) => p.email, sort: (p) => p.email }, { id: "o", name: "Origem", render: (p) => p.origin, sort: (p) => p.origin },
         { id: "d", name: "Desde", render: (p) => dm(p.since), sort: (p) => p.since }, { id: "x", name: "Ações", align: "right", render: (p) => <DeleteButton label={`Remover ${p.name}`} onConfirm={() => setPeople((l) => l.filter((x) => x.id !== p.id))} /> },

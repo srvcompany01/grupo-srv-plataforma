@@ -1,5 +1,6 @@
 'use server'
 
+import { lerAparencia, type Aparencia } from '@/dominio/aparencia'
 import { mensagemErro } from '@/dominio/erros-banco'
 import { dataDeHoje } from '@/dominio/filtros'
 import { exigirEquipe } from '@/infra/supabase/sessao'
@@ -97,10 +98,11 @@ export async function criarListaInterface(d: { espacoId: string | null; pastaId:
   }
 }
 
-export async function atualizarCampoInterface(id: string, d: { nome?: string; opcoes?: string[]; cor?: string; icone?: string; conta?: { formula: string; formato: 'auto' | 'numero' | 'moeda' | 'percentual'; decimals: number | null } }): Promise<Resultado> {
+export async function atualizarCampoInterface(id: string, d: { nome?: string; opcoes?: string[]; cor?: string; icone?: string; cores?: Record<string, string>; efeitos?: Record<string, Aparencia>; conta?: { formula: string; formato: 'auto' | 'numero' | 'moeda' | 'percentual'; decimals: number | null } }): Promise<Resultado> {
   await exigirEquipe()
   const sb = await criarClienteServidor()
-  const configuracao = d.opcoes || d.conta ? { ...(d.opcoes ? { options: d.opcoes } : {}), ...(d.conta ? { formula: String(d.conta.formula).slice(0, 4000), formato: d.conta.formato, decimals: d.conta.decimals as number } : {}) } : undefined
+  const efeitos = d.efeitos ? Object.fromEntries(Object.entries(d.efeitos).flatMap(([o, a]) => { const lida = lerAparencia(a); return lida ? [[o, lida]] : []; })) : undefined
+  const configuracao = d.opcoes || d.conta || d.cores || efeitos ? { ...(d.opcoes ? { options: d.opcoes } : {}), ...(d.cores ? { optionColors: d.cores } : {}), ...(efeitos ? { optionEffects: efeitos } : {}), ...(d.conta ? { formula: String(d.conta.formula).slice(0, 4000), formato: d.conta.formato, decimals: d.conta.decimals as number } : {}) } : undefined
   return tentar(() => atualizarCampo(sb, id, { nome: d.nome, cor: d.cor, icone: d.icone, configuracao }))
 }
 

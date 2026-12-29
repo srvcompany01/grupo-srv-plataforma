@@ -88,28 +88,55 @@ export function SeletorCliente({ task, rotulo, className, children }: { task: Ta
   );
 }
 
-/** Etiquetas da tarefa: várias, e dá para criar novas digitando. */
-export function SeletorEtiquetas({ task, sempreVisivel }: { task: Task; sempreVisivel?: boolean }) {
+/** O que abre ao mexer nas etiquetas de uma tarefa: marcar, criar e editar. */
+export function PainelDaTarefa({ task }: { task: Task }) {
   useVersion();
   const app = useApp();
-  const ref = useRef<HTMLSpanElement>(null);
-  const [aberto, setAberto] = useState(false);
   const nomes = [...new Set([...etiquetasDaLista(task.list), ...task.tags, ...app.allTasks.filter((t) => t.list === task.list).flatMap((t) => t.tags)])].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const marcar = (nome: string, sim: boolean) => app.patchTask(task.id, { tags: sim ? [...new Set([...task.tags, nome])] : task.tags.filter((t) => t !== nome) }, `${sim ? "adicionou" : "removeu"} a etiqueta ${nome}`);
   const pode = aceitaEtiqueta(task.list);
+  return (
+    <Painel titulo="etiquetas" opcoes={nomes.map((n) => ({ id: n, nome: n, cor: corDaEtiqueta(task.list, n), chave: chaveDaEtiqueta(task.list, n) }))} marcadas={task.tags} marcar={marcar}
+      criar={pode ? (nome) => { registrarEtiqueta(task.list, nome); marcar(nome, true); } : undefined}
+      aviso={pode ? undefined : "Esta lista não está em um espaço, por isso não aceita etiqueta."}
+      editar={(atual, nome, cor, efeito) => { mudarEtiqueta(task.list, atual, nome, cor, efeito); if (nome !== atual) app.renameTag(task.list, atual, nome); }} />
+  );
+}
+
+/** Botão de etiquetas, usado dentro da tarefa. */
+export function SeletorEtiquetas({ task, sempreVisivel }: { task: Task; sempreVisivel?: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [aberto, setAberto] = useState(false);
   return (
     <>
       <span ref={ref} className="inline-flex">
         <IconButton icon={Tag} label={`Etiquetas de ${task.title}`} size={14} aria-haspopup="dialog" aria-expanded={aberto} onClick={() => setAberto(!aberto)} className={cn("size-6", !sempreVisivel && !aberto && "md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100")} />
       </span>
       <Flutuante ancora={ref} aberto={aberto} fechar={() => setAberto(false)} label="Etiquetas">
-        <Painel titulo="etiquetas" opcoes={nomes.map((n) => ({ id: n, nome: n, cor: corDaEtiqueta(task.list, n), chave: chaveDaEtiqueta(task.list, n) }))} marcadas={task.tags} marcar={marcar}
-          criar={pode ? (nome) => { registrarEtiqueta(task.list, nome); marcar(nome, true); } : undefined}
-          aviso={pode ? undefined : "Esta lista não está em um espaço, por isso não aceita etiqueta."}
-          editar={(atual, nome, cor, efeito) => { mudarEtiqueta(task.list, atual, nome, cor, efeito); if (nome !== atual) app.renameTag(task.list, atual, nome); }} />
+        <PainelDaTarefa task={task} />
       </Flutuante>
     </>
   );
 }
 
-export const PilulasDaTarefa = ({ task }: { task: Task }) => <>{task.tags.map((t) => <Pilula key={t} cor={corDaEtiqueta(task.list, t)} chave={chaveDaEtiqueta(task.list, t)}>{t}</Pilula>)}</>;
+/** As etiquetas da tarefa; clicar numa delas abre o menu. */
+export function PilulasDaTarefa({ task }: { task: Task }) {
+  useVersion();
+  const ref = useRef<HTMLSpanElement>(null);
+  const [aberto, setAberto] = useState(false);
+  if (!task.tags.length && !aberto) return null;
+  return (
+    <>
+      <span ref={ref} className="inline-flex items-center gap-1">
+        {task.tags.map((t) => (
+          <button key={t} type="button" title="Editar etiquetas" aria-label={`Etiqueta ${t} de ${task.title}: editar etiquetas`} aria-haspopup="dialog" aria-expanded={aberto} onClick={() => setAberto(!aberto)} className="inline-flex rounded-full">
+            <Pilula cor={corDaEtiqueta(task.list, t)} chave={chaveDaEtiqueta(task.list, t)}>{t}</Pilula>
+          </button>
+        ))}
+      </span>
+      <Flutuante ancora={ref} aberto={aberto} fechar={() => setAberto(false)} label="Etiquetas">
+        <PainelDaTarefa task={task} />
+      </Flutuante>
+    </>
+  );
+}

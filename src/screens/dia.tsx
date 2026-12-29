@@ -203,14 +203,20 @@ export function MeetingsScreen() {
   const [now, setNow] = useState(0);
   const [consent, setConsent] = useState(false);
   const [client, setClient] = useState("");
+  const [titulo, setTitulo] = useState("");
+  const [fonte, setFonte] = useState("mic");
+  const [lista, setLista] = useState("");
+  const [criar, setCriar] = useState(false);
+  const [pausa, setPausa] = useState<number | null>(null);
   useEffect(() => { if (rec === null) return; const i = window.setInterval(() => setNow(Date.now()), 500); return () => window.clearInterval(i); }, [rec]);
   const list = items.filter((m) => app.client === "all" || m.client === app.client);
   const m = list.find((x) => x.id === id) ?? list[0];
-  const secs = rec === null ? 0 : Math.floor(Math.max(0, now - rec) / 1000);
+  const secs = rec === null ? 0 : Math.floor(Math.max(0, (pausa ?? now) - rec) / 1000);
   const stop = () => {
     const nid = `m${Date.now()}`;
-    setItems([{ id: nid, title: "Nova reunião (exemplo)", date: TODAY, client, minutes: Math.max(1, Math.round(secs / 60)), summary: "", decisions: [], actions: [], transcript: "" }, ...items]);
-    setId(nid); setRec(null);
+    setItems([{ id: nid, title: titulo.trim() || "Nova reunião (exemplo)", date: TODAY, client, minutes: Math.max(1, Math.round(secs / 60)), summary: "", decisions: [], actions: [], transcript: "" }, ...items]);
+    setId(nid); setRec(null); setPausa(null); setTitulo("");
+    if (criar && lista) app.addTask({ title: "Enviar resumo ao cliente", client, list: lista });
     window.setTimeout(() => { setItems((l) => l.map((x) => (x.id === nid ? { ...x, summary: "Ata de exemplo gerada: a equipe revisou as entregas da semana e combinou os próximos passos.", decisions: ["Manter o calendário atual"], actions: ["Enviar resumo ao cliente"], transcript: "Transcrição de exemplo." } : x))); toast("Ata pronta (exemplo)."); }, 1800);
   };
   return (
@@ -218,9 +224,9 @@ export function MeetingsScreen() {
       <div className="flex flex-col gap-3">
         <Card title="Gravar reunião">
           {rec === null ? (
-            <div className="flex flex-col gap-2"><span className="block"><Select aria-label="Cliente da reunião" value={client} onChange={(e) => setClient(e.target.value)}><option value="">Sem cliente</option>{CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></span><Check label="Todos sabem que será gravada" checked={consent} onChange={setConsent} /><Button variant="primary" icon={Mic} disabled={!consent} onClick={() => { if (real()) return avisar("Gravar reunião ainda não funciona nesta interface. Nada foi gravado.", "reuniao", 5_000); const t = Date.now(); setRec(t); setNow(t); }}>Começar a gravar</Button><p className="text-xs text-faint">Demonstração: o microfone não é usado.</p></div>
+            <div className="flex flex-col gap-2"><Input aria-label="Título da reunião" placeholder="Ex.: Planejamento de novembro com a Padaria" value={titulo} onChange={(e) => setTitulo(e.target.value)} /><Select aria-label="O que gravar" value={fonte} onChange={(e) => setFonte(e.target.value)}><option value="mic">Microfone (reunião presencial)</option><option value="aba">Reunião online (aba com áudio + microfone)</option></Select><Select aria-label="Lista da reunião" value={lista} onChange={(e) => setLista(e.target.value)}><option value="">Nenhuma lista</option>{app.spaces.flatMap((s) => s.folders.flatMap((f) => f.lists)).map((l) => <option key={l}>{l}</option>)}</Select>{lista ? <Check label="Criar tarefas dos próximos passos nessa lista" checked={criar} onChange={setCriar} /> : null}<span className="block"><Select aria-label="Cliente da reunião" value={client} onChange={(e) => setClient(e.target.value)}><option value="">Sem cliente</option>{CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></span><Check label="Todos sabem que será gravada" checked={consent} onChange={setConsent} /><Button variant="primary" icon={Mic} disabled={!consent} onClick={() => { if (real()) return avisar("Gravar reunião ainda não funciona nesta interface. Nada foi gravado.", "reuniao", 5_000); const t = Date.now(); setRec(t); setNow(t); }}>Começar a gravar</Button><label className="cursor-pointer rounded-lg border border-line-strong px-3 py-1.5 text-center text-xs font-medium hover:bg-hover">Enviar gravação (áudio ou vídeo)<input type="file" accept="audio/*,video/mp4,video/webm" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; if (real()) return avisar("Enviar gravação ainda não funciona nesta interface.", "reuniao", 5_000); setRec(Date.now()); setNow(Date.now() + 60_000); setTitulo(f.name); toast("Gravação recebida (exemplo). Clique em Parar e gerar ata."); }} /></label><p className="text-xs text-faint">Demonstração: o microfone não é usado.</p></div>
           ) : (
-            <div className="flex flex-col items-center gap-2"><p role="status" className="flex items-center gap-2 text-2xl font-semibold tabular-nums"><span aria-hidden className="size-3 animate-pulse rounded-full bg-bad" />{String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")}</p><Button icon={Square} onClick={stop}>Parar e gerar ata</Button></div>
+            <div className="flex flex-col items-center gap-2"><p role="status" className="flex items-center gap-2 text-2xl font-semibold tabular-nums"><span aria-hidden className="size-3 animate-pulse rounded-full bg-bad" />{String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")}</p><div className="flex gap-2"><Button onClick={() => { if (pausa === null) return setPausa(Date.now()); setRec(rec + Date.now() - pausa); setNow(Date.now()); setPausa(null); }}>{pausa === null ? "Pausar" : "Continuar"}</Button><Button icon={Square} onClick={stop}>Parar e gerar ata</Button></div></div>
           )}
         </Card>
         <Card title="Reuniões">
@@ -236,7 +242,7 @@ export function MeetingsScreen() {
               <section><h4 className="font-semibold">Próximos passos</h4><ul className="divide-y divide-line">{m.actions.map((a) => <li key={a} className="flex items-center gap-2 py-1"><span className="min-w-0 flex-1">{a}</span><Button size="sm" icon={Plus} onClick={() => { app.addTask({ title: a, client: m.client }); toast("Tarefa criada."); }}>Criar tarefa</Button></li>)}</ul></section>
               <details><summary className="min-h-8 font-semibold">Transcrição</summary><p className="whitespace-pre-line text-muted">{m.transcript}</p></details>
               <Player key={m.id} minutes={m.minutes} />
-              <div className="flex gap-2"><Button size="sm" onClick={() => setRename(true)}>Renomear reunião</Button><Button size="sm" variant="ghost" icon={Trash2} onClick={() => setDrop(true)}>Excluir reunião</Button></div>
+              <div className="flex gap-2"><Button size="sm" onClick={() => app.navigate("editor-de-documento", `Ata — ${m.title}`)}>Abrir ata em Documentos</Button><Button size="sm" onClick={() => setRename(true)}>Renomear reunião</Button><Button size="sm" variant="ghost" icon={Trash2} onClick={() => setDrop(true)}>Excluir reunião</Button></div>
             </div>
           )}
         </Card>
