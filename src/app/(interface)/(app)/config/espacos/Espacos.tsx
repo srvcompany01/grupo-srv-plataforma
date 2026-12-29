@@ -85,12 +85,12 @@ export function CartaoEspaco({ espaco, equipe, fixo = false }: { espaco: EspacoC
   )
 }
 
-export function MembrosEspaco({ espaco, equipe, podePromover }: { espaco: EspacoComMembros; equipe: Pessoa[]; podePromover: boolean }) {
+export function MembrosEspaco({ espaco, equipe, podePromover, aoMudar }: { espaco: EspacoComMembros; equipe: Pessoa[]; podePromover: boolean; aoMudar?: () => void }) {
   const [pendente, iniciar] = useTransition()
   const [novo, setNovo] = useState('')
   const [papelNovo, setPapelNovo] = useState<'membro' | 'gestor'>('membro')
   const fora = equipe.filter((p) => !espaco.membros.some((m) => m.id === p.id))
-  const rodar = (fn: () => Promise<Parameters<typeof avisar>[0]>) => iniciar(async () => avisar(await fn()))
+  const rodar = (fn: () => Promise<Parameters<typeof avisar>[0]>) => iniciar(async () => { avisar(await fn()); aoMudar?.() })
   return (
     <>
       <div className="mt-2 flex flex-wrap gap-1.5">

@@ -106,3 +106,6 @@ export function estiloSuave(cor: string, a?: Aparencia | null): { background: st
   if (a?.efeito === 'vidro' && c) return { background: comAlfa(c, 0.3), boxShadow: `inset 0 0 0 1px ${comAlfa(c, 0.65)}`, backdropFilter: 'blur(8px)' }
   return { background: `color-mix(in srgb, ${cor} 14%, transparent)` }
 }
+
+/** Chave do efeito de uma etiqueta: ela é do espaço e identificada pelo nome. */
+export const chaveEtiqueta = (espacoId: string, nome: string) => `etiqueta:${espacoId}:${nome.toLocaleLowerCase('pt-BR')}`

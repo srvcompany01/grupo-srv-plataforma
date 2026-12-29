@@ -16,7 +16,7 @@ import { definirTagClienteDaTarefa } from "@/acoes/tags-clientes";
 import { definirEtiquetasPorNomeAcao, mudarEtiquetaAcao } from "@/acoes/tarefa-interface";
 import { atualizarTagCliente } from "@/acoes/tags-clientes";
 import { corDaEtiquetaNova } from "@/dominio/etiquetas";
-import { lerAparencia, lerAparencias, type Aparencia } from "@/dominio/aparencia";
+import { chaveEtiqueta, lerAparencia, lerAparencias, type Aparencia } from "@/dominio/aparencia";
 import { normalizarHex } from "@/dominio/campos-gestao";
 import { aparenciaDe, aplicarAparencias, guardarAparencia } from "./aparencia";
 import { arquivarTarefasAcao, atualizarTarefaAcao, comentarAcao, definirRecorrenciaAcao, definirResponsaveisAcao, lancarTempoAcao, prepararEnvioAnexoAcao } from "@/acoes/tarefas";
@@ -67,6 +67,8 @@ let campoSegmento: string | null = null;
 const espacos = new Map<string, Ref>(), pastas = new Map<string, Ref>();
 let etiquetas: { id?: string; espacoId: string; nome: string; cor: string }[] = [];
 const paiDoEspaco = new Map<string, string>();
+/** Favoritos e ocultos da barra lateral gravados para esta pessoa (veja lib/barra-lateral). */
+export let barraGravada: unknown;
 export const listas = new Map<string, RefLista>();
 /** Identificador da lista no banco, pelo nome que a interface usa. */
 export const idDaLista = (nome: string) => listas.get(nome)?.id;
@@ -246,6 +248,7 @@ export function aplicar(c: Carga & { extras?: Extras }): void {
   definirHoje(c.hoje);
   etiquetas = [...(c.etiquetas ?? [])];
   paiDoEspaco.clear();
+  barraGravada = c.extras?.linhas.find((l) => l.escopo === "pessoa" && l.chave === "barra")?.valor;
   c.espacos.forEach((e) => { if (e.id && e.paiId) paiDoEspaco.set(e.id, e.paiId); });
   // Antes dos status, que já saem com o efeito deles.
   aplicarAparencias(lerAparencias(c.extras?.linhas.find((l) => l.escopo === "equipe" && l.chave === "aparencia")?.valor));
@@ -567,7 +570,6 @@ function daLista(lista: string) {
 export const aceitaEtiqueta = (lista: string) => !ligado || !!listas.get(lista)?.espaco?.id;
 export const etiquetasDaLista = (lista: string) => daLista(lista).map((e) => e.nome);
 export const corDaEtiqueta = (lista: string, nome: string) => daLista(lista).find((e) => mesmo(e.nome, nome))?.cor ?? corDaEtiquetaNova(nome);
-const chaveEtiqueta = (espacoId: string, nome: string) => `etiqueta:${espacoId}:${nome.toLocaleLowerCase("pt-BR")}`;
 /** Onde o efeito desta etiqueta está guardado. */
 export const chaveDaEtiqueta = (lista: string, nome: string) => chaveEtiqueta(daLista(lista).find((e) => mesmo(e.nome, nome))?.espacoId || listas.get(lista)?.espaco?.id || "", nome);
 /** Deixa a etiqueta nova visível na tela enquanto a gravação da tarefa a cria no banco. */
@@ -637,6 +639,10 @@ export type Alvo = { tipo: "espaco" | "pasta" | "lista"; espaco: string; pasta?:
 /** Identificador no banco, cor e ícone de um espaço, pasta ou lista (o mesmo objeto: mudar aqui vale na tela). */
 export function refDoAlvo(a: Alvo): { id?: string; cor?: string; icone?: string } | undefined {
   return a.tipo === "espaco" ? espacos.get(a.espaco) : a.tipo === "pasta" ? pastas.get(a.espaco + SEP + a.pasta) : listas.get(a.lista!);
+}
+/** Deixa o espaço pronto para receber lista solta (sem criar uma pasta no banco). */
+export function prepararSemPasta(espaco: string): void {
+  if (!pastas.has(espaco + SEP + "Sem pasta")) pastas.set(espaco + SEP + "Sem pasta", {});
 }
 /** Sub-espaços (pelo nome que a tela usa): arquivar o espaço leva junto. */
 export function subEspacos(nome: string): string[] {

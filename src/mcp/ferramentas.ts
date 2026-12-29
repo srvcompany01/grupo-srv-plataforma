@@ -53,6 +53,7 @@ import { buscarLista, listarTags } from '@/servicos/listas'
 import * as status from '@/servicos/status'
 import * as tarefas from '@/servicos/tarefas'
 import * as etiquetas from '@/servicos/etiquetas'
+import * as aparencia from '@/servicos/aparencia'
 import * as documentos from '@/servicos/documentos'
 import { anexarTexto, conteudoAtual } from '@/servicos/documentos-yjs'
 import { arvoreDePaginas } from '@/dominio/documentos'
@@ -93,6 +94,7 @@ const configCampo = z
   .object({
     options: z.array(z.string().min(1)).max(100).optional().describe('Opções (lista suspensa e rótulos)'),
     optionColors: z.record(z.string(), z.string()).optional().describe('Cor #RRGGBB por texto de opção'),
+    optionEffects: z.record(z.string(), z.object({ efeito: z.enum(['vidro', 'degrade']), cor2: z.string().optional() })).optional().describe('Efeito da cor por texto de opção (degrade usa cor2)'),
     currency: z.string().optional(),
     decimals: z.number().int().min(0).max(8).optional(),
     max: z.number().optional(),
@@ -247,6 +249,7 @@ export const FERRAMENTAS: Ferramenta[] = [
         'Campos personalizados pertencem a um espaço e são ligados a listas; o valor de cada tarefa vai em definir_valor_campo (ou em valoresCampos ao criar em lote). Gestão: listar_campos_do_espaco, criar_campo, atualizar_campo (nome, cor, ícone, opções), ligar_campo_a_lista, desligar_campo_da_lista e arquivar_campo (nunca exclui; os valores ficam). Só gestor do espaço altera campos.',
         'Automações da lista (botão "Automatizar"): o banco as executa ao criar tarefa, mudar status, concluir, o cliente aprovar o post ou no dia do vencimento; podem avisar, mudar status, atribuir, criar subtarefa ou escrever no canal da lista. Atenção: criar ou mover tarefas pela IA também dispara essas regras. Checklist: checklist_tarefa / definir_checklist.',
         'Descrições e comentários são texto simples; use quebras de linha para parágrafos.',
+        'Aparência: toda cor aceita Hex e um efeito (sólido, vidro ou degradê com segunda cor); espaços, pastas, listas e campos aceitam também um ícone (personalizar_aparencia). Na plataforma: botão direito ou "…" num espaço, pasta ou lista da barra lateral abre o menu dele (favorito, renomear, copiar link, criar, cor e ícone, automações, status, etiquetas, mover, importar, modelos, ocultar, duplicar, arquivar, compartilhamento). Não há exclusão definitiva: excluir e arquivar tiram das telas e os dados continuam no banco.',
         'Financeiro (só o admin): lançamentos de entrada e despesa (equipe, tráfego pago, ferramentas…) com valor em reais, data, categoria, cliente opcional e situação paga/pendente. Use listar_lancamentos e resumir_financeiro (que traz também a margem de lucro do mês: líquida e de contribuição, pelo que está lançado, pago ou não, sem separar mensalidade de projeto e avulso; a de contribuição desconta só tráfego pago, freelancers e equipe; impostos entram na líquida); criar_lancamento grava um lançamento (repetirMeses repete todo mês). Para LER um item já subido (inclusive ativo, com texto, público e criativo) use detalhar_objeto_meta; para EDITAR nome, texto, título, descrição, botão, link, faixa etária ou fim use editar_objeto_meta (mostre o antes e o depois e confirme com a pessoa; item ativo exige confirmarAlteracaoEmAtivo). Status e orçamento continuam só por pausar_anuncio e propor_alteracao_anuncio. Não há exclusão por aqui.',
         'Funis: desenhos de funil (tráfego → página → lead → venda) com taxa de conversão em cada ligação. calcular_funil devolve visitantes por etapa, leads, vendas, receita, custo por lead/venda e ROAS. Quadros brancos são desenhados só na tela (listar_quadros mostra os nomes).',
         'Agenda: cada pessoa vê os próprios compromissos, os da equipe toda e os em que foi selecionada. visibilidade: privado (só quem criou), equipe (todos) ou selecionados (quem criou + pessoas, ids de listar_equipe); só admin e gestor criam para outras pessoas. Compromisso fixo = repetir diario/semanal/mensal (repetirAte opcional). Horários no fuso de Belém (HH:MM). Compromisso pode ter uma categoria (listar_categorias_agenda / criar_categoria_agenda; a cor dela pinta o compromisso), um cliente (clienteId) e tags da equipe (listar_tags_agenda / criar_tag_agenda). Quem conectou o Google Agenda recebe os compromissos lá automaticamente. Não há exclusão por aqui.',
@@ -1989,6 +1992,24 @@ export const FERRAMENTAS: Ferramenta[] = [
       const t = await tarefas.buscarTarefa(sb, a.tarefaId)
       if (!t?.lista.espacoId) throw new Error('Essa tarefa não está num espaço com etiquetas.')
       await etiquetas.mudar(sb, t.lista.espacoId, a.nomeAtual, a.nome, a.cor)
+      return { ok: true }
+    },
+  }),
+
+  definir({
+    nome: 'personalizar_aparencia',
+    descricao: 'Muda cor (#RRGGBB), efeito (solido, vidro ou degrade com cor2) e ícone de um espaço, pasta, lista, etiqueta, status, campo personalizado ou cliente, como o seletor de cor e ícone da plataforma. Ícone é o nome no lucide (ex.: rocket) ou "nenhum"; só espaço, pasta, lista e campo têm ícone. Só o que for informado muda.',
+    escrita: true,
+    entrada: {
+      tipo: z.enum(['espaco', 'pasta', 'lista', 'etiqueta', 'status', 'campo', 'cliente']),
+      id: id('Id do item'),
+      cor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+      efeito: z.enum(['solido', 'vidro', 'degrade']).optional(),
+      cor2: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('Segunda cor do degradê'),
+      icone: z.string().max(37).optional(),
+    },
+    executar: async ({ sb, userId }, a) => {
+      await aparencia.personalizar(sb, userId, a)
       return { ok: true }
     },
   }),
