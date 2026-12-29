@@ -67,8 +67,8 @@ function Cabecalho<T>({ c, order, sortBy, menu, onReorder, larguras }: { c: Colu
   );
 }
 
-export function Table<T extends { id: string | number }>({ columns, rows, label, selected, onSelect, onOpen, empty, onAddColumn, tree, sort, onSort, columnMenu, onReorder, larguras }:
-  { onReorder?: (de: string, para: string) => void; larguras?: Larguras; sort?: Ordem; onSort?: (s: Ordem) => void; columnMenu?: (id: string, fechar: () => void) => ReactNode; tree?: Tree<T>; onAddColumn?: () => void; columns: Column<T>[]; rows: T[]; label: string; selected?: (string | number)[]; onSelect?: (ids: (string | number)[]) => void; onOpen?: (row: T) => void; empty?: string }) {
+export function Table<T extends { id: string | number }>({ columns, rows, label, selected, onSelect, onOpen, empty, onAddColumn, tree, sort, onSort, columnMenu, onReorder, larguras, limpo, cabecalho }:
+  { /** Sem caixa nem fundo. */ limpo?: boolean; /** Grupos de uma lista: um cabeçalho só ("so") e tabelas sem cabeçalho ("sem"). */ cabecalho?: "so" | "sem"; onReorder?: (de: string, para: string) => void; larguras?: Larguras; sort?: Ordem; onSort?: (s: Ordem) => void; columnMenu?: (id: string, fechar: () => void) => ReactNode; tree?: Tree<T>; onAddColumn?: () => void; columns: Column<T>[]; rows: T[]; label: string; selected?: (string | number)[]; onSelect?: (ids: (string | number)[]) => void; onOpen?: (row: T) => void; empty?: string }) {
   const [own, setOwn] = useState<Ordem>(null);
   const order = sort === undefined ? own : sort;
   const setOrder = onSort ?? setOwn;
@@ -81,35 +81,36 @@ export function Table<T extends { id: string | number }>({ columns, rows, label,
   const principal = columns.find((c) => c.id === "titulo")?.id ?? columns[0]?.id;
   // Com larguras fixas, todas as tabelas com as mesmas colunas (os grupos de uma lista) ficam alinhadas.
   const fixa = (c: Column<T>) => larguras?.valores[c.id] ?? (c.id === "titulo" ? undefined : larguraPadrao(c));
-  const minima = larguras ? columns.reduce((n, c) => n + (larguras.valores[c.id] ?? larguraPadrao(c)), (onSelect ? 36 : 0) + (onAddColumn ? 40 : 0)) : 0;
+  const emColunas = !!larguras || !!limpo;
+  const minima = emColunas ? columns.reduce((n, c) => n + (larguras?.valores[c.id] ?? larguraPadrao(c)), (onSelect ? 36 : 0) + (onAddColumn ? 40 : 0)) : 0;
   if (!rows.length) return <div className="rounded-xl border border-line bg-surface"><EmptyState title="Nada por aqui" text={empty ?? "Nenhum item para os filtros escolhidos."} /></div>;
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-surface">
-      <table className={cn("w-full border-collapse text-left", larguras ? "table-fixed" : "min-w-max")} style={larguras ? { minWidth: minima } : undefined} aria-label={label}>
-        {larguras ? (
+    <div className={cn(!cabecalho && "overflow-x-auto", !limpo && "rounded-xl border border-line bg-surface")}>
+      <table className={cn("w-full border-collapse text-left", emColunas ? "table-fixed" : "min-w-max")} style={emColunas ? { minWidth: minima } : undefined} aria-label={label}>
+        {emColunas ? (
           <colgroup>
             {onSelect ? <col style={{ width: 36 }} /> : null}
             {columns.map((c) => <col key={c.id} style={{ width: fixa(c) }} />)}
-            {onAddColumn ? <col style={{ width: larguras.valores.titulo ? undefined : 40 }} /> : null}
+            {onAddColumn ? <col style={{ width: larguras?.valores.titulo ? undefined : 40 }} /> : null}
           </colgroup>
         ) : null}
-        <thead>
+        {cabecalho === "sem" ? null : <thead>
           <tr className="border-b border-line text-xs text-muted">
             {onSelect ? <th className="w-9 pl-3"><Checkbox label="Selecionar tudo" hideLabel checked={all} indeterminate={!all && !!selected?.length} onChange={(v) => onSelect(v ? shown.map((r) => r.row.id) : [])} /></th> : null}
             {columns.map((c) => <Cabecalho key={c.id} c={c} order={order} sortBy={sortBy} menu={columnMenu} onReorder={onReorder} larguras={larguras} />)}
             {onAddColumn ? <th className="w-10 pr-2 text-right"><IconButton icon={Plus} label="Adicionar campo" size={15} onClick={onAddColumn} className="size-7" /></th> : null}
           </tr>
-        </thead>
+        </thead>}
         <tbody>
-          {shown.map(({ row, depth }) => {
+          {cabecalho === "so" ? null : shown.map(({ row, depth }) => {
             const on = !!selected?.includes(row.id);
             const kids = tree && !depth ? tree.childrenOf(row).length : 0;
             const open = !!tree && !depth && tree.isOpen(row);
             return (
-              <tr key={row.id} data-tarefa={tree ? row.id : undefined} aria-selected={selected ? on : undefined} data-depth={tree ? depth : undefined} className={cn("group border-b border-line last:border-0 hover:bg-hover", on && "bg-tint hover:bg-tint")}>
+              <tr key={row.id} data-tarefa={tree ? row.id : undefined} aria-selected={selected ? on : undefined} data-depth={tree ? depth : undefined} className={cn("group border-b border-line hover:bg-hover", !limpo && "last:border-0", on && "bg-tint hover:bg-tint")}>
                 {onSelect ? <td className={cn("pl-3", tree && !on && "md:opacity-0 md:focus-within:opacity-100 md:group-hover:opacity-100")}><Checkbox label="Selecionar linha" hideLabel checked={on} onChange={(v) => onSelect(v ? [...(selected ?? []), row.id] : (selected ?? []).filter((x) => x !== row.id))} /></td> : null}
                 {columns.map((c) => (
-                  <td key={c.id} className={cn("h-10 px-3 py-1", c.align && "text-right tabular-nums", larguras && "overflow-hidden")}>
+                  <td key={c.id} className={cn("h-10 px-3 py-1", c.align && "text-right tabular-nums", emColunas && "overflow-hidden")}>
                     {c.id === principal && tree ? (
                       <span className={cn("flex items-center gap-1", depth > 0 && "pl-10")}>
                         {/* Coluna estreita: primeiro somem as marcas do fim; depois o nome ganha reticências. A linha não cresce. */}
