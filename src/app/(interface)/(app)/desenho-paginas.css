@@ -1,0 +1,64 @@
+/*
+ * Desenho novo (o mesmo das telas de src/screens e de components/ui) nas páginas do servidor:
+ * Performance, Insights, GMN, Funis e Blog. Vale só dentro de `.dsn`; nada muda no resto da plataforma.
+ */
+
+/* Página e topo: barra de filtros compacta, como a Toolbar. */
+.dsn.page-shell > :not(:last-child) { margin-block-end: 12px; }
+.dsn .dsn-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; }
+.dsn .dsn-fim { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.dsn.ins .ins-topo { padding: 8px 0 0; }
+.dsn.ins .ins-corpo { padding: 12px 0 32px; gap: 12px; }
+.dsn.ins .ins-topo header { justify-content: flex-start; }
+
+/* Abas (components/ui/tabs). */
+.dsn .abas { gap: 4px; border-bottom: 1px solid var(--line); }
+.dsn .aba { height: 36px; padding: 0 10px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.dsn .aba:hover { color: var(--ink); }
+.dsn .aba:is([aria-selected='true'], [aria-current='page'], [data-ativo]) { border-color: var(--action); color: var(--ink); font-weight: 500; }
+.dsn .aba svg { width: 15px; height: 15px; }
+.dsn .segmentos { max-width: 100%; overflow-x: auto; gap: 0; padding: 2px; background: var(--subtle); }
+.dsn .segmentos > * { flex: none; }
+.dsn .segmentos > :is([aria-pressed='true'], [aria-selected='true'], [data-ativo]) { box-shadow: 0 0 0 1px var(--line); }
+
+/* Botões secundários com o contorno do desenho novo. */
+.dsn .botao:not(.botao-primario, .botao-fantasma, .botao-perigo, [data-ativo], [aria-pressed='true']) { border-color: var(--line-strong); background-color: var(--surface); }
+.dsn .botao:not(.botao-primario, .botao-fantasma, .botao-perigo, [data-ativo], [aria-pressed='true']):hover { background-color: var(--hover); }
+
+/* Cartões (Card): cabeçalho com linha, sem o quadrado atrás do ícone. */
+.dsn :is(.modulo, .surface-card, .ins-card, .ins-secao) { border-color: var(--line); border-radius: 12px; background: var(--surface); }
+.dsn .modulo > header { min-height: 40px; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); }
+.dsn .modulo > header > div:first-child { gap: 8px; }
+.dsn .modulo > header > div:first-child > span { width: 16px; height: 16px; border-radius: 0; background: none; color: var(--faint); }
+.dsn .modulo > header > div:first-child > span svg { width: 15px; height: 15px; }
+.dsn .modulo > header h2 { font-size: 14px; letter-spacing: 0; }
+.dsn .modulo > div { padding: 12px; }
+.dsn .ins-card { padding: 12px; }
+
+/* Números (Stat). */
+.dsn :is(.numero, .ins-kpi) { border-color: var(--line); border-radius: 12px; background: var(--surface); padding: 12px; }
+.dsn .numero-rotulo { color: var(--muted); font-weight: 400; }
+.dsn .numero-icone { display: none; }
+.dsn .numero-valor { margin-top: 2px; font-size: clamp(16px, 13cqi, 24px); line-height: 32px; letter-spacing: 0; }
+.dsn .ins-kpi { gap: 6px; }
+.dsn .ins-val { font-size: 24px; letter-spacing: 0; }
+.dsn .ins-faixa { gap: 12px; }
+.dsn .ins-rede { border-color: var(--line); border-radius: 8px; height: 44px; background: var(--surface); }
+.dsn .ins-rede[data-ativa] { border-color: var(--action); background: var(--tint); }
+
+/* Tabelas (blocks/Table): moldura, cabeçalho baixo, linha de 40px com realce. */
+.dsn .overflow-x-auto:has(> table) { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.dsn .overflow-x-auto > table { border-collapse: collapse; }
+.dsn .overflow-x-auto > table thead tr { border-bottom: 1px solid var(--line); }
+.dsn .overflow-x-auto > table thead th { height: 36px; padding: 0 12px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.dsn .overflow-x-auto > table tbody td { height: 40px; padding: 6px 12px; vertical-align: middle; }
+.dsn .overflow-x-auto > table tbody tr { border-bottom: 1px solid var(--line); }
+.dsn .overflow-x-auto > table tbody tr:last-child { border-bottom: 0; }
+.dsn .overflow-x-auto > table tbody tr:hover { background: var(--hover); }
+.dsn .overflow-x-auto > table tbody tr:last-child td { border-bottom: 0; }
+
+/* Funis: botões de criar à direita, como nas outras telas. */
+.dsn .dsn-funis > div:first-child { justify-content: flex-end; }
+
+/* Cartões de funil (lista de telas): grade como as das outras telas. */
+.dsn li.surface-card:hover { border-color: var(--line-strong); background: var(--hover); }

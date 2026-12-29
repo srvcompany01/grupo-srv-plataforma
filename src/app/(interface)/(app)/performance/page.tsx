@@ -18,6 +18,8 @@ import { Aviso, GmnCliente, GmnTodos, GoogleCliente, GoogleTodos, MetaCliente, M
 import { ProjecaoCliente } from './projecao'
 import { EvolucaoCliente, LancamentosCliente, PanoramaMensal, ResultadoDoMes, SeletorMes } from './mensal'
 
+import '../desenho-paginas.css'
+
 export const maxDuration = 120
 
 const ABAS: [Aba, string, LucideIcon, boolean][] = [
@@ -62,13 +64,13 @@ export default async function Performance({ searchParams }: PageProps<'/performa
   const periodoXlsx = `de=${periodo.de}&ate=${periodo.ate}`
 
   return (
-    <div className="page-shell relatorio">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="page-shell relatorio dsn">
+      <div className="dsn-barra">
         <div>
           <p className="eyebrow">Resultados e análise por canal</p>
           <h1 className="page-title mt-1">Performance</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="dsn-barra">
           <SeletorCliente base={`/performance?aba=${aba}`} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={escolhido?.id ?? null} consultaPeriodo={q} />
           {doPeriodo && <SeletorPeriodo base={base} periodo={periodo} hoje={hoje} />}
         </div>

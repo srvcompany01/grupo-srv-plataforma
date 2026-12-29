@@ -1,6 +1,6 @@
-import { FileText, Mic, NotebookPen } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import Link from 'next/link'
-import { Modulo } from '@/componentes/Modulo'
+import { Card } from '@/components/ui/states'
 import { Gravador } from '@/componentes/reunioes/Gravador'
 import { exigirEquipe } from '@/infra/supabase/sessao'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
@@ -27,35 +27,33 @@ export default async function Reunioes() {
 
   return (
     <div className="page-shell">
-      <div>
-        <p className="eyebrow">Notetaker</p>
-        <h1 className="page-title mt-1">Reuniões</h1>
-      </div>
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Modulo icone={Mic} titulo="Nova reunião" descricao="Grave a reunião (presencial ou online) ou envie a gravação; a IA escreve a ata com resumo, decisões e próximos passos">
+      <div className="grid items-start gap-3 lg:grid-cols-[24rem_minmax(0,1fr)]">
+        <Card title="Nova reunião">
+          <p className="mb-3 text-xs text-muted">Grave a reunião (presencial ou online) ou envie a gravação; a IA escreve a ata com resumo, decisões e próximos passos</p>
           {notetakerConfigurado() ? (
             <Gravador clientes={clientes.filter((c) => !c.interno && c.status !== 'encerrado').map((c) => ({ id: c.id, nome: c.nome }))} listas={listas.map((l) => ({ id: l.id, nome: l.name }))} />
           ) : (
-            <p className="rounded-lg border border-aviso-fundo bg-aviso-fundo/40 px-3 py-2 text-rotulo text-aviso-forte">O notetaker precisa de uma chave do Gemini: configure GEMINI_API_KEY na Vercel (ou use o Gemini como IA da plataforma).</p>
+            <p className="rounded-lg bg-warn-bg px-3 py-2 text-warn">O notetaker precisa de uma chave do Gemini: configure GEMINI_API_KEY na Vercel (ou use o Gemini como IA da plataforma).</p>
           )}
-        </Modulo>
-        <Modulo icone={NotebookPen} titulo="Últimas atas" descricao="Ficam em Documentos, com a transcrição numa página separada">
+        </Card>
+        <Card title="Últimas atas">
+          <p className="text-xs text-muted">Ficam em Documentos, com a transcrição numa página separada</p>
           {atas.length === 0 ? (
-            <p className="py-6 text-center text-rotulo text-texto-3">Nenhuma ata ainda.</p>
+            <p className="py-8 text-center text-muted">Nenhuma ata ainda.</p>
           ) : (
-            <ul className="divide-y divide-borda">
+            <ul className="mt-2 divide-y divide-line">
               {atas.map((d) => (
                 <li key={d.id}>
-                  <Link href={`/documentos/${d.id}`} className="flex items-center gap-2 py-2 text-rotulo hover:text-marca">
-                    <FileText className="h-4 w-4 shrink-0 text-texto-3" />
-                    <span className="min-w-0 flex-1 truncate">{d.titulo.replace(/^Ata — /, '')}</span>
-                    <span className="shrink-0 text-legenda text-texto-3">{dia.format(new Date(d.atualizadoEm))}</span>
+                  <Link href={`/documentos/${d.id}`} className="flex min-h-10 items-center gap-2 rounded-lg px-2 hover:bg-hover">
+                    <FileText className="size-4 shrink-0 text-faint" aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate font-medium">{d.titulo.replace(/^Ata — /, '')}</span>
+                    <span className="shrink-0 text-xs text-faint">{dia.format(new Date(d.atualizadoEm))}</span>
                   </Link>
                 </li>
               ))}
             </ul>
           )}
-        </Modulo>
+        </Card>
       </div>
     </div>
   )

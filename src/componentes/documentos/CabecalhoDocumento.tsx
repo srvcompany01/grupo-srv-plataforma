@@ -28,7 +28,7 @@ export function CabecalhoDocumento({ documento, pessoas, equipe, clientes, lista
   }
 
   return (
-    <header className="flex flex-wrap items-center gap-2 border-b border-borda bg-white px-4 py-2 md:px-5">
+    <header className="flex flex-wrap items-center gap-2">
       <Link href="/documentos" className="text-rotulo text-texto-3 hover:text-texto">Documentos</Link>
       <ChevronRight className="h-3.5 w-3.5 text-texto-3" />
       <input
@@ -39,7 +39,7 @@ export function CabecalhoDocumento({ documento, pessoas, equipe, clientes, lista
         onBlur={salvarTitulo}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         aria-label="Título do documento"
-        className="min-w-0 max-w-md flex-1 rounded-md bg-transparent px-1.5 py-1 text-destaque font-bold text-texto outline-none hover:bg-hover focus:bg-hover"
+        className="h-8 w-80 min-w-0 rounded-lg border border-line-strong bg-surface px-2.5 text-base font-semibold text-ink max-sm:w-full"
       />
       {documento.wiki && <span className="inline-flex items-center gap-1 rounded-md bg-aviso-fundo px-2 py-0.5 text-legenda font-medium text-aviso-forte"><BookOpen className="h-3 w-3" /> Wiki</span>}
       {documento.arquivadoEm && <span className="rounded-md bg-fundo px-2 py-0.5 text-legenda text-texto-3 ring-1 ring-borda">Arquivado</span>}

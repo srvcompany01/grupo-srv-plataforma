@@ -23,7 +23,7 @@ export function TituloPagina({ id, inicial, podeEditar }: { id: string; inicial:
         })
       }}
       placeholder="Sem título"
-      className="mx-auto block w-full max-w-3xl bg-transparent px-10 pt-6 text-[1.9rem] font-bold leading-tight text-texto outline-none placeholder:text-texto-3"
+      className="mx-auto block w-full max-w-3xl bg-transparent px-10 pt-5 text-2xl font-semibold text-ink outline-none placeholder:text-faint"
     />
   )
 }

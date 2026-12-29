@@ -8,8 +8,8 @@ import type { Cliente } from '@/servicos/clientes-plataforma'
 
 type Acao = (estado: Resultado, form: FormData) => Promise<Resultado>
 
-/** `embutido`: sem moldura própria (quando já está dentro de um módulo da página). */
-export function FormCliente({ acao, cliente, podeEditar, embutido }: { acao: Acao; cliente?: Cliente; podeEditar: boolean; embutido?: boolean }) {
+/** Sem moldura própria: quem usa já o coloca dentro de um cartão. */
+export function FormCliente({ acao, cliente, podeEditar }: { acao: Acao; cliente?: Cliente; podeEditar: boolean }) {
   const [estado, enviar, enviando] = useActionState(acao, null)
   const c = (rotuloCampo: string, nome: string, valor?: string | null, tipo = 'text') => (
     <label className="space-y-1">
@@ -18,7 +18,7 @@ export function FormCliente({ acao, cliente, podeEditar, embutido }: { acao: Aca
     </label>
   )
   return (
-    <form action={enviar} className={embutido ? 'space-y-3' : 'surface-card space-y-3 p-5'}>
+    <form action={enviar} className="space-y-3">
       <div className="grid gap-3 md:grid-cols-2">
         {c('Nome', 'nome', cliente?.nome)}
         {c('Razão social', 'razaoSocial', cliente?.razaoSocial)}

@@ -11,6 +11,9 @@ import { exigirEquipe } from '@/infra/supabase/sessao'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
 import { CAMPOS_MARCA, autores, contextoMarca, desempenho, inscritos, postsDaEquipe } from '@/servicos/blog'
 import { botaoPrimario } from '@/lib/ui'
+import { AbasBlog } from './AbasBlog'
+
+import '../desenho-paginas.css'
 
 const quando = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Belem' })
 
@@ -25,13 +28,13 @@ export default async function EditorBlog() {
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—')
   const publicados = posts.filter((p) => situacao(p) === 'Publicado')
   return (
-    <div className="page-shell">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="page-shell dsn">
+      <div className="dsn-barra">
         <div>
           <p className="eyebrow">Site · SEO</p>
           <h1 className="page-title mt-1">Blog</h1>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="dsn-fim">
           <a href="/blog" target="_blank" rel="noreferrer" className="botao"><Eye className="h-3.5 w-3.5" /> Ver o blog</a>
           <ImportarArtigo />
           <Link href="/editor-blog/novo" className={botaoPrimario}><Plus className="h-3.5 w-3.5" /> Novo artigo</Link>
@@ -53,6 +56,8 @@ export default async function EditorBlog() {
         ))}
       </div>
 
+      <AbasBlog
+        artigos={
       <Modulo icone={FileText} titulo="Artigos" descricao="Clique para editar. Publicado com data futura = agendado (entra no ar sozinho).">
         {posts.length === 0 ? (
           <p className="py-8 text-center text-corpo text-texto-3">Nenhum artigo ainda. Comece pelo guia completo de cada categoria (o “pilar”).</p>
@@ -96,15 +101,18 @@ export default async function EditorBlog() {
           </div>
         )}
       </Modulo>
-
+        }
+        marca={
       <Modulo icone={Building2} titulo="Contexto da marca" descricao="Usado pela IA ao escrever e nos dados da empresa que o Google e as IAs leem. Também define se robôs que só treinam IA podem ler o blog.">
         <ContextoMarca inicial={marca} campos={CAMPOS_MARCA} />
       </Modulo>
-
-      <div className="grid items-start gap-5 xl:grid-cols-2">
+        }
+        autores={
         <Modulo icone={UserPen} titulo="Autores" descricao="Quem assina os artigos: nome, cargo e uma bio curta mostram experiência (o Google valoriza)">
           <GerenciarAutores autores={listaAutores} />
         </Modulo>
+        }
+        news={
         <Modulo icone={Mail} titulo="Newsletter" descricao={`${lista.length} inscritos pelo blog`} acoes={lista.length > 0 ? <a href="/editor-blog/inscritos.csv" className="text-rotulo hover:underline font-medium text-cliente">Baixar CSV</a> : undefined}>
           {lista.length === 0 ? (
             <p className="py-4 text-center text-rotulo text-texto-3">Ninguém se inscreveu ainda.</p>
@@ -116,7 +124,8 @@ export default async function EditorBlog() {
             </ul>
           )}
         </Modulo>
-      </div>
+        }
+      />
     </div>
   )
 }

@@ -8,10 +8,11 @@ import { agendarPostAcao, cancelarAgendamentoAcao, publicarAgoraAcao } from '@/a
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/componentes/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Checkbox, Field, Input } from '@/components/ui/field'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/componentes/ui/dropdown-menu'
 import { dataLocal, horaLocal } from '@/dominio/agenda'
 import { ALVOS, ROTULO_ALVO, type Alvo, type ModoPublicacao, type StatusPublicacao } from '@/dominio/publicacao'
-import { botaoFantasma, botaoPrimario, campo, rotulo } from '@/lib/ui'
 
 type Props = { id: string; em: string | null; alvos: Alvo[]; modo: ModoPublicacao; status: StatusPublicacao; hoje: string }
 
@@ -50,7 +51,7 @@ export function AcoesAgendamento({ id, em, alvos, modo, status, hoje }: Props) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger aria-label="Ações do post" disabled={pendente} className="botao botao-fantasma botao-icone botao-mini">
+        <DropdownMenuTrigger aria-label="Ações do post" disabled={pendente} className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-ink disabled:opacity-55 max-md:size-10">
           <MoreHorizontal className="h-4 w-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
@@ -78,20 +79,20 @@ export function AcoesAgendamento({ id, em, alvos, modo, status, hoje }: Props) {
             <DialogTitle>Reagendar</DialogTitle>
             <DialogDescription>{modo === 'aprovacao' ? 'Continua esperando a aprovação do cliente (se ainda não aprovou).' : 'Publica no novo horário, sem aprovação.'}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
+          <div className="flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-2">
-              <label className="space-y-1"><span className={rotulo}>Dia</span><input type="date" className={campo} value={data} onChange={(e) => setData(e.target.value)} /></label>
-              <label className="space-y-1"><span className={rotulo}>Hora</span><input type="time" className={campo} value={hora} onChange={(e) => setHora(e.target.value)} /></label>
+              <Field label="Dia">{(p) => <Input {...p} type="date" value={data} onChange={(e) => setData(e.target.value)} />}</Field>
+              <Field label="Hora">{(p) => <Input {...p} type="time" value={hora} onChange={(e) => setHora(e.target.value)} />}</Field>
             </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <div className="flex flex-wrap gap-4">
               {ALVOS.map((a) => (
-                <label key={a} className="flex items-center gap-1.5 text-rotulo"><input type="checkbox" checked={redes.includes(a)} onChange={() => setRedes((v) => (v.includes(a) ? v.filter((x) => x !== a) : [...v, a]))} /> {ROTULO_ALVO[a]}</label>
+                <Checkbox key={a} label={ROTULO_ALVO[a]} checked={redes.includes(a)} onChange={() => setRedes((v) => (v.includes(a) ? v.filter((x) => x !== a) : [...v, a]))} />
               ))}
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" className={botaoFantasma} onClick={() => setReagendar(false)}>Voltar</button>
-            <button type="button" className={botaoPrimario} disabled={pendente || !redes.length} onClick={salvarHorario}>Salvar novo horário</button>
+            <Button variant="ghost" onClick={() => setReagendar(false)}>Voltar</Button>
+            <Button variant="primary" disabled={pendente || !redes.length} onClick={salvarHorario}>Salvar novo horário</Button>
           </div>
         </DialogContent>
       </Dialog>

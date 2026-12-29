@@ -2,7 +2,8 @@
 
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
-import { Ic } from '@/componentes/app/Ic'
+import { CircleAlert, CircleCheck, Upload } from 'lucide-react'
+import { Progress } from './pecas'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import { avisoDeVideoGrande, problemaDoVideo, ROTULO_TIPO_VIDEO, type TipoDoVideo } from '@/dominio/caixa-de-entrada'
@@ -68,33 +69,34 @@ export function EnviarVideos({ clienteId }: { clienteId: string }) {
   }
 
   return (
-    <section>
-      <div role="radiogroup" aria-label="O que você está enviando" className="flex items-center gap-2 px-3 pt-3 text-[13px]">
-        <span className="text-texto-3">Este material é:</span>
-        {(['organico', 'anuncio'] as const).map((t) => (
-          <button key={t} type="button" role="radio" aria-checked={tipo === t} onClick={() => setTipo(t)} className="botao botao-mini">{ROTULO_TIPO_VIDEO[t]}</button>
-        ))}
+    <section className="flex flex-col gap-2">
+      <div role="radiogroup" aria-label="O que você está enviando" className="flex flex-wrap items-center gap-2">
+        <span className="text-muted">Este material é:</span>
+        <span className="inline-flex rounded-lg bg-subtle p-0.5">
+          {(['organico', 'anuncio'] as const).map((t) => (
+            <button key={t} type="button" role="radio" aria-checked={tipo === t} onClick={() => setTipo(t)} className={`h-7 rounded-md px-2.5 text-xs font-medium max-md:min-h-9 ${tipo === t ? 'bg-surface text-ink ring-1 ring-line' : 'text-muted hover:text-ink'}`}>{ROTULO_TIPO_VIDEO[t]}</button>
+          ))}
+        </span>
       </div>
       <div
         onDragOver={(e) => { e.preventDefault(); setSobre(true) }}
         onDragLeave={() => setSobre(false)}
         onDrop={(e) => { e.preventDefault(); setSobre(false); if (e.dataTransfer.files.length) void tentarIniciar(e.dataTransfer.files) }}
-        className="m-3 flex flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-10 text-center"
-        style={{ borderColor: sobre ? 'var(--focus)' : 'var(--border-strong)', background: sobre ? 'var(--sel)' : 'transparent', opacity: clienteId ? 1 : 0.6 }}
+        className={`flex flex-col items-center gap-1 rounded-xl border border-dashed px-4 py-8 text-center text-muted ${sobre ? 'border-action bg-tint' : 'border-line-strong'} ${clienteId ? '' : 'opacity-60'}`}
       >
-        <Ic n="upload_file" s={28} style={{ color: 'var(--text-3)' }} />
-        <p className="text-[14px]">{clienteId ? 'Arraste os vídeos aqui ou' : 'Escolha o cliente acima e arraste os vídeos aqui, ou'} <button type="button" onClick={() => (clienteId ? entrada.current?.click() : avisar({ erro: 'Escolha o cliente primeiro.' }))} className="hover:underline font-medium text-cliente">escolha no computador</button></p>
-        <p className="text-[12px] text-texto-3">MP4 ou MOV, até 4 GB cada, sem compressão (acima de 1 GB a plataforma avisa antes). Vários de uma vez.</p>
+        <Upload className="h-4.5 w-4.5" aria-hidden />
+        <p className="font-medium text-ink">{clienteId ? 'Arraste os vídeos aqui ou' : 'Escolha o cliente acima e arraste os vídeos aqui, ou'} <button type="button" onClick={() => (clienteId ? entrada.current?.click() : avisar({ erro: 'Escolha o cliente primeiro.' }))} className="font-medium text-link hover:underline">escolha no computador</button></p>
+        <p className="text-xs">MP4 ou MOV, até 4 GB cada, sem compressão (acima de 1 GB a plataforma avisa antes). Vários de uma vez.</p>
         <input ref={entrada} type="file" multiple accept="video/mp4,video/quicktime,.mp4,.mov" hidden onChange={(e) => { if (e.target.files?.length) void tentarIniciar(e.target.files); e.target.value = '' }} />
       </div>
       {envios.length > 0 && (
-        <ul className="border-t border-borda-fraca">
+        <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
           {envios.map((e) => (
-            <li key={e.chave} className="flex items-center gap-3 border-b border-[var(--border-soft)] px-3 py-2 text-[13px] last:border-b-0">
-              <Ic n={e.erro ? 'error' : e.pronto ? 'check_circle' : 'upload'} s={16} style={{ color: e.erro ? 'var(--red)' : e.pronto ? 'var(--ok)' : 'var(--text-3)' }} />
+            <li key={e.chave} className="flex min-h-10 items-center gap-3 px-3 py-2">
+              {e.erro ? <CircleAlert className="shrink-0 text-bad" aria-hidden /> : e.pronto ? <CircleCheck className="shrink-0 text-ok" aria-hidden /> : <Upload className="shrink-0 text-faint" aria-hidden />}
               <span className="min-w-0 flex-1 truncate">{e.nome}</span>
-              {e.erro ? <span className="max-w-[55%] truncate text-[12px] text-[var(--red)]" title={e.erro}>{e.erro}</span> : (
-                <span className="flex w-40 items-center gap-2"><span className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--bg-active)]"><span className="block h-full bg-[var(--text)]" style={{ width: `${e.pct}%` }} /></span><span className="w-9 text-right text-[12px] tabular-nums text-texto-3">{e.pct}%</span></span>
+              {e.erro ? <span className="max-w-[55%] truncate text-xs text-bad" title={e.erro}>{e.erro}</span> : (
+                <span className="flex w-40 items-center gap-2"><Progress value={e.pct} label={`Enviando ${e.nome}`} /><span className="w-9 text-right text-xs tabular-nums text-faint">{e.pct}%</span></span>
               )}
             </li>
           ))}

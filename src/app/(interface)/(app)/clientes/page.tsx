@@ -1,7 +1,6 @@
-import { CabecalhoPagina } from '@/componentes/CabecalhoPagina'
-import { BarChart3, Users } from 'lucide-react'
+import { BarChart3, Plus, Users } from 'lucide-react'
 import Link from 'next/link'
-import { EstadoVazio } from '@/componentes/EstadoVazio'
+import { Card, EmptyState } from '@/components/ui/states'
 import { formatarCampoCliente, ordenarGaleriaClientes } from '@/dominio/clientes-galeria'
 import { exigirEquipe } from '@/infra/supabase/sessao'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
@@ -29,20 +28,26 @@ export default async function Clientes() {
   const efeitos = await lerEfeitos(sb)
   return (
     <div className="cl page-shell">
-      <CabecalhoPagina assunto="Relacionamento" titulo="Clientes">
+      <div className="cl-barra">
         <Link href="/clientes/relatorio" className="botao">
           <BarChart3 /> Relatório de trabalho
         </Link>
-      </CabecalhoPagina>
-      {podeCriar && (
-        <details className="cl-novo">
-          <summary>+ Novo cliente</summary>
-          <div>
-            <FormCliente acao={criarCliente} podeEditar />
-          </div>
-        </details>
+        {podeCriar && (
+          <details className="cl-novo">
+            <summary className="botao botao-primario">
+              <Plus aria-hidden="true" /> Novo cliente
+            </summary>
+            <div>
+              <FormCliente acao={criarCliente} podeEditar />
+            </div>
+          </details>
+        )}
+      </div>
+      {clientes.length === 0 && (
+        <Card>
+          <EmptyState icon={Users} title="Nenhum cliente cadastrado ainda" text={podeCriar ? 'Use "Novo cliente" acima para cadastrar o primeiro.' : ''} />
+        </Card>
       )}
-      {clientes.length === 0 && <EstadoVazio icone={Users} titulo="Nenhum cliente cadastrado ainda" descricao={podeCriar ? 'Use "Novo cliente" acima para cadastrar o primeiro.' : undefined} />}
       <GaleriaOrdenavel
         podeOrdenar={podeCriar}
         hoje={hoje}
