@@ -1,12 +1,14 @@
-import { BarChart3, ExternalLink, FileText, MapPin, Megaphone, MessageCircle, Search, Send } from 'lucide-react'
+import { BarChart3, ExternalLink, FileText, Megaphone, MessageCircle, Send } from 'lucide-react'
 import Link from 'next/link'
 import { headers } from 'next/headers'
 import { Suspense } from 'react'
-import { GaleriaAnuncios } from '@/componentes/anuncios/GaleriaAnuncios'
-import { GoogleAds } from '@/componentes/anuncios/GoogleAds'
-import { GoogleNegocio } from '@/componentes/anuncios/GoogleNegocio'
+import { GaleriaAnuncios } from '../../_marketing/anuncios'
+import { GoogleAds } from '../../_marketing/google-ads'
+import { GoogleNegocio } from '../../_marketing/google-negocio'
 import { CarregarRelatorio } from '@/componentes/insights/CarregarRelatorio'
-import { SeletorPeriodo } from '@/componentes/anuncios/SeletorPeriodo'
+// Os blocos do relatório usam estas classes (antes vinham junto com o seletor antigo).
+import '@/componentes/anuncios/bento.css'
+import { Periodo } from '../../_marketing/interativos'
 import { lerPeriodo } from '@/dominio/periodo-anuncios'
 import { notFound } from 'next/navigation'
 import { exigirEquipe } from '@/infra/supabase/sessao'
@@ -56,7 +58,7 @@ export default async function Cliente({ params, searchParams }: PageProps<'/clie
   const hoje = dataDeHoje(new Date())
   const periodo = lerPeriodo(sp, hoje)
   const aba: Aba = APELIDOS[(Array.isArray(sp.aba) ? sp.aba[0] : sp.aba) ?? ''] ?? 'visao'
-  const seletor = <SeletorPeriodo base={`/clientes/${id}?aba=${aba}`} periodo={periodo} hoje={hoje} />
+  const seletor = <Periodo key={`${periodo.de}:${periodo.ate}`} base={`/clientes/${id}?aba=${aba}`} periodo={periodo} hoje={hoje} />
   const marcado = (await clientesTrabalhadosEm(sb, hoje).catch(() => new Set<string>())).has(id)
 
   return (
@@ -86,17 +88,17 @@ export default async function Cliente({ params, searchParams }: PageProps<'/clie
             </Suspense>
           )}
           {cliente.metaContaId && (
-            <Suspense fallback={<Modulo icone={Megaphone} titulo="Anúncios ativos" descricao="Buscando no Meta…"><p>Carregando os anúncios…</p></Modulo>}>
+            <Suspense fallback={<Card title="Anúncios ativos"><p className="text-muted">Buscando no Meta…</p></Card>}>
               <GaleriaAnuncios contaId={cliente.metaContaId} periodo={periodo} mostrarGasto seletor={seletor} />
             </Suspense>
           )}
           {cliente.googleAdsId && (
-            <Suspense fallback={<Modulo icone={Search} titulo="Google Ads" descricao="Buscando no Google…"><p>Carregando as campanhas…</p></Modulo>}>
+            <Suspense fallback={<Card title="Google Ads"><p className="text-muted">Buscando no Google…</p></Card>}>
               <GoogleAds contaId={cliente.googleAdsId} periodo={periodo} seletor={seletor} />
             </Suspense>
           )}
           {!cliente.interno && (
-            <Suspense fallback={<Modulo icone={MapPin} titulo="Google Meu Negócio" descricao="Buscando no Google…"><p>Carregando as métricas…</p></Modulo>}>
+            <Suspense fallback={<Card title="Google Meu Negócio"><p className="text-muted">Buscando no Google…</p></Card>}>
               <GoogleNegocio clienteId={id} perfil={cliente.googlePerfil} perfilNome={cliente.googlePerfilNome} periodo={periodo} seletor={seletor} podeGerir={podeGerir} />
             </Suspense>
           )}

@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 import { ConexaoGoogle } from '@/componentes/anuncios/ConexaoGoogle'
 import { Criativos, Propostas } from '@/componentes/anuncios/ControleAnuncios'
-import { GaleriaAnuncios } from '@/componentes/anuncios/GaleriaAnuncios'
-import { GoogleAds } from '@/componentes/anuncios/GoogleAds'
+import { GaleriaAnuncios } from '../_marketing/anuncios'
+import { GoogleAds } from '../_marketing/google-ads'
 import { Grid, Toolbar } from '@/components/blocks'
 import { ClientSelect } from '@/components/shell/ClientSelect'
 import { Card, EmptyState } from '@/components/ui/states'
@@ -154,7 +154,7 @@ async function Bibliotecas({ ctx }: { ctx: Contexto }) {
   if (!clientes.length) return <Card><EmptyState title={ctx.canal === 'google' ? 'A biblioteca reúne os criativos da Meta' : 'Nenhuma conta Meta neste filtro'} text={ctx.canal === 'google' ? 'Selecione Meta ou Todas para consultar e enviar arquivos.' : 'Vincule uma conta de anúncios da Meta ao cliente para começar.'} /></Card>
   return <>{clientes.map(c => <Card key={c.id} title={`${c.nome} · biblioteca de criativos (Meta Ads)`}>
     <Suspense fallback={<p className="py-4 text-muted">Carregando arquivos…</p>}><BibliotecaCliente clienteId={c.id} /></Suspense>
-    {ctx.escolhido && <details className="mt-3 border-t border-line pt-3"><summary className="cursor-pointer font-semibold">Anúncios ativos e desempenho</summary><Suspense fallback={<p className="py-4 text-muted">Buscando anúncios…</p>}><GaleriaAnuncios contaId={c.metaContaId!} periodo={ctx.periodo} mostrarGasto seletor={null} incorporado /></Suspense></details>}
+    {ctx.escolhido && <details className="mt-3 border-t border-line pt-3"><summary className="cursor-pointer font-semibold">Anúncios ativos e desempenho</summary><Suspense fallback={<p className="py-4 text-muted">Buscando anúncios…</p>}><GaleriaAnuncios contaId={c.metaContaId!} periodo={ctx.periodo} mostrarGasto seletor={null} /></Suspense></details>}
   </Card>)}</>
 }
 async function BibliotecaCliente({ clienteId }: { clienteId: string }) {

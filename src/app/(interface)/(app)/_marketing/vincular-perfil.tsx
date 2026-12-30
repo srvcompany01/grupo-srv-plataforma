@@ -4,8 +4,9 @@ import { MapPin } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { perfisGoogleAcao, vincularPerfilGoogleAcao } from '@/acoes/clientes'
+import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/field'
 import { avisar } from '@/componentes/tarefas/avisar'
-import { botaoFantasma, botaoPrimario, botaoSecundario, campo } from '@/lib/ui'
 
 /** Escolher o perfil do Google Meu Negócio do cliente entre os que a conta da agência gerencia. */
 export function VincularPerfilGoogle({ clienteId, ligado }: { clienteId: string; ligado: boolean }) {
@@ -25,19 +26,21 @@ export function VincularPerfilGoogle({ clienteId, ligado }: { clienteId: string;
   if (!perfis) {
     return (
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={carregar} disabled={pendente} className={ligado ? botaoFantasma : botaoSecundario}><MapPin className="h-3.5 w-3.5" /> {pendente ? 'Buscando perfis…' : ligado ? 'Trocar perfil' : 'Ligar perfil do Google'}</button>
-        {ligado && <button type="button" onClick={() => salvar(null)} disabled={pendente} className={botaoFantasma}>Desligar</button>}
+        <Button icon={MapPin} variant={ligado ? 'ghost' : 'secondary'} onClick={carregar} disabled={pendente}>{pendente ? 'Buscando perfis…' : ligado ? 'Trocar perfil' : 'Ligar perfil do Google'}</Button>
+        {ligado && <Button variant="ghost" onClick={() => salvar(null)} disabled={pendente}>Desligar</Button>}
       </div>
     )
   }
-  if (!perfis.length) return <p className="text-rotulo text-texto-3">A conta Google da agência não gerencia nenhum perfil do Meu Negócio. Peça ao cliente para adicionar o e-mail da agência como gerente do perfil.</p>
+  if (!perfis.length) return <p className="text-muted">A conta Google da agência não gerencia nenhum perfil do Meu Negócio. Peça ao cliente para adicionar o e-mail da agência como gerente do perfil.</p>
   return (
     <div className="flex flex-wrap gap-2">
-      <select value={escolhido} onChange={(e) => setEscolhido(e.target.value)} className={`${campo} min-w-0 flex-1`}>
-        {perfis.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
-      </select>
-      <button type="button" onClick={() => salvar(escolhido)} disabled={pendente || !escolhido} className={botaoPrimario}>Ligar</button>
-      <button type="button" onClick={() => setPerfis(null)} className={botaoSecundario}>Cancelar</button>
+      <span className="min-w-0 flex-1">
+        <Select aria-label="Perfil do Google" value={escolhido} onChange={(e) => setEscolhido(e.target.value)}>
+          {perfis.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+        </Select>
+      </span>
+      <Button variant="primary" onClick={() => salvar(escolhido)} disabled={pendente || !escolhido}>Ligar</Button>
+      <Button onClick={() => setPerfis(null)}>Cancelar</Button>
     </div>
   )
 }
