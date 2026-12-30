@@ -13,7 +13,7 @@ import {
 } from "@/acoes/interface";
 import { criarEspacoNavegacao, excluirItemNavegacao, renomearItemNavegacao } from "@/acoes/navegacao";
 import { definirTagClienteDaTarefa } from "@/acoes/tags-clientes";
-import { definirEtiquetasPorNomeAcao, mudarEtiquetaAcao } from "@/acoes/tarefa-interface";
+import { definirEtiquetasPorNomeAcao, excluirEtiquetaDoEspacoAcao, mudarEtiquetaAcao, usoDaEtiquetaAcao } from "@/acoes/tarefa-interface";
 import { atualizarTagCliente } from "@/acoes/tags-clientes";
 import { corDaEtiquetaNova } from "@/dominio/etiquetas";
 import { chaveEtiqueta, lerAparencia, lerAparencias, type Aparencia } from "@/dominio/aparencia";
@@ -605,6 +605,41 @@ export function mudarEtiqueta(lista: string, atual: string, nome: string, cor: s
   const mudouNaTabela = !achada || achada.nome !== nome || achada.cor !== cor;
   trocarEtiqueta(espaco, achada, atual, nome, cor, efeito);
   if (ligado && mudouNaTabela) void gravar(`Etiqueta “${nome}”`, async () => (espaco ? mudarEtiquetaAcao(espaco, atual, nome, cor) : { erro: "a lista não pertence a um espaço." }));
+}
+
+const espacoDaEtiqueta = (lista: string, nome: string) => daLista(lista).find((e) => mesmo(e.nome, nome))?.espacoId || listas.get(lista)?.espaco?.id || "";
+/** Só com o banco: em quantas tarefas a etiqueta está (inclusive as que a tela não mostra). */
+export async function usoDaEtiqueta(lista: string, nome: string): Promise<{ tarefas?: number; erro?: string }> {
+  // Antes, termina de gravar o que acabou de ser marcado.
+  await aposGravar();
+  return usoDaEtiquetaAcao(espacoDaEtiqueta(lista, nome), nome).catch(() => ({ erro: "Não foi possível contar as tarefas. Confira a internet." }));
+}
+/**
+ * Exclui a etiqueta de vez: grava primeiro e só então tira da tela.
+ * `afetada` diz de quais listas as tarefas perdem a etiqueta.
+ */
+export async function excluirEtiqueta(lista: string, nome: string): Promise<{ erro: string } | { afetada: (lista: string) => boolean }> {
+  if (!ligado) {
+    etiquetas = etiquetas.filter((e) => !mesmo(e.nome, nome));
+    touch();
+    return { afetada: () => true };
+  }
+  const espaco = espacoDaEtiqueta(lista, nome);
+  let erro = "Não foi possível excluir. Confira a internet.";
+  // Na fila, depois do que ainda espera: senão uma gravação atrasada criaria a etiqueta de novo.
+  gravarPendentes();
+  await gravar(`Etiqueta “${nome}”`, async () => { erro = (await excluirEtiquetaDoEspacoAcao(espaco, nome))?.erro ?? ""; });
+  if (erro) return { erro };
+  // Um sub-espaço pode ter outra etiqueta com o mesmo nome: as tarefas dele continuam com ela.
+  const comOutra = new Set(etiquetas.filter((e) => e.espacoId !== espaco && mesmo(e.nome, nome)).map((e) => e.espacoId));
+  const afetadas = new Set([...listas].filter(([, l]) => {
+    const id = l.espaco?.id;
+    return !!id && (id === espaco || (paiDoEspaco.get(id) === espaco && !comOutra.has(id)));
+  }).map(([n]) => n));
+  etiquetas = etiquetas.filter((e) => !(e.espacoId === espaco && mesmo(e.nome, nome)));
+  salvarAparencia(chaveEtiqueta(espaco, nome), null);
+  touch();
+  return { afetada: (l) => afetadas.has(l) };
 }
 
 /** As etiquetas de um espaço (e do espaço de cima), para a janela "Etiquetas" da barra lateral. */

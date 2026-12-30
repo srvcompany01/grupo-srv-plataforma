@@ -64,6 +64,8 @@ export interface AppState {
   duplicateField: (list: string, fieldId: string) => void;
   /** Atualiza na tela o nome de uma etiqueta que mudou (no banco ela já muda sozinha). */
   renameTag: (list: string, from: string, to: string) => void;
+  /** Tira da tela uma etiqueta excluída, nas tarefas das listas indicadas (no banco ela já saiu). */
+  removeTag: (name: string, affects: (list: string) => boolean) => void;
 }
 
 export const AppContext = createContext<AppState | null>(null);
