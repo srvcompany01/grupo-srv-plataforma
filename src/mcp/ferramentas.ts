@@ -67,6 +67,8 @@ import { anexarTexto, conteudoAtual } from '@/servicos/documentos-yjs'
 import { arvoreDePaginas } from '@/dominio/documentos'
 import { listarEquipe } from '@/servicos/usuarios'
 import * as financeiro from '@/servicos/financeiro'
+import * as financeiroBanco from '@/servicos/financeiro-banco'
+import { conciliar, faturamentoPorMes, noContexto, porCategoria, projetar as projetarCaixa, recorrentes, resumoBanco, ultimosMeses } from '@/dominio/financeiro-analise'
 import * as telas from '@/servicos/telas'
 import { CATEGORIAS, TIPOS_LANCAMENTO, calcularMargens, lerMes, limitesDoMes, margensPorCliente, resumir } from '@/dominio/financeiro'
 import { calcularFunil, lerDadosFunil } from '@/dominio/funil'
@@ -94,6 +96,10 @@ function definir<S extends z.ZodRawShape>(f: {
   executar: (ctx: Contexto, args: z.infer<z.ZodObject<S>>) => Promise<unknown>
 }): Ferramenta {
   return f as unknown as Ferramenta
+}
+
+async function soDonoDoFinanceiro(sb: Contexto['sb']) {
+  if ((await financeiroBanco.acessoFinanceiro(sb)) !== 'dono') throw new Error('Só o dono do financeiro tem acesso a isso (se o SQL do financeiro ainda não foi rodado, rode primeiro).')
 }
 
 const id = (descricao: string) => z.string().uuid().describe(descricao)
@@ -273,7 +279,7 @@ export const FERRAMENTAS: Ferramenta[] = [
         'Descrições e comentários são texto simples; use quebras de linha para parágrafos.',
         'Atalhos do topo da plataforma (ao lado da foto): nova tarefa, central do usuário, bloco de notas pessoal (listar_notas / criar_nota: só o dono lê), gravar tela e voz (clipes, só pela tela), lembrete (listar_lembretes / criar_lembrete / concluir_lembrete: aparece na hora para quem recebe e entra no sino quando a plataforma está aberta; não há e-mail nem push no celular) e documento. A central do usuário (ícone de maleta) tem atividade, tarefas, comentários, calendário e gráfico organizacional (ver_organograma; cargo e chefe são editados pelo administrador na tela).',
         'Aparência: toda cor aceita Hex e um efeito (sólido, vidro ou degradê com segunda cor); espaços, pastas, listas e campos aceitam também um ícone (personalizar_aparencia). Na plataforma: botão direito ou "…" num espaço, pasta ou lista da barra lateral abre o menu dele (favorito, renomear, copiar link, criar, cor e ícone, automações, status, etiquetas, mover, importar, modelos, ocultar, duplicar, arquivar, compartilhamento). Não há exclusão definitiva: excluir e arquivar tiram das telas e os dados continuam no banco.',
-        'Financeiro (só o admin): lançamentos de entrada e despesa (equipe, tráfego pago, ferramentas…) com valor em reais, data, categoria, cliente opcional e situação paga/pendente. Use listar_lancamentos e resumir_financeiro (que traz também a margem de lucro do mês: líquida e de contribuição, pelo que está lançado, pago ou não, sem separar mensalidade de projeto e avulso; a de contribuição desconta só tráfego pago, freelancers e equipe; impostos entram na líquida); criar_lancamento grava um lançamento (repetirMeses repete todo mês). Para LER um item já subido (inclusive ativo, com texto, público e criativo) use detalhar_objeto_meta; para EDITAR nome, texto, título, descrição, botão, link, faixa etária ou fim use editar_objeto_meta (mostre o antes e o depois e confirme com a pessoa; item ativo exige confirmarAlteracaoEmAtivo). Status e orçamento continuam só por pausar_anuncio e propor_alteracao_anuncio. Não há exclusão por aqui.',
+        'Financeiro (só o admin): lançamentos de entrada e despesa (equipe, tráfego pago, ferramentas…) com valor em reais, data, categoria, cliente opcional e situação paga/pendente. Use listar_lancamentos e resumir_financeiro (que traz também a margem de lucro do mês: líquida e de contribuição, pelo que está lançado, pago ou não, sem separar mensalidade de projeto e avulso; a de contribuição desconta só tráfego pago, freelancers e equipe; impostos entram na líquida); criar_lancamento grava um lançamento (repetirMeses repete todo mês). Parte do banco (só o dono do financeiro, somente consulta: a plataforma nunca movimenta dinheiro): resumo_banco_financeiro (saldo, Cofrinhos, cartão, receitas, despesas e categorias do mês), listar_movimentos_banco e projecao_financeira (próximos 6 meses); transferências, Cofrinhos e pagamento de fatura não contam como receita nem despesa, e dado ausente vem como null. salvar_previsao_crm registra uma venda prevista. Para LER um item já subido (inclusive ativo, com texto, público e criativo) use detalhar_objeto_meta; para EDITAR nome, texto, título, descrição, botão, link, faixa etária ou fim use editar_objeto_meta (mostre o antes e o depois e confirme com a pessoa; item ativo exige confirmarAlteracaoEmAtivo). Status e orçamento continuam só por pausar_anuncio e propor_alteracao_anuncio. Não há exclusão por aqui.',
         'Funis: desenhos de funil (tráfego → página → lead → venda) com taxa de conversão em cada ligação. calcular_funil devolve visitantes por etapa, leads, vendas, receita, custo por lead/venda e ROAS. Quadros brancos são desenhados só na tela (listar_quadros mostra os nomes).',
         'Agenda: cada pessoa vê os próprios compromissos, os da equipe toda e os em que foi selecionada. visibilidade: privado (só quem criou), equipe (todos) ou selecionados (quem criou + pessoas, ids de listar_equipe); só admin e gestor criam para outras pessoas. Compromisso fixo = repetir diario/semanal/mensal (repetirAte opcional). Horários no fuso de Belém (HH:MM). Compromisso pode ter uma categoria (listar_categorias_agenda / criar_categoria_agenda; a cor dela pinta o compromisso), um cliente (clienteId) e tags da equipe (listar_tags_agenda / criar_tag_agenda). Quem conectou o Google Agenda recebe os compromissos lá automaticamente. Não há exclusão por aqui.',
         'Projetos: uma lista (solta) marcada como "de projetos"; cada tarefa principal dela é um projeto (normalmente um cliente) e as subtarefas são as entregas. relatorio_projetos traz o foco (tempo lançado nas tarefas pelo cronômetro ou à mão), o andamento de cada projeto e o listaId da lista. Para criar um projeto, crie uma tarefa nessa lista (criar_tarefa ou criar_tarefas_em_lote com as entregas como subtarefas).',
@@ -2385,6 +2391,104 @@ export const FERRAMENTAS: Ferramenta[] = [
     executar: async ({ sb }, a) => {
       const { de, ate } = limitesDoMes(lerMes(a.mes, dataDeHoje(new Date())))
       return (await financeiro.listarLancamentos(sb, de, ate)).map((l) => ({ id: l.id, tipo: l.tipo, categoria: l.categoria, descricao: l.descricao, valor: l.centavos / 100, data: l.data, pago: l.pago, cliente: l.clienteNome }))
+    },
+  }),
+
+  definir({
+    nome: 'resumo_banco_financeiro',
+    descricao: 'O que o bot do Mercado Pago enviou, num mês: saldo disponível, reservas, Cofrinhos e cartão (última posição), receitas, despesas, resultado, guardado, despesas por categoria, gastos que se repetem e quando foi o último envio. Somente consulta. Só o dono do financeiro. Valores em reais; null = o bot não informou.',
+    escrita: false,
+    entrada: { mes: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional().describe('Mês (AAAA-MM); padrão: o mês atual'), ver: z.enum(['todos', 'empresarial', 'pessoal']).default('todos') },
+    executar: async ({ sb }, a) => {
+      await soDonoDoFinanceiro(sb)
+      const mes = lerMes(a.mes, dataDeHoje(new Date()))
+      const todos = noContexto(await financeiroBanco.listarMovimentos(sb, `${ultimosMeses(mes, 7)[0]}-01`), a.ver)
+      const doMes = todos.filter((m) => m.data.startsWith(mes))
+      const foto = await financeiroBanco.ultimoRetrato(sb)
+      const reais = (c: number | null | undefined) => (c === null || c === undefined ? null : c / 100)
+      const r = resumoBanco(doMes)
+      return {
+        mes, ultimoEnvio: await financeiroBanco.ultimoEnvio(sb),
+        posicao: foto && { momento: foto.momento, disponivel: reais(foto.disponivel), reservado: reais(foto.reservado), cofrinhos: foto.cofrinhos?.map((c) => ({ nome: c.nome, saldo: reais(c.saldoCentavos), meta: reais(c.metaCentavos) })) ?? null, faturaAtual: reais(foto.cartao?.faturaAtualCentavos), vencimentoDaFatura: foto.cartao?.vencimento ?? null },
+        totais: doMes.length ? { receitas: reais(r.receitas), despesas: reais(r.despesas), resultado: reais(r.resultado), guardado: reais(r.guardado), retirado: reais(r.resgatado), transacoes: r.transacoes } : null,
+        despesasPorCategoria: porCategoria(doMes, 'despesa').map((c) => ({ categoria: c.categoria, valor: c.centavos / 100, quantidade: c.n })),
+        seRepetem: recorrentes(todos).slice(0, 15).map((x) => ({ nome: x.nome, valor: x.centavos / 100, dia: x.dia })),
+      }
+    },
+  }),
+
+  definir({
+    nome: 'listar_movimentos_banco',
+    descricao: 'Movimentações enviadas pelo bot do Mercado Pago, da mais recente para a mais antiga, com filtros. Somente consulta. Só o dono do financeiro. Valores em reais.',
+    escrita: false,
+    entrada: {
+      de: data('Desde quando'), ate: data('Até quando').optional(),
+      tipo: z.enum(['receita', 'despesa', 'transferencia', 'guardado', 'resgate', 'fatura']).optional(),
+      busca: z.string().max(80).optional().describe('Trecho da descrição, estabelecimento ou categoria'),
+      limite: z.number().int().min(1).max(500).default(100),
+    },
+    executar: async ({ sb }, a) => {
+      await soDonoDoFinanceiro(sb)
+      const q = a.busca?.toLowerCase()
+      const lista = (await financeiroBanco.listarMovimentos(sb, a.de)).filter((m) => (!a.ate || m.data <= a.ate) && (!a.tipo || m.tipo === a.tipo) && (!q || `${m.descricao} ${m.estabelecimento} ${m.categoria}`.toLowerCase().includes(q)))
+      return { total: lista.length, somaEmReais: lista.reduce((s, m) => s + m.centavos, 0) / 100, movimentos: lista.slice(0, a.limite).map((m) => ({ data: m.data, hora: m.hora, nome: m.estabelecimento || m.descricao, valor: m.centavos / 100, tipo: m.tipo, categoria: m.categoria || null, uso: m.escopo, situacao: m.situacao })) }
+    },
+  }),
+
+  definir({
+    nome: 'projecao_financeira',
+    descricao: 'Projeção de faturamento dos próximos 6 meses (conservador, mantendo o ritmo e acelerando 10 pontos ao mês), a partir do faturamento dos meses fechados, do que está a receber e do CRM. É estimativa. Só o dono do financeiro. Valores em reais.',
+    escrita: false,
+    entrada: {},
+    executar: async ({ sb }) => {
+      await soDonoDoFinanceiro(sb)
+      const atual = dataDeHoje(new Date()).slice(0, 7)
+      const meses = ultimosMeses(atual, 7)
+      const [movs, lancs, previsoes] = await Promise.all([financeiroBanco.listarMovimentos(sb, `${meses[0]}-01`), financeiroBanco.listarLancamentosComVinculo(sb, `${meses[0]}-01`), financeiroBanco.listarPrevisoes(sb)])
+      const serie = faturamentoPorMes(movs, lancs, meses.slice(0, 6))
+      const p = projetarCaixa(serie, atual, lancs, previsoes)
+      const reais = (c: number) => c / 100
+      return {
+        historico: meses.slice(0, 6).map((mes, i) => ({ mes, faturamento: serie[i] === null ? null : reais(serie[i]!) })),
+        ritmoAoMesPct: p.ritmo === null ? null : Math.round(p.ritmo * 1000) / 10, poucoHistorico: p.poucoHistorico,
+        proximos: p.meses.map((m) => ({ mes: m.mes, jaPrevisto: reais(m.previsto), conservador: reais(m.conservador), mantendo: reais(m.manter), acelerando: reais(m.acelerar) })),
+        baixasSugeridas: conciliar(lancs, movs).baixas.length,
+      }
+    },
+  }),
+
+  definir({
+    nome: 'listar_previsoes_crm',
+    descricao: 'Vendas previstas (CRM) do financeiro: valor por mês, chance de fechar, primeiro recebimento, meses e situação. Só o dono do financeiro.',
+    escrita: false,
+    entrada: {},
+    executar: async ({ sb }) => {
+      await soDonoDoFinanceiro(sb)
+      return (await financeiroBanco.listarPrevisoes(sb)).map((p) => ({ id: p.id, nome: p.nome, cliente: p.clienteNome, valorPorMes: p.centavos / 100, chancePct: p.probabilidade, primeiroRecebimento: p.data, meses: p.meses, situacao: p.situacao }))
+    },
+  }),
+
+  definir({
+    nome: 'salvar_previsao_crm',
+    descricao: 'Registra ou atualiza uma venda prevista no financeiro (só o dono). Com previsaoId atualiza. Não movimenta dinheiro. Não há exclusão por aqui.',
+    escrita: true,
+    entrada: {
+      previsaoId: id('Previsão (de listar_previsoes_crm)').optional(),
+      nome: z.string().trim().min(1).max(120),
+      valorPorMes: z.number().positive().max(999999999),
+      chancePct: z.number().int().min(0).max(100).default(50),
+      primeiroRecebimento: data('Primeiro recebimento'),
+      meses: z.number().int().min(1).max(36).default(1),
+      situacao: z.enum(['aberta', 'ganha', 'perdida']).default('aberta'),
+      clienteId: id('Cliente').optional(),
+    },
+    executar: async ({ sb }, a) => {
+      await soDonoDoFinanceiro(sb)
+      const linha = { name: a.nome, amount_cents: Math.round(a.valorPorMes * 100), probability: a.chancePct, expected_on: a.primeiroRecebimento, months: a.meses, status: a.situacao, ...(a.clienteId ? { client_id: a.clienteId } : {}) }
+      const q = a.previsaoId ? sb.from('finance_pipeline').update(linha).eq('id', a.previsaoId) : sb.from('finance_pipeline').insert(linha)
+      const { data: salvo, error } = await q.select('id').single()
+      if (error) throw new Error(error.message)
+      return { previsaoId: salvo.id }
     },
   }),
 

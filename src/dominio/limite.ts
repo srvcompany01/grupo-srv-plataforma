@@ -12,6 +12,7 @@ export function limiteDaRota(metodo: string, caminho: string): { grupo: string; 
   if (metodo !== 'POST') return null
   if (caminho === '/api/leads' || caminho === '/api/blog/newsletter') return { grupo: 'formulario', max: 10 }
   if (caminho === '/api/blog/eventos' || /^\/l\/[^/]+\/(v|quiz)$/.test(caminho)) return { grupo: 'contagem', max: 60 }
+  if (caminho === '/api/financeiro/bot') return { grupo: 'bot', max: 60 }
   return null
 }
 
