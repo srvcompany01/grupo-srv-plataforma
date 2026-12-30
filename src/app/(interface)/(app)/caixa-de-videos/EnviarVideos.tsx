@@ -1,9 +1,10 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { CircleAlert, CircleCheck, Upload } from 'lucide-react'
-import { Progress } from './pecas'
+import { Progress } from '@/components/ui/badge'
+import { Segmented } from '@/components/ui/tabs'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import { avisoDeVideoGrande, problemaDoVideo, ROTULO_TIPO_VIDEO, type TipoDoVideo } from '@/dominio/caixa-de-entrada'
@@ -18,7 +19,6 @@ export function EnviarVideos({ clienteId }: { clienteId: string }) {
   const [envios, setEnvios] = useState<Envio[]>([])
   const [tipo, setTipo] = useState<TipoDoVideo>('indefinido')
   const [sobre, setSobre] = useState(false)
-  const entrada = useRef<HTMLInputElement>(null)
 
   const mudar = (chave: string, p: Partial<Envio>) => setEnvios((a) => a.map((e) => (e.chave === chave ? { ...e, ...p } : e)))
 
@@ -70,25 +70,22 @@ export function EnviarVideos({ clienteId }: { clienteId: string }) {
 
   return (
     <section className="flex flex-col gap-2">
-      <div role="radiogroup" aria-label="O que você está enviando" className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-2">
         <span className="text-muted">Este material é:</span>
-        <span className="inline-flex rounded-lg bg-subtle p-0.5">
-          {(['organico', 'anuncio'] as const).map((t) => (
-            <button key={t} type="button" role="radio" aria-checked={tipo === t} onClick={() => setTipo(t)} className={`h-7 rounded-md px-2.5 text-xs font-medium max-md:min-h-9 ${tipo === t ? 'bg-surface text-ink ring-1 ring-line' : 'text-muted hover:text-ink'}`}>{ROTULO_TIPO_VIDEO[t]}</button>
-          ))}
-        </span>
+        <Segmented label="O que você está enviando" value={tipo} onChange={(t) => setTipo(t as TipoDoVideo)} items={(['organico', 'anuncio'] as const).map((t) => ({ id: t, name: ROTULO_TIPO_VIDEO[t] }))} />
       </div>
-      <div
+      <label
         onDragOver={(e) => { e.preventDefault(); setSobre(true) }}
         onDragLeave={() => setSobre(false)}
         onDrop={(e) => { e.preventDefault(); setSobre(false); if (e.dataTransfer.files.length) void tentarIniciar(e.dataTransfer.files) }}
-        className={`flex flex-col items-center gap-1 rounded-xl border border-dashed px-4 py-8 text-center text-muted ${sobre ? 'border-action bg-tint' : 'border-line-strong'} ${clienteId ? '' : 'opacity-60'}`}
+        className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed border-line-strong px-4 py-5 text-center text-muted hover:bg-hover focus-within:outline-2 focus-within:outline-action ${sobre ? 'border-action bg-tint' : ''}`}
       >
-        <Upload className="h-4.5 w-4.5" aria-hidden />
-        <p className="font-medium text-ink">{clienteId ? 'Arraste os vídeos aqui ou' : 'Escolha o cliente acima e arraste os vídeos aqui, ou'} <button type="button" onClick={() => (clienteId ? entrada.current?.click() : avisar({ erro: 'Escolha o cliente primeiro.' }))} className="font-medium text-link hover:underline">escolha no computador</button></p>
-        <p className="text-xs">MP4 ou MOV, até 4 GB cada, sem compressão (acima de 1 GB a plataforma avisa antes). Vários de uma vez.</p>
-        <input ref={entrada} type="file" multiple accept="video/mp4,video/quicktime,.mp4,.mov" hidden onChange={(e) => { if (e.target.files?.length) void tentarIniciar(e.target.files); e.target.value = '' }} />
-      </div>
+        <Upload size={18} aria-hidden />
+        <span className="font-medium text-ink">{clienteId ? 'Enviar vídeos' : 'Escolha o cliente acima e envie os vídeos'}</span>
+        <span className="text-xs">Arraste para cá ou clique para escolher</span>
+        <input type="file" multiple accept="video/mp4,video/quicktime,.mp4,.mov" className="sr-only" onClick={(e) => { if (!clienteId) { e.preventDefault(); avisar({ erro: 'Escolha o cliente primeiro.' }) } }} onChange={(e) => { if (e.target.files?.length) void tentarIniciar(e.target.files); e.target.value = '' }} />
+      </label>
+      <p className="text-xs text-faint">MP4 ou MOV, até 4 GB cada, sem compressão (acima de 1 GB a plataforma avisa antes). Vários de uma vez.</p>
       {envios.length > 0 && (
         <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
           {envios.map((e) => (
@@ -96,7 +93,7 @@ export function EnviarVideos({ clienteId }: { clienteId: string }) {
               {e.erro ? <CircleAlert className="shrink-0 text-bad" aria-hidden /> : e.pronto ? <CircleCheck className="shrink-0 text-ok" aria-hidden /> : <Upload className="shrink-0 text-faint" aria-hidden />}
               <span className="min-w-0 flex-1 truncate">{e.nome}</span>
               {e.erro ? <span className="max-w-[55%] truncate text-xs text-bad" title={e.erro}>{e.erro}</span> : (
-                <span className="flex w-40 items-center gap-2"><Progress value={e.pct} label={`Enviando ${e.nome}`} /><span className="w-9 text-right text-xs tabular-nums text-faint">{e.pct}%</span></span>
+                <span className="flex w-40 items-center gap-2"><span className="flex-1"><Progress value={e.pct} label={`Enviando ${e.nome}`} /></span><span className="w-9 text-right text-xs tabular-nums text-faint">{e.pct}%</span></span>
               )}
             </li>
           ))}

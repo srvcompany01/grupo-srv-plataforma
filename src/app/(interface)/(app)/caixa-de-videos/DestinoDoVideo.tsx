@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from 'react'
 import { avisar } from '@/componentes/tarefas/avisar'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/componentes/ui/dialog'
+import { Dialog } from '@/components/ui/dialog'
 import { ROTULO_MODO_DESTINO, type DestinoDoVideo as Destino, type ModoDoDestino } from '@/dominio/caixa-de-entrada'
 import type { EspacoParaDestino } from '@/dominio/destino-caixa'
 import { Button } from '@/components/ui/button'
@@ -21,6 +21,7 @@ export function DestinoDoVideo({ aberto, aoFechar, itemId, nome, arvore, atual }
   const [tarefas, setTarefas] = useState<{ id: string; titulo: string; subtarefa: boolean; post: boolean }[]>([])
   const [carregando, setCarregando] = useState(false)
   const [pendente, iniciar] = useTransition()
+  const [erro, setErro] = useState('')
 
   const espaco = arvore.find((e) => e.id === espacoId)
   const listas = pastaId ? (espaco?.pastas.find((p) => p.id === pastaId)?.listas ?? []) : (espaco?.listas ?? [])
@@ -41,18 +42,14 @@ export function DestinoDoVideo({ aberto, aoFechar, itemId, nome, arvore, atual }
   }, [aberto, listaId, precisaTarefa])
 
   const salvar = () => {
-    if (!listaId) return avisar({ erro: 'Escolha a lista.' })
-    if (precisaTarefa && !tarefaId) return avisar({ erro: 'Escolha a tarefa.' })
-    iniciar(async () => { if (avisar(await definirDestinoCaixaAcao(itemId, { listaId, tarefaId: precisaTarefa ? tarefaId : null, modo }), true)) aoFechar() })
+    if (!listaId) return setErro('Escolha a lista.')
+    if (precisaTarefa && !tarefaId) return setErro('Escolha a tarefa.')
+    iniciar(async () => { const r = await definirDestinoCaixaAcao(itemId, { listaId, tarefaId: precisaTarefa ? tarefaId : null, modo }); if (avisar(r, true)) aoFechar(); else setErro(r && 'erro' in r ? String(r.erro) : '') })
   }
 
   return (
-    <Dialog open={aberto} onOpenChange={(a) => !a && aoFechar()}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Para onde vai este vídeo?</DialogTitle>
-          <DialogDescription className="truncate">{nome}</DialogDescription>
-        </DialogHeader>
+    <Dialog open={aberto} onClose={aoFechar} title="Para onde vai este vídeo?">
+        <p className="mb-3 truncate text-xs text-faint">{nome}</p>
         <div className="flex flex-col gap-3">
           <Field label="Espaço">{(p) => (
             <Select {...p} value={espacoId} onChange={(e) => { setEspacoId(e.target.value); setPastaId(''); setListaId(''); setTarefaId('') }}>
@@ -89,12 +86,12 @@ export function DestinoDoVideo({ aberto, aoFechar, itemId, nome, arvore, atual }
             )}</Field>
           )}
           <p className="text-xs text-faint">{modo === 'existente' ? 'Em "na tarefa que já existe" só aparecem posts (as subtarefas da lista de conteúdo). A tarefa-mãe não é um post: para ela use "Subtarefa". ' : ''}Só aparecem listas do tipo Conteúdo. A IA usa exatamente este destino quando criar o post: ela não escolhe sozinha.</p>
+          {erro && <p role="alert" className="text-xs text-bad">{erro}</p>}
           <div className="flex items-center justify-end gap-2">
             {atual && <Button variant="ghost" disabled={pendente} onClick={() => iniciar(async () => { if (avisar(await definirDestinoCaixaAcao(itemId, null), true)) aoFechar() })}>Remover destino</Button>}
             <Button variant="primary" disabled={pendente} onClick={salvar}>{pendente ? 'Salvando…' : 'Salvar destino'}</Button>
           </div>
         </div>
-      </DialogContent>
     </Dialog>
   )
 }
