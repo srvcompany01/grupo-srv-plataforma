@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as Y from 'yjs'
+import { Tabs } from '@/components/ui/tabs'
 import { gravarEstadoAcao } from '@/acoes/documentos'
 import { deBase64, paraBase64 } from '@/dominio/base64'
 import type { Pessoa } from '@/dominio/tarefas'
@@ -78,11 +79,11 @@ function Barra({ editor, aoComentar, aoVersoes, aoExportar, aoImportar }: { edit
  * Uma página do documento. Com `ydoc` (todo mundo da equipe), vários editores escrevem juntos:
  * as alterações trafegam pelo banco (document_updates + Realtime). Só leitura quando a pessoa não pode editar.
  */
-export function EditorPagina({ pagina, podeEditar, eu, equipe, documentoTitulo }: { pagina: PaginaEditavel; podeEditar: boolean; eu: PessoaOnline; equipe: Pessoa[]; documentoTitulo: string }) {
+export function EditorPagina({ pagina, podeEditar, eu, equipe, documentoTitulo, cabecalho }: { cabecalho?: React.ReactNode; pagina: PaginaEditavel; podeEditar: boolean; eu: PessoaOnline; equipe: Pessoa[]; documentoTitulo: string }) {
   const colaborativo = pagina.ydoc !== null
   const [status, setStatus] = useState<StatusConexao | 'salvando'>('conectando')
   const [online, setOnline] = useState<PessoaOnline[]>([])
-  const [painel, setPainel] = useState<'comentarios' | 'versoes' | null>(null)
+  const [painel, setPainel] = useState<'comentarios' | 'versoes'>('comentarios')
   const [trecho, setTrecho] = useState<string | null>(null)
   const arquivo = useRef<HTMLInputElement>(null)
   const conexao = useRef<ReturnType<typeof conectarDocumento> | null>(null)
@@ -181,8 +182,9 @@ export function EditorPagina({ pagina, podeEditar, eu, equipe, documentoTitulo }
 
   if (!editor) return <div className="p-6 text-corpo text-texto-3">Carregando editor…</div>
   return (
-    <div className="flex min-h-0 flex-1">
-      <div className="flex min-w-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 md:flex-row">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface">
+        {cabecalho}
         {podeEditar ? (
           <Barra editor={editor} aoComentar={comentar} aoVersoes={() => setPainel('versoes')} aoExportar={exportar} aoImportar={() => arquivo.current?.click()} />
         ) : (
@@ -204,8 +206,13 @@ export function EditorPagina({ pagina, podeEditar, eu, equipe, documentoTitulo }
           )}
         </div>
       </div>
-      {painel === 'comentarios' && <PainelComentarios paginaId={pagina.id} eu={eu.id} trechoInicial={trecho} aoFechar={() => setPainel(null)} />}
-      {painel === 'versoes' && <PainelVersoes paginaId={pagina.id} podeEditar={podeEditar} editor={editor} titulo={pagina.titulo || documentoTitulo} aoFechar={() => setPainel(null)} aoSalvar={() => editor.getJSON() as Json} ydoc={() => paraBase64(Y.encodeStateAsUpdate(ydoc))} />}
+      <div className="flex min-h-0 w-full shrink-0 flex-col gap-2 md:w-72">
+        <Tabs label="Comentários e versões" value={painel} onChange={(v) => setPainel(v as 'comentarios' | 'versoes')} items={[{ id: 'comentarios', name: 'Comentários' }, { id: 'versoes', name: 'Versões' }]} />
+        <div className="flex min-h-0 flex-1 overflow-hidden rounded-xl border border-line [&>aside]:w-full [&>aside]:border-l-0">
+      {painel === 'comentarios' && <PainelComentarios paginaId={pagina.id} eu={eu.id} trechoInicial={trecho} aoFechar={() => setPainel('comentarios')} />}
+      {painel === 'versoes' && <PainelVersoes paginaId={pagina.id} podeEditar={podeEditar} editor={editor} titulo={pagina.titulo || documentoTitulo} aoFechar={() => setPainel('comentarios')} aoSalvar={() => editor.getJSON() as Json} ydoc={() => paraBase64(Y.encodeStateAsUpdate(ydoc))} />}
+        </div>
+      </div>
     </div>
   )
 }
