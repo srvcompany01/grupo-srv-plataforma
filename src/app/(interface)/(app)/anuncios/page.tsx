@@ -10,8 +10,8 @@ import { ClientSelect } from '@/components/shell/ClientSelect'
 import { Card, EmptyState } from '@/components/ui/states'
 import { Alerta, BlocoAnalise, FunilConversao } from '../_marketing/blocos'
 import { MelhoresAnuncios } from '../_marketing/melhores-anuncios'
+import { AvisoPlataforma, RelatorioDaPlataforma } from '../_marketing/relatorio-plataforma'
 import { CartoesNumero, Logo } from '../_marketing/pecas'
-import { somarDias } from '@/dominio/agenda'
 import { Abas, Grafico, Periodo, Segmentos, Tabela } from '../_marketing/interativos'
 import { analisarPago } from '@/dominio/insights'
 import { lerAbaAnuncios, lerCanalAnuncios, resumirContasAnuncios, serieContasAnuncios, somarDisponiveis, urlAnuncios, type AbaAnuncios, type CanalAnuncios } from '@/dominio/central-anuncios'
@@ -54,7 +54,7 @@ export default async function Anuncios({ searchParams }: PageProps<'/anuncios'>)
   const ctx: Contexto = { clientes: escolhido ? clientes.filter(c => c.id === escolhido.id) : clientes, escolhido, periodo, canal, aba, googleConectado: google.conectado, podeGerir: podeGerirAnuncios(eu.papel), propostas }
   const aviso = typeof sp.google === 'string' ? AVISO_GOOGLE[sp.google] : undefined
   const base = urlAnuncios({ cliente: escolhido?.id, periodo: { de: '', ate: '', atalho: 7 }, canal, aba })
-  return <div data-estilo="novo" className="flex flex-col gap-3">
+  return <div data-estilo="novo" data-plataforma={canal === 'google' ? 'google' : 'meta'} className="flex flex-col gap-3">
     <div data-barra><Toolbar>
       <span className="w-64 max-sm:w-full"><ClientSelect /></span>
       <Periodo key={`${periodo.de}:${periodo.ate}`} base={base} periodo={periodo} hoje={hoje} />
@@ -101,50 +101,43 @@ function Aprovacoes({ ctx, resumo }: { ctx: Contexto; resumo?: boolean }) {
 }
 
 async function VisaoGeral({ ctx }: { ctx: Contexto }) {
-  // Comparação com o período anterior (mesmo número de dias): só com um cliente escolhido, para não dobrar as consultas do panorama.
-  const dias = serieContasAnuncios([], ctx.periodo).length
-  const ate = somarDias(ctx.periodo.de, -1)
-  const periodoAnterior: PeriodoAnuncios = { de: somarDias(ate, -(dias - 1)), ate, atalho: null }
-  const [contas, contasAntes] = await Promise.all([carregarContas(ctx), ctx.escolhido ? carregarContas({ ...ctx, periodo: periodoAnterior }).catch(() => null) : null])
-  const antes = contasAntes && !resumirContasAnuncios(contasAntes).erros.length ? resumirContasAnuncios(contasAntes) : null
-  const serieAntes = contasAntes && antes ? serieContasAnuncios(contasAntes, periodoAnterior) : null
-  /** Etiqueta de variação; em custo, cair é bom. */
-  const variou = (agora: number | null, era: number | null | undefined, menorEhMelhor = false) => {
-    if (agora === null || !era) return {}
-    const d = ((agora - era) / era) * 100
-    return { delta: `${d < 0 ? '-' : '+'}${Math.abs(d).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`, bom: menorEhMelhor ? d <= 0 : d >= 0 }
-  }
+  const contas = await carregarContas(ctx)
   const t = resumirContasAnuncios(contas), serie = serieContasAnuncios(contas, ctx.periodo)
   const ordenadas = [...contas].sort((a, b) => (somarDisponiveis([b.meta?.gasto, b.google?.gasto]) ?? 0) - (somarDisponiveis([a.meta?.gasto, a.google?.gasto]) ?? 0))
   const meta = ctx.canal !== 'google', google = ctx.canal !== 'meta'
+  const porPlataforma = (
+    <Card title="Investimento por plataforma">
+      <ul className="flex flex-col gap-4">
+        {[...(meta ? [{ nome: 'Meta Ads', valor: t.meta ?? 0, logos: ['facebook', 'instagram'] as const }] : []), ...(google ? [{ nome: 'Google Ads', valor: t.google ?? 0, logos: ['google'] as const }] : [])].map((l) => <li key={l.nome} className="flex flex-col gap-1.5">
+          <span className="flex items-center gap-1.5">{l.logos.map((r) => <Logo key={r} rede={r} tamanho={20} />)}<span className="ml-1">{l.nome}</span><strong className="ml-auto tabular-nums">{reais(l.valor)}</strong></span>
+          <span className="h-2 overflow-hidden rounded-full bg-subtle"><span className="block h-full rounded-full" style={{ background: l.nome === 'Meta Ads' ? '#1668e3' : '#16a34a', width: `${Math.round((l.valor / Math.max(t.meta ?? 0, t.google ?? 0, 1)) * 100)}%` }} /></span>
+        </li>)}
+      </ul>
+    </Card>
+  )
   return <>
-    <CartoesNumero itens={[
+    {!ctx.escolhido && <CartoesNumero itens={[
       { rotulo: 'Investimento no período', valor: reais(t.gasto), destaque: true, serie: t.gasto !== null ? serie.map(d => (meta ? d.meta ?? 0 : 0) + (google ? d.google ?? 0 : 0)) : null },
-      { rotulo: 'Leads Meta', valor: numero(t.leads), ...variou(t.leads, antes?.leads), extra: ctx.canal === 'google' ? 'Selecione Meta para consultar' : 'Conversas e formulários' },
-      { rotulo: 'Conversões Google', valor: numero(t.conversoes), ...variou(t.conversoes, antes?.conversoes), extra: ctx.canal === 'meta' ? 'Selecione Google para consultar' : 'Ações no Google Ads' },
-      { rotulo: 'Custo por contato', valor: reais(t.cpl), ...variou(t.cpl, antes?.cpl, true), extra: 'leads Meta de captação' },
+      { rotulo: 'Leads Meta', valor: numero(t.leads), extra: ctx.canal === 'google' ? 'Selecione Meta para consultar' : 'Conversas e formulários' },
+      { rotulo: 'Conversões Google', valor: numero(t.conversoes), extra: ctx.canal === 'meta' ? 'Selecione Google para consultar' : 'Ações no Google Ads' },
+      { rotulo: 'Custo por contato', valor: reais(t.cpl), extra: 'leads Meta de captação' },
       { rotulo: 'Campanhas ativas', valor: numero(t.ativas), extra: t.pausadas !== null ? `${numero(t.pausadas)} pausadas · status atual` : 'Status indisponível' },
-    ]} />
-    {serieAntes && t.gasto !== null && <Card title="Evolução do investimento">
-      <Grafico titulo="Investimento: este período e o anterior" unidade="reais" rotulos={serie.map(d => data(d.dia).slice(0, 5))} series={[
-        { name: 'Este período', values: serie.map(d => (meta ? d.meta ?? 0 : 0) + (google ? d.google ?? 0 : 0)) },
-        { name: 'Período anterior', values: serieAntes.map(d => (meta ? d.meta ?? 0 : 0) + (google ? d.google ?? 0 : 0)) },
-      ]} />
-    </Card>}
+    ]} />}
     {t.erros.length > 0 && <Alerta><details><summary className="cursor-pointer">Alguns dados não puderam ser carregados. Os totais disponíveis podem estar parciais.</summary><ul>{t.erros.map((erro, i) => <li key={i}>{erro}</li>)}</ul></details></Alerta>}
-    <Grid min="24rem">
+    {ctx.escolhido ? <>
+      {meta && (ctx.escolhido.metaContaId
+        ? <Suspense fallback={<Carregando />}><RelatorioDaPlataforma plataforma="meta" contaId={ctx.escolhido.metaContaId} periodo={ctx.periodo} ativas={contas[0]?.meta?.ativas ?? null} /></Suspense>
+        : <AvisoPlataforma p="meta" texto="Este cliente não tem conta Meta Ads no cadastro. Vincule na página do cliente." />)}
+      {google && (!ctx.escolhido.googleAdsId ? <AvisoPlataforma p="google" texto="Este cliente não tem conta Google Ads no cadastro. Vincule na página do cliente." />
+        : !ctx.googleConectado ? <AvisoPlataforma p="google" texto="Conecte o Google da agência (no fim desta tela) para ver o relatório." />
+        : <Suspense fallback={<Carregando />}><RelatorioDaPlataforma plataforma="google" contaId={ctx.escolhido.googleAdsId} periodo={ctx.periodo} ativas={contas[0]?.google?.ativas ?? null} /></Suspense>)}
+      {meta && google && porPlataforma}
+    </> : <Grid min="24rem">
       <Card title="Investimento por dia">
         {t.gasto !== null ? <Grafico titulo="Investimento por dia" tipo="bar" unidade="reais" rotulos={serie.map(d => data(d.dia).slice(0, 5))} series={[...(meta ? [{ name: 'Meta', values: serie.map(d => d.meta) }] : []), ...(google ? [{ name: 'Google Ads', values: serie.map(d => d.google) }] : [])]} /> : <p className="py-6 text-center text-muted">Sem dados de investimento para este filtro.</p>}
       </Card>
-      <Card title="Investimento por plataforma">
-        <ul className="flex flex-col gap-4">
-          {[...(meta ? [{ nome: 'Meta Ads', valor: t.meta ?? 0, logos: ['facebook', 'instagram'] as const }] : []), ...(google ? [{ nome: 'Google Ads', valor: t.google ?? 0, logos: ['google'] as const }] : [])].map((l) => <li key={l.nome} className="flex flex-col gap-1.5">
-            <span className="flex items-center gap-1.5">{l.logos.map((r) => <Logo key={r} rede={r} tamanho={20} />)}<span className="ml-1">{l.nome}</span><strong className="ml-auto tabular-nums">{reais(l.valor)}</strong></span>
-            <span className="h-2 overflow-hidden rounded-full bg-subtle"><span className="block h-full rounded-full bg-action" style={{ width: `${Math.round((l.valor / Math.max(t.meta ?? 0, t.google ?? 0, 1)) * 100)}%` }} /></span>
-          </li>)}
-        </ul>
-      </Card>
-    </Grid>
+      {porPlataforma}
+    </Grid>}
     {ctx.escolhido?.metaContaId && ctx.canal !== 'google' && <Suspense fallback={null}><MelhoresAnuncios contaId={ctx.escolhido.metaContaId} periodo={ctx.periodo} /></Suspense>}
     <Aprovacoes ctx={ctx} resumo />
     <Card title={ctx.escolhido ? 'Resultados do cliente' : 'Resultados por cliente'} action={<Link className="text-xs font-medium text-link hover:underline" href={link(ctx, 'campanhas')} scroll={false} prefetch={false}>Ver campanhas</Link>}>

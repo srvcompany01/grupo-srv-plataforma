@@ -19,9 +19,9 @@ const formatos: Record<Unidade, (n: number) => string> = {
   pct: (n) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`,
 }
 
-export function Grafico({ titulo, rotulos, series, tipo = 'line', unidade = 'numero', altura }: { titulo: string; rotulos: string[]; series: Serie[]; tipo?: 'line' | 'bar'; unidade?: Unidade; altura?: number }) {
+export function Grafico({ titulo, rotulos, series, tipo = 'line', unidade = 'numero', altura, todos }: { titulo: string; rotulos: string[]; series: Serie[]; tipo?: 'line' | 'bar'; unidade?: Unidade; altura?: number; todos?: boolean }) {
   if (!rotulos.length) return <p className="py-6 text-center text-muted">Sem dados por dia no período.</p>
-  return <Chart title={titulo} labels={rotulos} series={series} type={rotulos.length < 2 ? 'bar' : tipo} format={formatos[unidade]} height={altura} />
+  return <Chart title={titulo} labels={rotulos} series={series} type={rotulos.length < 2 ? 'bar' : tipo} format={formatos[unidade]} height={altura} todos={todos} />
 }
 
 export function Barras({ linhas, unidade = 'numero' }: { linhas: { label: string; value: number }[]; unidade?: Unidade }) {
