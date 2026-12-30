@@ -351,7 +351,7 @@ export default async function Financeiro({ searchParams }: PageProps<'/financeir
         </div>
         {p.poucoHistorico && <p className="rounded-xl bg-warn-bg px-4 py-3 text-sm">Há menos de 3 meses com faturamento. A projeção ainda tem margem de erro grande.</p>}
         <Cartao titulo="Próximos 6 meses">
-          <Grafico titulo={`Realizado até ${rotuloMesCurto(fechados[5])}; depois, estimativa`} unidade="reais" todos rotulos={rotulos} series={[{ name: 'Conservador', values: linha((m) => m.conservador) }, { name: 'Mantendo', values: linha((m) => m.manter) }, { name: 'Acelerando', values: linha((m) => m.acelerar) }]} />
+          <Grafico titulo={`Realizado até ${rotuloMesCurto(fechados[5])}; depois, estimativa`} unidade="reais" rotulos={rotulos} series={[{ name: 'Conservador', values: linha((m) => m.conservador) }, { name: 'Mantendo', values: linha((m) => m.manter) }, { name: 'Acelerando', values: linha((m) => m.acelerar) }]} />
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[34rem] text-sm">
               <thead><tr className="text-left text-muted"><th className="py-1 font-medium">Mês</th><th className="text-right font-medium">Já previsto</th><th className="text-right font-medium">Conservador</th><th className="text-right font-medium">Mantendo</th><th className="text-right font-medium">Acelerando</th></tr></thead>
@@ -395,11 +395,14 @@ export default async function Financeiro({ searchParams }: PageProps<'/financeir
     const pagadores = new Map<string, number>()
     for (const m of doMes.filter((x) => x.tipo === 'receita' && x.situacao === 'confirmada')) pagadores.set(m.estabelecimento || m.descricao || 'Sem nome', (pagadores.get(m.estabelecimento || m.descricao || 'Sem nome') ?? 0) + m.centavos)
     const top = [...pagadores].sort((a, b) => b[1] - a[1]).slice(0, 8)
+    const aRevisar = doMes.filter((m) => revisar[m.id]).length
+    const atrasadas = lancamentos.filter((l) => !l.pago && l.data < hoje && mesDe(l.data) <= mes).length
+    const semBaixa = conciliar(lancamentos, todos).baixas.filter((b) => mesDe(b.lancamento.data) === mes).length
     const conferencias: [string, boolean][] = [
-      ['Dados do bot atualizados', ligado],
-      ['Nenhuma movimentação para revisar no mês', !doMes.some((m) => revisar[m.id])],
-      ['Nenhuma conta atrasada', !lancamentos.some((l) => !l.pago && l.data < hoje && mesDe(l.data) <= mes)],
-      ['Baixas confirmadas', !conciliar(lancamentos, todos).baixas.some((b) => mesDe(b.lancamento.data) === mes)],
+      [ligado ? 'Dados do bot atualizados' : 'O bot ainda não enviou dados', ligado],
+      [aRevisar ? `Movimentações para revisar no mês: ${aRevisar}` : 'Nenhuma movimentação para revisar no mês', !aRevisar],
+      [atrasadas ? `Contas atrasadas: ${atrasadas}` : 'Nenhuma conta atrasada', !atrasadas],
+      [semBaixa ? `Baixas para confirmar: ${semBaixa}` : 'Baixas confirmadas', !semBaixa],
     ]
     return (
       <>
