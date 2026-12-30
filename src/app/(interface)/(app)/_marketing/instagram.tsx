@@ -15,6 +15,7 @@ import { Alerta, BlocoAnalise, FunilOrganico, Numeros } from './blocos'
 import { Barras, Grafico, Tabela } from './interativos'
 import { RelatorioInstagram } from './instagram-relatorio'
 import { Logo } from './pecas'
+import { Publicacoes } from './publicacoes'
 
 const pct = (n: number) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
 const diaLocal = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/Belem' })
@@ -63,27 +64,12 @@ export async function DetalheInstagram({ cliente, periodo, novo }: { cliente: Cl
     return (
       <RelatorioInstagram cliente={cliente} periodo={periodo} ig={ig} ant={ant} org={org} seg={seg} formatos={formatos} graficos={graficos.map(([titulo, valores, tipo]) => ({ titulo, tipo, valores: valores! }))} rotulos={dias.map(curto)}
         publico={publico} seguidoresAntes={seguidoresAntes} cliques={cliquesLinkBio} cliquesAntes={cliquesAntes} saude={saude ? saude.nota : null} >
-        {maiores.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h2 className="text-base font-semibold">Publicações com mais alcance</h2>
-            <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(26rem, 100%), 1fr))' }}>
-              {maiores.map((p) => (
-                <article key={p.id} className="flex flex-wrap gap-4 rounded-3xl bg-surface p-4 shadow-[0_10px_30px_rgb(20_20_35/0.07)]">
-                  <a href={p.link} target="_blank" rel="noreferrer" aria-label="Abrir no Instagram" className="h-40 w-28 shrink-0 overflow-hidden rounded-2xl bg-subtle">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- imagem do CDN da Meta */}
-                    {p.imagem && <img src={p.imagem} alt="" loading="lazy" className="h-full w-full object-cover" />}
-                  </a>
-                  <div className="flex min-w-52 flex-1 flex-col gap-2">
-                    <div className="flex items-center gap-2"><Logo rede="instagram" tamanho={28} /><span className="min-w-0 flex-1"><a href={p.link} target="_blank" rel="noreferrer" className="block truncate font-semibold hover:text-link">{p.legenda.split('\n')[0] || `${p.formato} sem legenda`}</a><span className="text-xs text-muted">{p.formato} · {curto(diaLocal.format(new Date(p.em)))}{p.alcance ? ` · ${pct((p.interacoes / p.alcance) * 100)} de engajamento` : ''}</span></span></div>
-                    <dl className="grid grid-cols-3 gap-2">
-                      {([['Alcance', p.alcance], ['Visualizações', p.visualizacoes], ['Curtidas', p.curtidas], ['Comentários', p.comentarios], ['Envios', p.compartilhamentos], ['Salvos', p.salvamentos]] as const).map(([k, v]) => <div key={k} className="rounded-2xl bg-subtle px-2.5 py-2"><dt className="truncate text-xs text-muted">{k}</dt><dd className="font-bold tabular-nums">{inteiro(v)}</dd></div>)}
-                    </dl>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
+        {maiores.length > 0 && <Publicacoes posts={maiores.map((p) => ({
+          id: p.id, titulo: p.legenda.split('\n')[0] || `${p.formato} sem legenda`, link: p.link, video: p.formato === 'Reels' || p.formato === 'Vídeo',
+          detalhe: `${p.formato} · ${curto(diaLocal.format(new Date(p.em)))}${p.alcance ? ` · ${pct((p.interacoes / p.alcance) * 100)} de engajamento` : ''}`,
+          imagens: p.imagens?.length ? p.imagens : p.imagem ? [p.imagem] : [],
+          numeros: ([['Alcance', p.alcance], ['Visualizações', p.visualizacoes], ['Curtidas', p.curtidas], ['Comentários', p.comentarios], ['Envios', p.compartilhamentos], ['Salvos', p.salvamentos]] as const).map(([k, v]) => [k, inteiro(v)] as [string, string]),
+        }))} />}
       </RelatorioInstagram>
     )
   }

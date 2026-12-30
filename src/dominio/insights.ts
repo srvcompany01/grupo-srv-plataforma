@@ -11,6 +11,7 @@ export type PostIG = {
   formato: FormatoIG
   link: string
   imagem: string | null
+  /** Carrossel: todas as imagens, na ordem. */ imagens?: string[]
   em: string
   curtidas: number
   comentarios: number
@@ -54,9 +55,11 @@ export type PagoPorDia = { dia: string; gasto: number; impressoes: number; alcan
  * Na tela a cor sempre vem com ícone e texto (nunca só a cor). Os limites ficam aqui, iguais em toda a plataforma.
  */
 export type Tom = 'bom' | 'atencao' | 'ruim' | 'neutro'
-export type Item = { texto: string; tom: Tom }
+export type TemaDeItem = 'seguidores' | 'alcance' | 'engajamento' | 'frequencia' | 'formato' | 'post' | 'anuncio' | 'dia' | 'salvar'
+/** `texto` e `tom` dizem tudo; o resto serve para mostrar o item em cartão (número na frente e barra até a meta). */
+export type Item = { texto: string; tom: Tom; tema?: TemaDeItem; titulo?: string; valor?: string; meta?: { atual: number; alvo: number; rotulo: string } }
 export type Analise = { destaques: Item[]; recomendacoes: Item[] }
-const it = (tom: Tom, texto: string): Item => ({ tom, texto })
+const it = (tom: Tom, texto: string, cartao?: Omit<Item, 'tom' | 'texto'>): Item => ({ tom, texto, ...cartao })
 
 const faixa = (v: number, bom: number, atencao: number): Tom => (v >= bom ? 'bom' : v >= atencao ? 'atencao' : 'ruim')
 /** Interações ÷ alcance no Instagram: 4%+ bom, 2–4% atenção, abaixo de 2% ruim. */
@@ -141,36 +144,36 @@ export function analisarOrganico(ig: ResumoInstagram, dias: number): Analise {
   const organico = metricasOrganicas(ig)
   const taxa = organico.alcance ? engajamento(organico.interacoes, organico.alcance) : 0
   const porSemana = (posts.length / Math.max(1, dias)) * 7
-  if (ig.novosSeguidores) destaques.push(it(ig.novosSeguidores > 0 ? 'bom' : 'ruim', `${ig.novosSeguidores > 0 ? '+' : ''}${num(ig.novosSeguidores)} seguidores no período.`))
+  if (ig.novosSeguidores) destaques.push(it(ig.novosSeguidores > 0 ? 'bom' : 'ruim', `${ig.novosSeguidores > 0 ? '+' : ''}${num(ig.novosSeguidores)} seguidores no período.`, { tema: 'seguidores', titulo: 'Saldo de seguidores', valor: `${ig.novosSeguidores > 0 ? '+' : ''}${num(ig.novosSeguidores)}` }))
 
   if (!posts.length) {
-    recomendacoes.push(it('ruim', 'Nenhum post no feed nem Reels no período (Stories não entram nesta conta): retome a frequência, no mínimo 3 posts por semana, para o perfil voltar a ser entregue.'))
+    recomendacoes.push(it('ruim', 'Nenhum post no feed nem Reels no período (Stories não entram nesta conta): retome a frequência, no mínimo 3 posts por semana, para o perfil voltar a ser entregue.', { tema: 'frequencia', titulo: 'Volte a publicar' }))
     return { destaques, recomendacoes }
   }
-  destaques.push(it('neutro', `${num(organico.alcance)} de alcance e ${num(organico.interacoes)} interações nos posts publicados no período.`))
-  if (ig.seguidores && organico.alcance) destaques.push(it(tomAlcanceBase(organico.alcance / posts.length, ig.seguidores), `Cada post alcançou em média ${num(organico.alcance / posts.length)} contas, ${pct((organico.alcance / posts.length / ig.seguidores) * 100)} da base de ${num(ig.seguidores)} seguidores.`))
-  destaques.push(it(tomEngajamento(taxa), `Engajamento orgânico de ${pct(taxa)} sobre o alcance dos posts.`))
-  destaques.push(it(tomFrequencia(porSemana), `${posts.length} posts (${porSemana.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por semana).`))
+  destaques.push(it('neutro', `${num(organico.alcance)} de alcance e ${num(organico.interacoes)} interações nos posts publicados no período.`, { tema: 'alcance', titulo: 'Alcance dos posts', valor: num(organico.alcance) }))
+  if (ig.seguidores && organico.alcance) destaques.push(it(tomAlcanceBase(organico.alcance / posts.length, ig.seguidores), `Cada post alcançou em média ${num(organico.alcance / posts.length)} contas, ${pct((organico.alcance / posts.length / ig.seguidores) * 100)} da base de ${num(ig.seguidores)} seguidores.`, { tema: 'alcance', titulo: 'Da base alcançada por post', valor: pct((organico.alcance / posts.length / ig.seguidores) * 100), meta: { atual: (organico.alcance / posts.length / ig.seguidores) * 100, alvo: 30, rotulo: 'Meta: 30% da base' } }))
+  destaques.push(it(tomEngajamento(taxa), `Engajamento orgânico de ${pct(taxa)} sobre o alcance dos posts.`, { tema: 'engajamento', titulo: 'Engajamento orgânico', valor: pct(taxa), meta: { atual: taxa, alvo: 4, rotulo: 'Meta: 4% do alcance' } }))
+  destaques.push(it(tomFrequencia(porSemana), `${posts.length} posts (${porSemana.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por semana).`, { tema: 'frequencia', titulo: 'Posts por semana', valor: porSemana.toLocaleString('pt-BR', { maximumFractionDigits: 1 }), meta: { atual: porSemana, alvo: 3, rotulo: 'Meta: 3 por semana' } }))
   const formatos = porFormato(posts).filter((f) => f.posts >= MINIMO_POR_FORMATO)
-  if (porFormato(posts).length > 1 && formatos.length < 2) destaques.push(it('neutro', `Ainda há poucos posts para comparar formatos (mínimo ${MINIMO_POR_FORMATO} de cada): continue variando antes de concluir.`))
+  if (porFormato(posts).length > 1 && formatos.length < 2) destaques.push(it('neutro', `Ainda há poucos posts para comparar formatos (mínimo ${MINIMO_POR_FORMATO} de cada): continue variando antes de concluir.`, { tema: 'formato', titulo: 'Poucos posts para comparar' }))
   if (formatos.length > 1) {
     const [melhor, pior] = [formatos[0], formatos[formatos.length - 1]]
-    destaques.push(it('bom', `${melhor.formato} é o formato que mais engaja: ${num(melhor.interacoes)} interações por post, contra ${num(pior.interacoes)} em ${pior.formato}.`))
-    recomendacoes.push(it('bom', `Aumente a proporção de ${melhor.formato} no calendário e teste o tema dos melhores ${melhor.formato} em outros formatos.`))
+    destaques.push(it('bom', `${melhor.formato} é o formato que mais engaja: ${num(melhor.interacoes)} interações por post, contra ${num(pior.interacoes)} em ${pior.formato}.`, { tema: 'formato', titulo: 'Formato que mais engaja', valor: melhor.formato }))
+    recomendacoes.push(it('bom', `Aumente a proporção de ${melhor.formato} no calendário e teste o tema dos melhores ${melhor.formato} em outros formatos.`, { tema: 'formato', titulo: `Poste mais ${melhor.formato}` }))
   }
   const top = [...posts].sort((a, b) => b.interacoes - a.interacoes)[0]
   const mediaInteracoes = media(posts.map((p) => p.interacoes))
   if (top && top.interacoes > mediaInteracoes * 1.5) {
-    destaques.push(it('bom', `O melhor post teve ${num(top.interacoes)} interações, ${(top.interacoes / Math.max(1, mediaInteracoes)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}x a média: "${top.legenda.slice(0, 60)}${top.legenda.length > 60 ? '…' : ''}".`))
-    recomendacoes.push(it('bom', 'Transforme o melhor post em anúncio (impulsionar ou usar o criativo numa campanha): conteúdo que já engaja no orgânico costuma baratear o resultado pago.'))
+    destaques.push(it('bom', `O melhor post teve ${num(top.interacoes)} interações, ${(top.interacoes / Math.max(1, mediaInteracoes)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}x a média: "${top.legenda.slice(0, 60)}${top.legenda.length > 60 ? '…' : ''}".`, { tema: 'post', titulo: 'Melhor post acima da média', valor: `${(top.interacoes / Math.max(1, mediaInteracoes)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}x` }))
+    recomendacoes.push(it('bom', 'Transforme o melhor post em anúncio (impulsionar ou usar o criativo numa campanha): conteúdo que já engaja no orgânico costuma baratear o resultado pago.', { tema: 'anuncio', titulo: 'Impulsione o melhor post' }))
   }
   const dia = melhorDiaDaSemana(posts)
-  if (dia) recomendacoes.push(it('neutro', `Concentre os posts mais importantes ${['domingo', 'sábado'].includes(dia.dia) ? 'no' : 'na'} ${dia.dia}, o dia com mais interações por post.`))
-  if (porSemana < 3) recomendacoes.push(it(porSemana < 1 ? 'ruim' : 'atencao', 'Frequência baixa: suba para pelo menos 3 posts por semana para ganhar constância de entrega.'))
+  if (dia) recomendacoes.push(it('neutro', `Concentre os posts mais importantes ${['domingo', 'sábado'].includes(dia.dia) ? 'no' : 'na'} ${dia.dia}, o dia com mais interações por post.`, { tema: 'dia', titulo: `Melhor dia: ${dia.dia}` }))
+  if (porSemana < 3) recomendacoes.push(it(porSemana < 1 ? 'ruim' : 'atencao', 'Frequência baixa: suba para pelo menos 3 posts por semana para ganhar constância de entrega.', { tema: 'frequencia', titulo: 'Publique com mais frequência' }))
   const salvar = organico.interacoes ? ((organico.salvamentos + organico.compartilhamentos) / organico.interacoes) * 100 : 0
-  if (organico.interacoes && salvar < 10) recomendacoes.push(it('atencao', 'Poucos salvamentos e compartilhamentos: inclua conteúdos úteis (dicas, listas, antes e depois) que dão motivo para salvar e enviar.'))
-  if (taxa && taxa < 2) recomendacoes.push(it('ruim', 'Engajamento abaixo de 2% do alcance: use ganchos nos 3 primeiros segundos e chamadas para comentar.'))
-  if (ig.seguidores && organico.alcance / posts.length < ig.seguidores * 0.3) recomendacoes.push(it('atencao', 'O alcance por post está abaixo de 30% da base: use colaborações (collab) e o formato que mais alcança no perfil para chegar a quem ainda não segue.'))
+  if (organico.interacoes && salvar < 10) recomendacoes.push(it('atencao', 'Poucos salvamentos e compartilhamentos: inclua conteúdos úteis (dicas, listas, antes e depois) que dão motivo para salvar e enviar.', { tema: 'salvar', titulo: 'Crie conteúdo para salvar' }))
+  if (taxa && taxa < 2) recomendacoes.push(it('ruim', 'Engajamento abaixo de 2% do alcance: use ganchos nos 3 primeiros segundos e chamadas para comentar.', { tema: 'engajamento', titulo: 'Prenda a atenção no começo' }))
+  if (ig.seguidores && organico.alcance / posts.length < ig.seguidores * 0.3) recomendacoes.push(it('atencao', 'O alcance por post está abaixo de 30% da base: use colaborações (collab) e o formato que mais alcança no perfil para chegar a quem ainda não segue.', { tema: 'alcance', titulo: 'Alcance quem ainda não segue' }))
   return { destaques, recomendacoes }
 }
 

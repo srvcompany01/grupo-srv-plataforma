@@ -1382,10 +1382,64 @@ export type Database = {
         Update: { event_id?: string; google_event_id?: string; user_id?: string }
         Relationships: []
       }
+      bank_transactions: {
+        Row: { id: string; external_id: string; occurred_at: string; description: string; merchant: string; amount_cents: number; kind: string; category: string; subcategory: string; scope: string | null; method: string; institution: string; status: string; confidence: number | null; reason: string; pocket: string; received_at: string }
+        Insert: { id?: string; external_id: string; occurred_at: string; description?: string; merchant?: string; amount_cents: number; kind: string; category?: string; subcategory?: string; scope?: string | null; method?: string; institution?: string; status?: string; confidence?: number | null; reason?: string; pocket?: string; received_at?: string }
+        Update: { id?: string; external_id?: string; occurred_at?: string; description?: string; merchant?: string; amount_cents?: number; kind?: string; category?: string; subcategory?: string; scope?: string | null; method?: string; institution?: string; status?: string; confidence?: number | null; reason?: string; pocket?: string; received_at?: string }
+        Relationships: []
+      }
+      bank_snapshots: {
+        Row: { id: string; taken_at: string; available_cents: number | null; reserved_cents: number | null; pockets: Json | null; card: Json | null; received_at: string }
+        Insert: { id?: string; taken_at: string; available_cents?: number | null; reserved_cents?: number | null; pockets?: Json | null; card?: Json | null; received_at?: string }
+        Update: { id?: string; taken_at?: string; available_cents?: number | null; reserved_cents?: number | null; pockets?: Json | null; card?: Json | null; received_at?: string }
+        Relationships: []
+      }
+      bank_insights: {
+        Row: { id: string; external_id: string; created_at: string; title: string; body: string; impact_cents: number | null; priority: string; evidence: string; period: string }
+        Insert: { id?: string; external_id: string; created_at?: string; title: string; body?: string; impact_cents?: number | null; priority?: string; evidence?: string; period?: string }
+        Update: { id?: string; external_id?: string; created_at?: string; title?: string; body?: string; impact_cents?: number | null; priority?: string; evidence?: string; period?: string }
+        Relationships: []
+      }
+      bank_sync: {
+        Row: { id: string; received_at: string; transactions: number; insights: number; snapshot: boolean }
+        Insert: { id?: string; received_at?: string; transactions?: number; insights?: number; snapshot?: boolean }
+        Update: { id?: string; received_at?: string; transactions?: number; insights?: number; snapshot?: boolean }
+        Relationships: []
+      }
+      finance_pipeline: {
+        Row: { id: string; name: string; client_id: string | null; amount_cents: number; probability: number; expected_on: string; months: number; status: string; created_at: string }
+        Insert: { id?: string; name: string; client_id?: string | null; amount_cents: number; probability?: number; expected_on: string; months?: number; status?: string; created_at?: string }
+        Update: { id?: string; name?: string; client_id?: string | null; amount_cents?: number; probability?: number; expected_on?: string; months?: number; status?: string; created_at?: string }
+        Relationships: []
+      }
+      finance_budgets: {
+        Row: { id: string; category: string; scope: string; limit_cents: number }
+        Insert: { id?: string; category: string; scope?: string; limit_cents: number }
+        Update: { id?: string; category?: string; scope?: string; limit_cents?: number }
+        Relationships: []
+      }
+      finance_goals: {
+        Row: { id: string; name: string; target_cents: number; saved_cents: number; due_on: string | null; created_at: string }
+        Insert: { id?: string; name: string; target_cents: number; saved_cents?: number; due_on?: string | null; created_at?: string }
+        Update: { id?: string; name?: string; target_cents?: number; saved_cents?: number; due_on?: string | null; created_at?: string }
+        Relationships: []
+      }
+      finance_marketing: {
+        Row: { month: string; spend_cents: number | null; leads: number | null; sales: number | null }
+        Insert: { month: string; spend_cents?: number | null; leads?: number | null; sales?: number | null }
+        Update: { month?: string; spend_cents?: number | null; leads?: number | null; sales?: number | null }
+        Relationships: []
+      }
+      finance_settings: {
+        Row: { id: boolean; data: Json }
+        Insert: { id?: boolean; data?: Json }
+        Update: { id?: boolean; data?: Json }
+        Relationships: []
+      }
       finance_entries: {
-        Row: { amount_cents: number; category: string; client_id: string | null; created_at: string; created_by: string | null; description: string; id: string; kind: string; occurred_on: string; paid: boolean }
-        Insert: { amount_cents: number; category: string; client_id?: string | null; created_at?: string; created_by?: string | null; description?: string; id?: string; kind: string; occurred_on: string; paid?: boolean }
-        Update: { amount_cents?: number; category?: string; client_id?: string | null; created_at?: string; created_by?: string | null; description?: string; id?: string; kind?: string; occurred_on?: string; paid?: boolean }
+        Row: { amount_cents: number; bank_tx_id: string | null; category: string; client_id: string | null; created_at: string; created_by: string | null; description: string; id: string; kind: string; occurred_on: string; paid: boolean }
+        Insert: { bank_tx_id?: string | null; amount_cents: number; category: string; client_id?: string | null; created_at?: string; created_by?: string | null; description?: string; id?: string; kind: string; occurred_on: string; paid?: boolean }
+        Update: { bank_tx_id?: string | null; amount_cents?: number; category?: string; client_id?: string | null; created_at?: string; created_by?: string | null; description?: string; id?: string; kind?: string; occurred_on?: string; paid?: boolean }
         Relationships: [
           {
             foreignKeyName: "finance_entries_client_id_fkey"
@@ -1940,6 +1994,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_see_finance: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_finance_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       chat_nao_lidas: { Args: Record<PropertyKey, never>; Returns: { channel_id: string; nao_lidas: number }[] }
       desarquivar_tarefa: { Args: { p_id: string }; Returns: number }
       arquivos_a_arquivar: { Args: { p_antecedencia_dias?: number }; Returns: { tipo: string; id: string; chave: string; bytes: number; nome: string; vence_em: string }[] }

@@ -7,6 +7,7 @@
 [data-plataforma="youtube"] { --action: #d50000; --action-hover: #a80000; --link: #b00000; --tint: #fdeaea; --tint-ink: #8e0000; --painel: linear-gradient(105deg, #ff0000 0%, #d50000 55%, #8e0000 110%); --painel-ink: #fff; --s1: #e00000; --s2: #ff7a7a; --s3: #7a0000; --p1: #e00000; --p2: #ff7a7a; --p3: #7a0000; --p4: #ffc4c4; --f1: #ff1f1f; --f2: #e00000; --f3: #c00000; --f4: #9e0000; --f5: #800000; --f-ink: #fff; }
 [data-plataforma="linkedin"] { --action: #0a66c2; --action-hover: #08539e; --link: #08539e; --tint: #e5f0fa; --tint-ink: #07447f; --painel: linear-gradient(105deg, #0a66c2, #064079); --painel-ink: #fff; --s1: #0a66c2; --s2: #5aa7ec; --s3: #05315e; --p1: #0a66c2; --p2: #5aa7ec; --p3: #05315e; --p4: #bcdaf6; }
 [data-plataforma="gmn"] { --action: #1a73e8; --action-hover: #1761c4; --link: #1761c4; --tint: #e8f0fe; --tint-ink: #174ea6; --painel: linear-gradient(105deg, #1a73e8 0%, #1a73e8 55%, #188038 115%); --painel-ink: #fff; --s1: #1a73e8; --s2: #34a853; --s3: #ea4335; --p1: #1a73e8; --p2: #34a853; --p3: #fbbc04; --p4: #ea4335; }
+[data-plataforma="mercadopago"] { --action: #00699f; --action-hover: #005580; --link: #00699f; --tint: #e3f5fd; --tint-ink: #004f7a; --painel: linear-gradient(105deg, #007eb5 0%, #00699f 55%, #00466b 110%); --painel-ink: #fff; --s1: #009ee3; --s2: #e0a800; --s3: #00466b; --p1: #009ee3; --p2: #00466b; --p3: #e0a800; --p4: #9fdcf7; }
 [data-theme="dark"] [data-plataforma="meta"], [data-theme="dark"] [data-plataforma="facebook"] { --link: #8cbcff; --tint: #12294a; --tint-ink: #b9d6ff; --f1: #12284a; --f2: #163562; --f3: #1a437c; --f4: #1f5298; }
 [data-theme="dark"] [data-plataforma="google"] { --link: #7fdca0; --tint: #0f331d; --tint-ink: #aaf0c4; --f1: #0f3020; --f2: #134029; --f3: #175033; --f4: #1b623e; }
 [data-theme="dark"] [data-plataforma="instagram"] { --link: #f3a1d8; --tint: #3a1533; --tint-ink: #fbcdec; }
@@ -14,6 +15,8 @@
 [data-theme="dark"] [data-plataforma="youtube"] { --link: #ff9a9a; --tint: #3b1111; --tint-ink: #ffc9c9; }
 [data-theme="dark"] [data-plataforma="linkedin"] { --link: #8cc4f5; --tint: #0e2a45; --tint-ink: #c4e0fa; }
 [data-theme="dark"] [data-plataforma="gmn"] { --link: #9cc2ff; --tint: #14294c; --tint-ink: #c5dbff; }
+
+[data-theme="dark"] [data-plataforma="mercadopago"] { --link: #7fd0f5; --tint: #0b2b3d; --tint-ink: #bfe8fb; }
 
 /* Onde a cor aparece. */
 [data-plataforma] .painel-topo { background: var(--painel, var(--tint)); color: var(--painel-ink, var(--tint-ink)); }

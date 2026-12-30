@@ -82,6 +82,7 @@ const PAGINAS: Record<string, { base: string; detalhe?: string }> = {
   'redes-sociais': { base: 'redes', detalhe: 'rede' },
   performance: { base: 'performance' },
   insights: { base: 'insights' },
+  financeiro: { base: 'financeiro' },
   projetos: { base: 'projetos' },
   reunioes: { base: 'reunioes' },
   anuncios: { base: 'anuncios' },

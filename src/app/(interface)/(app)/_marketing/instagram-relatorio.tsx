@@ -1,14 +1,13 @@
 // Relatório do Instagram (Insights), no mesmo desenho do relatório de anúncios: funil, números comparados, gráficos e pizzas.
 import type { ReactNode } from 'react'
-import { Card } from '@/components/ui/states'
 import { NomeCliente } from '@/componentes/NomeCliente'
-import { analisarOrganico, porFormato, tomEngajamento, type metricasOrganicas, type ResumoInstagram, type SeguidoresSeparados } from '@/dominio/insights'
+import { analisarOrganico, MINIMO_POR_FORMATO, porFormato, type metricasOrganicas, type ResumoInstagram, type SeguidoresSeparados } from '@/dominio/insights'
 import type { Publico } from '@/dominio/publico'
 import { diasDoPeriodo, rotuloPeriodo, type PeriodoAnuncios } from '@/dominio/periodo-anuncios'
 import { cn } from '@/lib/cn'
 import type { Cliente } from '@/servicos/clientes-plataforma'
-import { BlocoAnalise } from './blocos'
-import { Grafico, Tabela } from './interativos'
+import { AnaliseVisual } from './analise-visual'
+import { Grafico } from './interativos'
 import { Logo } from './pecas'
 import { CAIXA, FunilDeEtapas, Grade, inteiro, pct, Pizza, QuadrosDeNumero, vezes, type Etapa, type Quadro } from './relatorio-pecas'
 
@@ -51,6 +50,33 @@ function quadros({ ig, ant, cliques, cliquesAntes, saude, periodo, seguidoresAnt
   ]
 }
 
+/** Um quadrinho por formato, com o de mais interações por post em destaque. */
+function Formatos({ formatos }: { formatos: Dados['formatos'] }) {
+  const compara = formatos.length > 1
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-base font-semibold">Por formato</h2>
+      <ul className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(13rem, 100%), 1fr))' }}>
+        {formatos.map((f, i) => {
+          const melhor = compara && i === 0
+          return (
+            <li key={f.formato} className={cn('flex min-w-0 flex-col items-center gap-1 px-3 py-4 text-center', CAIXA, melhor && 'painel-destaque text-white')}>
+              <span className="font-semibold">{f.formato}</span>
+              <strong className="text-3xl font-bold tabular-nums tracking-tight">{inteiro(Math.round(f.interacoes))}</strong>
+              <span className={cn('text-xs', !melhor && 'text-muted')}>interações por post</span>
+              {melhor && <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-neutral-900">Melhor resultado</span>}
+              <dl className={cn('mt-2 grid w-full grid-cols-3 gap-1 border-t pt-2', melhor ? 'border-white/30' : 'border-line')}>
+                {([['Posts', String(f.posts)], ['Alcance', inteiro(Math.round(f.alcance))], ['Engajam.', pct(f.engajamento)]] as const).map(([k, v]) => <div key={k} className="min-w-0"><dt className={cn('truncate text-[0.6875rem]', !melhor && 'text-faint')}>{k}</dt><dd className="text-sm font-bold tabular-nums">{v}</dd></div>)}
+              </dl>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="text-xs text-faint">Alcance é a média por post.{compara && formatos.some((f) => f.posts < MINIMO_POR_FORMATO) ? ` Com menos de ${MINIMO_POR_FORMATO} posts em um formato, trate a comparação como tendência.` : ''}</p>
+    </section>
+  )
+}
+
 export function RelatorioInstagram(d: Dados) {
   const { cliente, periodo, ig, org, seg, formatos, graficos, rotulos } = d
   const dias = rotulos.length
@@ -89,10 +115,8 @@ export function RelatorioInstagram(d: Dados) {
 
       {d.children}
 
-      {formatos.length > 0 && <Card title="Por formato">
-        <Tabela rotulo="Desempenho por formato (média por post)" cabecalho={['Formato', 'Posts', 'Alcance médio', 'Interações médias', 'Engajamento']} linhas={formatos.map((f) => ({ id: f.formato, ordem: [f.formato, f.posts, f.alcance, f.interacoes, f.engajamento], celulas: [f.formato, f.posts, inteiro(f.alcance), inteiro(f.interacoes), <span key="e" className={{ bom: 'text-ok', atencao: 'text-warn', ruim: 'text-bad', neutro: '' }[tomEngajamento(f.engajamento)]}>{pct(f.engajamento)}</span>] }))} />
-      </Card>}
-      <Card title="Insights e recomendações do orgânico"><BlocoAnalise analise={analisarOrganico(ig, dias)} /></Card>
+      {formatos.length > 0 && <Formatos formatos={formatos} />}
+      <AnaliseVisual analise={analisarOrganico(ig, dias)} />
       {periodo.atalho === 'hoje' && <p className="text-xs text-faint">Dados consultados agora no Instagram; a própria Meta pode levar alguns minutos para consolidar o dia.</p>}
     </section>
   )

@@ -11,7 +11,8 @@ import type { Database } from './tipos'
  * - Google Agenda (servicos/google-agenda.ts): vínculo OAuth (refresh token) e sincronização dos compromissos com o Google de cada pessoa;
  * - publicação de posts na Meta (servicos/publicacao-meta.ts, rotina /api/cron/publicar) e a resposta do cliente no portal
  *   (aprovar/pedir ajuste), sempre depois de conferir que o post é do cliente logado;
- * - endpoint público de leads das landing pages (app/api/leads): grava em landing_leads e envia o formulário de leads.
+ * - endpoint público de leads das landing pages (app/api/leads): grava em landing_leads e envia o formulário de leads;
+ * - entrada do bot do financeiro (app/api/financeiro/bot): só grava nas tabelas bank_*, sempre depois de conferir a chave.
  */
 export function criarClienteAdmin() {
   const chave = process.env.SUPABASE_SERVICE_ROLE_KEY

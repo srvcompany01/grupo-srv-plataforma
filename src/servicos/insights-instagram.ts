@@ -96,7 +96,16 @@ async function comNumeros(m: MidiaBruta, cacheSeg: number): Promise<PostIG> {
   }
   const curtidas = m.like_count ?? 0
   const comentarios = m.comments_count ?? 0
+  // Carrossel: busca as outras imagens. Se a Meta não entregar, fica só a capa.
+  let imagens: string[] | undefined
+  if (m.media_type === 'CAROUSEL_ALBUM') {
+    try {
+      const r = await graph<{ data: { media_type?: string; media_url?: string; thumbnail_url?: string }[] }>(`${m.id}/children`, { params: { fields: 'media_type,media_url,thumbnail_url' }, cacheSeg })
+      imagens = r.data.map((f) => (f.media_type === 'VIDEO' ? f.thumbnail_url : f.media_url)).filter((u): u is string => !!u)
+    } catch { /* sem as imagens internas */ }
+  }
   return {
+    imagens,
     id: m.id,
     legenda: (m.caption ?? '').trim(),
     formato: formatoDoPost(m.media_type, m.media_product_type),
