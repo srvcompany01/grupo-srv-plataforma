@@ -29,7 +29,7 @@ export function BarraDaRede({ slug, nome, redes }: { slug: string; nome: string;
   const { client } = useApp()
   return (
     <Toolbar>
-      <NetLogo name={nome} size={32} />
+      <NetLogo name={nome === 'X (Twitter)' ? 'X' : nome} size={32} />
       <span className="w-56">
         <Select aria-label="Rede" value={slug} onChange={(e) => router.push(`/redes/${e.target.value}${client === 'all' ? '' : `?cliente=${client}`}`)}>
           {redes.map((r) => <option key={r.slug} value={r.slug}>{r.nome}{r.conectada ? '' : ' (em breve)'}</option>)}

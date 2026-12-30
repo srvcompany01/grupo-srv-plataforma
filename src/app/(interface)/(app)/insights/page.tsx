@@ -108,7 +108,7 @@ async function Panorama({ clientes, periodo }: { clientes: Cliente[]; periodo: P
         { rotulo: 'Posts', valor: String(posts) },
         { rotulo: 'Perfis', valor: `${ok.length} de ${linhas.length}`, extra: ok.length < linhas.length ? `${linhas.length - ok.length} com erro` : 'todos respondendo' },
       ]} />
-      <Card title="Alcance por cliente"><Barras linhas={ordenadas.flatMap((l) => ('erro' in l.ig ? [] : [{ label: l.c.nome, value: l.ig.alcance }]))} /></Card>
+      <Card title="Alcance por cliente">{ordenadas.some((l) => !('erro' in l.ig)) ? <Barras linhas={ordenadas.flatMap((l) => ('erro' in l.ig ? [] : [{ label: l.c.nome, value: l.ig.alcance }]))} /> : <p className="text-muted">Sem dados de alcance neste período.</p>}</Card>
       <Card title="Panorama do Instagram por cliente">
         <p className="mb-2 text-xs text-muted">{rotuloPeriodo(periodo)}. Toque no cliente para ver os posts, o melhor formato e as recomendações.</p>
         <Tabela rotulo="Instagram por cliente" cabecalho={['Cliente', 'Seguidores', 'Alcance', 'Interações', 'Interações ÷ alcance', 'Posts', 'Novos seguidores']} linhas={ordenadas.map(({ c, ig }) => {

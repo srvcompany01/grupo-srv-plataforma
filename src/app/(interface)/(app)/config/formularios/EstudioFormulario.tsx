@@ -51,8 +51,29 @@ export function EstudioFormulario({ formulario, abaInicial = 'construir', dados,
   useEffect(() => {
     if (!alterado) return
     const sair = (e: BeforeUnloadEvent) => e.preventDefault()
+    // A barra lateral, o topo e a busca trocam de tela sem recarregar a página: o beforeunload não vê.
+    const pode = () => window.confirm('Sair sem salvar? As alterações que ainda não foram salvas serão descartadas.')
+    const barrar = (e: Event) => { e.preventDefault(); e.stopPropagation() }
+    const clique = (e: MouseEvent) => {
+      const alvo = (e.target as Element).closest('a[href]:not([target="_blank"]), button, [role="option"], [role="menuitem"]')
+      // O editor e as janelas dele ficam livres.
+      if (!alvo || alvo.closest('#conteudo, [role="dialog"]:not(dialog), [role="alertdialog"], [role="status"]')) return
+      if (!pode()) barrar(e)
+    }
+    const tecla = (e: KeyboardEvent) => {
+      const alvo = e.target as Element
+      if (e.key === 'Enter' && alvo.matches('dialog input[role="combobox"]')) { if (!pode()) barrar(e) }
+      // Desliga o atalho "g + letra" (ir para outra tela) enquanto houver alteração.
+      else if (e.key.toLowerCase() === 'g' && !alvo.closest('input, textarea, select, [contenteditable]')) e.preventDefault()
+    }
     window.addEventListener('beforeunload', sair)
-    return () => window.removeEventListener('beforeunload', sair)
+    window.addEventListener('click', clique, true)
+    window.addEventListener('keydown', tecla, true)
+    return () => {
+      window.removeEventListener('beforeunload', sair)
+      window.removeEventListener('click', clique, true)
+      window.removeEventListener('keydown', tecla, true)
+    }
   }, [alterado])
   const config = { ...configuracaoFormulario(), ...entrada.configuracao } as ConfigFormulario
   const campo = entrada.campos.find((c) => c.key === selecionada) ?? entrada.campos[0]

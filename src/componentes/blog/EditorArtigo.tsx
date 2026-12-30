@@ -19,6 +19,7 @@ import { Card } from '@/components/ui/states'
 import { Tabs } from '@/components/ui/tabs'
 import type { Autor, Categoria, Desempenho, PostEquipe } from '@/servicos/blog'
 import type { Verificacao } from '@/servicos/blog-validacao'
+import { Select } from '@/components/ui/field'
 
 type Situacao = 'Rascunho' | 'Em revisão' | 'Agendado' | 'Publicado'
 type Props = {
@@ -113,10 +114,10 @@ function CampoDoBriefing({ c, valor, aoMudar }: { c: CampoBriefing; valor: strin
     <label className="block space-y-1">
       <span className={rotulo}>{c.rotulo}</span>
       {c.tipo === 'opcao' ? (
-        <select className={campo} value={texto} onChange={(e) => aoMudar(e.target.value)}>
+        <Select value={texto} onChange={(e) => aoMudar(e.target.value)}>
           <option value="">—</option>
           {c.opcoes!.map((o) => <option key={o} value={o}>{o}</option>)}
-        </select>
+        </Select>
       ) : c.tipo === 'texto' ? (
         <input className={campo} value={texto} onChange={(e) => aoMudar(e.target.value)} maxLength={2000} />
       ) : (
@@ -394,8 +395,8 @@ export function EditorArtigo({ post, categorias, autores, iaPronta, situacao, ou
 
         <label className="flex flex-col gap-1"><span className={rotulo}>Título</span><input value={f.titulo} onChange={(e) => mudarTitulo(e.target.value)} maxLength={160} className={`${campo} text-lg font-semibold`} /></label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1"><span className={rotulo}>Autor</span><select className={campo} value={f.autorId ?? ''} onChange={(e) => muda('autorId', e.target.value || null)}>{autores.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}</select></label>
-          <label className="flex flex-col gap-1"><span className={rotulo}>Categoria (pilar)</span><select className={campo} value={f.categoriaId ?? ''} onChange={(e) => muda('categoriaId', e.target.value || null)}>{categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
+          <label className="flex flex-col gap-1"><span className={rotulo}>Autor</span><Select value={f.autorId ?? ''} onChange={(e) => muda('autorId', e.target.value || null)}>{autores.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}</Select></label>
+          <label className="flex flex-col gap-1"><span className={rotulo}>Categoria (pilar)</span><Select value={f.categoriaId ?? ''} onChange={(e) => muda('categoriaId', e.target.value || null)}>{categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</Select></label>
           <label className="flex flex-col gap-1"><span className={rotulo}>Endereço (slug)</span><input value={f.slug} onChange={(e) => { muda('slug', slugify(e.target.value)); setSlugManual(true) }} className={campo} /></label>
           <label className="flex flex-col gap-1"><span className={rotulo}>Palavra-chave</span><input className={campo} value={f.palavraChave} onChange={(e) => muda('palavraChave', e.target.value)} maxLength={80} /></label>
         </div>
@@ -568,7 +569,7 @@ export function EditorArtigo({ post, categorias, autores, iaPronta, situacao, ou
               <label className="block space-y-1"><span className={rotulo}>Destino (se vazio, Máquina de Vendas)</span><input className={campo} value={f.ctaUrl} onChange={(e) => muda('ctaUrl', e.target.value)} placeholder="/maquinadevendas" /></label>
               <label className="block space-y-1"><span className={rotulo}>Por que o CTA faz sentido depois deste artigo</span><textarea className={campo} rows={2} value={f.ctaContexto} onChange={(e) => muda('ctaContexto', e.target.value)} maxLength={300} /></label>
               <label className="block space-y-1"><span className={rotulo}>Onde aparece</span>
-                <select className={campo} value={f.ctaPosicao} onChange={(e) => muda('ctaPosicao', e.target.value as Formulario['ctaPosicao'])}><option value="ambos">No meio e no fim</option><option value="meio">Só no meio</option><option value="final">Só no fim</option></select>
+                <Select value={f.ctaPosicao} onChange={(e) => muda('ctaPosicao', e.target.value as Formulario['ctaPosicao'])}><option value="ambos">No meio e no fim</option><option value="meio">Só no meio</option><option value="final">Só no fim</option></Select>
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <label className="block space-y-1"><span className={rotulo}>CTA secundário</span><input className={campo} value={f.cta2Label} onChange={(e) => muda('cta2Label', e.target.value)} maxLength={80} placeholder="Ex.: Leia o guia completo" /></label>

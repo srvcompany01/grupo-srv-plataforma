@@ -61,7 +61,7 @@ export function ListaDaCaixa({ arvore, itens }: { arvore: EspacoParaDestino[]; i
             )}
             <span title={i.clienteNome}><ClientTag id={i.clienteId} /></span>
             <span className="text-xs text-faint">{formatarTamanho(i.tamanho)}, {i.origem === 'drive' ? 'Google Drive' : i.origem === 'ia' ? 'enviado pela IA' : 'upload'}</span>
-            <Select value={i.tipo} disabled={pendente} aria-label="Tag do material" className="!w-32" onChange={(e) => iniciar(async () => void avisar(await marcarTipoCaixaAcao(i.id, e.target.value as TipoDoVideo), true))}>
+            <Select value={i.tipo} disabled={pendente} aria-label="Tag do material" className="!w-32 max-md:!w-40" onChange={(e) => iniciar(async () => void avisar(await marcarTipoCaixaAcao(i.id, e.target.value as TipoDoVideo), true))}>
               {(Object.keys(ROTULO_TIPO_VIDEO) as TipoDoVideo[]).filter((t) => t !== 'indefinido' || i.tipo === 'indefinido').map((t) => <option key={t} value={t}>{ROTULO_TIPO_VIDEO[t]}</option>)}
             </Select>
             <Badge tone={TOM[i.status]}>{ROTULO_STATUS_CAIXA[i.status]}</Badge>

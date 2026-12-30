@@ -57,7 +57,7 @@ export default async function Redes({ searchParams }: { searchParams: Promise<Re
         <thead>
           <tr className="border-b border-line text-xs text-muted">
             <th className="h-9 px-3 py-0 font-medium">Cliente</th>
-            {ATIVAS_PRIMEIRO.map((r) => <th key={r.slug} className="h-9 px-3 py-0"><Link href={`/redes/${r.slug}`} title={r.nome} aria-label={r.nome} className="inline-flex align-middle"><NetLogo name={r.nome} size={18} /></Link></th>)}
+            {ATIVAS_PRIMEIRO.map((r) => <th key={r.slug} className="h-9 px-3 py-0"><Link href={`/redes/${r.slug}`} title={r.nome} aria-label={r.nome} className="inline-flex align-middle"><NetLogo name={r.nome === 'X (Twitter)' ? 'X' : r.nome} size={18} /></Link></th>)}
           </tr>
         </thead>
         <tbody>
@@ -80,7 +80,7 @@ export default async function Redes({ searchParams }: { searchParams: Promise<Re
       <Grid min="14rem">
         {ATIVAS_PRIMEIRO.map((r) => (
           <Link key={r.slug} href={`/redes/${r.slug}${escolhido ? `?cliente=${escolhido.id}` : ''}`} title={r.resumo} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-line-strong">
-            <span className={r.conectada ? '' : 'opacity-45'}><NetLogo name={r.nome} size={36} /></span>
+            <span className={r.conectada ? '' : 'opacity-45'}><NetLogo name={r.nome === 'X (Twitter)' ? 'X' : r.nome} size={36} /></span>
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{r.nome}</span>
               <span className="text-xs text-muted">{r.conectada ? 'Ver página' : 'Ainda não disponível'}</span>
