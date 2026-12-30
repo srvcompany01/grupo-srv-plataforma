@@ -172,8 +172,11 @@ export function previstoNoMes(mes: string, lancamentos: LancamentoComVinculo[], 
   return { aReceber, crm, total: aReceber + crm }
 }
 
-/** Próximos meses a partir do último mês fechado. `extra` = quanto acelerar além do ritmo atual (0.1 = +10 pontos por mês). */
-export function projetar(serie: (number | null)[], mesAtual: string, lancamentos: LancamentoComVinculo[], previsoes: Previsao[], extra = 0.1, n = 6) {
+/**
+ * Próximos meses a partir do último mês fechado. `extra` = quanto acelerar além do ritmo atual (0.1 = +10 pontos por mês);
+ * `jaEntrou` = o que o mês em andamento já faturou (a projeção dele não fica abaixo disso).
+ */
+export function projetar(serie: (number | null)[], mesAtual: string, lancamentos: LancamentoComVinculo[], previsoes: Previsao[], extra = 0.1, n = 6, jaEntrou = 0) {
   const base = [...serie].reverse().find((v): v is number => v !== null && v > 0) ?? null
   const ritmo = crescimentoMedio(serie)
   const g = ritmo ?? 0
@@ -182,7 +185,8 @@ export function projetar(serie: (number | null)[], mesAtual: string, lancamentos
     const k = i + 1
     const p = previstoNoMes(mes, lancamentos, previsoes)
     const com = (taxa: number) => (base === null ? p.total : Math.round(base * (1 + taxa) ** k))
-    return { mes, previsto: p.total, conservador: com(Math.min(0, g * 1.5)), manter: Math.max(com(g), p.total), acelerar: Math.max(com(g + extra), p.total) }
+    const piso = i ? 0 : jaEntrou
+    return { mes, previsto: p.total, conservador: Math.max(com(Math.min(0, g * 1.5)), piso), manter: Math.max(com(g), p.total, piso), acelerar: Math.max(com(g + extra), p.total, piso) }
   })
   return { base, ritmo, meses, poucoHistorico: serie.filter((v) => v !== null).length < 3 }
 }
@@ -203,8 +207,8 @@ export function simularTrafego(s: Simulacao) {
   }
   const novo = rodar(s.investimento)
   const atual = rodar(s.investimentoAtual)
-  const faturamento = Math.max(novo.receita, s.faturamentoAtual - atual.receita + novo.receita)
-  return { ...novo, faturamento }
+  // Muda só a diferença de vendas novas em relação ao investimento de hoje.
+  return { ...novo, faturamento: Math.max(0, s.faturamentoAtual + novo.receita - atual.receita), acimaDoFaturamento: atual.receita > s.faturamentoAtual && s.faturamentoAtual > 0 }
 }
 
 // ------------------------------------------------------------ MEI, contas e alertas

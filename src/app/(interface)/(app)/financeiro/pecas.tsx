@@ -242,20 +242,21 @@ export function Simulador({ base, origem }: { base: Base; origem: string[] }) {
         {campo('investimento', 'Investimento no mês (R$)')}
         {campo('cpl', 'Custo por lead (R$)')}
         {campo('conversao', 'Leads que viram venda (%)')}
-        {campo('ticket', 'Valor médio de cada venda (R$)')}
+        {campo('ticket', 'Valor de cada cliente novo por mês (R$)')}
         {campo('faturamento', 'Faturamento atual no mês (R$)')}
         {campo('perda', 'Lead encarece ao dobrar (%)', 'Quanto o custo por lead sobe quando o investimento dobra.')}
       </div>
       {!r ? <p className="rounded-2xl bg-subtle p-4 text-center text-muted">Informe investimento, custo por lead, conversão e valor da venda.</p> : (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {[['Leads esperados', r.leads.toLocaleString('pt-BR', { maximumFractionDigits: 0 })], ['Vendas esperadas', r.vendas.toLocaleString('pt-BR', { maximumFractionDigits: 1 })], ['Vendas vindas do tráfego', brl(r.receita)], ['Faturamento projetado', brl(r.faturamento)]].map(([rotulo, valor], i) => (
+            {[['Leads esperados', r.leads.toLocaleString('pt-BR', { maximumFractionDigits: 0 })], ['Vendas esperadas', r.vendas.toLocaleString('pt-BR', { maximumFractionDigits: 1 })], ['Receita das vendas novas', brl(r.receita)], ['Faturamento projetado', brl(r.faturamento)]].map(([rotulo, valor], i) => (
               <div key={rotulo} className={cn('rounded-2xl px-3 py-4 text-center', i === 3 ? 'painel-destaque' : 'bg-subtle')}>
                 <span className={cn('block text-xs', i !== 3 && 'text-muted')}>{rotulo}</span>
                 <strong className="dinheiro block truncate text-xl font-bold tabular-nums">{valor}</strong>
               </div>
             ))}
           </div>
+          {r.acimaDoFaturamento && <p className="rounded-2xl bg-warn-bg p-3 text-sm">Com esses números, as vendas do tráfego passam do faturamento atual. Confira a conversão e o valor por cliente.</p>}
           <div className="overflow-x-auto">
             <table className="w-full min-w-[30rem] text-sm">
               <caption className="pb-1 text-left text-xs text-muted">Comparando investimentos</caption>

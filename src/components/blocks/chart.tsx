@@ -15,9 +15,10 @@ export function Chart({ title, labels, series, type = "line", format = nf, heigh
   const id = useId();
   const n = labels.length;
   const max = Math.max(1, ...series.flatMap((s) => s.values)) * 1.08;
+  const min = type === "line" ? Math.min(0, ...series.flatMap((s) => s.values)) * 1.08 : 0; // saldo pode ficar negativo
   const W = 600, H = height, L = 4, B = 4;
   const x = (i: number) => (type === "bar" ? L + ((W - L * 2) / n) * (i + 0.5) : L + ((W - L * 2) * i) / Math.max(1, n - 1));
-  const y = (v: number) => H - B - (v / max) * (H - B - 8);
+  const y = (v: number) => H - B - ((v - min) / (max - min)) * (H - B - 8);
   const step = (W - L * 2) / n;
   const bar = Math.max(2, Math.min(24, step / series.length - 3));
   const onKey = (e: KeyboardEvent) => {
@@ -45,7 +46,7 @@ export function Chart({ title, labels, series, type = "line", format = nf, heigh
             onPointerLeave={() => setAt(null)} onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width; setAt(Math.min(n - 1, Math.max(0, type === "bar" ? Math.floor(px * n) : Math.round(px * (n - 1))))); }}
             className="block w-full touch-pan-y" style={{ height }}>
             {[0.25, 0.5, 0.75, 1].map((g) => <line key={g} x1={0} x2={W} y1={y((max / 1.08) * g)} y2={y((max / 1.08) * g)} stroke="var(--line)" vectorEffect="non-scaling-stroke" />)}
-            <line x1={0} x2={W} y1={H - B} y2={H - B} stroke="var(--line-strong)" vectorEffect="non-scaling-stroke" />
+            <line x1={0} x2={W} y1={y(0)} y2={y(0)} stroke="var(--line-strong)" vectorEffect="non-scaling-stroke" />
             {at !== null ? (type === "bar" ? <rect x={x(at) - step / 2} y={0} width={step} height={H - B} fill="var(--hover)" /> : <line x1={x(at)} x2={x(at)} y1={0} y2={H - B} stroke="var(--line-strong)" vectorEffect="non-scaling-stroke" />) : null}
             {series.map((s, k) => type === "bar" ? (
               <g key={s.name} fill={COLORS[k]}>{s.values.map((v, i) => {

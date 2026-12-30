@@ -1,4 +1,5 @@
 [data-financeiro][data-ocultar] :is(.dinheiro, .fin-valores strong, .fin-valores strong ~ span, figure svg, [role="img"]) { filter: blur(7px); user-select: none; }
+@media (min-width: 48rem) { [data-financeiro] .fin-seis > div { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
 @media print {
   body:has([data-financeiro]) :is(aside, nav, [data-barra], [role="tablist"], button) { display: none !important; }
   [data-financeiro] * { box-shadow: none !important; }

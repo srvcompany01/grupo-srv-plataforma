@@ -129,7 +129,7 @@ export default async function Financeiro({ searchParams }: PageProps<'/financeir
     const fatias = (t: 'receita' | 'despesa') => porCategoria(doMes, t).map((c) => ({ nome: c.categoria, valor: Math.round(c.centavos / 100) }))
     return (
       <>
-        <div className="fin-valores">
+        <div className="fin-valores fin-seis">
           <QuadrosDeNumero itens={[
             { rotulo: 'Saldo disponível', agora: retrato?.disponivel ?? null, antes: null, formato: brl, sentido: 'maior', destaque: true, nota: foto },
             { rotulo: 'Total em reservas', agora: retrato?.reservado ?? null, antes: null, formato: brl, sentido: 'maior', nota: foto },
@@ -321,19 +321,22 @@ export default async function Financeiro({ searchParams }: PageProps<'/financeir
       return { mes: k, investido: inv, leads, vendas, faturamento: fat, manual }
     })
     const serie = linhas.slice(0, 6).map((l) => l.faturamento)
-    const p = projetar(serie, atual, lancamentos, previsoes)
+    const p = projetar(serie, atual, lancamentos, previsoes, 0.1, 6, linhas[6].faturamento ?? 0)
     const com = linhas.slice(0, 6).filter((l) => l.investido && l.leads).slice(-3)
     const soma = (f: (l: (typeof linhas)[number]) => number) => com.reduce((t, l) => t + f(l), 0)
     const comVendas = com.filter((l) => l.vendas && l.faturamento)
     const vendas = comVendas.reduce((t, l) => t + l.vendas!, 0)
+    const propostas = previsoes.filter((x) => x.situacao !== 'perdida').map((x) => x.centavos)
+    const recebidos = empresa.filter((m) => m.tipo === 'receita' && m.situacao === 'confirmada' && mesDe(m.data) >= fechados[3]).map((m) => m.centavos).sort((a, b) => a - b)
+    const ticket = propostas.length ? Math.round(propostas.reduce((t, v) => t + v, 0) / propostas.length) : (recebidos[Math.floor(recebidos.length / 2)] ?? 0)
     const base = {
       investimento: com.at(-1)?.investido ?? 0,
       cpl: com.length ? Math.round(soma((l) => l.investido!) / soma((l) => l.leads!)) : 0,
       conversao: vendas ? Math.round((vendas / comVendas.reduce((t, l) => t + l.leads!, 0)) * 1000) / 10 : 0,
-      ticket: vendas ? Math.round(comVendas.reduce((t, l) => t + l.faturamento!, 0) / vendas) : 0,
+      ticket,
       faturamento: p.base ?? 0,
     }
-    const origem = [com.length ? 'o investimento e os leads dos anúncios do Grupo SRV' : '', vendas ? 'as vendas lançadas' : '', p.base ? 'o faturamento do último mês fechado' : ''].filter(Boolean)
+    const origem = [com.length ? 'o investimento e os leads dos anúncios do Grupo SRV' : '', vendas ? 'as vendas lançadas' : '', ticket ? (propostas.length ? 'o valor médio das propostas do CRM' : 'o valor típico dos recebimentos') : '', p.base ? 'o faturamento do último mês fechado' : ''].filter(Boolean)
     const rotulos = [...fechados.map(rotuloMesCurto), ...p.meses.map((m) => rotuloMesCurto(m.mes))]
     const linha = (f: (m: (typeof p.meses)[number]) => number) => [...serie.map((v) => emReais(v ?? 0)), ...p.meses.map((m) => emReais(f(m)))]
     return (
@@ -522,7 +525,7 @@ function Cartao({ titulo, acao, children }: { titulo: string; acao?: React.React
 
 function Ladrilhos({ itens }: { itens: (readonly [string, string])[] | string[][] }) {
   return (
-    <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(9rem, 45%), 1fr))' }}>
+    <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(8rem, 45%), 1fr))' }}>
       {itens.map(([n, v]) => <div key={n} className="min-w-0 rounded-2xl bg-subtle px-3 py-3 text-center"><span className="block text-xs text-muted">{n}</span><strong className="dinheiro block truncate text-lg font-bold tabular-nums">{v}</strong></div>)}
     </div>
   )
