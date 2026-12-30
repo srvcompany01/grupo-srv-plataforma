@@ -1,4 +1,5 @@
 import '../_marketing/cores-plataforma.css'
+import '../_marketing/estilo-novo.css'
 import './financeiro.css'
 import Link from 'next/link'
 import { AlertTriangle, ArrowRight } from 'lucide-react'
