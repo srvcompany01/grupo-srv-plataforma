@@ -56,7 +56,7 @@ export default async function PostDoCliente({ params }: PageProps<'/cliente/[slu
           )}
           {post.respostas.length > 0 && (
             <div className="space-y-2">
-              <p className="text-rotulo font-semibold text-texto-2">Histórico</p>
+              <p className="text-rotulo font-semibold text-texto-2">Histórico{(() => { const n = post.respostas.filter((r) => r.decisao === 'ajuste').length; return n ? ` · ${n} ${n === 1 ? 'revisão' : 'revisões'}` : '' })()}</p>
               <ul className="space-y-1.5">
                 {post.respostas.map((r) => (
                   <li key={r.versao} className="rounded-lg border border-borda bg-white px-3 py-2 text-rotulo">

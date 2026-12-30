@@ -21,7 +21,7 @@ export function Variacao({ agora, antes, sentido, claro }: { agora: number | nul
   const igual = Math.abs(d) < 0.05
   const bom = sentido === 'menor' ? d < 0 : d > 0
   return (
-    <span className={cn('inline-flex items-center gap-0.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold',
+    <span data-tom={sentido === 'neutro' || igual ? 'neutro' : bom ? 'bom' : 'ruim'} className={cn('inline-flex items-center gap-0.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold',
       claro ? 'bg-white/90 text-neutral-800' : sentido === 'neutro' || igual ? 'bg-subtle text-muted' : bom ? 'bg-ok-bg text-ok' : 'bg-bad-bg text-bad')}>
       {!igual && <Seta size={11} strokeWidth={3} aria-label={d < 0 ? 'queda' : 'alta'} />}{igual ? '0%' : `${d > 0 ? '+' : ''}${d.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`}
     </span>
@@ -30,17 +30,17 @@ export function Variacao({ agora, antes, sentido, claro }: { agora: number | nul
 
 export const CAIXA = 'rounded-3xl bg-surface shadow-[0_10px_30px_rgb(20_20_35/0.07)]'
 
-export type Quadro = { rotulo: string; agora: number | null; antes: number | null; formato: (n: number) => string; sentido: Sentido; destaque?: boolean; /** Linha extra, abaixo da comparação. */ nota?: string }
+export type Quadro = { rotulo: string; agora: number | null; antes: number | null; formato: (n: number) => string; sentido: Sentido; destaque?: boolean; /** Texto depois do valor anterior (padrão: no período anterior). */ rotuloAntes?: string; /** Linha extra, abaixo da comparação. */ nota?: string }
 
 export function QuadrosDeNumero({ itens }: { itens: Quadro[] }) {
   return (
     <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(11rem, 45%), 1fr))' }}>
       {itens.map((m) => (
-        <div key={m.rotulo} className={cn('flex min-w-0 flex-col items-center justify-center gap-1 px-3 py-4 text-center', CAIXA, m.destaque && '!bg-action text-white')}>
+        <div key={m.rotulo} className={cn('flex min-w-0 flex-col items-center justify-center gap-1 px-3 py-4 text-center', CAIXA, m.destaque && 'painel-destaque text-white')}>
           <span className={cn('text-xs font-medium', !m.destaque && 'text-muted')}>{m.rotulo}</span>
           <strong className="max-w-full truncate text-2xl font-bold tabular-nums tracking-tight">{m.agora === null ? '—' : m.formato(m.agora)}</strong>
           <Variacao agora={m.agora} antes={m.antes} sentido={m.sentido} claro={m.destaque} />
-          <span className={cn('text-xs', !m.destaque && 'text-faint')}>{m.antes !== null ? `${m.formato(m.antes)} no período anterior` : m.nota ? m.nota : m.agora === null ? 'a plataforma não informou' : 'sem período anterior'}</span>
+          <span className={cn('text-xs', !m.destaque && 'text-faint')}>{m.antes !== null ? `${m.formato(m.antes)} ${m.rotuloAntes ?? 'no período anterior'}` : m.nota ? m.nota : m.agora === null ? 'a plataforma não informou' : 'sem período anterior'}</span>
           {m.nota && m.antes !== null && <span className={cn('text-xs', !m.destaque && 'text-faint')}>{m.nota}</span>}
         </div>
       ))}
@@ -68,14 +68,14 @@ export function FunilDeEtapas({ titulo, etapas, rodape }: { titulo: string; etap
       <h3 className="mb-3 text-center text-base font-semibold">{titulo}</h3>
       <div className="flex flex-col gap-1.5">
         {etapas.map((e, i) => (
-          <div key={e.nome} className="relative flex h-[5.75rem] flex-col items-center justify-center px-2 text-center">
+          <div key={e.nome} className="funil-etapa relative flex h-[5.75rem] flex-col items-center justify-center px-2 text-center">
             <svg aria-hidden viewBox={`0 0 ${L} ${A}`} preserveAspectRatio="none" className="absolute inset-0 size-full">
-              <path d={trapezio(L, A, i * recuo, (i + 1) * recuo)} style={{ fill: `var(--f${Math.min(4, i + 1)})` }} />
+              <path d={trapezio(L, A, i * recuo, (i + 1) * recuo)} style={{ fill: `var(--f${Math.min(5, i + 1)}, var(--f4))` }} />
             </svg>
             {i > 0 && e.passagem && <span className="absolute left-1/2 top-[-3px] z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-surface px-3 py-0.5 text-xs font-semibold text-tint-ink shadow-[0_2px_8px_rgb(20_20_35/0.14)]">{e.passagem}</span>}
             <span className="relative text-xs font-medium">{e.nome}</span>
             <span className="relative flex flex-wrap items-center justify-center gap-1.5"><strong className="text-lg font-bold tabular-nums">{inteiro(e.valor)}</strong><Variacao agora={e.valor} antes={e.antes} sentido="maior" /></span>
-            {e.custo && <span className="relative text-xs text-muted">{e.custo}</span>}
+            {e.custo && <span className="funil-custo relative text-xs text-muted">{e.custo}</span>}
           </div>
         ))}
       </div>

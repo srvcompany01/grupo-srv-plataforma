@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Card } from '@/components/ui/states'
 import { NomeCliente } from '@/componentes/NomeCliente'
 import { analisarOrganico, porFormato, tomEngajamento, type metricasOrganicas, type ResumoInstagram, type SeguidoresSeparados } from '@/dominio/insights'
+import type { Publico } from '@/dominio/publico'
 import { diasDoPeriodo, rotuloPeriodo, type PeriodoAnuncios } from '@/dominio/periodo-anuncios'
 import { cn } from '@/lib/cn'
 import type { Cliente } from '@/servicos/clientes-plataforma'
@@ -16,6 +17,7 @@ type Dados = {
   org: ReturnType<typeof metricasOrganicas>; seg: SeguidoresSeparados | null; formatos: ReturnType<typeof porFormato>
   graficos: { titulo: string; tipo: 'line' | 'bar'; valores: number[] }[]; rotulos: string[]
   cliques: number | null; cliquesAntes: number | null; saude: number | null
+  publico: Publico | null; seguidoresAntes: number | null
   /** As publicações com mais alcance. */ children?: ReactNode
 }
 
@@ -32,11 +34,12 @@ function etapasDoFunil({ ig, ant, cliques, cliquesAntes }: Dados): Etapa[] {
   ]
 }
 
-function quadros({ ig, ant, cliques, cliquesAntes, saude, periodo }: Dados): Quadro[] {
+function quadros({ ig, ant, cliques, cliquesAntes, saude, periodo, seguidoresAntes }: Dados): Quadro[] {
   const q = (rotulo: string, agora: number | null, antes: number | null | undefined, nota?: string): Quadro => ({ rotulo, agora, antes: antes ?? null, formato: inteiro, sentido: 'maior', nota })
   const base = ig.seguidores - ig.novosSeguidores
   return [
     { ...q('Alcance', ig.alcance, ant?.alcance, 'inclui anúncios'), destaque: true },
+    { ...q('Seguidores', ig.seguidores, seguidoresAntes, 'total de hoje'), rotuloAntes: 'no começo do período' },
     q('Visualizações', ig.visualizacoes, ant?.visualizacoes),
     q('Interações', ig.interacoes, ant?.interacoes),
     q('Contas engajadas', ig.contasEngajadas, ant?.contasEngajadas),
@@ -53,9 +56,9 @@ export function RelatorioInstagram(d: Dados) {
   const dias = rotulos.length
   const conversao = d.cliques !== null ? { nome: 'clique no link da bio', valor: d.cliques } : { nome: 'toque no link do perfil', valor: ig.cliquesPerfil }
   return (
-    <section data-plataforma="meta" aria-label="Relatório do Instagram" className="flex flex-col gap-3">
-      <header className="flex flex-wrap items-center gap-3 rounded-3xl bg-tint px-5 py-4 text-tint-ink">
-        <span className="flex"><Logo rede="facebook" tamanho={40} /><span className="-ml-3"><Logo rede="instagram" tamanho={40} /></span></span>
+    <section data-plataforma="instagram" aria-label="Relatório do Instagram" className="flex flex-col gap-3">
+      <header className="flex flex-wrap items-center gap-3 rounded-3xl painel-topo px-5 py-4">
+        <span className="flex rounded-full bg-white p-1"><Logo rede="facebook" tamanho={36} /><span className="-ml-3"><Logo rede="instagram" tamanho={36} /></span></span>
         <span className="flex min-w-0 flex-col">
           <h2 className="text-lg font-bold">Instagram</h2>
           <span className="text-xs"><NomeCliente nome={cliente.nome} href={`/clientes/${cliente.id}`} /> · @{ig.usuario} · {rotuloPeriodo(periodo)}, comparado com os {dias} dias anteriores</span>
@@ -67,6 +70,14 @@ export function RelatorioInstagram(d: Dados) {
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(20rem,2fr)_3fr]">
         <FunilDeEtapas titulo="Funil Instagram" etapas={etapasDoFunil(d)} rodape={`Conversão principal: ${parte(ig.visualizacoes, conversao.valor)} de visualizações até ${conversao.nome}. Alcance e visualizações incluem anúncios.`} />
         <QuadrosDeNumero itens={quadros(d)} />
+      </div>
+
+      <div className={cn('p-5', CAIXA)}>
+        <h3 className="text-base font-semibold">Seguidores por idade e gênero</h3>
+        {d.publico ? <>
+          <p className="mb-2 text-xs text-muted">Retrato atual dos seguidores; não muda com o período.</p>
+          <Grafico titulo="Seguidores por idade e gênero" tipo="bar" todos rotulos={d.publico.idades} series={d.publico.series} />
+        </> : <p className="py-6 text-center text-muted">A Meta não entregou a idade e o gênero desta conta. Ela só informa a partir de 100 seguidores e com a permissão de insights liberada.</p>}
       </div>
 
       <Grade>

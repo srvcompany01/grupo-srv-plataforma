@@ -2,6 +2,7 @@ import 'server-only'
 import { dataDeHoje } from '@/dominio/filtros'
 import { formatoDoPost, type PostIG, type ResumoInstagram } from '@/dominio/insights'
 import { periodoEhHoje, type PeriodoAnuncios } from '@/dominio/periodo-anuncios'
+import { publicoPorIdadeEGenero, type Publico, type RespostaPublico } from '@/dominio/publico'
 import { ErroMeta, contaDaPagina, graph } from './publicacao-meta'
 
 /**
@@ -202,5 +203,19 @@ export async function cliquesNoPerfilPorMes(paginaId: string, meses: { mes: stri
     return new Map(porMes)
   } catch (e) {
     return { erro: e instanceof Error ? e.message : 'Não foi possível falar com o Meta agora.' }
+  }
+}
+
+/** Retrato atual dos seguidores por idade e gênero (não muda com o período). null = a Meta não entregou. */
+export async function publicoDoCliente(paginaId: string): Promise<Publico | null> {
+  try {
+    const conta = await contaDaPagina(paginaId)
+    if ('erro' in conta || !conta.instagram) return null
+    const consultar = (breakdown: string) => graph<RespostaPublico>(`${conta.instagram!.id}/insights`, { params: { metric: 'follower_demographics', period: 'lifetime', metric_type: 'total_value', timeframe: 'this_month', breakdown }, cacheSeg: 6 * CACHE })
+    // Se a conta não aceitar as duas quebras juntas, fica só a idade.
+    return publicoPorIdadeEGenero(await consultar('age,gender').catch(() => consultar('age')))
+  } catch (e) {
+    console.error('Instagram público', paginaId, e instanceof Error ? e.message : e)
+    return null
   }
 }

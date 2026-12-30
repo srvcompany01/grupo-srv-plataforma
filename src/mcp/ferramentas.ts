@@ -501,7 +501,7 @@ export const FERRAMENTAS: Ferramenta[] = [
 
   definir({
     nome: 'insights_instagram_cliente',
-    descricao: 'Insights orgânicos do Instagram no período: seguidores, saldo de seguidores (e seguidores_novos: ganhos, perdidos, orgânicos x pagos) e, somente para os posts publicados no período, alcance, visualizações, interações, engajamento, desempenho por formato e recomendações. Métricas da conta que incluem anúncios são excluídas. Traz também cliquesLinkBio (cliques no link da bio da plataforma no período). O cliente precisa ter a Página do Facebook (com o Instagram profissional ligado) no cadastro.',
+    descricao: 'Insights orgânicos do Instagram no período: seguidores, saldo de seguidores (e seguidores_novos: ganhos, perdidos, orgânicos x pagos) e, somente para os posts publicados no período, alcance, visualizações, interações, engajamento, desempenho por formato recomendações e o público atual dos seguidores por idade e gênero (publicoSeguidores; null se a Meta não entregar). Métricas da conta que incluem anúncios são excluídas. Traz também cliquesLinkBio (cliques no link da bio da plataforma no período). O cliente precisa ter a Página do Facebook (com o Instagram profissional ligado) no cadastro.',
     escrita: false,
     entrada: { clienteId: id('Cliente (id de listar_clientes)'), dias: z.union([z.literal(7), z.literal(30)]).optional().describe('Últimos 7 ou 30 dias até ontem; padrão 7'), de: data('Início de um período escolhido (com ate; substitui dias)').optional(), ate: data('Fim do período escolhido').optional() },
     executar: async ({ sb }, a) => {
@@ -519,7 +519,7 @@ export const FERRAMENTAS: Ferramenta[] = [
         ...(ig.posts.length ? [] : ['Nenhum post de feed/Reels no período (Stories não entram nesta conta).']),
         ...(ig.alcancePorDia.length < dias ? ['O Instagram leva até 48 horas para fechar o dia: os últimos dias podem faltar em alcancePorDia.'] : []),
       ]
-      return { cliente: cliente.nome, periodo: p, usuario: ig.usuario, seguidores: ig.seguidores, novosSeguidores: ig.novosSeguidores, seguidores_novos: separarSeguidores({ ganhos: ig.seguidoresGanhos, perdidos: ig.seguidoresPerdidos, pagos }), cliquesLinkBio, ...organico, posts: ig.posts.map((x) => ({ id: x.id, formato: x.formato, em: x.em, link: x.link, legenda: x.legenda.slice(0, 200), alcance: x.alcance, visualizacoes: x.visualizacoes, interacoes: x.interacoes, curtidas: x.curtidas, comentarios: x.comentarios, salvamentos: x.salvamentos, compartilhamentos: x.compartilhamentos })), engajamentoPosts: engajamentoOrganico(ig), porFormato: porFormato(ig.posts), analise: analisarOrganico(ig, dias), avisos }
+      return { cliente: cliente.nome, periodo: p, usuario: ig.usuario, seguidores: ig.seguidores, novosSeguidores: ig.novosSeguidores, seguidores_novos: separarSeguidores({ ganhos: ig.seguidoresGanhos, perdidos: ig.seguidoresPerdidos, pagos }), cliquesLinkBio, publicoSeguidores: await (await import('@/servicos/insights-instagram')).publicoDoCliente(cliente.metaPaginaId), ...organico, posts: ig.posts.map((x) => ({ id: x.id, formato: x.formato, em: x.em, link: x.link, legenda: x.legenda.slice(0, 200), alcance: x.alcance, visualizacoes: x.visualizacoes, interacoes: x.interacoes, curtidas: x.curtidas, comentarios: x.comentarios, salvamentos: x.salvamentos, compartilhamentos: x.compartilhamentos })), engajamentoPosts: engajamentoOrganico(ig), porFormato: porFormato(ig.posts), analise: analisarOrganico(ig, dias), avisos }
     },
   }),
 

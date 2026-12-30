@@ -1,3 +1,4 @@
+import '../../_marketing/cores-plataforma.css'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
@@ -77,7 +78,8 @@ export default async function PaginaRede({ params, searchParams }: { params: Pro
   const comCliente = (href: string) => (escolhido && /^\/(insights|gmn|agendamentos|performance)/.test(href) ? `${href}${href.includes('?') ? '&' : '?'}cliente=${escolhido.id}` : href)
   const cartao = 'rounded-xl border border-line bg-surface p-3'
   return (
-    <div className="flex flex-col gap-3">
+    <div data-estilo="novo" data-plataforma={rede.slug} className="flex flex-col gap-3">
+      <div aria-hidden className="painel-topo h-2 rounded-full" />
       <BarraDaRede slug={rede.slug} nome={rede.nome} redes={[...REDES].sort((a, b) => Number(b.conectada) - Number(a.conectada)).map((r) => ({ slug: r.slug, nome: r.nome, conectada: r.conectada }))} />
       {!rede.conectada ? (
         <Card><EmptyState title={`${rede.nome}: em breve`} text={`Esta rede ainda não está disponível na plataforma. Previsto: ${rede.funcoes.map((f) => f.rotulo.toLowerCase()).join(', ')}.`} action={<Link href="/redes" className="font-medium text-link hover:underline">Ver as redes ativas</Link>} /></Card>

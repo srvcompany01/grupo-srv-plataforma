@@ -4,10 +4,11 @@ import { Card } from '@/components/ui/states'
 import { NomeCliente } from '@/componentes/NomeCliente'
 import { somarDias } from '@/dominio/agenda'
 import { analisarOrganico, metricasOrganicas, porFormato, saudeDaConta, separarSeguidores, tomEngajamento } from '@/dominio/insights'
+import { dataDeHoje } from '@/dominio/filtros'
 import { diasDoPeriodo, rotuloPeriodo, type PeriodoAnuncios } from '@/dominio/periodo-anuncios'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
 import type { Cliente } from '@/servicos/clientes-plataforma'
-import { instagramDoCliente } from '@/servicos/insights-instagram'
+import { instagramDoCliente, publicoDoCliente } from '@/servicos/insights-instagram'
 import { seguidoresPagosNoPeriodo } from '@/servicos/meta-anuncios'
 import { cliquesLinkBioNoPeriodo } from '@/servicos/performance'
 import { Alerta, BlocoAnalise, FunilOrganico, Numeros } from './blocos'
@@ -34,6 +35,9 @@ export async function DetalheInstagram({ cliente, periodo, novo }: { cliente: Cl
   const previo = await instagramDoCliente(cliente.metaPaginaId!, { de: somarDias(fimAnterior, -(dias.length - 1)), ate: fimAnterior }, false)
   const ant = 'erro' in previo ? undefined : previo
   const cliquesAntes = novo ? await criarClienteServidor().then((sb) => cliquesLinkBioNoPeriodo(sb, cliente.id, somarDias(fimAnterior, -(dias.length - 1)), fimAnterior)) : null
+  const publico = novo ? await publicoDoCliente(cliente.metaPaginaId!) : null
+  // Só dá para saber quantos seguidores havia no começo se o período chega até ontem ou hoje.
+  const seguidoresAntes = periodo.ate >= somarDias(dataDeHoje(new Date()), -1) ? ig.seguidores - ig.novosSeguidores : null
   const org = metricasOrganicas(ig)
   const saude = saudeDaConta(ig, dias.length)
   const seg = seguidoresPagos === undefined ? null : separarSeguidores({ ganhos: ig.seguidoresGanhos, perdidos: ig.seguidoresPerdidos, pagos: seguidoresPagos })
@@ -58,7 +62,7 @@ export async function DetalheInstagram({ cliente, periodo, novo }: { cliente: Cl
     const maiores = [...ig.posts].sort((a, b) => b.alcance - a.alcance).slice(0, 6)
     return (
       <RelatorioInstagram cliente={cliente} periodo={periodo} ig={ig} ant={ant} org={org} seg={seg} formatos={formatos} graficos={graficos.map(([titulo, valores, tipo]) => ({ titulo, tipo, valores: valores! }))} rotulos={dias.map(curto)}
-        cliques={cliquesLinkBio} cliquesAntes={cliquesAntes} saude={saude ? saude.nota : null} >
+        publico={publico} seguidoresAntes={seguidoresAntes} cliques={cliquesLinkBio} cliquesAntes={cliquesAntes} saude={saude ? saude.nota : null} >
         {maiores.length > 0 && (
           <section className="flex flex-col gap-3">
             <h2 className="text-base font-semibold">Publicações com mais alcance</h2>

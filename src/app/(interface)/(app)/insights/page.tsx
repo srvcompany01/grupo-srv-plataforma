@@ -1,3 +1,4 @@
+import '../_marketing/cores-plataforma.css'
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { Toolbar } from '@/components/blocks'
@@ -44,7 +45,7 @@ export default async function Insights({ searchParams }: PageProps<'/insights'>)
   const carregando = <Card><p role="status" className="py-6 text-center text-muted">Carregando os insights…</p></Card>
 
   return (
-    <div data-estilo="novo" className="flex flex-col gap-3">
+    <div data-estilo="novo" data-plataforma="instagram" className="flex flex-col gap-3">
       <div data-barra><Toolbar>
         <span className="w-64 max-sm:w-full"><ClientSelect /></span>
         {aba === 'geral' && <Periodo key={`${periodo.de}:${periodo.ate}`} base={escolhido ? `/insights?cliente=${escolhido.id}` : '/insights'} periodo={periodo} hoje={hoje} />}
@@ -73,9 +74,11 @@ export default async function Insights({ searchParams }: PageProps<'/insights'>)
           {escolhido.metaPaginaId ? (
             <Suspense key={`${escolhido.id}-${periodo.de}-${periodo.ate}`} fallback={carregando}><DetalheInstagram novo cliente={escolhido} periodo={periodo} /></Suspense>
           ) : <Card><EmptyState title="Sem Instagram ligado" text={`${escolhido.nome} não tem a Página do Facebook no cadastro.`} action={<Link className="text-link hover:underline" href={`/clientes/${escolhido.id}`}>Abrir o cliente</Link>} /></Card>}
-          <Suspense fallback={carregando}>
-            <GoogleNegocio clienteId={escolhido.id} perfil={escolhido.googlePerfil} perfilNome={escolhido.googlePerfilNome} periodo={periodo} seletor={null} podeGerir={false} />
-          </Suspense>
+          <div data-plataforma="gmn" className="flex flex-col gap-3">
+            <Suspense fallback={carregando}>
+              <GoogleNegocio clienteId={escolhido.id} perfil={escolhido.googlePerfil} perfilNome={escolhido.googlePerfilNome} periodo={periodo} seletor={null} podeGerir={false} />
+            </Suspense>
+          </div>
         </>
       ) : (
         <Suspense key={`${periodo.de}-${periodo.ate}`} fallback={carregando}><Panorama clientes={clientes} periodo={periodo} /></Suspense>
@@ -94,8 +97,8 @@ function Redes({ google }: { google: boolean | null }) {
   return (
     <ul aria-label="Redes" className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(10rem, 1fr))' }}>
       {redes.map(([slug, nome, sub]) => (
-        <li key={slug} className={`flex items-center gap-2.5 rounded-full px-3 py-2 ${slug === 'instagram' ? 'bg-surface shadow-[0_8px_22px_rgb(20_20_35/0.1)]' : 'bg-subtle'}`}>
-          <Logo rede={slug} tamanho={36} />
+        <li key={slug} data-plataforma={slug} className={`flex items-center gap-2.5 rounded-full px-3 py-2 ${slug === 'instagram' ? 'painel-topo shadow-[0_8px_22px_rgb(20_20_35/0.1)] [&_.text-muted]:text-white/90' : 'bg-subtle'}`}>
+          <span className={`flex rounded-full ${slug === 'instagram' ? 'bg-white p-0.5' : ''}`}><Logo rede={slug} tamanho={slug === 'instagram' ? 32 : 36} /></span>
           <span className="flex min-w-0 flex-col"><strong className="truncate text-xs">{nome}</strong><span className="truncate text-xs text-muted">{sub}</span></span>
         </li>
       ))}
