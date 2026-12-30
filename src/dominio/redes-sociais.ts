@@ -21,7 +21,7 @@ export const REDES: Rede[] = [
       { id: 'agendar', rotulo: 'Agendar posts', descricao: 'Agende e publique de forma manual, e acompanhe a fila', icone: 'event_available', href: '/agendamentos' },
       { id: 'insights', rotulo: 'Insights', descricao: 'Alcance, seguidores e os melhores posts de cada cliente', icone: 'insights', href: '/insights' },
       { id: 'comentarios', rotulo: 'Comentários', descricao: 'Ler, responder e moderar os comentários dos posts', icone: 'forum', href: '/insights?aba=organico' },
-      { id: 'caixa', rotulo: 'Caixa de entrada de vídeos', descricao: 'Vídeos que chegam e viram posts agendados', icone: 'move_to_inbox', href: '/caixa-de-entrada' },
+      { id: 'caixa', rotulo: 'Caixa de entrada de vídeos', descricao: 'Vídeos que chegam e viram posts agendados', icone: 'move_to_inbox', href: '/caixa-de-videos' },
       { id: 'performance', rotulo: 'Relatório do orgânico', descricao: 'Resultados mês a mês, com projeção', icone: 'trending_up', href: '/performance' },
       { id: 'bio', rotulo: 'Link da bio', descricao: 'Página da bio e quiz de cada cliente', icone: 'link', href: '/biolytics' },
     ],

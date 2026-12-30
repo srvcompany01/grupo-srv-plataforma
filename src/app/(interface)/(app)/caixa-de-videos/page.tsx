@@ -23,7 +23,6 @@ export default async function CaixaDeEntrada() {
   after(() => processarPendentes(sb).catch(() => {}))
   return (
     <div className="flex max-w-4xl flex-col gap-3">
-      <p className="text-xs text-muted">Vídeos que chegam e viram posts</p>
       <AreaDeEntrada arvore={arvore} clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} itens={itens} driveConfigurado={driveConfigurado()} emailDaConta={emailDaContaDoDrive()} />
     </div>
   )

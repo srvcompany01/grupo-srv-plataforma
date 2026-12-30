@@ -14,10 +14,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { dataLocal, horaLocal } from '@/dominio/agenda'
 import { ALVOS, ROTULO_ALVO, type Alvo, type ModoPublicacao, type StatusPublicacao } from '@/dominio/publicacao'
 
-type Props = { id: string; em: string | null; alvos: Alvo[]; modo: ModoPublicacao; status: StatusPublicacao; hoje: string }
+type Props = { id: string; em: string | null; alvos: Alvo[]; modo: ModoPublicacao; status: StatusPublicacao; hoje: string
+  /** Só a janela de reagendar, aberta por outro botão (prévia do post). */
+  soReagendar?: { fechar: () => void } }
 
 /** Menu de cada post na fila: reagendar, publicar agora, tentar de novo e cancelar. */
-export function AcoesAgendamento({ id, em, alvos, modo, status, hoje }: Props) {
+export function AcoesAgendamento({ id, em, alvos, modo, status, hoje, soReagendar }: Props) {
   const router = useRouter()
   const confirmar = useConfirmar()
   const [pendente, iniciar] = useTransition()
@@ -34,7 +36,8 @@ export function AcoesAgendamento({ id, em, alvos, modo, status, hoje }: Props) {
         router.refresh()
       }
     })
-  const salvarHorario = () => rodar(() => agendarPostAcao(id, { data, hora, alvos: redes, modo }), () => setReagendar(false))
+  const salvarHorario = () => rodar(() => agendarPostAcao(id, { data, hora, alvos: redes, modo }), () => fecharReagendar())
+  const fecharReagendar = () => (soReagendar ? soReagendar.fechar() : setReagendar(false))
   const tentarDeNovo = () => {
     const quando = em && Date.parse(em) > Date.now() ? new Date(em) : new Date(Date.now() + 60_000)
     rodar(() => agendarPostAcao(id, { data: dataLocal(quando.toISOString()), hora: horaLocal(quando.toISOString()), alvos: redes, modo }))
@@ -50,7 +53,7 @@ export function AcoesAgendamento({ id, em, alvos, modo, status, hoje }: Props) {
 
   return (
     <>
-      <DropdownMenu>
+      {!soReagendar && <DropdownMenu>
         <DropdownMenuTrigger aria-label="Ações do post" disabled={pendente} className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-ink disabled:opacity-55 max-md:size-10">
           <MoreHorizontal className="h-4 w-4" />
         </DropdownMenuTrigger>
@@ -71,9 +74,9 @@ export function AcoesAgendamento({ id, em, alvos, modo, status, hoje }: Props) {
             </>
           )}
         </DropdownMenuContent>
-      </DropdownMenu>
+      </DropdownMenu>}
 
-      <Dialog open={reagendar} onOpenChange={setReagendar}>
+      <Dialog open={soReagendar ? true : reagendar} onOpenChange={(a) => (a ? setReagendar(true) : fecharReagendar())}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Reagendar</DialogTitle>
@@ -91,7 +94,7 @@ export function AcoesAgendamento({ id, em, alvos, modo, status, hoje }: Props) {
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setReagendar(false)}>Voltar</Button>
+            <Button variant="ghost" onClick={fecharReagendar}>Voltar</Button>
             <Button variant="primary" disabled={pendente || !redes.length} onClick={salvarHorario}>Salvar novo horário</Button>
           </div>
         </DialogContent>
