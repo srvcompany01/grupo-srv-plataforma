@@ -62,9 +62,10 @@ export function CalendarioPublicacoes({ posts, hoje, abrirTarefa, reagendar, ana
   const cartao = (p: PostDaFila) => (
     <button key={p.id} type="button" onClick={() => setEscolhido(p.id)} aria-pressed={escolhido === p.id} className={cn('flex w-full min-w-0 flex-col gap-1.5 rounded-2xl bg-subtle p-1.5 text-left hover:bg-hover', escolhido === p.id && 'outline-2 outline-action')}>
       <span className="flex items-center gap-1.5"><Contas p={p} tamanho={18} /><span className="min-w-0 truncate text-xs font-semibold">{p.formato}</span></span>
-      <Miniatura p={p} className="aspect-square w-full rounded-xl" />
+      <Miniatura p={p} className="aspect-square w-full rounded-xl max-md:aspect-video" />
       <span className="truncate text-xs">{p.titulo}</span>
-      <span className="flex items-center gap-1.5 text-xs text-muted"><span aria-hidden className={cn('size-2 shrink-0 rounded-full', PONTO[p.tom])} /><span className="font-semibold tabular-nums">{hora(p)}</span><span className="min-w-0 truncate">{p.situacao}</span></span>
+      <span className="flex items-center gap-1.5 text-xs font-semibold tabular-nums"><span aria-hidden className={cn('size-2 shrink-0 rounded-full', PONTO[p.tom])} />{hora(p)}</span>
+      <span className="line-clamp-2 text-xs leading-tight text-muted">{p.situacao}</span>
     </button>
   )
   const linha = (p: PostDaFila) => (
