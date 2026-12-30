@@ -22,7 +22,7 @@ export function Tabs({ items, value, onChange, label, bare }: { items: TabItem[]
       {items.map(({ id, name, icon: Icon, count, color, mark }) => (
         <button key={id} type="button" role="tab" aria-selected={value === id} tabIndex={value === id ? 0 : -1} onClick={() => onChange(id)}
           className={cn("flex h-9 shrink-0 items-center gap-1.5 border-b-2 px-2.5 font-medium focus-visible:-outline-offset-2", value === id ? "border-action text-ink" : "border-transparent text-muted hover:text-ink")}>
-          {Icon ? (color ? <IconTile icon={Icon} color={color} /> : <Icon size={15} aria-hidden />) : null}{name}{mark}
+          {Icon ? (color ? <IconTile icon={Icon} color={color} size={18} desenho={10} /> : <Icon size={15} aria-hidden />) : null}{name}{mark}
           {count !== undefined ? <span className="rounded bg-subtle px-1 text-xs text-muted">{count}</span> : null}
         </button>
       ))}
@@ -35,8 +35,8 @@ export function Segmented({ items, value, onChange, label }: { items: TabItem[];
     <div role="group" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-lg bg-subtle p-0.5">
       {items.map((i) => (
         <button key={i.id} type="button" aria-pressed={value === i.id} onClick={() => onChange(i.id)}
-          className={cn("h-7 shrink-0 rounded-md px-2.5 text-xs font-medium max-md:min-h-9", value === i.id ? "bg-surface text-ink ring-1 ring-line" : "text-muted hover:text-ink")}>
-          {i.name}
+          className={cn("flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium max-md:min-h-9", value === i.id ? "bg-surface text-ink ring-1 ring-line" : "text-muted hover:text-ink")}>
+          {i.mark}{i.name}
         </button>
       ))}
     </div>

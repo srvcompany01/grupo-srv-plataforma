@@ -1,10 +1,10 @@
 'use client'
 
-import { BarChart3, ExternalLink, Video } from 'lucide-react'
+import { BarChart3, CalendarClock, ExternalLink, Plus, Video } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
-import { Calendar, Grid, NetLogo, Toolbar } from '@/components/blocks'
+import { Calendar, Grid, Toolbar } from '@/components/blocks'
 import { Badge, ClientDot, ClientTag } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
@@ -13,6 +13,8 @@ import { Segmented, Tabs } from '@/components/ui/tabs'
 import { AcoesAgendamento } from '@/componentes/conteudo/AcoesAgendamento'
 import { SeletorDaPagina } from '@/componentes/SeletorDaPagina'
 import type { Alvo, ModoPublicacao, StatusPublicacao } from '@/dominio/publicacao'
+import { Logo, type Rede } from '../_marketing/pecas'
+import { Compositor, type DadosDoCompositor } from './Compositor'
 
 export type PostDaFila = {
   id: string
@@ -40,7 +42,7 @@ const COLUNAS = [SITUACOES[2], SITUACOES[1], SITUACOES[0], SITUACOES[3]]
 const VISOES = [{ id: 'cartoes', name: 'Cartões' }, { id: 'lista', name: 'Lista' }, { id: 'kanban', name: 'Kanban' }, { id: 'calendario', name: 'Calendário' }]
 type Grupo = (typeof SITUACOES)[number][0]
 
-export function Fila({ posts, grupos, hoje, novo, insight }: { posts: PostDaFila[]; grupos: Record<Grupo, string[]>; hoje: string; novo: ReactNode; insight: { id: string; conteudo: ReactNode } | null }) {
+export function Fila({ posts, grupos, hoje, compositor, insight }: { posts: PostDaFila[]; grupos: Record<Grupo, string[]>; hoje: string; compositor: DadosDoCompositor | null; insight: { id: string; conteudo: ReactNode } | null }) {
   const router = useRouter()
   const busca = useSearchParams()
   const [visao, setVisao] = useState(() => VISOES.find((v) => v.id === busca.get('visao'))?.id ?? 'cartoes')
@@ -48,6 +50,7 @@ export function Fila({ posts, grupos, hoje, novo, insight }: { posts: PostDaFila
   const [previa, setPrevia] = useState<string | null>(null)
   const [reagendar, setReagendar] = useState<string | null>(null)
   const [pedido, setPedido] = useState<string | null>(null)
+  const [compondo, setCompondo] = useState(false)
 
   const endereco = (chave: string, valor: string | null) => {
     const q = new URLSearchParams(busca)
@@ -67,7 +70,8 @@ export function Fila({ posts, grupos, hoje, novo, insight }: { posts: PostDaFila
   const situacao = (p: PostDaFila) => <Badge tone={p.tom}>{p.situacao}</Badge>
   const cliente = (p: PostDaFila) => p.cliente && <Link href={`/clientes/${p.cliente.id}`} title={p.cliente.nome}><ClientTag id={p.cliente.id} /></Link>
   const redes = (p: PostDaFila) => p.redes.join(' + ')
-  const logo = (p: PostDaFila) => <NetLogo name={p.redes[0] ?? 'Instagram'} size={22} />
+  const rede = (nome: string): Rede => (nome === 'Facebook' ? 'facebook' : nome.startsWith('Google') ? 'gmn' : 'instagram')
+  const logo = (p: PostDaFila, tamanho = 26) => <span className="flex shrink-0 -space-x-1.5">{(p.redes.length ? p.redes : ['Instagram']).map((n) => <Logo key={n} rede={rede(n)} tamanho={tamanho} />)}</span>
   const avisos = (p: PostDaFila) => (
     <>
       {p.erro && <p className="rounded-lg bg-warn-bg px-2 py-1 text-xs text-warn">{p.erro}</p>}
@@ -87,14 +91,24 @@ export function Fila({ posts, grupos, hoje, novo, insight }: { posts: PostDaFila
     </div>
   )
   const menu = (p: PostDaFila) => <AcoesAgendamento id={p.id} {...p.agenda} hoje={hoje} />
-  const cartao = (p: PostDaFila) => (
-    <article key={p.id} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3">
-      <div className="flex items-center gap-2">{logo(p)}{situacao(p)}<span className="ml-auto text-xs text-muted">{p.quando}</span>{menu(p)}</div>
-      <Link href={`/tarefas/${p.id}`} className="font-medium hover:text-link">{p.titulo}</Link>
-      {p.cliente && <span>{cliente(p)}</span>}
-      <p className="text-xs text-muted">{p.formato}{p.redes.length ? ` · ${redes(p)}` : ''}</p>
-      {avisos(p)}{resumo(p)}{links(p)}
-      <div className="mt-auto flex gap-2"><Button size="sm" onClick={() => abrirTarefa(p.id)}>Abrir tarefa</Button><Button size="sm" variant="ghost" onClick={() => ver(p)}>{p.temInsight ? 'Análise do post' : 'Ver prévia'}</Button></div>
+  const cartao = (p: PostDaFila, semArte = false) => (
+    <article key={p.id} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
+      {!semArte && (
+        <button type="button" onClick={() => ver(p)} aria-label={`Ver ${p.titulo}`} className="flex aspect-[16/10] w-full items-center justify-center overflow-hidden bg-subtle text-muted">
+          {p.capa ? (
+            p.capa.tipo === 'video' ? <video src={p.capa.url} muted preload="metadata" className="h-full w-full object-cover" />
+              // eslint-disable-next-line @next/next/no-img-element -- URL assinada do R2
+              : <img src={p.capa.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+          ) : <span className="flex items-center gap-1.5 text-xs"><Video size={16} aria-hidden />Sem mídia ainda</span>}
+        </button>
+      )}
+      <div className="flex flex-1 flex-col gap-2 p-4">
+        <div className="flex items-center gap-2">{logo(p)}{situacao(p)}<span className="ml-auto text-xs text-muted">{p.quando}</span>{menu(p)}</div>
+        <Link href={`/tarefas/${p.id}`} className="font-semibold hover:text-link">{p.titulo}</Link>
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted">{cliente(p)}<span>{p.formato}{p.redes.length ? ` · ${redes(p)}` : ''}</span></p>
+        {avisos(p)}{resumo(p)}{links(p)}
+        <div className="mt-auto flex gap-2 pt-1"><Button size="sm" onClick={() => abrirTarefa(p.id)}>Abrir tarefa</Button><Button size="sm" variant="ghost" onClick={() => ver(p)}>{p.temInsight ? 'Análise do post' : 'Ver prévia'}</Button></div>
+      </div>
     </article>
   )
 
@@ -104,13 +118,19 @@ export function Fila({ posts, grupos, hoje, novo, insight }: { posts: PostDaFila
   const aberto = posts.find((p) => p.id === previa)
   const remarcado = posts.find((p) => p.id === reagendar)
 
+  if (compondo && compositor) return <Compositor {...compositor} hoje={hoje} clienteInicial={busca.get('cliente')} voltar={() => setCompondo(false)} />
+
   return (
-    <div className="flex flex-col gap-3">
-      <Toolbar>
+    <div data-estilo="novo" className="flex flex-col gap-3">
+      <header className="flex flex-wrap items-center gap-3">
+        <span className="flex size-11 items-center justify-center rounded-full bg-tint text-tint-ink"><CalendarClock size={20} aria-hidden /></span>
+        <h1 className="mr-auto text-2xl font-bold tracking-tight">Agendamentos</h1>
+        {compositor && <Button variant="primary" icon={Plus} onClick={() => setCompondo(true)}>Novo post</Button>}
+      </header>
+      <div data-barra><Toolbar>
         <SeletorDaPagina />
         <Segmented label="Modo de ver" value={visao} onChange={(v) => { setVisao(v); guardar('visao', v) }} items={VISOES} />
-        {novo && <span className="ml-auto">{novo}</span>}
-      </Toolbar>
+      </Toolbar></div>
       <p className="text-xs text-muted">{grupos.agendados.length} para sair · {grupos.aguardando.length} com o cliente · {grupos.atencao.length} pedindo atenção</p>
       {(visao === 'cartoes' || visao === 'lista') && <Tabs label="Situação dos posts" value={aba} onChange={(v) => { setAba(v); guardar('aba', v) }} items={SITUACOES.map(([id, name]) => ({ id, name, count: grupos[id].length }))} />}
       {visao === 'calendario' ? (
@@ -123,7 +143,7 @@ export function Fila({ posts, grupos, hoje, novo, insight }: { posts: PostDaFila
           {COLUNAS.map(([id, nome, cor]) => (
             <section key={id} aria-label={nome} className="flex min-w-0 flex-col gap-2 rounded-xl bg-subtle p-2">
               <h2 className="flex items-center gap-2 px-1 font-semibold"><span aria-hidden className="size-2.5 rounded-full" style={{ background: cor }} />{nome}<span className="ml-auto text-xs text-faint">{grupos[id].length}</span></h2>
-              {grupos[id].length ? doGrupo(id).map(cartao) : <p className="py-4 text-center text-xs text-muted">Nada aqui.</p>}
+              {grupos[id].length ? doGrupo(id).map((p) => cartao(p, true)) : <p className="py-4 text-center text-xs text-muted">Nada aqui.</p>}
             </section>
           ))}
         </div>
@@ -141,7 +161,7 @@ export function Fila({ posts, grupos, hoje, novo, insight }: { posts: PostDaFila
             </li>
           ))}
         </ul>
-      ) : <Grid min="15rem">{lista.map(cartao)}</Grid>}
+      ) : <Grid min="18rem">{lista.map((p) => cartao(p))}</Grid>}
 
       <Dialog open={!!aberto} onClose={() => setPrevia(null)} title="Prévia do post">
         {aberto && (

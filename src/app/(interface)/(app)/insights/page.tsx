@@ -17,6 +17,7 @@ import { NomeCliente } from '@/componentes/NomeCliente'
 import { Alerta, Aviso, Numeros } from '../_marketing/blocos'
 import { DetalheInstagram } from '../_marketing/instagram'
 import { Abas, Barras, Periodo, Segmentos, Tabela } from '../_marketing/interativos'
+import { Logo, type Rede } from '../_marketing/pecas'
 
 // O botão "Atualizar agora" dos comentários lê a Meta de todos os clientes.
 export const maxDuration = 300
@@ -43,14 +44,15 @@ export default async function Insights({ searchParams }: PageProps<'/insights'>)
   const carregando = <Card><p role="status" className="py-6 text-center text-muted">Carregando os insights…</p></Card>
 
   return (
-    <div className="flex flex-col gap-3">
-      <Toolbar>
+    <div data-estilo="novo" className="flex flex-col gap-3">
+      <div data-barra><Toolbar>
         <span className="w-64 max-sm:w-full"><ClientSelect /></span>
         {aba === 'geral' && <Periodo key={`${periodo.de}:${periodo.ate}`} base={escolhido ? `/insights?cliente=${escolhido.id}` : '/insights'} periodo={periodo} hoje={hoje} />}
         {aba === 'geral'
           ? <span className="text-xs text-faint">{periodo.atalho === 'hoje' ? 'dados de hoje, ao vivo' : 'atualiza a cada hora'}</span>
           : <span className="ml-auto"><AtualizarComentarios clienteId={escolhido?.id ?? null} /></span>}
-      </Toolbar>
+      </Toolbar></div>
+      <Redes google={escolhido ? !!escolhido.googlePerfil : null} />
       <Abas rotulo="Seções de insights" atual={aba} itens={[
         { id: 'geral', name: 'Panorama do Instagram', href: linkAba('geral') },
         { id: 'organico', name: 'Comentários orgânicos', count: conta(resumo?.organico), href: linkAba('organico') },
@@ -69,7 +71,7 @@ export default async function Insights({ searchParams }: PageProps<'/insights'>)
       ) : escolhido ? (
         <>
           {escolhido.metaPaginaId ? (
-            <Suspense key={`${escolhido.id}-${periodo.de}-${periodo.ate}`} fallback={carregando}><DetalheInstagram cliente={escolhido} periodo={periodo} /></Suspense>
+            <Suspense key={`${escolhido.id}-${periodo.de}-${periodo.ate}`} fallback={carregando}><DetalheInstagram novo cliente={escolhido} periodo={periodo} /></Suspense>
           ) : <Card><EmptyState title="Sem Instagram ligado" text={`${escolhido.nome} não tem a Página do Facebook no cadastro.`} action={<Link className="text-link hover:underline" href={`/clientes/${escolhido.id}`}>Abrir o cliente</Link>} /></Card>}
           <Suspense fallback={carregando}>
             <GoogleNegocio clienteId={escolhido.id} perfil={escolhido.googlePerfil} perfilNome={escolhido.googlePerfilNome} periodo={periodo} seletor={null} podeGerir={false} />
@@ -78,8 +80,26 @@ export default async function Insights({ searchParams }: PageProps<'/insights'>)
       ) : (
         <Suspense key={`${periodo.de}-${periodo.ate}`} fallback={carregando}><Panorama clientes={clientes} periodo={periodo} /></Suspense>
       )}
-      <p className="text-xs text-faint">Redes em breve: Facebook, TikTok, YouTube e LinkedIn. Google Meu Negócio: aguardando o Google.</p>
     </div>
+  )
+}
+
+/** Redes em botões: o Instagram é a que tem métricas aqui; o Google aparece no fim da página de um cliente com perfil. */
+function Redes({ google }: { google: boolean | null }) {
+  const redes: [Rede, string, string][] = [
+    ['instagram', 'Instagram', 'métricas abaixo'],
+    ['gmn', 'Google Negócio', google === null ? 'escolha um cliente' : google ? 'no fim da página' : 'sem perfil ligado'],
+    ['facebook', 'Facebook', 'em breve'], ['tiktok', 'TikTok', 'em breve'], ['youtube', 'YouTube', 'em breve'], ['linkedin', 'LinkedIn', 'em breve'],
+  ]
+  return (
+    <ul aria-label="Redes" className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(10rem, 1fr))' }}>
+      {redes.map(([slug, nome, sub]) => (
+        <li key={slug} className={`flex items-center gap-2.5 rounded-full px-3 py-2 ${slug === 'instagram' ? 'bg-surface shadow-[0_8px_22px_rgb(20_20_35/0.1)]' : 'bg-subtle'}`}>
+          <Logo rede={slug} tamanho={36} />
+          <span className="flex min-w-0 flex-col"><strong className="truncate text-xs">{nome}</strong><span className="truncate text-xs text-muted">{sub}</span></span>
+        </li>
+      ))}
+    </ul>
   )
 }
 

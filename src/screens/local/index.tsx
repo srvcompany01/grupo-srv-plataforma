@@ -34,7 +34,7 @@ function MenuDeVisoes({ adicionadas, adicionar }: { adicionadas: string[]; adici
   const [q, setQ] = useState("");
   const achadas = searchViews(q).filter((d) => DISPONIVEIS.includes(d.id));
   return (
-    <Popover label="Adicionar visualização" align="end" className="max-h-[70vh] w-72 overflow-y-auto" trigger={(p) => <Button {...p} size="sm" variant="ghost" icon={Plus} aria-label="Adicionar visualização"><span className="max-sm:sr-only">Visualização</span></Button>}>
+    <Popover label="Adicionar visualização" align="end" className="max-h-[70vh] w-72 overflow-y-auto" trigger={(p) => <Button {...p} size="sm" variant="ghost" aria-label="Adicionar visualização"><Plus size={12} aria-hidden /><span className="max-sm:sr-only">Visualização</span></Button>}>
       {(fechar) => (
         <div className="flex flex-col gap-1">
           <SearchInput autoFocus aria-label="Pesquisar visualização" placeholder="Pesquisar visualização" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -46,7 +46,7 @@ function MenuDeVisoes({ adicionadas, adicionar }: { adicionadas: string[]; adici
                 <p className="px-2 pb-1 pt-2 text-xs font-medium text-faint">{SECAO[s]}</p>
                 {itens.map((d) => (
                   <button key={d.id} type="button" data-view={d.id} title={d.hint} onClick={() => { fechar(); setQ(""); adicionar(d.id); }} className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left hover:bg-hover">
-                    <IconTile icon={d.icon} color={d.color} size={22} /><span className="min-w-0 flex-1 truncate">{d.name}</span>
+                    <IconTile icon={d.icon} color={d.color} size={22} desenho={11} /><span className="min-w-0 flex-1 truncate">{d.name}</span>
                     {adicionadas.includes(d.id) ? <Check size={14} aria-label="já adicionada" className="text-muted" /> : null}
                   </button>
                 ))}
