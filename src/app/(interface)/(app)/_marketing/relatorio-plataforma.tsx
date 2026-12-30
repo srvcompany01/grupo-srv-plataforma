@@ -73,6 +73,16 @@ function Quadros({ p, r }: { p: Plataforma; r: RelatorioPlataforma }) {
   )
 }
 
+/** Trapézio com os quatro cantos arredondados (topo e base em larguras diferentes). */
+function trapezio(largura: number, altura: number, topo: number, base: number, raio = 18) {
+  const v: [number, number][] = [[topo, 0], [largura - topo, 0], [largura - base, altura], [base, altura]]
+  const rumo = (de: [number, number], para: [number, number]) => {
+    const dx = para[0] - de[0], dy = para[1] - de[1], d = Math.hypot(dx, dy) || 1
+    return `${(de[0] + (dx / d) * raio).toFixed(1)} ${(de[1] + (dy / d) * raio).toFixed(1)}`
+  }
+  return v.map((c, i) => `${i ? 'L' : 'M'}${rumo(c, v[(i + 3) % 4])}Q${c[0]} ${c[1]} ${rumo(c, v[(i + 1) % 4])}`).join('') + 'Z'
+}
+
 function Funil({ p, r }: { p: Plataforma; r: RelatorioPlataforma }) {
   const n = r.atual, a = r.antes
   const etapas: { nome: string; valor: number; antes: number | null; custo?: string }[] = [
@@ -82,26 +92,29 @@ function Funil({ p, r }: { p: Plataforma; r: RelatorioPlataforma }) {
     { nome: p === 'meta' ? 'Contatos' : 'Conversões', valor: n.contatos, antes: a?.contatos ?? null, custo: n.contatos ? `${reais(n.gastoContatos / n.contatos)} cada` : undefined },
     ...(n.vendas ? [{ nome: 'Vendas', valor: n.vendas, antes: a?.vendas ?? null, custo: `${reais(n.gasto / n.vendas)} cada` }] : []),
   ]
-  const total = etapas.length
+  // O desenho é feito numa largura de 360 e estica com o cartão; a altura é fixa para os cantos não deformarem.
+  const L = 360, A = 92, recuo = (L * 0.18) / etapas.length
   return (
-    <div className={cn('flex flex-col gap-1 p-5', CAIXA)}>
-      <h3 className="mb-2 text-center text-base font-semibold">Funil {NOME[p]}</h3>
-      {etapas.map((e, i) => {
-        const de = i ? etapas[i - 1] : null
-        // Alcance → impressões não é conversão: é quantas vezes cada pessoa viu.
-        const passagem = !de ? null : de.nome === 'Alcance' ? `${de.valor ? vezes(e.valor / de.valor) : '—'} vezes por pessoa` : `${de.valor ? pct((e.valor / de.valor) * 100) : '—'} de ${de.nome.toLowerCase()} para ${e.nome.toLowerCase()}`
-        const corte = 36 / total
-        return (
-          <div key={e.nome} className="flex flex-col gap-1">
-            {passagem && <span className="mx-auto rounded-full bg-tint px-3 py-0.5 text-xs font-semibold text-tint-ink">{passagem}</span>}
-            <div className="flex min-h-[4.5rem] flex-col items-center justify-center px-2 py-2 text-center" style={{ background: `var(--f${Math.min(4, i + 1)})`, clipPath: `polygon(${i * corte / 2}% 0, ${100 - i * corte / 2}% 0, ${100 - (i + 1) * corte / 2}% 100%, ${(i + 1) * corte / 2}% 100%)` }}>
-              <span className="text-xs font-medium">{e.nome}</span>
-              <span className="flex flex-wrap items-center justify-center gap-1.5"><strong className="text-lg font-bold tabular-nums">{inteiro(e.valor)}</strong><Variacao agora={e.valor} antes={e.antes} sentido="maior" /></span>
-              {e.custo && <span className="text-xs text-muted">{e.custo}</span>}
+    <div className={cn('flex flex-col p-5', CAIXA)}>
+      <h3 className="mb-3 text-center text-base font-semibold">Funil {NOME[p]}</h3>
+      <div className="flex flex-col gap-1.5">
+        {etapas.map((e, i) => {
+          const de = i ? etapas[i - 1] : null
+          // Alcance → impressões não é conversão: é quantas vezes cada pessoa viu.
+          const passagem = !de ? null : de.nome === 'Alcance' ? `${de.valor ? vezes(e.valor / de.valor) : '—'} vezes por pessoa` : `${de.valor ? pct((e.valor / de.valor) * 100) : '—'} de ${de.nome.toLowerCase()} para ${e.nome.toLowerCase()}`
+          return (
+            <div key={e.nome} className="relative flex h-[5.75rem] flex-col items-center justify-center px-2 text-center">
+              <svg aria-hidden viewBox={`0 0 ${L} ${A}`} preserveAspectRatio="none" className="absolute inset-0 size-full">
+                <path d={trapezio(L, A, i * recuo, (i + 1) * recuo)} style={{ fill: `var(--f${Math.min(4, i + 1)})` }} />
+              </svg>
+              {passagem && <span className="absolute left-1/2 top-[-3px] z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-surface px-3 py-0.5 text-xs font-semibold text-tint-ink shadow-[0_2px_8px_rgb(20_20_35/0.14)]">{passagem}</span>}
+              <span className="relative text-xs font-medium">{e.nome}</span>
+              <span className="relative flex flex-wrap items-center justify-center gap-1.5"><strong className="text-lg font-bold tabular-nums">{inteiro(e.valor)}</strong><Variacao agora={e.valor} antes={e.antes} sentido="maior" /></span>
+              {e.custo && <span className="relative text-xs text-muted">{e.custo}</span>}
             </div>
-          </div>
-        )
-      })}
+          )
+        })}
+      </div>
     </div>
   )
 }
