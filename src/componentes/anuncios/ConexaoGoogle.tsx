@@ -5,7 +5,7 @@ import { useTransition } from 'react'
 import { desconectarGoogleAgenciaAcao } from '@/acoes/anuncios'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import { avisar } from '@/componentes/tarefas/avisar'
-import { botaoFantasma, botaoPrimario } from '@/lib/ui'
+import { Button } from '@/components/ui/button'
 
 /** Conectar / desconectar a conta Google da agência (só admin). */
 export function ConexaoGoogle({ email }: { email: string | null }) {
@@ -19,8 +19,8 @@ export function ConexaoGoogle({ email }: { email: string | null }) {
   return (
     <div className="flex flex-wrap gap-2">
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- rota de API que redireciona para o consentimento do Google */}
-      <a href="/api/google/agencia" className={email ? botaoFantasma : botaoPrimario}>{email ? 'Reconectar' : 'Conectar Google da agência'}</a>
-      {email && <button type="button" onClick={desconectar} disabled={pendente} className={botaoFantasma}>Desconectar</button>}
+      <a href="/api/google/agencia" className={`inline-flex h-7 items-center rounded-lg border px-2.5 text-xs font-medium ${email ? 'border-line-strong bg-surface hover:bg-hover' : 'border-action bg-action text-white'}`}>{email ? 'Reconectar' : 'Conectar Google da agência'}</a>
+      {email && <Button size="sm" variant="ghost" onClick={desconectar} disabled={pendente}>Desconectar</Button>}
     </div>
   )
 }

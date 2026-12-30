@@ -1,12 +1,15 @@
-import { ArrowUpRight, ChartNoAxesCombined, CheckCheck, ChevronRight, ClipboardCheck, History, ImagePlus, MessagesSquare, MousePointer2, PlugZap, Radio, ShieldCheck, SlidersHorizontal, Wallet } from 'lucide-react'
+import { ChevronRight, PlugZap, ShieldCheck } from 'lucide-react'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { ConexaoGoogle } from '@/componentes/anuncios/ConexaoGoogle'
 import { Criativos, Propostas } from '@/componentes/anuncios/ControleAnuncios'
 import { GaleriaAnuncios } from '@/componentes/anuncios/GaleriaAnuncios'
 import { GoogleAds } from '@/componentes/anuncios/GoogleAds'
-import { BlocoAnalise } from '@/componentes/insights/BlocoAnalise'
-import { FunilConversao } from '@/componentes/FunilConversao'
+import { Grid, Toolbar } from '@/components/blocks'
+import { ClientSelect } from '@/components/shell/ClientSelect'
+import { Card, EmptyState } from '@/components/ui/states'
+import { Alerta, BlocoAnalise, FunilConversao, Numeros } from '../_marketing/blocos'
+import { Abas, Barras, Grafico, Periodo, Segmentos, Tabela } from '../_marketing/interativos'
 import { analisarPago } from '@/dominio/insights'
 import { lerAbaAnuncios, lerCanalAnuncios, resumirContasAnuncios, serieContasAnuncios, somarDisponiveis, urlAnuncios, type AbaAnuncios, type CanalAnuncios } from '@/dominio/central-anuncios'
 import { podeGerirAnuncios } from '@/dominio/controle-anuncios'
@@ -21,10 +24,7 @@ import { estruturaMeta, historico, listarCriativos, propostasPendentes, type Pro
 import { situacaoGoogle } from '@/servicos/google-agencia'
 import { dadosDoCliente } from '@/servicos/relatorio-cliente'
 import { CampanhasAnuncios, type ContaCampanhas } from './CampanhasAnuncios'
-import { FiltrosAnuncios } from './FiltrosAnuncios'
-import { GraficoInvestimento } from './GraficoInvestimento'
 import { NovaCampanha } from './NovaCampanha'
-import './anuncios.css'
 
 export const maxDuration = 60
 const reais = (n: number | null) => n === null ? '—' : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -43,23 +43,38 @@ export default async function Anuncios({ searchParams }: PageProps<'/anuncios'>)
   const canal = lerCanalAnuncios(sp.canal), aba = lerAbaAnuncios(sp.aba)
   const sb = await criarClienteServidor()
   const [todos, google] = await Promise.all([listarClientes(sb), situacaoGoogle()])
-  const clientes = todos.filter(c => !c.interno && c.status !== 'encerrado' && (c.metaContaId || c.googleAdsId))
-  const escolhido = clientes.find(c => c.id === sp.cliente) ?? null
+  const ativos = todos.filter(c => !c.interno && c.status !== 'encerrado')
+  const clientes = ativos.filter(c => c.metaContaId || c.googleAdsId)
+  // A caixa seletora lista todos os clientes: sem conta de anúncios, a tela avisa em vez de mostrar o panorama.
+  const escolhido = ativos.find(c => c.id === sp.cliente) ?? null
   const propostas = (await propostasPendentes(sb, escolhido?.id)).filter(p => canal === 'todos' || p.plataforma === canal)
-  const ctx: Contexto = { clientes: escolhido ? [escolhido] : clientes, escolhido, periodo, canal, aba, googleConectado: google.conectado, podeGerir: podeGerirAnuncios(eu.papel), propostas }
+  const ctx: Contexto = { clientes: escolhido ? clientes.filter(c => c.id === escolhido.id) : clientes, escolhido, periodo, canal, aba, googleConectado: google.conectado, podeGerir: podeGerirAnuncios(eu.papel), propostas }
   const aviso = typeof sp.google === 'string' ? AVISO_GOOGLE[sp.google] : undefined
-  return <div className="an"><div className="an-corpo">
-    <header className="an-cab"><h1>Anúncios{escolhido && <span> · {escolhido.nome}</span>}</h1><FiltrosAnuncios clientes={clientes.map(c => ({ id: c.id, nome: c.nome }))} cliente={escolhido?.id ?? null} periodo={periodo} hoje={hoje} canal={canal} aba={aba} /><NovaCampanha key={escolhido?.id ?? 'todos'} clientes={clientes.map(c => ({ id: c.id, nome: c.nome }))} clienteInicial={escolhido?.id ?? null} /></header>
-    {aviso && <p className="an-aviso" role="status">{aviso}</p>}
-    <nav className="an-tabs" aria-label="Seções de anúncios">{ABAS.map(([a, rotulo]) => <Link key={a} href={link(ctx, a)} scroll={false} prefetch={false} aria-current={aba === a ? 'page' : undefined}>{rotulo}{a === 'aprovacoes' && <span>{propostas.length}</span>}</Link>)}</nav>
+  const base = urlAnuncios({ cliente: escolhido?.id, periodo: { de: '', ate: '', atalho: 7 }, canal, aba })
+  return <div className="flex flex-col gap-3">
+    <Toolbar>
+      <span className="w-64 max-sm:w-full"><ClientSelect /></span>
+      <Periodo key={`${periodo.de}:${periodo.ate}`} base={base} periodo={periodo} hoje={hoje} />
+      <Segmentos rotulo="Plataforma de anúncios" atual={canal} itens={([['todos', 'Todas'], ['meta', 'Meta Ads'], ['google', 'Google Ads']] as const).map(([id, name]) => ({ id, name, href: urlAnuncios({ cliente: escolhido?.id, periodo, canal: id, aba }) }))} />
+      <span className="ml-auto"><NovaCampanha key={escolhido?.id ?? 'todos'} clientes={clientes.map(c => ({ id: c.id, nome: c.nome }))} clienteInicial={escolhido?.id ?? null} /></span>
+    </Toolbar>
+    {aviso && <Alerta>{aviso}</Alerta>}
+    <Abas rotulo="Seções de anúncios" atual={aba} itens={ABAS.map(([id, name]) => ({ id, name, count: id === 'aprovacoes' ? propostas.length : undefined, href: link(ctx, id) }))} />
     <Suspense key={`${escolhido?.id}:${periodo.de}:${periodo.ate}:${canal}:${aba}`} fallback={<Carregando />}><Resultados ctx={ctx} /></Suspense>
-    <details className="an-connection"><summary><span><PlugZap /><i data-conectado={google.conectado} />{google.conectado ? 'Google da agência conectado' : 'Conectar Google da agência'}</span><span>Gerenciar conexão<ChevronRight /></span></summary><div><p>{google.conectado ? <>Conectado como <strong>{google.email || 'conta Google'}</strong>.</> : 'Conecte a conta da agência para acessar o Google Ads e os perfis do Meu Negócio.'}</p>{google.conectado && !google.adsPronto && <p>O Google Ads ainda precisa da configuração da MCC. Fale com o administrador.</p>}{eu.papel === 'admin' ? <ConexaoGoogle email={google.conectado ? google.email || 'conta Google' : null} /> : <p>A conexão é gerenciada pelo administrador.</p>}</div></details>
-    <footer className="an-footer"><span><ShieldCheck />Alterações e aprovações ficam registradas na plataforma.</span><span>Período: {data(periodo.de)} a {data(periodo.ate)} · horário de Belém</span></footer>
-  </div></div>
+    <details className="rounded-xl border border-line bg-surface p-3">
+      <summary className="flex cursor-pointer items-center gap-2"><PlugZap size={15} aria-hidden className={google.conectado ? 'text-ok' : 'text-muted'} />{google.conectado ? 'Google da agência conectado' : 'Conectar Google da agência'}<span className="ml-auto flex items-center text-xs text-muted">Gerenciar conexão<ChevronRight size={13} aria-hidden /></span></summary>
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-muted">
+        <p>{google.conectado ? <>Conectado como <strong>{google.email || 'conta Google'}</strong>.</> : 'Conecte a conta da agência para acessar o Google Ads e os perfis do Meu Negócio.'}</p>
+        {google.conectado && !google.adsPronto && <p>O Google Ads ainda precisa da configuração da MCC. Fale com o administrador.</p>}
+        {eu.papel === 'admin' ? <ConexaoGoogle email={google.conectado ? google.email || 'conta Google' : null} /> : <p>A conexão é gerenciada pelo administrador.</p>}
+      </div>
+    </details>
+    <p className="flex flex-wrap items-center gap-1.5 text-xs text-faint"><ShieldCheck size={13} aria-hidden />Alterações e aprovações ficam registradas na plataforma. Período: {data(periodo.de)} a {data(periodo.ate)} · horário de Belém.</p>
+  </div>
 }
 
 function Carregando() {
-  return <div className="an-loading" role="status"><div className="an-metrics">{[0, 1, 2, 3].map(i => <div className="an-metric" key={i}><span /><strong /><small /></div>)}</div><p>Consultando resultados nas contas de anúncios…</p></div>
+  return <Card><p role="status" className="py-6 text-center text-muted">Consultando resultados nas contas de anúncios…</p></Card>
 }
 
 function carregarContas(ctx: Contexto) {
@@ -67,47 +82,56 @@ function carregarContas(ctx: Contexto) {
 }
 
 function Resultados({ ctx }: { ctx: Contexto }) {
-  return <div className="an-content"><Suspense fallback={<Carregando />}><Metricas ctx={ctx} /></Suspense><Suspense fallback={<p className="an-empty" role="status">Carregando {ctx.aba === 'visao' ? 'resultados' : ctx.aba === 'campanhas' ? 'campanhas' : ctx.aba === 'criativos' ? 'criativos' : 'aprovações'}…</p>}>
-    {ctx.aba === 'visao' ? <VisaoGeral ctx={ctx} /> : ctx.aba === 'campanhas' ? <ControleCampanhas ctx={ctx} /> : ctx.aba === 'criativos' ? <Bibliotecas ctx={ctx} /> : <section className="an-panel"><div className="an-panel-head"><div><h2>Aprovações</h2><p>Revise antes de ativar campanhas ou alterar orçamentos pela IA.</p></div><ClipboardCheck aria-hidden /></div>{ctx.propostas.length ? <div className="an-proposals"><Propostas propostas={ctx.propostas} podeGerir={ctx.podeGerir} mostrarCliente={!ctx.escolhido} /></div> : <div className="an-empty"><CheckCheck /><h3>Tudo revisado por aqui</h3><p>Nenhuma solicitação pendente para este filtro.</p></div>}</section>}
-  </Suspense></div>
+  if (ctx.escolhido && !ctx.clientes.length && ctx.aba !== 'aprovacoes') return <Card><EmptyState title="Sem conta de anúncios" text={`${ctx.escolhido.nome} não tem conta Meta nem Google Ads no cadastro. Vincule na página do cliente.`} action={<Link className="text-link hover:underline" href={`/clientes/${ctx.escolhido.id}`}>Abrir o cliente</Link>} /></Card>
+  return <Suspense fallback={<Carregando />}>
+    {ctx.aba === 'visao' ? <VisaoGeral ctx={ctx} /> : ctx.aba === 'campanhas' ? <ControleCampanhas ctx={ctx} /> : ctx.aba === 'criativos' ? <Bibliotecas ctx={ctx} /> : <Aprovacoes ctx={ctx} />}
+  </Suspense>
 }
 
-async function Metricas({ ctx }: { ctx: Contexto }) {
-  const { canal } = ctx
-  const contas = await carregarContas(ctx)
-  const t = resumirContasAnuncios(contas)
-  const kpis = [
-    { rotulo: 'Investimento total', valor: reais(t.gasto), sub: 'No período selecionado', Icone: Wallet },
-    { rotulo: 'Leads · Meta', valor: numero(t.leads), sub: t.cpl !== null ? `CPL de ${reais(t.cpl)} · somente captação` : canal === 'google' ? 'Selecione Meta para consultar' : 'Conversas e formulários de captação', Icone: MessagesSquare },
-    { rotulo: 'Conversões · Google', valor: numero(t.conversoes), sub: canal === 'meta' ? 'Selecione Google para consultar' : 'Ações registradas no Google Ads', Icone: MousePointer2 },
-    { rotulo: 'Campanhas ativas', valor: numero(t.ativas), sub: t.pausadas !== null ? `${numero(t.pausadas)} pausadas · status atual` : 'Status indisponível', Icone: Radio },
-  ]
-  return <>
-    <div className="an-metrics" aria-label="Indicadores dos anúncios">{kpis.map(({ rotulo, valor, sub, Icone }) => <div className="an-metric" key={rotulo}><div><span>{rotulo}</span><Icone aria-hidden /></div><strong>{valor}</strong><small>{sub}</small></div>)}</div>
-    {t.erros.length > 0 && <details className="an-data-warning"><summary>Alguns dados não puderam ser carregados. Os totais disponíveis podem estar parciais.</summary><ul>{t.erros.map((erro, i) => <li key={i}>{erro}</li>)}</ul></details>}
-  </>
+function Aprovacoes({ ctx, resumo }: { ctx: Contexto; resumo?: boolean }) {
+  const n = ctx.propostas.length
+  return <Card title={resumo ? 'Aguardando sua decisão' : 'Aprovações'}>
+    <p className="mb-2 text-xs text-muted">{resumo ? `${n} ${n === 1 ? 'solicitação pendente' : 'solicitações pendentes'}` : 'Revise antes de ativar campanhas ou alterar orçamentos pela IA.'}</p>
+    {n ? <Propostas propostas={resumo ? ctx.propostas.slice(0, 2) : ctx.propostas} podeGerir={ctx.podeGerir} mostrarCliente={!ctx.escolhido} /> : <p className="py-2 text-muted">Tudo revisado por aqui. Nenhuma solicitação pendente para este filtro.</p>}
+    {resumo && <Link className="mt-2 inline-block text-xs font-medium text-link hover:underline" href={link(ctx, 'aprovacoes')} scroll={false} prefetch={false}>{n ? 'Revisar solicitações' : 'Ver aprovações'}</Link>}
+  </Card>
 }
 
 async function VisaoGeral({ ctx }: { ctx: Contexto }) {
   const contas = await carregarContas(ctx)
   const t = resumirContasAnuncios(contas), serie = serieContasAnuncios(contas, ctx.periodo)
   const ordenadas = [...contas].sort((a, b) => (somarDisponiveis([b.meta?.gasto, b.google?.gasto]) ?? 0) - (somarDisponiveis([a.meta?.gasto, a.google?.gasto]) ?? 0))
+  const meta = ctx.canal !== 'google', google = ctx.canal !== 'meta'
   return <>
-    <div className="an-columns">
-      <section className="an-panel"><div className="an-panel-head"><div><h2>Investimento por dia</h2><p>{data(ctx.periodo.de)} a {data(ctx.periodo.ate)}</p></div><ChartNoAxesCombined aria-hidden /></div>
-        <div className="an-legend">{ctx.canal !== 'google' && <span><i />Meta</span>}{ctx.canal !== 'meta' && <span><i data-google />Google Ads</span>}</div>
-        {t.gasto !== null ? <GraficoInvestimento dias={serie} meta={ctx.canal !== 'google'} google={ctx.canal !== 'meta'} /> : <div className="an-empty"><p>Sem dados de investimento para este filtro.</p></div>}
-        <div className="an-chart-foot">{ctx.canal !== 'google' && <span>Meta <strong>{reais(t.meta)}</strong></span>}{ctx.canal !== 'meta' && <span>Google Ads <strong>{reais(t.google)}</strong></span>}</div>
-      </section>
-      <section className="an-panel an-review"><div className="an-panel-head"><div><h2>Aguardando sua decisão</h2><p>{ctx.propostas.length} solicitaç{ctx.propostas.length === 1 ? 'ão pendente' : 'ões pendentes'}</p></div><ClipboardCheck aria-hidden /></div><div className="an-review-items">
-        {ctx.propostas.length ? ctx.propostas.slice(0, 2).map(p => <div className="an-review-row" key={p.id}><span><SlidersHorizontal /></span><div><strong>{p.acao === 'ativar' ? 'Ativar campanha ou anúncio' : 'Ajustar orçamento'}</strong><p>{p.cliente} · {p.nome}</p>{p.acao === 'orcamento' && <small>{reais(p.valorAtual)} → {reais(p.valorNovo)}</small>}</div></div>) : <div className="an-review-row"><span data-ok><CheckCheck /></span><div><strong>Tudo revisado por aqui</strong><p>Sem solicitações pendentes para este filtro.</p></div></div>}
-      </div><Link className="an-btn" href={link(ctx, 'aprovacoes')} scroll={false} prefetch={false}>{ctx.propostas.length ? 'Revisar solicitações' : 'Ver aprovações'}<ArrowUpRight /></Link></section>
-    </div>
-    <section className="an-panel"><div className="an-panel-head"><div><h2>{ctx.escolhido ? 'Resultados do cliente' : 'Resultados por cliente'}</h2><p>Leads de captação do Meta e conversões do Google Ads.</p></div><Link className="an-text-btn" href={link(ctx, 'campanhas')} scroll={false} prefetch={false}>Ver campanhas<ArrowUpRight /></Link></div>
-      {ordenadas.length ? <div className="an-table-wrap"><table><thead><tr><th>Cliente</th><th className="an-number">Investido</th><th className="an-number">Leads Meta</th><th className="an-number">Conv. Google</th><th className="an-number">Campanhas</th><th><span className="sr-only">Detalhes</span></th></tr></thead><tbody>{ordenadas.map(c => <tr key={c.id}><td><Link className="an-client" href={link(ctx, 'visao', c.id)} prefetch={false}><span>{c.nome.split(/\s+/).slice(0, 2).map(n => n[0]).join('').toUpperCase()}</span><div><strong>{c.nome}</strong><small>{c.erros.length ? 'Dados parciais · confira os avisos' : [c.meta && 'Meta Ads', c.google && 'Google Ads'].filter(Boolean).join(' · ') || 'Sem conta neste canal'}</small></div></Link></td><td className="an-number">{reais(somarDisponiveis([c.meta?.gasto, c.google?.gasto]))}</td><td className="an-number">{numero(c.meta?.resultados ?? null)}</td><td className="an-number">{numero(c.google?.resultados ?? null)}</td><td className="an-number">{numero(somarDisponiveis([c.meta?.ativas, c.google?.ativas]))} ativas</td><td><Link className="an-icon-btn" href={link(ctx, 'campanhas', c.id)} prefetch={false} aria-label={`Ver campanhas de ${c.nome}`}><ArrowUpRight /></Link></td></tr>)}</tbody></table></div> : <div className="an-empty"><h3>Nenhuma conta de anúncios cadastrada</h3><p>Vincule a conta Meta ou Google Ads na página do cliente para acompanhar os resultados.</p><Link className="an-btn" href="/clientes">Ver clientes</Link></div>}
-      <div className="an-table-bottom"><span>{contas.length} cliente{contas.length === 1 ? '' : 's'} no filtro</span><span>{numero(t.cliques)} cliques no período</span></div>
-    </section>
-    {ctx.escolhido && <details className="an-details"><summary><ChartNoAxesCombined />Funil, insights e recomendações<ChevronRight /></summary><Suspense fallback={<p className="an-empty">Analisando os resultados…</p>}><AnaliseCliente ctx={ctx} cliente={ctx.escolhido} /></Suspense></details>}
+    <Numeros itens={[
+      { rotulo: 'Investimento no período', valor: reais(t.gasto) },
+      { rotulo: 'Leads Meta', valor: numero(t.leads), extra: ctx.canal === 'google' ? 'Selecione Meta para consultar' : 'Conversas e formulários de captação' },
+      { rotulo: 'Conversões Google', valor: numero(t.conversoes), extra: ctx.canal === 'meta' ? 'Selecione Google para consultar' : 'Ações registradas no Google Ads' },
+      { rotulo: 'Custo por contato', valor: reais(t.cpl), extra: 'leads Meta de captação' },
+      { rotulo: 'Campanhas ativas', valor: numero(t.ativas), extra: t.pausadas !== null ? `${numero(t.pausadas)} pausadas · status atual` : 'Status indisponível' },
+    ]} />
+    {t.erros.length > 0 && <Alerta><details><summary className="cursor-pointer">Alguns dados não puderam ser carregados. Os totais disponíveis podem estar parciais.</summary><ul>{t.erros.map((erro, i) => <li key={i}>{erro}</li>)}</ul></details></Alerta>}
+    <Grid min="24rem">
+      <Card title="Investimento por dia">
+        {t.gasto !== null ? <Grafico titulo="Investimento por dia" tipo="bar" unidade="reais" rotulos={serie.map(d => data(d.dia).slice(0, 5))} series={[...(meta ? [{ name: 'Meta', values: serie.map(d => d.meta) }] : []), ...(google ? [{ name: 'Google Ads', values: serie.map(d => d.google) }] : [])]} /> : <p className="py-6 text-center text-muted">Sem dados de investimento para este filtro.</p>}
+      </Card>
+      <Card title="Investimento por plataforma">
+        <Barras unidade="reais" linhas={[...(meta ? [{ label: 'Meta Ads', value: t.meta ?? 0 }] : []), ...(google ? [{ label: 'Google Ads', value: t.google ?? 0 }] : [])]} />
+      </Card>
+    </Grid>
+    <Aprovacoes ctx={ctx} resumo />
+    <Card title={ctx.escolhido ? 'Resultados do cliente' : 'Resultados por cliente'} action={<Link className="text-xs font-medium text-link hover:underline" href={link(ctx, 'campanhas')} scroll={false} prefetch={false}>Ver campanhas</Link>}>
+      {ordenadas.length ? <Tabela rotulo="Resultados por cliente" cabecalho={['Cliente', 'Investido', 'Leads Meta', 'Conv. Google', 'Campanhas ativas']} linhas={ordenadas.map(c => {
+        const gasto = somarDisponiveis([c.meta?.gasto, c.google?.gasto]), ativas = somarDisponiveis([c.meta?.ativas, c.google?.ativas])
+        return { id: c.id, ordem: [c.nome, gasto ?? 0, c.meta?.resultados ?? 0, c.google?.resultados ?? 0, ativas ?? 0], celulas: [
+          <span key="c"><Link className="font-medium hover:text-link hover:underline" href={link(ctx, 'visao', c.id)} prefetch={false}>{c.nome}</Link><span className="block text-xs text-faint">{c.erros.length ? 'Dados parciais · confira os avisos' : [c.meta && 'Meta Ads', c.google && 'Google Ads'].filter(Boolean).join(' · ') || 'Sem conta neste canal'}</span></span>,
+          reais(gasto), numero(c.meta?.resultados ?? null), numero(c.google?.resultados ?? null),
+          <Link key="a" className="text-link hover:underline" href={link(ctx, 'campanhas', c.id)} prefetch={false} aria-label={`Ver campanhas de ${c.nome}`}>{numero(ativas)}</Link>,
+        ] }
+      })} /> : <EmptyState title="Nenhuma conta de anúncios cadastrada" text="Vincule a conta Meta ou Google Ads na página do cliente para acompanhar os resultados." action={<Link className="text-link hover:underline" href="/clientes">Ver clientes</Link>} />}
+      <p className="mt-2 flex justify-between text-xs text-faint"><span>{contas.length} cliente{contas.length === 1 ? '' : 's'} no filtro</span><span>{numero(t.cliques)} cliques no período</span></p>
+    </Card>
+    {ctx.escolhido && <details className="rounded-xl border border-line bg-surface p-3"><summary className="cursor-pointer font-semibold">Funil, insights e recomendações</summary><Suspense fallback={<p className="py-4 text-muted">Analisando os resultados…</p>}><AnaliseCliente ctx={ctx} cliente={ctx.escolhido} /></Suspense></details>}
   </>
 }
 
@@ -122,25 +146,29 @@ async function ControleCampanhas({ ctx }: { ctx: Contexto }) {
     if (google && 'erro' in google) erros.push(`${c.nome} · Google: ${google.erro}`)
     return { id: c.id, nome: c.nome, meta: meta && !('erro' in meta) ? meta : [], google: google && !('erro' in google) ? google : [] }
   }))
-  return <>{erros.length > 0 && <div className="an-aviso" role="status">{erros.map(e => <p key={e}>{e}</p>)}</div>}<CampanhasAnuncios contas={contas} podeGerir={ctx.podeGerir} />{ctx.escolhido && <details className="an-details"><summary><History />Histórico de alterações<ChevronRight /></summary><HistoricoCliente clienteId={ctx.escolhido.id} /></details>}</>
+  return <>{erros.length > 0 && <Alerta>{erros.map(e => <p key={e}>{e}</p>)}</Alerta>}<CampanhasAnuncios contas={contas} podeGerir={ctx.podeGerir} />{ctx.escolhido && <details className="rounded-xl border border-line bg-surface p-3"><summary className="cursor-pointer font-semibold">Histórico de alterações</summary><HistoricoCliente clienteId={ctx.escolhido.id} /></details>}</>
 }
 
 async function Bibliotecas({ ctx }: { ctx: Contexto }) {
   const clientes = ctx.canal === 'google' ? [] : ctx.clientes.filter(c => c.metaContaId)
-  return <div className="an-libraries">{clientes.length ? clientes.map(c => <section className="an-panel" key={c.id}><div className="an-panel-head"><div><h2>{c.nome}</h2><p>Biblioteca de criativos · Meta Ads</p></div><ImagePlus aria-hidden /></div><Suspense fallback={<p className="an-empty">Carregando arquivos…</p>}><BibliotecaCliente clienteId={c.id} /></Suspense>{ctx.escolhido && <details className="an-details an-live-ads"><summary>Anúncios ativos e desempenho<ChevronRight /></summary><Suspense fallback={<p className="an-empty">Buscando anúncios…</p>}><GaleriaAnuncios contaId={c.metaContaId!} periodo={ctx.periodo} mostrarGasto seletor={null} incorporado /></Suspense></details>}</section>) : <section className="an-panel an-empty"><ImagePlus /><h3>{ctx.canal === 'google' ? 'A biblioteca reúne os criativos da Meta' : 'Nenhuma conta Meta neste filtro'}</h3><p>{ctx.canal === 'google' ? 'Selecione Meta ou Todos para consultar e enviar arquivos.' : 'Vincule uma conta de anúncios da Meta ao cliente para começar.'}</p></section>}</div>
+  if (!clientes.length) return <Card><EmptyState title={ctx.canal === 'google' ? 'A biblioteca reúne os criativos da Meta' : 'Nenhuma conta Meta neste filtro'} text={ctx.canal === 'google' ? 'Selecione Meta ou Todas para consultar e enviar arquivos.' : 'Vincule uma conta de anúncios da Meta ao cliente para começar.'} /></Card>
+  return <>{clientes.map(c => <Card key={c.id} title={`${c.nome} · biblioteca de criativos (Meta Ads)`}>
+    <Suspense fallback={<p className="py-4 text-muted">Carregando arquivos…</p>}><BibliotecaCliente clienteId={c.id} /></Suspense>
+    {ctx.escolhido && <details className="mt-3 border-t border-line pt-3"><summary className="cursor-pointer font-semibold">Anúncios ativos e desempenho</summary><Suspense fallback={<p className="py-4 text-muted">Buscando anúncios…</p>}><GaleriaAnuncios contaId={c.metaContaId!} periodo={ctx.periodo} mostrarGasto seletor={null} incorporado /></Suspense></details>}
+  </Card>)}</>
 }
 async function BibliotecaCliente({ clienteId }: { clienteId: string }) {
   const lista = await listarCriativos(await criarClienteServidor(), clienteId)
   const criativos = await Promise.all(lista.map(async c => ({ id: c.id, nome: c.nome, tipo: c.tipo, url: await urlLeitura(c.chave) })))
-  return <div className="an-library"><Criativos clienteId={clienteId} criativos={criativos} /></div>
+  return <Criativos clienteId={clienteId} criativos={criativos} />
 }
 async function HistoricoCliente({ clienteId }: { clienteId: string }) {
   const itens = await historico(await criarClienteServidor(), clienteId)
-  return itens.length ? <ul className="an-history">{itens.map(a => <li key={a.id}><div><strong>{a.nome}</strong><p>{a.plataforma === 'meta' ? 'Meta' : 'Google'} · {a.acao} · {a.por || 'Equipe'}{a.origem === 'ia' ? ' · IA' : ''}</p></div><div><span>{a.antes}{a.antes && a.depois ? ' → ' : ''}{a.depois}</span><small>{new Date(a.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Belem' })}</small></div></li>)}</ul> : <p className="an-empty">Nenhuma alteração registrada ainda.</p>
+  return itens.length ? <ul className="mt-2 divide-y divide-line">{itens.map(a => <li key={a.id} className="flex flex-wrap justify-between gap-2 py-1.5"><span><strong>{a.nome}</strong><span className="ml-2 text-xs text-muted">{a.plataforma === 'meta' ? 'Meta' : 'Google'} · {a.acao} · {a.por || 'Equipe'}{a.origem === 'ia' ? ' · IA' : ''}</span></span><span className="text-xs text-muted">{a.antes}{a.antes && a.depois ? ' → ' : ''}{a.depois} · {new Date(a.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Belem' })}</span></li>)}</ul> : <p className="py-3 text-muted">Nenhuma alteração registrada ainda.</p>
 }
 async function AnaliseCliente({ ctx, cliente }: { ctx: Contexto; cliente: Cliente }) {
   const d = await dadosDoCliente(cliente, ctx.periodo, ctx.googleConectado && ctx.canal !== 'meta', { organico: false })
   const anuncios = d.anuncios ?? []
   const pago = { meta: ctx.canal === 'google' ? null : d.pago.meta, google: ctx.canal === 'meta' ? null : d.pago.google }
-  return <div className="an-analysis"><BlocoAnalise analise={analisarPago(pago)} />{ctx.canal !== 'google' && anuncios.length > 0 && <section><h3>Funil Meta · anúncios ativos</h3><FunilConversao principal="lead ou mensagem" etapas={[{ rotulo: 'Impressões', valor: anuncios.reduce((s, a) => s + a.impressoes, 0) }, { rotulo: 'Cliques no link', valor: anuncios.reduce((s, a) => s + a.cliquesLink, 0) }, { rotulo: 'Leads e mensagens', valor: anuncios.reduce((s, a) => s + a.resultados, 0) }]} /></section>}{cliente.googleAdsId && ctx.googleConectado && ctx.canal !== 'meta' && <GoogleAds contaId={cliente.googleAdsId} periodo={ctx.periodo} seletor={null} />}<p>Período analisado: {rotuloPeriodo(ctx.periodo)}. <Link href={`/clientes/${cliente.id}`}>Ver relatório do cliente</Link></p></div>
+  return <div className="mt-3 flex flex-col gap-4"><BlocoAnalise analise={analisarPago(pago)} />{ctx.canal !== 'google' && anuncios.length > 0 && <section><h3 className="mb-2 text-xs font-semibold">Funil Meta · anúncios ativos</h3><FunilConversao principal="lead ou mensagem" etapas={[{ rotulo: 'Impressões', valor: anuncios.reduce((s, a) => s + a.impressoes, 0) }, { rotulo: 'Cliques no link', valor: anuncios.reduce((s, a) => s + a.cliquesLink, 0) }, { rotulo: 'Leads e mensagens', valor: anuncios.reduce((s, a) => s + a.resultados, 0) }]} /></section>}{cliente.googleAdsId && ctx.googleConectado && ctx.canal !== 'meta' && <GoogleAds contaId={cliente.googleAdsId} periodo={ctx.periodo} seletor={null} />}<p className="text-xs text-muted">Período analisado: {rotuloPeriodo(ctx.periodo)}. <Link className="text-link hover:underline" href={`/clientes/${cliente.id}`}>Ver relatório do cliente</Link></p></div>
 }
