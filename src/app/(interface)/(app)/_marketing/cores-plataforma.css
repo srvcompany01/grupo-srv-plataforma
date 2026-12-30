@@ -1,0 +1,5 @@
+/* Cada plataforma com a sua cor: Meta em azul, Google em verde (tela de Anúncios). */
+[data-plataforma="meta"] { --action: #1668e3; --action-hover: #1055bd; --link: #1055bd; --tint: #e7f0fe; --tint-ink: #0d4aa8; --s1: #1668e3; --s2: #35b7f5; --s3: #0b3a86; --p1: #1668e3; --p2: #35b7f5; --p3: #0b3a86; --p4: #a9cbfa; --f1: #e3efff; --f2: #c4ddfd; --f3: #a3c9fb; --f4: #80b3f8; }
+[data-plataforma="google"] { --action: #157f3c; --action-hover: #106631; --link: #106631; --tint: #e4f5ea; --tint-ink: #0e5c2b; --s1: #16a34a; --s2: #7bd69a; --s3: #0b5c2a; --p1: #16a34a; --p2: #7bd69a; --p3: #0b5c2a; --p4: #c3ecd0; --f1: #e2f6e8; --f2: #c2ecd0; --f3: #9fe0b4; --f4: #79d396; }
+[data-theme="dark"] [data-plataforma="meta"] { --link: #8cbcff; --tint: #12294a; --tint-ink: #b9d6ff; --f1: #12284a; --f2: #163562; --f3: #1a437c; --f4: #1f5298; }
+[data-theme="dark"] [data-plataforma="google"] { --link: #7fdca0; --tint: #0f331d; --tint-ink: #aaf0c4; --f1: #0f3020; --f2: #134029; --f3: #175033; --f4: #1b623e; }

@@ -147,6 +147,24 @@ export function pagoPorDiaGoogle(contaId: string, periodo: { de: string; ate: st
   })
 }
 
+/** Impressões da conta por aparelho, idade ou gênero (idade e gênero só existem em parte das campanhas). */
+export function quebraGoogle(contaId: string, periodo: { de: string; ate: string }, quebra: 'aparelho' | 'idade' | 'genero'): Promise<{ chave: string; impressoes: number }[] | { erro: string }> {
+  return comErro(async () => {
+    if (![periodo.de, periodo.ate].every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new ErroGoogle('Período inválido.')
+    const [campo, origem] = { aparelho: ['segments.device', 'customer'], idade: ['ad_group_criterion.age_range.type', 'age_range_view'], genero: ['ad_group_criterion.gender.type', 'gender_view'] }[quebra]
+    const r = await google<{ results?: { segments?: { device?: string }; adGroupCriterion?: { ageRange?: { type?: string }; gender?: { type?: string } }; metrics?: { impressions?: string } }[] }>(`${ADS}/customers/${contaId}/googleAds:search`, {
+      metodo: 'POST', cabecalhos: cabecalhosAds(), cacheSeg: cacheDoPeriodo(periodo, 1800),
+      corpo: { query: `SELECT ${campo}, metrics.impressions FROM ${origem} WHERE segments.date BETWEEN '${periodo.de}' AND '${periodo.ate}'` },
+    })
+    const soma = new Map<string, number>()
+    for (const x of r.results ?? []) {
+      const chave = (quebra === 'aparelho' ? x.segments?.device : quebra === 'idade' ? x.adGroupCriterion?.ageRange?.type : x.adGroupCriterion?.gender?.type) ?? 'UNDETERMINED'
+      soma.set(chave, (soma.get(chave) ?? 0) + Number(x.metrics?.impressions ?? 0))
+    }
+    return [...soma].map(([chave, impressoes]) => ({ chave, impressoes }))
+  })
+}
+
 /** Custo e conversões da conta, mês a mês (segments.month = primeiro dia do mês). */
 export function googlePorMes(contaId: string, de: string, ate: string): Promise<Map<string, { custo: number; conversoes: number }> | { erro: string }> {
   return comErro(async () => {

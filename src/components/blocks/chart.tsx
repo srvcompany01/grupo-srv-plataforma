@@ -8,8 +8,8 @@ export interface Serie { name: string; values: number[] }
 const COLORS = ["var(--s1)", "var(--s2)", "var(--s3)"];
 
 /** Gráfico de linha ou barras, com dica ao passar o mouse ou usar as setas, e tabela alternativa. */
-export function Chart({ title, labels, series, type = "line", format = nf, height = 200, dashedFrom }:
-  { title: string; labels: string[]; series: Serie[]; type?: "line" | "bar"; format?: (n: number) => string; height?: number; dashedFrom?: number }) {
+export function Chart({ title, labels, series, type = "line", format = nf, height = 200, dashedFrom, todos }:
+  { title: string; labels: string[]; series: Serie[]; type?: "line" | "bar"; format?: (n: number) => string; height?: number; dashedFrom?: number; /** Escreve todos os rótulos (poucas categorias, como faixas de idade). */ todos?: boolean }) {
   const [at, setAt] = useState<number | null>(null);
   const [table, setTable] = useState(false);
   const id = useId();
@@ -65,7 +65,8 @@ export function Chart({ title, labels, series, type = "line", format = nf, heigh
               {series.map((s, i) => <p key={s.name} className="flex items-center gap-1.5 tabular-nums"><span aria-hidden className="size-2 rounded-full" style={{ background: COLORS[i] }} /><span className="text-muted">{s.name}</span><span className="ml-auto pl-2 font-medium">{format(s.values[at])}</span></p>)}
             </div>
           ) : null}
-          <div aria-hidden className="mt-1 flex justify-between text-xs text-faint">{[0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i).map((i) => <span key={i}>{labels[i]}</span>)}</div>
+          {todos ? <div aria-hidden className="mt-1 flex text-xs text-faint">{labels.map((l, i) => <span key={i} className="min-w-0 flex-1 truncate text-center">{l}</span>)}</div>
+          : <div aria-hidden className="mt-1 flex justify-between text-xs text-faint">{[0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i).map((i) => <span key={i}>{labels[i]}</span>)}</div>}
         </div>
       )}
     </figure>

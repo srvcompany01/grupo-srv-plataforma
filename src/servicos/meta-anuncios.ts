@@ -72,6 +72,21 @@ export async function pagoPorDiaMeta(contaId: string, periodo: Pick<PeriodoAnunc
   }
 }
 
+/** Totais da conta no período (alcance sem repetir pessoas, compras e valor das compras). null = sem entrega. */
+export async function contaNoPeriodoMeta(contaId: string, periodo: Pick<PeriodoAnuncios, 'de' | 'ate'>): Promise<{ alcance: number; impressoes: number; cliquesLink: number; gasto: number; vendas: number; valor: number } | { erro: string }> {
+  const r = await meta<{ data?: { reach?: string; impressions?: string; inline_link_clicks?: string; spend?: string; actions?: Acoes; action_values?: Acoes }[] }>(`act_${contaId}/insights`, { level: 'account', fields: 'reach,impressions,inline_link_clicks,spend,actions,action_values', time_range: JSON.stringify({ since: periodo.de, until: periodo.ate }) }, cacheDoPeriodo(periodo))
+  if ('erro' in r) return r
+  const d = r.data?.[0]
+  const acao = (xs: Acoes | undefined) => Number(xs?.find((a) => a.action_type === 'omni_purchase')?.value ?? 0)
+  return { alcance: Number(d?.reach ?? 0), impressoes: Number(d?.impressions ?? 0), cliquesLink: Number(d?.inline_link_clicks ?? 0), gasto: Number(d?.spend ?? 0), vendas: acao(d?.actions), valor: acao(d?.action_values) }
+}
+
+/** Impressões da conta quebradas por uma dimensão da Meta (idade e gênero, ou aparelho). */
+export async function quebraMeta(contaId: string, periodo: Pick<PeriodoAnuncios, 'de' | 'ate'>, quebra: 'age,gender' | 'impression_device'): Promise<{ age?: string; gender?: string; impression_device?: string; impressions?: string }[] | { erro: string }> {
+  const r = await meta<{ data?: { age?: string; gender?: string; impression_device?: string; impressions?: string }[] }>(`act_${contaId}/insights`, { level: 'account', fields: 'impressions', breakdowns: quebra, limit: '200', time_range: JSON.stringify({ since: periodo.de, until: periodo.ate }) }, cacheDoPeriodo(periodo))
+  return 'erro' in r ? r : r.data ?? []
+}
+
 /** Nome da conta de anúncios (para conferir no cadastro que a conta é mesmo do cliente). Cache de 1 hora. */
 export async function nomeDaConta(contaId: string): Promise<string | null> {
   const token = process.env.META_ACCESS_TOKEN
