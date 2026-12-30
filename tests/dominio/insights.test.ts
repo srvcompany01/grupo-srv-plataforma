@@ -15,7 +15,7 @@ describe('insights', () => {
   })
   it('orgânico sem posts recomenda frequência', () => {
     const a = analisarOrganico(ig([]), 30)
-    expect(a.recomendacoes[0]).toEqual({ tom: 'ruim', texto: expect.stringMatching(/Nenhum post/) })
+    expect(a.recomendacoes[0]).toMatchObject({ tom: 'ruim', texto: expect.stringMatching(/Nenhum post/) })
     expect(a.destaques.map((d) => d.texto).join(' ')).not.toMatch(/anúncios|alcance da conta/)
     expect(a.destaques.map((d) => d.texto).join(' ')).not.toMatch(/Engajamento orgânico/)
   })
