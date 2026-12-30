@@ -3,6 +3,7 @@
 /** O que a tela nova de tarefa precisa além das ações que já existiam. */
 import { exigirEquipe } from '@/infra/supabase/sessao'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
+import { mensagemErro } from '@/dominio/erros-banco'
 import { tentar, type Resultado } from '@/servicos/acao'
 import { listarComentarios } from '@/servicos/comentarios'
 import * as etiquetas from '@/servicos/etiquetas'
@@ -41,6 +42,26 @@ export async function mudarEtiquetaAcao(espacoId: string, nomeAtual: string, nom
   if (!UUID.test(espacoId)) return { erro: 'Informe um nome e uma cor válidos.' }
   const sb = await criarClienteServidor()
   return tentar(() => etiquetas.mudar(sb, espacoId, nomeAtual, nome, cor))
+}
+
+/** Em quantas tarefas a etiqueta está, para a confirmação da exclusão. */
+export async function usoDaEtiquetaAcao(espacoId: string, nome: string): Promise<{ tarefas?: number; erro?: string }> {
+  await exigirEquipe()
+  if (!UUID.test(espacoId)) return { erro: 'Etiqueta não encontrada.' }
+  try {
+    return { tarefas: await etiquetas.contarUso(await criarClienteServidor(), espacoId, nome) }
+  } catch (e) {
+    console.error(e)
+    return { erro: mensagemErro(e) }
+  }
+}
+
+/** Exclui a etiqueta de vez. Só gestor do espaço ou administrador (a regra fica no banco). */
+export async function excluirEtiquetaDoEspacoAcao(espacoId: string, nome: string): Promise<Resultado> {
+  await exigirEquipe()
+  if (!UUID.test(espacoId)) return { erro: 'Etiqueta não encontrada.' }
+  const sb = await criarClienteServidor()
+  return tentar(() => etiquetas.excluir(sb, espacoId, nome), 'Etiqueta excluída.')
 }
 
 /** Registros de tempo da tarefa, do mais novo para o mais antigo. */
