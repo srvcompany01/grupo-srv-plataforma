@@ -33,7 +33,7 @@ function AbaDeVista({ aba, ativa, escolher, mover, acoes }: { aba: Aba; ativa: b
       onContextMenu={acoes && !aba.fixa ? (e) => { e.preventDefault(); setMenu(true); } : undefined}>
       <button type="button" role="tab" data-aba={aba.id} aria-selected={ativa} onClick={escolher}
         className={cn("flex h-8 items-center gap-1.5 whitespace-nowrap border-b-2 px-2 text-[13px] font-medium focus-visible:-outline-offset-2 max-md:h-10", ativa ? "border-action text-ink" : "border-transparent text-muted hover:text-ink")}>
-        {aba.icon ? <IconTile icon={aba.icon} color={aba.color ?? "gray"} size={16} /> : null}{aba.name}
+        {aba.icon ? <IconTile icon={aba.icon} color={aba.color ?? "gray"} size={17} desenho={9} /> : null}{aba.name}
         {aba.fixada ? <Pin size={11} aria-label="fixada" className="text-faint" /> : null}
         {aba.privada ? <Lock size={11} aria-label="privada" className="text-faint" /> : null}
       </button>

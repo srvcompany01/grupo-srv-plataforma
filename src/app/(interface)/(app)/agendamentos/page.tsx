@@ -3,7 +3,6 @@ import { Suspense } from 'react'
 import { MetricasMini, PainelInsight, SeloNota } from '@/componentes/conteudo/InsightPost'
 import type { MetricasPost } from '@/dominio/insights-post'
 import { metricasDosPosts, notasDosPosts } from '@/servicos/insights-post'
-import { NovoPostDialog } from '@/componentes/conteudo/NovoPostDialog'
 import { Card, EmptyState } from '@/components/ui/states'
 import { ROTULO_FORMATO } from '@/dominio/conteudo'
 import { dataDeHoje } from '@/dominio/filtros'
@@ -93,7 +92,7 @@ export default async function Agendamentos({ searchParams }: PageProps<'/agendam
         publicados: ids(publicados),
       }}
       hoje={hoje}
-      novo={listaConteudo[0] ? <NovoPostDialog listaId={listaConteudo[0].id} maes={maes} clientes={todosClientes.filter((c) => !c.interno && c.status !== 'encerrado').map((c) => ({ id: c.id, nome: c.nome }))} /> : null}
+      compositor={listaConteudo[0] ? { listaId: listaConteudo[0].id, maes, clientes: todosClientes.filter((c) => !c.interno && c.status !== 'encerrado').map((c) => ({ id: c.id, nome: c.nome, pagina: !!c.metaPaginaId, google: !!c.googlePerfil })) } : null}
       insight={postAberto ? {
         id: postAberto,
         conteudo: (
