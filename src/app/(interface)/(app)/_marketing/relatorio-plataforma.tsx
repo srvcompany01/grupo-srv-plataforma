@@ -43,12 +43,12 @@ function Variacao({ agora, antes, sentido, claro }: { agora: number | null; ante
   if (agora === null || !antes) return null
   const d = ((agora - antes) / antes) * 100
   const Seta = d < 0 ? ArrowDown : ArrowUp
-  const igual = Math.abs(d) < 0.005
+  const igual = Math.abs(d) < 0.05
   const bom = sentido === 'menor' ? d < 0 : d > 0
   return (
     <span className={cn('inline-flex items-center gap-0.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold',
       claro ? 'bg-white/90 text-neutral-800' : sentido === 'neutro' || igual ? 'bg-subtle text-muted' : bom ? 'bg-ok-bg text-ok' : 'bg-bad-bg text-bad')}>
-      {!igual && <Seta size={11} strokeWidth={3} aria-label={d < 0 ? 'queda' : 'alta'} />}{d > 0 ? '+' : ''}{d.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%
+      {!igual && <Seta size={11} strokeWidth={3} aria-label={d < 0 ? 'queda' : 'alta'} />}{igual ? '0%' : `${d > 0 ? '+' : ''}${d.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`}
     </span>
   )
 }
@@ -93,7 +93,7 @@ function Funil({ p, r }: { p: Plataforma; r: RelatorioPlataforma }) {
         const corte = 36 / total
         return (
           <div key={e.nome} className="flex flex-col gap-1">
-            {passagem && <span className="mx-auto rounded-full bg-tint px-3 py-0.5 text-xs font-semibold text-tint-ink">↓ {passagem}</span>}
+            {passagem && <span className="mx-auto rounded-full bg-tint px-3 py-0.5 text-xs font-semibold text-tint-ink">{passagem}</span>}
             <div className="flex min-h-[4.5rem] flex-col items-center justify-center px-2 py-2 text-center" style={{ background: `var(--f${Math.min(4, i + 1)})`, clipPath: `polygon(${i * corte / 2}% 0, ${100 - i * corte / 2}% 0, ${100 - (i + 1) * corte / 2}% 100%, ${(i + 1) * corte / 2}% 100%)` }}>
               <span className="text-xs font-medium">{e.nome}</span>
               <span className="flex flex-wrap items-center justify-center gap-1.5"><strong className="text-lg font-bold tabular-nums">{inteiro(e.valor)}</strong><Variacao agora={e.valor} antes={e.antes} sentido="maior" /></span>
