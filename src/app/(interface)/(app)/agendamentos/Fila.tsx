@@ -4,8 +4,8 @@ import { BarChart3, CalendarClock, ExternalLink, Plus, Video } from 'lucide-reac
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
-import { Calendar, Grid, Toolbar } from '@/components/blocks'
-import { Badge, ClientDot, ClientTag } from '@/components/ui/badge'
+import { Grid, Toolbar } from '@/components/blocks'
+import { Badge, ClientTag } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Card, EmptyState } from '@/components/ui/states'
@@ -14,6 +14,7 @@ import { AcoesAgendamento } from '@/componentes/conteudo/AcoesAgendamento'
 import { SeletorDaPagina } from '@/componentes/SeletorDaPagina'
 import type { Alvo, ModoPublicacao, StatusPublicacao } from '@/dominio/publicacao'
 import { Logo, type Rede } from '../_marketing/pecas'
+import { CalendarioPublicacoes } from './CalendarioPublicacoes'
 import { Compositor, type DadosDoCompositor } from './Compositor'
 
 export type PostDaFila = {
@@ -31,6 +32,9 @@ export type PostDaFila = {
   igLink: string | null
   fbLink: string | null
   temInsight: boolean
+  /** Quantas vezes o cliente pediu ajuste, e o último pedido (quando ainda pendente). */
+  revisoes: number
+  pedidoDeAjuste: string | null
   /** Métricas e nota (montadas no servidor). */
   resumo: ReactNode
   capa: { tipo: string; url: string } | null
@@ -72,6 +76,7 @@ export function Fila({ posts, grupos, hoje, compositor, insight }: { posts: Post
   const redes = (p: PostDaFila) => p.redes.join(' + ')
   const rede = (nome: string): Rede => (nome === 'Facebook' ? 'facebook' : nome.startsWith('Google') ? 'gmn' : 'instagram')
   const logo = (p: PostDaFila, tamanho = 26) => <span className="flex shrink-0 -space-x-1.5">{(p.redes.length ? p.redes : ['Instagram']).map((n) => <Logo key={n} rede={rede(n)} tamanho={tamanho} />)}</span>
+  const selo = (p: PostDaFila) => p.revisoes > 0 && <span className="rounded-full bg-subtle px-2 py-0.5 font-medium">{p.revisoes} {p.revisoes === 1 ? 'revisão' : 'revisões'}</span>
   const avisos = (p: PostDaFila) => (
     <>
       {p.erro && <p className="rounded-lg bg-warn-bg px-2 py-1 text-xs text-warn">{p.erro}</p>}
@@ -105,7 +110,7 @@ export function Fila({ posts, grupos, hoje, compositor, insight }: { posts: Post
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-center gap-2">{logo(p)}{situacao(p)}<span className="ml-auto text-xs text-muted">{p.quando}</span>{menu(p)}</div>
         <Link href={`/tarefas/${p.id}`} className="font-semibold hover:text-link">{p.titulo}</Link>
-        <p className="flex flex-wrap items-center gap-2 text-xs text-muted">{cliente(p)}<span>{p.formato}{p.redes.length ? ` · ${redes(p)}` : ''}</span></p>
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted">{cliente(p)}<span>{p.formato}{p.redes.length ? ` · ${redes(p)}` : ''}</span>{selo(p)}</p>
         {avisos(p)}{resumo(p)}{links(p)}
         <div className="mt-auto flex gap-2 pt-1"><Button size="sm" onClick={() => abrirTarefa(p.id)}>Abrir tarefa</Button><Button size="sm" variant="ghost" onClick={() => ver(p)}>{p.temInsight ? 'Análise do post' : 'Ver prévia'}</Button></div>
       </div>
@@ -114,7 +119,6 @@ export function Fila({ posts, grupos, hoje, compositor, insight }: { posts: Post
 
   const lista = doGrupo(aba as Grupo)
   const vazio = <Card><EmptyState title="Nenhum post aqui" text={posts.length ? 'Os posts mudam de grupo conforme a aprovação.' : 'Abra um post da lista de conteúdo e use o bloco "Publicação no Instagram e Facebook".'} /></Card>
-  const comCliente = [...new Map(posts.flatMap((p) => (p.cliente ? [[p.cliente.id, p.cliente] as const] : []))).values()]
   const aberto = posts.find((p) => p.id === previa)
   const remarcado = posts.find((p) => p.id === reagendar)
 
@@ -134,10 +138,7 @@ export function Fila({ posts, grupos, hoje, compositor, insight }: { posts: Post
       <p className="text-xs text-muted">{grupos.agendados.length} para sair · {grupos.aguardando.length} com o cliente · {grupos.atencao.length} pedindo atenção</p>
       {(visao === 'cartoes' || visao === 'lista') && <Tabs label="Situação dos posts" value={aba} onChange={(v) => { setAba(v); guardar('aba', v) }} items={SITUACOES.map(([id, name]) => ({ id, name, count: grupos[id].length }))} />}
       {visao === 'calendario' ? (
-        <>
-          <p className="flex flex-wrap gap-3 text-xs text-muted">{comCliente.map((c) => <span key={c.id} className="flex items-center gap-1"><ClientDot id={c.id} />{c.nome}</span>)}</p>
-          <Calendar items={posts.flatMap((p) => (p.dia ? [{ id: p.id, date: p.dia, title: `${p.quando.slice(-5)} ${p.titulo}`, detail: p.situacao, color: p.cliente?.cor, onClick: () => ver(p) }] : []))} />
-        </>
+        <CalendarioPublicacoes posts={posts} hoje={hoje} abrirTarefa={abrirTarefa} reagendar={setReagendar} analisar={abrirInsight} />
       ) : visao === 'kanban' ? (
         <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-4">
           {COLUNAS.map(([id, nome, cor]) => (
@@ -154,7 +155,7 @@ export function Fila({ posts, grupos, hoje, compositor, insight }: { posts: Post
               <span className="w-20 text-xs font-semibold tabular-nums">{p.quando}</span>{logo(p)}
               <div className="min-w-40 flex-1">
                 <Link href={`/tarefas/${p.id}`} className="block max-w-full truncate font-medium hover:text-link">{p.titulo}</Link>
-                <p className="flex flex-wrap items-center gap-2 text-xs text-muted">{cliente(p)}<span>{p.formato}</span><span>{redes(p)}</span></p>
+                <p className="flex flex-wrap items-center gap-2 text-xs text-muted">{cliente(p)}<span>{p.formato}</span><span>{redes(p)}</span>{selo(p)}</p>
                 {avisos(p)}{resumo(p)}
               </div>
               {situacao(p)}{links(p)}{menu(p)}

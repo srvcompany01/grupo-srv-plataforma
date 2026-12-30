@@ -1,5 +1,29 @@
-/* Cada plataforma com a sua cor: Meta em azul, Google em verde (tela de Anúncios). */
-[data-plataforma="meta"] { --action: #1668e3; --action-hover: #1055bd; --link: #1055bd; --tint: #e7f0fe; --tint-ink: #0d4aa8; --s1: #1668e3; --s2: #35b7f5; --s3: #0b3a86; --p1: #1668e3; --p2: #35b7f5; --p3: #0b3a86; --p4: #a9cbfa; --f1: #e3efff; --f2: #c4ddfd; --f3: #a3c9fb; --f4: #80b3f8; }
+/* Cada plataforma com a sua cor: painéis e relatórios seguem a ferramenta escolhida.
+   --painel: fundo do topo, do quadro de destaque e do botão escolhido · --f1..f5: etapas do funil · --p1..p4: pizzas · --s1..s3: gráficos */
+[data-plataforma="meta"], [data-plataforma="facebook"] { --action: #1668e3; --action-hover: #1055bd; --link: #1055bd; --tint: #e7f0fe; --tint-ink: #0d4aa8; --s1: #1668e3; --s2: #35b7f5; --s3: #0b3a86; --p1: #1668e3; --p2: #35b7f5; --p3: #0b3a86; --p4: #a9cbfa; --f1: #e3efff; --f2: #c4ddfd; --f3: #a3c9fb; --f4: #80b3f8; }
 [data-plataforma="google"] { --action: #157f3c; --action-hover: #106631; --link: #106631; --tint: #e4f5ea; --tint-ink: #0e5c2b; --s1: #16a34a; --s2: #7bd69a; --s3: #0b5c2a; --p1: #16a34a; --p2: #7bd69a; --p3: #0b5c2a; --p4: #c3ecd0; --f1: #e2f6e8; --f2: #c2ecd0; --f3: #9fe0b4; --f4: #79d396; }
-[data-theme="dark"] [data-plataforma="meta"] { --link: #8cbcff; --tint: #12294a; --tint-ink: #b9d6ff; --f1: #12284a; --f2: #163562; --f3: #1a437c; --f4: #1f5298; }
+[data-plataforma="instagram"] { --action: #b4287a; --action-hover: #962066; --link: #962a86; --tint: #f9e9f6; --tint-ink: #7b1f6d; --painel: linear-gradient(105deg, #515bd4 0%, #8134af 30%, #dd2a7b 66%, #f58529 96%, #feda77 122%); --painel-ink: #fff; --s1: #c13584; --s2: #f58529; --s3: #515bd4; --p1: #515bd4; --p2: #c13584; --p3: #f58529; --p4: #feda77; --f1: #515bd4; --f2: #8134af; --f3: #b12f98; --f4: #d62a7d; --f5: #d9571f; --f-ink: #fff; }
+[data-plataforma="tiktok"] { --action: #111; --action-hover: #000; --link: #0b6f73; --tint: #e6f8f8; --tint-ink: #0b4f52; --painel: linear-gradient(105deg, #000 0%, #000 48%, #0b7479 78%, #fe2c55 115%); --painel-ink: #fff; --s1: #fe2c55; --s2: #14b8b4; --s3: #111; --p1: #111; --p2: #25f4ee; --p3: #fe2c55; --p4: #9aa0a6; --f1: #000; --f2: #16181d; --f3: #0b5f63; --f4: #c51f45; --f5: #a0163a; --f-ink: #fff; }
+[data-plataforma="youtube"] { --action: #d50000; --action-hover: #a80000; --link: #b00000; --tint: #fdeaea; --tint-ink: #8e0000; --painel: linear-gradient(105deg, #ff0000 0%, #d50000 55%, #8e0000 110%); --painel-ink: #fff; --s1: #e00000; --s2: #ff7a7a; --s3: #7a0000; --p1: #e00000; --p2: #ff7a7a; --p3: #7a0000; --p4: #ffc4c4; --f1: #ff1f1f; --f2: #e00000; --f3: #c00000; --f4: #9e0000; --f5: #800000; --f-ink: #fff; }
+[data-plataforma="linkedin"] { --action: #0a66c2; --action-hover: #08539e; --link: #08539e; --tint: #e5f0fa; --tint-ink: #07447f; --painel: linear-gradient(105deg, #0a66c2, #064079); --painel-ink: #fff; --s1: #0a66c2; --s2: #5aa7ec; --s3: #05315e; --p1: #0a66c2; --p2: #5aa7ec; --p3: #05315e; --p4: #bcdaf6; }
+[data-plataforma="gmn"] { --action: #1a73e8; --action-hover: #1761c4; --link: #1761c4; --tint: #e8f0fe; --tint-ink: #174ea6; --painel: linear-gradient(105deg, #1a73e8 0%, #1a73e8 55%, #188038 115%); --painel-ink: #fff; --s1: #1a73e8; --s2: #34a853; --s3: #ea4335; --p1: #1a73e8; --p2: #34a853; --p3: #fbbc04; --p4: #ea4335; }
+[data-theme="dark"] [data-plataforma="meta"], [data-theme="dark"] [data-plataforma="facebook"] { --link: #8cbcff; --tint: #12294a; --tint-ink: #b9d6ff; --f1: #12284a; --f2: #163562; --f3: #1a437c; --f4: #1f5298; }
 [data-theme="dark"] [data-plataforma="google"] { --link: #7fdca0; --tint: #0f331d; --tint-ink: #aaf0c4; --f1: #0f3020; --f2: #134029; --f3: #175033; --f4: #1b623e; }
+[data-theme="dark"] [data-plataforma="instagram"] { --link: #f3a1d8; --tint: #3a1533; --tint-ink: #fbcdec; }
+[data-theme="dark"] [data-plataforma="tiktok"] { --link: #25f4ee; --tint: #0d2b2c; --tint-ink: #b4fbf8; --s3: #e8e8e8; --p1: #e8e8e8; }
+[data-theme="dark"] [data-plataforma="youtube"] { --link: #ff9a9a; --tint: #3b1111; --tint-ink: #ffc9c9; }
+[data-theme="dark"] [data-plataforma="linkedin"] { --link: #8cc4f5; --tint: #0e2a45; --tint-ink: #c4e0fa; }
+[data-theme="dark"] [data-plataforma="gmn"] { --link: #9cc2ff; --tint: #14294c; --tint-ink: #c5dbff; }
+
+/* Onde a cor aparece. */
+[data-plataforma] .painel-topo { background: var(--painel, var(--tint)); color: var(--painel-ink, var(--tint-ink)); }
+[data-plataforma] .painel-destaque { background: var(--painel, var(--action)); color: #fff; }
+[data-plataforma].painel-topo { background: var(--painel, var(--tint)); color: var(--painel-ink, var(--tint-ink)); }
+/* Funil em cor cheia: texto claro e etiquetas brancas, mantendo o verde e o vermelho da variação. */
+[data-plataforma] .funil-etapa { color: var(--f-ink, inherit); }
+[data-plataforma] .funil-etapa .funil-custo { color: var(--f-ink, var(--muted)); }
+[data-plataforma="instagram"] .funil-etapa [data-tom], [data-plataforma="tiktok"] .funil-etapa [data-tom], [data-plataforma="youtube"] .funil-etapa [data-tom] { background: rgb(255 255 255 / 0.95); color: #404040; }
+[data-plataforma] .funil-etapa [data-tom="bom"]:is([data-plataforma="instagram"] *, [data-plataforma="tiktok"] *, [data-plataforma="youtube"] *) { color: #166534; }
+[data-plataforma] .funil-etapa [data-tom="ruim"]:is([data-plataforma="instagram"] *, [data-plataforma="tiktok"] *, [data-plataforma="youtube"] *) { color: #991b1b; }
+/* Botões escolhidos (abas e filtros) na cor da plataforma. */
+[data-estilo="novo"][data-plataforma] [role="tab"][aria-selected="true"], [data-estilo="novo"][data-plataforma] [role="group"].bg-subtle > button[aria-pressed="true"] { background: var(--painel, var(--action)); color: #fff; }

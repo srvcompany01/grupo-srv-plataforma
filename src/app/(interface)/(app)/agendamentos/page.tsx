@@ -45,6 +45,12 @@ export default async function Agendamentos({ searchParams }: PageProps<'/agendam
   const publicados = itens.filter((a) => a.status === 'publicado').sort((x, y) => (y.publicadoEm ?? '').localeCompare(x.publicadoEm ?? '')).slice(0, 30)
   // Métricas ao vivo dos publicados (até 60, os mais recentes) e as notas das análises já feitas.
   const publicadosTodos = itens.filter((a) => a.status === 'publicado' && a.igMediaId).sort((a, b) => (b.publicadoEm ?? '').localeCompare(a.publicadoEm ?? '')).slice(0, 60)
+  // Cada versão do post tem no máximo uma resposta do cliente: contar os pedidos de ajuste dá o número de revisões.
+  const ajustes = new Map<string, { total: number; ultimo: string }>()
+  const lotes = Array.from({ length: Math.ceil(itens.length / 100) }, (_, i) => itens.slice(i * 100, (i + 1) * 100).map((a) => a.id))
+  const respostas = (await Promise.all(lotes.map(async (ids) => dados(await sb.from('content_responses').select('task_id, comment').eq('decision', 'ajuste').in('task_id', ids).order('created_at'))))).flat()
+  for (const r of respostas) ajustes.set(r.task_id, { total: (ajustes.get(r.task_id)?.total ?? 0) + 1, ultimo: r.comment })
+
   const [metricas, notas] = await Promise.all([
     metricasDosPosts(publicadosTodos.map((a) => ({ igId: a.igMediaId!, formato: a.formato }))).catch(() => new Map<string, MetricasPost>()),
     notasDosPosts(sb, publicadosTodos.map((a) => a.id)),
@@ -70,6 +76,8 @@ export default async function Agendamentos({ searchParams }: PageProps<'/agendam
       igLink: a.igLink,
       fbLink: a.fbLink,
       temInsight: publicado && !!a.igMediaId,
+      revisoes: ajustes.get(a.id)?.total ?? 0,
+      pedidoDeAjuste: a.aprovacao === 'ajuste' && !publicado ? ajustes.get(a.id)?.ultimo || null : null,
       resumo: publicado ? (
         <div className="flex flex-wrap items-center gap-2">
           {m ? <MetricasMini m={m} /> : a.igMediaId && <span className="text-xs text-faint">sem métricas do Instagram</span>}

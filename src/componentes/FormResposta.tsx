@@ -4,7 +4,9 @@ import { useState, useSyncExternalStore, useTransition } from 'react'
 import { acaoResponder } from '@/app/(publico)/c/[token]/acoes'
 import type { Decisao } from '@/dominio/tipos'
 import { botao, botaoPrimario, botaoSecundario, campo, rotulo } from '@/lib/ui'
+import { textoDoAjuste } from '@/dominio/ajuste'
 import { Icone } from './Icone'
+import { MotivosDeAjuste } from './portal/MotivosDeAjuste'
 
 const CHAVE_NOME = 'srv_nome'
 const semAssinatura = () => () => {}
@@ -28,6 +30,7 @@ function guardarNome(nome: string) {
 export function FormResposta({ token, postId, versaoNumero }: { token: string; postId: string; versaoNumero: number }) {
   const [decisao, setDecisao] = useState<Decisao | null>(null)
   const [comentario, setComentario] = useState('')
+  const [motivos, setMotivos] = useState<string[]>([])
   const nomeGuardado = useSyncExternalStore(semAssinatura, lerNome, () => '')
   const [trocando, setTrocando] = useState(false)
   const [nomeDigitado, setNome] = useState('')
@@ -39,9 +42,10 @@ export function FormResposta({ token, postId, versaoNumero }: { token: string; p
   function enviar(escolha: Decisao) {
     setErro(undefined)
     if (!nome.trim()) return setErro('Informe seu nome.')
-    if (escolha === 'ajuste' && !comentario.trim()) return setErro('Conte o que precisa ser ajustado.')
+    const pedido = escolha === 'ajuste' ? textoDoAjuste(motivos, comentario) : comentario
+    if (escolha === 'ajuste' && !pedido.trim()) return setErro('Conte o que precisa ser ajustado.')
     iniciar(async () => {
-      const r = await acaoResponder(token, postId, versaoNumero, escolha, comentario, nome)
+      const r = await acaoResponder(token, postId, versaoNumero, escolha, pedido, nome)
       if ('erro' in r) return setErro(r.erro)
       guardarNome(nome.trim())
     })
@@ -64,6 +68,7 @@ export function FormResposta({ token, postId, versaoNumero }: { token: string; p
         </p>
       )}
 
+      {decisao === 'ajuste' && <MotivosDeAjuste escolhidos={motivos} mudar={setMotivos} />}
       {decisao === 'ajuste' && (
         <label className="block space-y-1.5">
           <span className={rotulo}>O que precisa ser ajustado?</span>

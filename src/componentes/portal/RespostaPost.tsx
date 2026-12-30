@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { responderPostAcao } from '@/app/(publico)/cliente/[slug]/acoes'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
+import { MotivosDeAjuste } from '@/componentes/portal/MotivosDeAjuste'
+import { textoDoAjuste } from '@/dominio/ajuste'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { botaoFantasma, botaoPrimario, campo } from '@/lib/ui'
 
@@ -29,8 +31,9 @@ export function RespostaPost({ slug, tarefaId, quando }: { slug: string; tarefaI
   const confirmar = useConfirmar()
   const [ajuste, setAjuste] = useState(false)
   const [texto, setTexto] = useState('')
+  const [motivos, setMotivos] = useState<string[]>([])
   const [pendente, iniciar] = useTransition()
-  const responder = (decisao: 'aprovado' | 'ajuste') => iniciar(async () => { if (avisar(await responderPostAcao(slug, tarefaId, decisao, texto, nome), true)) router.refresh() })
+  const responder = (decisao: 'aprovado' | 'ajuste') => iniciar(async () => { if (avisar(await responderPostAcao(slug, tarefaId, decisao, decisao === 'ajuste' ? textoDoAjuste(motivos, texto) : texto, nome), true)) router.refresh() })
   const aprovar = async () => {
     if (!(await confirmar({ titulo: 'Aprovar este post?', descricao: quando ? `Ele será publicado ${quando}.` : 'A equipe vai publicar no dia combinado.', confirmar: 'Aprovar' }))) return
     responder('aprovado')
@@ -47,9 +50,10 @@ export function RespostaPost({ slug, tarefaId, quando }: { slug: string; tarefaI
     return (
       <div className="space-y-2">
         {campoNome}
-        <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={4} autoFocus placeholder="O que você quer mudar? (texto, imagem, horário…)" className={campo} maxLength={2000} />
+        <MotivosDeAjuste escolhidos={motivos} mudar={setMotivos} />
+        <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={4} autoFocus placeholder="Comentário adicional (o que mudar)" className={campo} maxLength={2000} />
         <div className="flex gap-2">
-          <button type="button" className={botaoPrimario} disabled={pendente || !texto.trim() || !nome.trim()} onClick={() => responder('ajuste')}><PencilLine className="h-4 w-4" /> Enviar pedido de ajuste</button>
+          <button type="button" className={botaoPrimario} disabled={pendente || (!texto.trim() && !motivos.length) || !nome.trim()} onClick={() => responder('ajuste')}><PencilLine className="h-4 w-4" /> Enviar pedido de ajuste</button>
           <button type="button" className={botaoFantasma} onClick={() => setAjuste(false)}>Voltar</button>
         </div>
       </div>

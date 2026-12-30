@@ -1,3 +1,5 @@
+import '../_marketing/cores-plataforma.css'
+import { Logo } from '../_marketing/pecas'
 import { ExternalLink } from 'lucide-react'
 import Link from 'next/link'
 import { Suspense } from 'react'
@@ -37,7 +39,11 @@ export default async function Gmn({ searchParams }: PageProps<'/gmn'>) {
   const abas: [string, string][] = [...(escolhido ? ([['perfil', 'Perfil e saúde'], ['geogrid', 'Geogrid de ranking']] as [string, string][]) : ([['panorama', 'Todos os clientes']] as [string, string][])), ['prospeccao', 'Prospecção']]
 
   return (
-    <div className="flex flex-col gap-3">
+    <div data-plataforma="gmn" className="flex flex-col gap-3">
+      <header className="painel-topo flex items-center gap-3 rounded-3xl px-5 py-4">
+        <span className="flex rounded-full bg-white p-1"><Logo rede="gmn" tamanho={36} /></span>
+        <h2 className="text-lg font-bold">Google Meu Negócio</h2>
+      </header>
       <Toolbar><span className="w-64 max-sm:w-full"><ClientSelect /></span></Toolbar>
       {!places.placesConfigurado() && <Alerta>Falta a chave da Places API do Google na Vercel (GOOGLE_PLACES_API_KEY). Ative a &quot;Places API (New)&quot; no Google Cloud, crie a chave e coloque na Vercel.</Alerta>}
       <Abas rotulo="Seções do Google Meu Negócio" atual={aba} itens={abas.map(([id, name]) => ({ id, name, href: id === 'panorama' ? '/gmn' : link(id) }))} />
