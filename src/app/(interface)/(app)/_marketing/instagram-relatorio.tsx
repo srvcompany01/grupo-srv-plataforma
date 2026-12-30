@@ -62,11 +62,11 @@ function Formatos({ formatos }: { formatos: Dados['formatos'] }) {
           return (
             <li key={f.formato} className={cn('flex min-w-0 flex-col items-center gap-1 px-3 py-4 text-center', CAIXA, melhor && 'painel-destaque text-white')}>
               <span className="font-semibold">{f.formato}</span>
-              <strong className="text-3xl font-bold tabular-nums tracking-tight">{inteiro(f.interacoes)}</strong>
+              <strong className="text-3xl font-bold tabular-nums tracking-tight">{inteiro(Math.round(f.interacoes))}</strong>
               <span className={cn('text-xs', !melhor && 'text-muted')}>interações por post</span>
               {melhor && <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-neutral-900">Melhor resultado</span>}
               <dl className={cn('mt-2 grid w-full grid-cols-3 gap-1 border-t pt-2', melhor ? 'border-white/30' : 'border-line')}>
-                {([['Posts', String(f.posts)], ['Alcance', inteiro(f.alcance)], ['Engajam.', pct(f.engajamento)]] as const).map(([k, v]) => <div key={k} className="min-w-0"><dt className={cn('truncate text-[0.6875rem]', !melhor && 'text-faint')}>{k}</dt><dd className="text-sm font-bold tabular-nums">{v}</dd></div>)}
+                {([['Posts', String(f.posts)], ['Alcance', inteiro(Math.round(f.alcance))], ['Engajam.', pct(f.engajamento)]] as const).map(([k, v]) => <div key={k} className="min-w-0"><dt className={cn('truncate text-[0.6875rem]', !melhor && 'text-faint')}>{k}</dt><dd className="text-sm font-bold tabular-nums">{v}</dd></div>)}
               </dl>
             </li>
           )
