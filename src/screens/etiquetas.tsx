@@ -71,6 +71,8 @@ function Painel({ titulo, opcoes, marcadas, marcar, criar, editar, aviso, exclus
   const livres = opcoes.filter((o) => (mexer || escolhendo || !marcadas.includes(o.id)) && o.nome.toLocaleLowerCase("pt-BR").includes(q));
   const exata = opcoes.find((o) => o.nome.toLocaleLowerCase("pt-BR") === q);
   const enter = () => {
+    // Escolhendo qual excluir, Enter não marca nem cria: abre a confirmação.
+    if (escolhendo) { if (q) setApagar(exata ?? livres[0] ?? null); return; }
     if (exata) marcar(exata.id, true); else if (criar && q) criar(busca.trim().slice(0, 40)); else if (livres[0]) marcar(livres[0].id, true); else return;
     setBusca("");
   };
@@ -103,7 +105,7 @@ function Painel({ titulo, opcoes, marcadas, marcar, criar, editar, aviso, exclus
           </li>
         ))}
       </ul>
-      {criar && q && !exata ? <button type="button" onClick={enter} className="flex min-h-8 w-full items-center gap-2 rounded-lg px-1 text-left hover:bg-hover">Criar <Pilula cor={corDaEtiqueta("", busca.trim())}>{busca.trim()}</Pilula></button> : null}
+      {criar && q && !exata && !escolhendo ? <button type="button" onClick={enter} className="flex min-h-8 w-full items-center gap-2 rounded-lg px-1 text-left hover:bg-hover">Criar <Pilula cor={corDaEtiqueta("", busca.trim())}>{busca.trim()}</Pilula></button> : null}
       {!livres.length && !(criar && q) ? <p className="px-1 pb-1 text-xs text-faint">{aviso ?? (q ? "Nada com esse nome." : marcadas.length ? "Não há outras opções." : criar ? "Digite um nome para criar." : "Nenhuma opção.")}</p> : null}
       {exclusao && opcoes.length ? (
         <div className="border-t border-line pt-1">
