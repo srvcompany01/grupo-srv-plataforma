@@ -54,10 +54,10 @@ export default async function RotaDocumento({ params, searchParams }: PageProps<
       />
       <div className="flex min-h-0 flex-1 flex-col gap-3 md:flex-row">
         <ArvorePaginas documentoId={id} paginas={doc.paginas} atualId={pagina.id} podeEditar={podeEditar} />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface">
-          <TituloPagina key={`titulo-${pagina.id}`} id={pagina.id} inicial={pagina.titulo} podeEditar={podeEditar} />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <EditorPagina
             key={pagina.id}
+            cabecalho={<TituloPagina key={`titulo-${pagina.id}`} id={pagina.id} inicial={pagina.titulo} podeEditar={podeEditar} />}
             pagina={{ id: pagina.id, titulo: pagina.titulo, conteudo: pagina.conteudo, ydoc: pagina.ydoc, baseUpdate: pagina.baseUpdate, alteracoes: pagina.alteracoes }}
             podeEditar={podeEditar}
             eu={{ id: eu.id, nome: eu.nome }}
