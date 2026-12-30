@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { Card } from '@/components/ui/states'
 import { exigirEquipe } from '@/infra/supabase/sessao'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
@@ -6,7 +5,7 @@ import { buscarFicha } from '@/servicos/caixa-de-entrada'
 import { listarClientes } from '@/servicos/clientes-plataforma'
 import { driveConfigurado, emailDaContaDoDrive } from '@/servicos/google-drive'
 import { FichaDeConteudo } from '../FichaDeConteudo'
-import { SeletorCliente } from '../SeletorCliente'
+import { BarraDaFicha } from '../BarraDaFicha'
 
 /** Configurações da caixa de entrada: a ficha de conteúdo (pasta do Drive, tom, hashtags, chamada) de cada cliente. */
 export default async function ConfiguracoesDaCaixa({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -21,12 +20,9 @@ export default async function ConfiguracoesDaCaixa({ searchParams }: { searchPar
   const email = emailDaContaDoDrive()
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <SeletorCliente clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))} atual={cliente?.id ?? ''} base="/caixa-de-videos/configuracoes" />
-        <Link href="/caixa-de-videos" className="ml-auto inline-flex h-8 items-center rounded-lg px-3 font-medium text-muted hover:bg-hover hover:text-ink">Voltar à caixa</Link>
-      </div>
+      <BarraDaFicha />
       <div className="grid items-start gap-3 lg:grid-cols-2">
-        {cliente && ficha ? <FichaDeConteudo key={cliente.id} clienteId={cliente.id} clienteNome={cliente.nome} ficha={ficha} /> : <p className="text-muted">Nenhum cliente ativo cadastrado.</p>}
+        {cliente && ficha ? <Card title={`Ficha de conteúdo · ${cliente.nome}`}><FichaDeConteudo key={cliente.id} clienteId={cliente.id} ficha={ficha} /></Card> : <p className="text-muted">Nenhum cliente ativo cadastrado.</p>}
         <Card title="Google Drive" className="h-fit">
           {drive ? (
             <>

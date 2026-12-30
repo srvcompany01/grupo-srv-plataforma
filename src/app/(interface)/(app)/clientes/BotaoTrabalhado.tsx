@@ -1,13 +1,15 @@
 'use client'
 
 import { Check } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useOptimistic, useTransition } from 'react'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { Button } from '@/components/ui/button'
 import { marcarTrabalhadoHojeAcao } from '@/acoes/clientes'
 
 /** Botão do cartão: "já trabalhei neste cliente hoje". Zera à meia-noite (a marca vale só para o dia). */
-export function BotaoTrabalhado({ clienteId, nome, marcado }: { clienteId: string; nome: string; marcado: boolean }) {
+export function BotaoTrabalhado({ clienteId, nome, marcado, className }: { clienteId: string; nome: string; marcado: boolean; className?: string }) {
+  const router = useRouter()
   const [exibido, definir] = useOptimistic(marcado)
   const [, iniciar] = useTransition()
   return (
@@ -22,8 +24,9 @@ export function BotaoTrabalhado({ clienteId, nome, marcado }: { clienteId: strin
       onClick={() => iniciar(async () => {
         definir(!exibido)
         avisar(await marcarTrabalhadoHojeAcao(clienteId, !exibido))
+        router.refresh()
       })}
-      className="mx-3 mb-3"
+      className={className}
     >
       {exibido ? 'Trabalhado hoje' : 'Trabalhei hoje'}
     </Button>

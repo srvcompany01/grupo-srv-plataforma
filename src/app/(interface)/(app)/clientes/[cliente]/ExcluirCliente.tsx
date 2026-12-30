@@ -4,9 +4,10 @@ import { Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
-import { Modulo } from '@/componentes/Modulo'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { excluirCliente } from '@/acoes/clientes'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/states'
 
 /** Exclusão definitiva do cliente. Só aparece para administradores; o banco recusa se ainda houver itens ligados. */
 export function ExcluirCliente({ clienteId, nome }: { clienteId: string; nome: string }) {
@@ -22,10 +23,9 @@ export function ExcluirCliente({ clienteId, nome }: { clienteId: string; nome: s
   }
 
   return (
-    <Modulo icone={Trash2} titulo="Zona de perigo" descricao="Exclusão definitiva. Para só pausar, mude o status no cadastro." perigo>
-      <button type="button" disabled={pendente} onClick={excluir} className="botao botao-perigo">
-        <Trash2 className="h-4 w-4" /> Excluir cliente
-      </button>
-    </Modulo>
+    <Card title="Zona de perigo" className="max-w-3xl">
+      <p className="mb-2 text-muted">Exclusão definitiva. Para só pausar, mude o status no cadastro.</p>
+      <Button variant="danger" icon={Trash2} disabled={pendente} onClick={excluir}>Excluir cliente</Button>
+    </Card>
   )
 }

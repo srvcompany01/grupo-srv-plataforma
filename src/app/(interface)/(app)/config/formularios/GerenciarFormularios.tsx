@@ -1,29 +1,33 @@
 'use client'
 
-import { Archive, ClipboardList, Copy, CopyPlus, ExternalLink, Pencil, Plus, Search } from 'lucide-react'
-import { useState, useTransition, type CSSProperties } from 'react'
+import { Archive, BarChart3, Copy, CopyPlus, ExternalLink, PencilLine, Plus } from 'lucide-react'
+import { useState, useTransition } from 'react'
 import { useConfirmar } from '@/componentes/ConfirmarProvider'
 import { avisar } from '@/componentes/tarefas/avisar'
-import { Button } from '@/componentes/ui/button'
-import { Input } from '@/componentes/ui/input'
-import { Interruptor } from '@/componentes/ui/interruptor'
+import { Grid, Toolbar } from '@/components/blocks'
+import { useApp } from '@/components/shell/app-context'
+import { ClientSelect } from '@/components/shell/ClientSelect'
+import { Badge } from '@/components/ui/badge'
+import { Button, IconButton } from '@/components/ui/button'
+import { SearchInput, Select, Switch } from '@/components/ui/field'
+import { Card, EmptyState } from '@/components/ui/states'
 import { configuracaoFormulario } from '@/dominio/formularios'
 import type { DadosFormularios, Formulario } from '@/servicos/formularios'
 import { alternarFormularioAcao, arquivarFormularioAcao, duplicarFormularioAcao } from '@/acoes/config/formularios'
-import s from './formularios.module.css'
-import { EstudioFormulario } from './EstudioFormulario'
+import { EstudioFormulario, type Aba } from './EstudioFormulario'
 
 export function GerenciarFormularios({ formularios, listas, clientes, equipe }: DadosFormularios) {
-  const [editando, setEditando] = useState<Formulario | 'novo' | null>(null)
+  const [editando, setEditando] = useState<{ form: Formulario | null; aba?: Aba } | null>(null)
   const [busca, setBusca] = useState('')
   const [status, setStatus] = useState('todos')
   const [pendente, iniciar] = useTransition()
   const confirmar = useConfirmar()
+  const { client } = useApp()
   const caminhos = new Map(listas.map((l) => [l.id, l.caminho]))
   const pessoas = new Map(equipe.map((p) => [p.id, p.nome]))
   const termo = busca.trim().toLocaleLowerCase('pt-BR')
   const visiveis = formularios.filter((f) =>
-    (status === 'todos' || (status === 'ativos' ? f.ativo : !f.ativo)) &&
+    (client === 'all' || !f.clienteId || f.clienteId === client) && (status === 'todos' || (status === 'ativos' ? f.ativo : !f.ativo)) &&
     [f.nome, f.descricao, caminhos.get(f.listaId), f.landing].some((v) => v?.toLocaleLowerCase('pt-BR').includes(termo)),
   )
   const podeCriar = listas.length > 0 && equipe.length > 0
@@ -42,54 +46,53 @@ export function GerenciarFormularios({ formularios, listas, clientes, equipe }: 
     iniciar(async () => void avisar(await arquivarFormularioAcao(f.id), true))
   }
 
+  if (editando) return <EstudioFormulario key={editando.form?.id ?? 'novo'} formulario={editando.form} abaInicial={editando.aba} dados={{ listas, clientes, equipe }} aoFechar={() => setEditando(null)} />
+
+  const novo = () => setEditando({ form: null })
   return (
-    <section className={s.pagina} aria-labelledby="titulo-formularios">
-      <header className={s.cabecalho}>
-        <div>
-          <h2 id="titulo-formularios">Formulários</h2>
-          <p>Receba pedidos e briefings por um link público. Cada envio vira uma tarefa na lista escolhida.</p>
-        </div>
-        <Button disabled={!podeCriar || pendente} onClick={() => setEditando('novo')}><Plus aria-hidden /> Novo formulário</Button>
-      </header>
-      {!podeCriar && <p className={s.aviso} role="status">{!listas.length ? 'Crie uma lista antes de montar um formulário.' : 'Cadastre uma pessoa ativa na equipe para receber as tarefas.'}</p>}
-      <div className={s.barra}>
-        <div className={s.busca}><Search aria-hidden /><Input type="search" aria-label="Buscar formulários" placeholder="Buscar por nome, lista ou landing page…" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
-        <select className={s.selecao} aria-label="Filtrar por status" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="todos">Todos os status</option><option value="ativos">Ativos</option><option value="inativos">Inativos</option>
-        </select>
-        <span className={s.contagem} aria-live="polite">{visiveis.length} de {formularios.length} · {ativos} {ativos === 1 ? 'ativo' : 'ativos'}</span>
-      </div>
+    <div className="flex flex-col gap-3">
+      <Toolbar>
+        <span className="w-64 max-sm:w-full"><ClientSelect /></span>
+        <SearchInput aria-label="Buscar formulários" placeholder="Buscar formulário" className="w-56 max-sm:w-full" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <span className="w-44"><Select aria-label="Filtrar por status" value={status} onChange={(e) => setStatus(e.target.value)}><option value="todos">Todos os status</option><option value="ativos">Ativos</option><option value="inativos">Inativos</option></Select></span>
+        <span className="text-xs text-muted" aria-live="polite">{visiveis.length} de {formularios.length} · {ativos} {ativos === 1 ? 'ativo' : 'ativos'}</span>
+        <Button variant="primary" icon={Plus} className="ml-auto" disabled={!podeCriar || pendente} onClick={novo}>Novo formulário</Button>
+      </Toolbar>
+      {!podeCriar && <p className="rounded-lg bg-warn-bg px-3 py-2 text-warn" role="status">{!listas.length ? 'Crie uma lista antes de montar um formulário.' : 'Cadastre uma pessoa ativa na equipe para receber as tarefas.'}</p>}
       {!visiveis.length ? (
-        <div className={s.vazio}>
-          <span className={s.icone}><ClipboardList aria-hidden /></span>
-          <h3>{formularios.length ? 'Nenhum formulário encontrado' : 'Seu próximo pedido começa aqui'}</h3>
-          <p>{formularios.length ? 'Tente outro termo ou altere o filtro de status.' : 'Escolha a lista, defina os campos e compartilhe o link com seu cliente. Ele preenche sem precisar de login.'}</p>
-          {formularios.length ? <Button variant="secondary" onClick={() => { setBusca(''); setStatus('todos') }}>Limpar filtros</Button> : <Button disabled={!podeCriar} onClick={() => setEditando('novo')}><Plus aria-hidden /> Criar primeiro formulário</Button>}
-        </div>
+        <Card><EmptyState title="Nenhum formulário" text="Crie o primeiro formulário ou mude o cliente." action={<Button variant="primary" disabled={!podeCriar} onClick={novo}>Novo formulário</Button>} /></Card>
       ) : (
-        <ul className={s.lista}>
-          {visiveis.map((f) => (
-            <li key={f.id} className={s.cartao}>
-              <button type="button" className={s.capa} disabled={pendente} onClick={() => setEditando(f)} aria-label={`Editar ${f.nome}`} style={{ '--cor-form': configuracaoFormulario(f.configuracao).corBotao } as CSSProperties}><h3>{f.nome}</h3><Pencil aria-hidden /></button>
-              <div className={s.resumo}>
-                <div className={s.titulo}><span className={s.selo} data-ativo={f.ativo}>{!f.publicadoEm ? 'Rascunho' : f.ativo ? 'Publicado' : 'Inativo'}</span>{f.temRascunho && f.publicadoEm && <span className={s.selo}>Alterações não publicadas</span>}</div>
-                {f.descricao && <p className={s.descricao}>{f.descricao}</p>}
-                <p className={s.metadados}>{caminhos.get(f.listaId) ?? 'Lista indisponível'} · {f.campos.length} {f.campos.length === 1 ? 'campo' : 'campos'} · {f.totalRespostas} respostas</p>
-                <p className={s.metadados}>Responsável: {pessoas.get(f.responsavelId) ?? 'Pessoa indisponível'}{f.landing ? ` · Landing: /${f.landing}` : ''}</p>
-              </div>
-              <div className={s.acoes}>
-                <div className={s.ativacao}><Interruptor marcado={f.ativo} desabilitado={pendente || !f.publicadoEm} rotulo={`Ativar ${f.nome}`} aoMudar={(ativo) => iniciar(async () => void avisar(await alternarFormularioAcao(f.id, ativo), true))} /></div>
-                {f.ativo && <Button variant="ghost" size="icon" asChild><a href={f.urlPublica ?? `/f/${f.token}`} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${f.nome}`} title="Abrir formulário"><ExternalLink aria-hidden /></a></Button>}
-                <Button variant="secondary" onClick={() => copiar(f)} aria-label={`Copiar link de ${f.nome}`}><Copy aria-hidden /> Copiar link</Button>
-                <Button variant="ghost" size="icon" disabled={pendente} onClick={() => iniciar(async () => void avisar(await duplicarFormularioAcao(f.id), true))} aria-label={`Duplicar ${f.nome}`} title="Duplicar"><CopyPlus aria-hidden /></Button>
-                <Button variant="ghost" size="icon" disabled={pendente} onClick={() => setEditando(f)} aria-label={`Editar ${f.nome}`} title="Editar"><Pencil aria-hidden /></Button>
-                <Button variant="ghost" size="icon" disabled={pendente} onClick={() => arquivar(f)} aria-label={`Arquivar ${f.nome}`} title="Arquivar"><Archive aria-hidden /></Button>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <Grid min="17rem">
+          {visiveis.map((f) => {
+            const estado = !f.publicadoEm ? 'Rascunho' : f.ativo ? 'Publicado' : 'Inativo'
+            return (
+              <article key={f.id} aria-label={f.nome} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface">
+                <button type="button" disabled={pendente} aria-label={`Editar ${f.nome}`} onClick={() => setEditando({ form: f })} className="flex h-24 items-end justify-between gap-2 p-3 text-left text-white" style={{ background: `linear-gradient(135deg, ${configuracaoFormulario(f.configuracao).corBotao}, #1c1d22 140%)` }}>
+                  <span className="min-w-0 text-base font-semibold leading-tight [overflow-wrap:anywhere]">{f.nome}</span><PencilLine size={16} aria-hidden />
+                </button>
+                <div className="flex flex-1 flex-col gap-2 p-3">
+                  <div className="flex flex-wrap items-center gap-1.5"><Badge tone={estado === 'Publicado' ? 'ok' : 'neutral'}>{estado}</Badge>{f.temRascunho && f.publicadoEm && <Badge tone="warn">Alterações não publicadas</Badge>}</div>
+                  {f.descricao && <p className="line-clamp-3 whitespace-pre-line text-muted">{f.descricao}</p>}
+                  <p className="text-muted [overflow-wrap:anywhere]">{caminhos.get(f.listaId) ?? 'Lista indisponível'}</p>
+                  <p className="text-xs text-faint [overflow-wrap:anywhere]">Responsável: {pessoas.get(f.responsavelId) ?? 'Pessoa indisponível'}{f.landing ? ` · Landing: /${f.landing}` : ''}</p>
+                  <dl className="grid grid-cols-2 gap-1 border-y border-line py-2 text-center">{[['Campos', f.campos.length], ['Respostas', f.totalRespostas]].map(([k, v]) => <div key={k}><dt className="text-xs text-faint">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>)}</dl>
+                  <div className="flex items-center gap-1">
+                    <fieldset disabled={pendente || !f.publicadoEm} className="min-w-0 disabled:opacity-55"><Switch label={f.ativo ? 'Ativo' : 'Inativo'} checked={f.ativo} onChange={(ativo) => iniciar(async () => void avisar(await alternarFormularioAcao(f.id, ativo), true))} /></fieldset>
+                    {f.ativo && <a className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-link hover:underline" href={f.urlPublica ?? `/f/${f.token}`} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${f.nome}`}><ExternalLink size={13} aria-hidden />Abrir</a>}
+                  </div>
+                  <div className="mt-auto flex items-center gap-1">
+                    <Button size="sm" variant="primary" disabled={pendente} onClick={() => setEditando({ form: f })}>Editar</Button>
+                    <Button size="sm" icon={BarChart3} disabled={pendente} onClick={() => setEditando({ form: f, aba: 'respostas' })}>Respostas</Button>
+                    <IconButton icon={Copy} label={`Copiar link de ${f.nome}`} className="ml-auto" onClick={() => copiar(f)} />
+                    <IconButton icon={CopyPlus} label={`Duplicar ${f.nome}`} disabled={pendente} onClick={() => iniciar(async () => void avisar(await duplicarFormularioAcao(f.id), true))} />
+                    <IconButton icon={Archive} label={`Arquivar ${f.nome}`} disabled={pendente} onClick={() => arquivar(f)} />
+                  </div>
+                </div>
+              </article>
+            )
+          })}
+        </Grid>
       )}
-      {editando && <EstudioFormulario key={editando === 'novo' ? 'novo' : editando.id} formulario={editando === 'novo' ? null : editando} dados={{ listas, clientes, equipe }} aoFechar={() => setEditando(null)} />}
-    </section>
+    </div>
   )
 }

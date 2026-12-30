@@ -1,6 +1,12 @@
 'use client'
 
-import { ArrowUpToLine, Circle, Copy, Diamond, Eraser, Hand, MousePointer2, MoveUpRight, Pencil, Square, StickyNote, Trash2, Type } from 'lucide-react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { renomearTelaAcao } from '@/acoes/telas'
+import { avisar } from '@/componentes/tarefas/avisar'
+import { Button, IconButton } from '@/components/ui/button'
+
+import { ArrowUpToLine, Circle, Copy, Diamond, Eraser, Hand, MousePointer2, MoveUpRight, Pencil, Square, StickyNote, Trash2, Type, Minus, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent as EventoPonteiro, type ReactNode } from 'react'
 import {
   CORES_NOTA,
@@ -18,7 +24,6 @@ import {
   type ElementoQuadro,
 } from '@/dominio/quadro'
 import { CAMERA_INICIAL, desfazer, enquadrar, iniciarHistorico, novoId, refazer, registrar, uniao, type Caixa } from '@/dominio/tela'
-import { BarraTela } from './BarraTela'
 import { arrastar, useAutosave, useCamera } from './hooks'
 
 type Ferramenta = 'selecionar' | 'mao' | 'nota' | 'texto' | 'retangulo' | 'elipse' | 'losango' | 'seta' | 'caneta'
@@ -371,26 +376,36 @@ export function EditorQuadro({ id, titulo, dadosIniciais }: { id: string; titulo
   const tamanhoTexto = (tamanho: number) => aplicar((l) => l.map((e) => (selecao.includes(e.id) && e.tipo === 'texto' ? { ...e, tamanho } : e)))
   const temPreenchimento = selecionados.some((e) => e.tipo === 'nota' || e.tipo === 'retangulo' || e.tipo === 'elipse' || e.tipo === 'losango')
 
+  const router = useRouter()
+  const [nome, setNome] = useState(titulo)
+  const salvarNome = async () => {
+    const novo = nome.trim()
+    if (!novo || novo === titulo) return setNome(titulo)
+    if (avisar(await renomearTelaAcao('quadro', id, novo))) router.refresh()
+    else setNome(titulo)
+  }
   return (
-    <div className="flex h-[calc(100dvh-var(--altura-topo,2.5rem))] min-h-[28rem] flex-col">
-      <BarraTela
-        tipo="quadro"
-        id={id}
-        titulo={titulo}
-        situacao={situacao}
-        zoom={camera.z}
-        podeDesfazer={hist.passado.length > 0}
-        podeRefazer={hist.futuro.length > 0}
-        aoDesfazer={() => (setHist(desfazer), limpar())}
-        aoRefazer={() => (setHist(refazer), limpar())}
-        aoAproximar={aproximar}
-        aoEnquadrar={enquadrarTudo}
-      />
+    <div className="flex h-[calc(100dvh-var(--altura-topo,2.5rem))] min-h-[28rem] flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <input value={nome} onChange={(e) => setNome(e.target.value)} onBlur={salvarNome} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} maxLength={120} aria-label="Nome do quadro" className="h-8 w-64 min-w-0 rounded-lg border border-line-strong bg-surface px-2.5 font-semibold text-ink max-sm:w-full" />
+        <span role="status" className={`text-xs ${situacao === 'erro' ? 'text-bad' : 'text-faint'}`}>{situacao === 'salvo' ? 'Salvo automaticamente' : situacao === 'salvando' ? 'Salvando…' : situacao === 'erro' ? 'Erro ao salvar — tentando de novo ao editar' : 'Alterações por salvar…'}</span>
+        <Link href="/quadros" className="ml-auto font-medium text-muted hover:text-ink">Todos os quadros</Link>
+      </div>
+      <div data-ui className="flex flex-wrap items-center gap-1 rounded-xl border border-line bg-surface p-1" role="toolbar" aria-label="Ferramentas">
+        {FERRAMENTAS.map(({ id: f, rotulo, tecla, Icone }) => <IconButton key={f} icon={Icone} label={`${rotulo} (${tecla})`} size={16} active={ferramenta === f} aria-pressed={ferramenta === f} onClick={() => setFerramenta(f)} />)}
+        <Button variant="ghost" disabled={!hist.passado.length} onClick={() => (setHist(desfazer), limpar())}>Desfazer</Button>
+        <Button variant="ghost" disabled={!hist.futuro.length} onClick={() => (setHist(refazer), limpar())}>Refazer</Button>
+        <IconButton icon={Minus} label="Diminuir zoom" onClick={() => aproximar(1 / 1.25)} />
+        <span className="w-11 text-center tabular-nums">{Math.round(camera.z * 100)}%</span>
+        <IconButton icon={Plus} label="Aumentar zoom" onClick={() => aproximar(1.25)} />
+        <Button variant="ghost" onClick={enquadrarTudo}>Enquadrar tudo</Button>
+      </div>
+      <p className="text-xs text-muted">Arraste para mover; Delete exclui o que estiver selecionado.</p>
       <div
         ref={area}
         onPointerDown={aoPressionar}
         onDoubleClick={aoDuploClique}
-        className="relative min-h-0 flex-1 touch-none overflow-hidden bg-[#f8f8f6] select-none"
+        className="relative min-h-0 flex-1 touch-none overflow-hidden rounded-xl border border-line bg-surface select-none"
         style={{ cursor: CURSOR[ferramenta], backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)', backgroundSize: `${24 * camera.z}px ${24 * camera.z}px`, backgroundPosition: `${camera.x}px ${camera.y}px` }}
         aria-label="Quadro branco"
       >
@@ -442,14 +457,6 @@ export function EditorQuadro({ id, titulo, dadosIniciais }: { id: string; titulo
           )}
         </div>
 
-        <div data-ui className="absolute left-3 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-0.5 rounded-lg border border-borda bg-white p-1 shadow-md" role="toolbar" aria-label="Ferramentas" aria-orientation="vertical">
-          {FERRAMENTAS.map(({ id: f, rotulo, tecla, Icone }) => (
-            <button key={f} type="button" onClick={() => setFerramenta(f)} aria-pressed={ferramenta === f} title={`${rotulo} (${tecla})`} aria-label={rotulo} className="botao botao-fantasma botao-icone botao-mini">
-              <Icone className="h-4 w-4" />
-            </button>
-          ))}
-        </div>
-
         {caixaSelecao && !editando && (
           <div data-ui className="absolute left-1/2 top-3 z-10 flex max-w-[95%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-borda bg-white px-2 py-1.5 shadow-md" role="toolbar" aria-label="Propriedades">
             {temPreenchimento && (
@@ -474,7 +481,7 @@ export function EditorQuadro({ id, titulo, dadosIniciais }: { id: string; titulo
 
         {elementos.length === 0 && (
           <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-corpo text-texto-3">
-            <Eraser className="mr-2 h-4 w-4" aria-hidden="true" /> Quadro vazio — escolha uma ferramenta à esquerda (N cria uma nota).
+            <Eraser className="mr-2 h-4 w-4" aria-hidden="true" /> Quadro vazio — escolha uma ferramenta acima (N cria uma nota).
           </p>
         )}
       </div>

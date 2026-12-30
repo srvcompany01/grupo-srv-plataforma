@@ -1,7 +1,8 @@
 'use client'
 
-import { FilePlus2, FileText, Plus, Trash2 } from 'lucide-react'
+import { FileText, Plus, Trash2 } from 'lucide-react'
 import Link from 'next/link'
+import { Button, IconButton } from '@/components/ui/button'
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
 import { criarPaginaAcao, excluirPaginaAcao } from '@/acoes/documentos'
@@ -15,6 +16,7 @@ export function ArvorePaginas({ documentoId, paginas, atualId, podeEditar }: { d
   const confirmar = useConfirmar()
   const [, iniciar] = useTransition()
   const itens = arvoreDePaginas(paginas)
+  const atual = paginas.find((p) => p.id === atualId)
 
   const criar = (paiId: string | null) =>
     iniciar(async () => {
@@ -32,12 +34,9 @@ export function ArvorePaginas({ documentoId, paginas, atualId, podeEditar }: { d
   }
 
   return (
-    <nav className="max-h-40 w-full shrink-0 overflow-y-auto rounded-xl border border-line bg-surface p-2 md:max-h-none md:w-52" aria-label="Páginas do documento">
-      {podeEditar && (
-        <button type="button" onClick={() => criar(null)} className="botao mb-2 w-full">
-          <FilePlus2 className="h-3.5 w-3.5" /> Adicionar página
-        </button>
-      )}
+    <nav className="max-h-56 w-full shrink-0 overflow-y-auto rounded-xl border border-line bg-surface md:max-h-none md:w-52" aria-label="Páginas do documento">
+      <header className="flex min-h-10 items-center border-b border-line px-3"><h3 className="flex-1 font-semibold">Subpáginas</h3>{podeEditar && <IconButton icon={Plus} label="Nova subpágina" onClick={() => criar(null)} />}</header>
+      <div className="p-2">
       {itens.map((p) => (
         <div key={p.id} className={`group flex min-h-8 items-center rounded-lg ${p.id === atualId ? 'bg-tint font-semibold text-tint-ink' : 'hover:bg-hover'}`} style={{ paddingLeft: 4 + p.nivel * 14 }}>
           <Link href={`/documentos/${documentoId}?p=${p.id}`} className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-1">
@@ -52,6 +51,9 @@ export function ArvorePaginas({ documentoId, paginas, atualId, podeEditar }: { d
           )}
         </div>
       ))}
+      {podeEditar && <Button size="sm" variant="ghost" icon={Plus} className="mt-2" onClick={() => criar(atualId)}>Subpágina dentro desta</Button>}
+      {podeEditar && paginas.length > 1 && atual && <Button size="sm" variant="ghost" icon={Trash2} onClick={() => excluir(atual)}>Excluir subpágina</Button>}
+      </div>
     </nav>
   )
 }

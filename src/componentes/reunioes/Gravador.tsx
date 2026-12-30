@@ -6,7 +6,11 @@ import { useEffect, useRef, useState } from 'react'
 import { processarReuniaoAcao, urlEnvioReuniaoAcao } from '@/acoes/reunioes'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { LIMITE_GRAVACAO_MB } from '@/dominio/ata'
-import { botaoPrimario, botaoSecundario, campo, rotulo } from '@/lib/ui'
+
+const campo = 'w-full rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-ink max-md:text-[16px]'
+const rotulo = 'block text-xs font-medium text-muted'
+const botaoPrimario = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border px-3 font-medium disabled:opacity-55 border-transparent bg-action text-white hover:bg-action-hover'
+const botaoSecundario = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border px-3 font-medium disabled:opacity-55 border-line-strong bg-surface text-ink hover:bg-hover'
 
 type Opcao = { id: string; nome: string }
 type Etapa = 'pronto' | 'gravando' | 'pausado' | 'enviando' | 'gerando'

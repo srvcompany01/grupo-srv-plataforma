@@ -7,6 +7,8 @@ import { importarArquivoAcao } from '@/acoes/editor-blog'
 import { SeloTom } from '@/componentes/insights/tom'
 import { avisar } from '@/componentes/tarefas/avisar'
 import { botaoFantasma, botaoPrimario, botaoSecundario } from '@/lib/ui'
+import { Button } from '@/components/ui/button'
+import { Dialog } from '@/components/ui/dialog'
 
 type Resultado = { id: string; avisos: string[]; pendencias: string[]; nota: number }
 
@@ -30,16 +32,12 @@ export function ImportarArtigo({ compacto }: { compacto?: boolean }) {
     })
   }
 
-  if (!aberto) {
-    return <button type="button" onClick={() => setAberto(true)} className={compacto ? botaoFantasma : botaoSecundario}><FileUp className="h-3.5 w-3.5" /> Importar arquivo</button>
-  }
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" role="dialog" aria-label="Importar artigo de arquivo" onClick={() => !pendente && setAberto(false)}>
-      <div className="w-full max-w-lg space-y-4 rounded-xl bg-white p-5 shadow-flutuante" onClick={(e) => e.stopPropagation()}>
-        <div>
-          <h2 className="text-destaque font-semibold text-texto">Criar post a partir de um arquivo</h2>
-          <p className="mt-1 text-rotulo text-texto-2">Baixe o modelo, preencha a ficha (ou peça para uma IA preencher) e escreva o artigo depois da linha <code>=== ARTIGO ===</code>. Depois anexe aqui: a plataforma lê tudo e cria o rascunho.</p>
-        </div>
+    <>
+      <Button icon={FileUp} variant={compacto ? 'ghost' : 'secondary'} onClick={() => setAberto(true)}>Importar artigo</Button>
+      <Dialog open={aberto} onClose={() => { if (!pendente) { setAberto(false); setResultado(null) } }} title="Criar post a partir de um arquivo">
+      <div className="space-y-4">
+        <p className="text-muted">Baixe o modelo, preencha a ficha (ou peça para uma IA preencher) e escreva o artigo depois da linha <code>=== ARTIGO ===</code>. Depois anexe aqui: a plataforma lê tudo e cria o rascunho.</p>
         {!resultado ? (
           <>
             <div className="flex flex-wrap gap-2">
@@ -70,6 +68,7 @@ export function ImportarArtigo({ compacto }: { compacto?: boolean }) {
           {resultado && <button type="button" onClick={() => router.push(`/editor-blog/${resultado.id}`)} className={botaoPrimario}>Abrir no editor</button>}
         </div>
       </div>
-    </div>
+      </Dialog>
+    </>
   )
 }

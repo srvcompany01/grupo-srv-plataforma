@@ -6,7 +6,7 @@ import { criarClienteServidor } from '@/infra/supabase/servidor'
 import { seguidoresPagosNoPeriodo } from '@/servicos/meta-anuncios'
 import { cliquesLinkBioNoPeriodo } from '@/servicos/performance'
 import { dadosDoCliente } from '@/servicos/relatorio-cliente'
-import { RelatorioCliente } from './RelatorioCliente'
+import { RelatorioCliente } from '@/app/(interface)/(app)/_marketing/relatorio'
 
 /** Busca tudo do cliente (Instagram, Meta e Google) e monta o relatório. Vai dentro de um Suspense. */
 export async function CarregarRelatorio({ cliente, periodo, seletor }: { cliente: Cliente; periodo: PeriodoAnuncios; seletor: ReactNode }) {

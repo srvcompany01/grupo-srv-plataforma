@@ -36,3 +36,31 @@ export async function mudar(sb: Supabase, espacoId: string, nomeAtual: string, n
   if (error) throw error
   if (!count) throw { code: '42501' }
 }
+
+/** Os identificadores da etiqueta deste espaço, depois de conferir que quem pede pode excluí-la. */
+async function paraExcluir(sb: Supabase, espacoId: string, nome: string) {
+  const gere = await sb.rpc('is_space_manager', { space: espacoId })
+  if (gere.error) throw gere.error
+  if (!gere.data) throw { code: 'P0001', message: 'Só um gestor do espaço ou um administrador exclui etiqueta.' }
+  const { data, error } = await sb.from('tags').select('id, name').eq('space_id', espacoId)
+  if (error) throw error
+  const ids = data.filter((e) => chave(e.name) === chave(nome)).map((e) => e.id)
+  if (!ids.length) throw { code: 'P0001', message: 'Etiqueta não encontrada.' }
+  return ids
+}
+
+/** Em quantas tarefas (e subtarefas) não excluídas a etiqueta está. */
+export async function contarUso(sb: Supabase, espacoId: string, nome: string): Promise<number> {
+  const ids = await paraExcluir(sb, espacoId, nome)
+  const { count, error } = await sb.from('task_tags').select('task_id, tasks!inner(id)', { count: 'exact', head: true }).in('tag_id', ids).is('tasks.archived_at', null)
+  if (error) throw error
+  return count ?? 0
+}
+
+/** Exclui a etiqueta de vez; o banco a tira de todas as tarefas. */
+export async function excluir(sb: Supabase, espacoId: string, nome: string) {
+  const ids = await paraExcluir(sb, espacoId, nome)
+  const { error, count } = await sb.from('tags').delete({ count: 'exact' }).in('id', ids)
+  if (error) throw error
+  if (!count) throw { code: '42501' }
+}

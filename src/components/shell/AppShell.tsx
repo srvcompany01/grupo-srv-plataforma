@@ -305,6 +305,7 @@ export function AppShell({ path, go, pagina }: { path: string; go: (path: string
       copies.forEach(([id, v]) => gravarValor(id, field, v));
       setValues((all) => copies.reduce((acc, [id, v]) => ({ ...acc, [id]: { ...acc[id], [field.id]: v } }), all));
     },
+    removeTag: (name, affects) => setTasks((all) => all.map((t) => (t.tags.includes(name) && affects(t.list) ? { ...t, tags: t.tags.filter((x) => x !== name) } : t))),
     renameTag: (list, from, to) => setTasks((all) => all.map((t) => (t.tags.includes(from) ? { ...t, tags: t.tags.map((x) => (x === from ? to : x)) } : t))),
   };
 

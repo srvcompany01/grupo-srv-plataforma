@@ -80,10 +80,11 @@ function Cartao({ a, mostrarGasto }: { a: AnuncioAvaliado; mostrarGasto: boolean
 }
 
 /**
+ * Usado só pelo portal público do cliente (as telas internas usam `_marketing/anuncios`).
  * Anúncios ativos da conta do cliente com os resultados do período, puxados da API de Marketing do Meta.
  * `mostrarGasto` só para a equipe (o cliente vê resultados, não o investimento). `seletor` troca o período.
  */
-export async function GaleriaAnuncios({ contaId, periodo, mostrarGasto, seletor, incorporado = false }: { contaId: string; periodo: PeriodoAnuncios; mostrarGasto: boolean; seletor: ReactNode; /** Dentro de outro módulo: sem o cartão próprio, só um subtítulo. */ incorporado?: boolean }) {
+export async function GaleriaAnuncios({ contaId, periodo, mostrarGasto, seletor }: { contaId: string; periodo: PeriodoAnuncios; mostrarGasto: boolean; seletor: ReactNode }) {
   const [r, conta] = await Promise.all([anunciosAtivos(contaId, periodo), mostrarGasto ? nomeDaConta(contaId) : Promise.resolve(null)])
   const corpo = (
       <div className="@container space-y-3">
@@ -105,7 +106,6 @@ export async function GaleriaAnuncios({ contaId, periodo, mostrarGasto, seletor,
       </div>
   )
   const sub = `${conta ? `Conta "${conta}" (act_${contaId}) · ` : ''}Facebook e Instagram`
-  if (incorporado) return <div className="space-y-3"><h3 className="text-corpo font-semibold text-texto">Anúncios ativos <span className="text-legenda font-normal text-texto-3">{sub}</span></h3>{corpo}</div>
   return <Modulo icone={Megaphone} titulo="Anúncios ativos" descricao={`${sub} · ${rotuloPeriodo(periodo)}`} acoes={seletor}>{corpo}</Modulo>
 }
 
