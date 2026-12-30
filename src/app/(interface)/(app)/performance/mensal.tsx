@@ -1,12 +1,11 @@
 import { BadgeDollarSign, CalendarRange, Camera, ClipboardList, MessageCircle, MousePointerClick, ShoppingBag, Target, TrendingUp, UserCheck, Wallet } from 'lucide-react'
-import { Numeros, type Numero } from '@/componentes/insights/BlocoAnalise'
-import { GraficoDiario } from '@/componentes/insights/GraficoDiario'
-import { Modulo } from '@/componentes/Modulo'
 import { NomeCliente } from '@/componentes/NomeCliente'
 import { tomVariacao } from '@/dominio/insights'
 import { indicadores, mesAnterior, mesesAte, rotuloMesCurto, rotuloMesLongo } from '@/dominio/performance'
 import { criarClienteServidor } from '@/infra/supabase/servidor'
-import { botaoSecundario, campo } from '@/lib/ui'
+import { Card } from '@/components/ui/states'
+import { Alerta, Aviso, Bloco as Modulo, GraficoDiario, Numeros, type Numero } from '../_marketing/blocos'
+import { Tabela } from '../_marketing/interativos'
 import type { Cliente } from '@/servicos/clientes-plataforma'
 import { situacaoGoogle } from '@/servicos/google-agencia'
 import { historicoDoCliente, investido, leadsPagos, linkBioDoCliente, type MesPerformance } from '@/servicos/performance'
@@ -40,65 +39,23 @@ export function kpis(m: MesPerformance, ant: MesPerformance | null): Numero[] {
   ]
 }
 
-function Fonte({ icone: Icone, cor, rotulo, valor, extra }: { icone: typeof Wallet; cor: string; rotulo: string; valor: string; extra?: string }) {
+function Fonte({ rotulo, valor, extra }: { icone?: unknown; cor?: string; rotulo: string; valor: string; extra?: string }) {
   return (
-    <div className="flex items-center gap-2 surface-card px-4 py-3">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md" style={{ background: `${cor}1f`, color: cor }}><Icone className="h-3.5 w-3.5" /></span>
-      <div className="min-w-0">
-        <p className="truncate text-micro text-texto-3">{rotulo}</p>
-        <p className="text-rotulo font-bold tabular-nums text-texto">{valor}{extra && <span className="ml-1.5 text-micro font-normal text-texto-3">{extra}</span>}</p>
-      </div>
+    <div className="flex items-baseline justify-between gap-3 border-b border-line py-1">
+      <dt className="text-muted">{rotulo}</dt>
+      <dd className="text-right font-semibold tabular-nums">{valor}{extra && <span className="ml-1.5 text-xs font-normal text-faint">{extra}</span>}</dd>
     </div>
   )
 }
 
 /** Tabela de meses (por cliente) ou de clientes (panorama): mesmas colunas. */
-export function TabelaMeses({ linhas, total }: { linhas: { chave: string; rotulo: React.ReactNode; m: MesPerformance }[]; total?: MesPerformance }) {
-  const linha = (rotulo: React.ReactNode, m: MesPerformance, chave: string, forte = false) => {
+export function TabelaMeses({ rotulo: nome = 'Mês', linhas, total }: { rotulo?: string; linhas: { chave: string; rotulo: React.ReactNode; m: MesPerformance }[]; total?: MesPerformance }) {
+  const linha = (rotulo: React.ReactNode, m: MesPerformance, chave: string) => {
     const i = numerosDe(m)
-    return (
-      <tr key={chave} className={`border-b border-borda/60 last:border-0 ${forte ? 'bg-fundo font-bold' : ''}`}>
-        <td className="py-2 pr-3">{rotulo}</td>
-        <td className="py-2 pr-3 text-right font-semibold tabular-nums">{reais(investido(m))}</td>
-        <td className="py-2 pr-3 text-right tabular-nums">{reais(m.investidoMeta)}</td>
-        <td className="py-2 pr-3 text-right tabular-nums">{reais(m.investidoGoogle)}</td>
-        <td className="py-2 pr-3 text-right tabular-nums">{inteiro(leadsPagos(m))}</td>
-        <td className="py-2 pr-3 text-right tabular-nums">{m.cliquesPerfilInstagram === null ? '—' : inteiro(m.cliquesPerfilInstagram)}</td>
-        <td className="py-2 pr-3 text-right tabular-nums">{inteiro(m.cliquesLinkBio)}</td>
-        <td className="py-2 pr-3 text-right tabular-nums">{inteiro(m.leadsOrganicos)}</td>
-        <td className="py-2 pr-3 text-right tabular-nums">{reais(i.cpl)}</td>
-        <td className="py-2 pr-3 text-right tabular-nums">{reais(m.faturamento)}</td>
-        <td className="py-2 pr-3 text-right tabular-nums">{inteiro(m.vendas)}</td>
-        <td className={`py-2 text-right font-semibold tabular-nums ${i.roas === null ? 'text-texto-3' : i.roas >= 3 ? 'text-sucesso' : i.roas >= 1 ? 'text-aviso-forte' : 'text-perigo'}`}>{vezes(i.roas)}</td>
-      </tr>
-    )
+    return { id: chave, celulas: [rotulo, <strong key="t">{reais(investido(m))}</strong>, reais(m.investidoMeta), reais(m.investidoGoogle), inteiro(leadsPagos(m)), m.cliquesPerfilInstagram === null ? '—' : inteiro(m.cliquesPerfilInstagram), inteiro(m.cliquesLinkBio), inteiro(m.leadsOrganicos), reais(i.cpl), reais(m.faturamento), inteiro(m.vendas),
+      <span key="r" className={i.roas === null ? 'text-faint' : i.roas >= 3 ? 'font-semibold text-ok' : i.roas >= 1 ? 'font-semibold text-warn' : 'font-semibold text-bad'}>{vezes(i.roas)}</span>] }
   }
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[64rem] text-rotulo">
-        <thead>
-          <tr className="border-b border-borda text-left text-legenda text-texto-3">
-            <th className="py-2 pr-3 font-medium" />
-            <th className="py-2 pr-3 text-right font-medium">Investido total</th>
-            <th className="py-2 pr-3 text-right font-medium">Meta</th>
-            <th className="py-2 pr-3 text-right font-medium">Google</th>
-            <th className="py-2 pr-3 text-right font-medium">Leads pagos</th>
-            <th className="py-2 pr-3 text-right font-medium">Cliques perfil IG</th>
-            <th className="py-2 pr-3 text-right font-medium">Cliques na bio</th>
-            <th className="py-2 pr-3 text-right font-medium">Leads orgânicos</th>
-            <th className="py-2 pr-3 text-right font-medium">CPL</th>
-            <th className="py-2 pr-3 text-right font-medium">Faturamento</th>
-            <th className="py-2 pr-3 text-right font-medium">Vendas</th>
-            <th className="py-2 text-right font-medium">ROAS</th>
-          </tr>
-        </thead>
-        <tbody>
-          {linhas.map((l) => linha(l.rotulo, l.m, l.chave))}
-          {total && linha('Total', total, 'total', true)}
-        </tbody>
-      </table>
-    </div>
-  )
+  return <Tabela rotulo={nome} cabecalho={[nome, 'Investido total', 'Meta', 'Google', 'Leads pagos', 'Cliques perfil IG', 'Cliques na bio', 'Leads orgânicos', 'CPL', 'Faturamento', 'Vendas', 'ROAS']} linhas={[...linhas.map((l) => linha(l.rotulo, l.m, l.chave)), ...(total ? [linha(<strong key="tt">Total</strong>, total, 'total')] : [])]} />
 }
 
 export async function PanoramaMensal({ clientes, mes, hoje, acoes }: { clientes: Cliente[]; mes: string; hoje: string; acoes?: React.ReactNode }) {
@@ -133,38 +90,25 @@ export async function PanoramaMensal({ clientes, mes, hoje, acoes }: { clientes:
   const erros = linhas.flatMap((l) => l.h.erros.map((e) => ({ c: l.c, e })))
   const q = `mes=${mes}`
   return (
-    <Modulo icone={TrendingUp} titulo={`Panorama de ${rotuloMesLongo(mes)}`} descricao="Todos os clientes · leads, investimento e faturamento do mês" acoes={acoes}>
-      <div className="space-y-4">
-        <Numeros itens={kpis(total, null)} />
-        {semLancar.length > 0 && (
-          <p className="rounded-lg border border-aviso-fundo bg-aviso-fundo/40 px-3 py-2 text-rotulo text-aviso-forte">
-            Faturamento não lançado de {semLancar.length} cliente(s) com anúncios: {semLancar.map((l, i) => <span key={l.c.id}>{i > 0 && ', '}<NomeCliente nome={l.c.nome} href={`/performance?cliente=${l.c.id}&${q}`} /></span>)}. Sem ele, o ROAS do mês fica incompleto.
-          </p>
-        )}
-        {ativos.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-borda py-10 text-center text-corpo text-texto-3">Nenhum cliente com anúncios, cliques ou faturamento neste mês.</p>
-        ) : (
-          <TabelaMeses linhas={ativos.map(({ c, h }) => ({ chave: c.id, rotulo: <NomeCliente nome={c.nome} href={`/performance?cliente=${c.id}&${q}`} />, m: h.meses[0] }))} total={total} />
+    <>
+      <Numeros itens={kpis(total, null)} />
+      {semLancar.length > 0 && (
+        <Alerta>
+          Faturamento não lançado de {semLancar.length} cliente(s) com anúncios: {semLancar.map((l, i) => <span key={l.c.id}>{i > 0 && ', '}<NomeCliente nome={l.c.nome} href={`/performance?cliente=${l.c.id}&${q}`} /></span>)}. Sem ele, o ROAS do mês fica incompleto.
+        </Alerta>
+      )}
+      <Card title={`Panorama de ${rotuloMesLongo(mes)}`} action={acoes}>
+        {ativos.length === 0 ? <Aviso>Nenhum cliente com anúncios, cliques ou faturamento neste mês.</Aviso> : (
+          <TabelaMeses rotulo="Cliente" linhas={ativos.map(({ c, h }) => ({ chave: c.id, rotulo: <NomeCliente nome={c.nome} href={`/performance?cliente=${c.id}&${q}`} />, m: h.meses[0] }))} total={total} />
         )}
         {erros.length > 0 && (
-          <details className="text-legenda text-texto-3">
+          <details className="mt-2 text-xs text-faint">
             <summary className="cursor-pointer">{erros.length} aviso(s) ao buscar os dados</summary>
-            <ul className="mt-1 space-y-0.5">{erros.map(({ c, e }) => <li key={`${c.id}${e}`}><NomeCliente nome={c.nome} />: {e}</li>)}</ul>
+            <ul className="mt-1">{erros.map(({ c, e }) => <li key={`${c.id}${e}`}><NomeCliente nome={c.nome} />: {e}</li>)}</ul>
           </details>
         )}
-      </div>
-    </Modulo>
-  )
-}
-
-/** Escolhe o mês (resultados e lançamentos são mensais); mantém cliente, aba e período. */
-export function SeletorMes({ mes, hoje, ocultos }: { mes: string; hoje: string; ocultos: Record<string, string> }) {
-  return (
-    <form action="/performance" className="flex items-center gap-2">
-      {Object.entries(ocultos).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-      <input type="month" name="mes" defaultValue={mes} max={hoje.slice(0, 7)} className={`${campo} w-40`} aria-label="Mês" />
-      <button type="submit" className={botaoSecundario}>Ver</button>
-    </form>
+      </Card>
+    </>
   )
 }
 
@@ -177,11 +121,11 @@ export async function ResultadoDoMes({ cliente, mes, hoje, acoes }: { cliente: C
   const ant = h.meses.find((m) => m.mes === mesAnterior(mes)) ?? null
   return (
     <>
-      {h.erros.length > 0 && <div className="space-y-1 rounded-lg border border-aviso-fundo bg-aviso-fundo/40 px-3 py-2 text-rotulo text-aviso-forte">{h.erros.map((e) => <p key={e}>{e}</p>)}</div>}
+      {h.erros.length > 0 && <Alerta>{h.erros.map((e) => <p key={e}>{e}</p>)}</Alerta>}
       <Modulo icone={TrendingUp} titulo={`Resultado de ${rotuloMesLongo(mes)}`} descricao={<><NomeCliente nome={cliente.nome} href={`/clientes/${cliente.id}`} /> · anúncios da Meta e do Google, orgânico e o faturamento lançado</>} acoes={acoes}>
-        <div className="space-y-4">
+        <div className="flex flex-col gap-3">
           <Numeros itens={kpis(atual, ant)} />
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="grid gap-x-6 sm:grid-cols-2">
             <Fonte icone={ClipboardList} cor="#1d6fe0" rotulo="Formulários instantâneos (Meta)" valor={inteiro(atual.formularios)} extra={atual.leadsSite ? `+ ${inteiro(atual.leadsSite)} leads do site` : undefined} />
             <Fonte icone={MessageCircle} cor="#16a34a" rotulo="Conversas WhatsApp/Direct (Meta)" valor={inteiro(atual.conversas)} />
             <Fonte icone={Target} cor="#e0620d" rotulo="Conversões (Google Ads)" valor={cliente.googleAdsId ? inteiro(atual.conversoesGoogle) : 'sem conta'} />
@@ -192,7 +136,7 @@ export async function ResultadoDoMes({ cliente, mes, hoje, acoes }: { cliente: C
             <Fonte icone={Wallet} cor="#e0620d" rotulo="Investido no Google Ads" valor={reais(atual.investidoGoogle)} />
             <Fonte icone={Wallet} cor="#1d6fe0" rotulo="Investido total" valor={reais(investido(atual))} />
             <Fonte icone={BadgeDollarSign} cor="#e08a00" rotulo="Custo por venda" valor={reais(numerosDe(atual).custoPorVenda)} />
-          </div>
+          </dl>
         </div>
       </Modulo>
     </>
@@ -208,11 +152,11 @@ export async function EvolucaoCliente({ cliente, mes, hoje, acoes }: { cliente: 
   const comDados = h.meses.filter((m) => investido(m) || leadsPagos(m) || m.faturamento !== null || m.cliquesLinkBio)
   return (
     <Modulo icone={CalendarRange} titulo="Mês a mês" descricao={<><NomeCliente nome={cliente.nome} href={`/clientes/${cliente.id}`} /> · últimos 12 meses até {rotuloMesLongo(mes)}</>} acoes={acoes}>
-      {h.erros.length > 0 && <div className="mb-3 space-y-1 rounded-lg border border-aviso-fundo bg-aviso-fundo/40 px-3 py-2 text-rotulo text-aviso-forte">{h.erros.map((e) => <p key={e}>{e}</p>)}</div>}
+      {h.erros.length > 0 && <Alerta>{h.erros.map((e) => <p key={e}>{e}</p>)}</Alerta>}
       {comDados.length === 0 ? (
-        <p className="py-6 text-center text-rotulo text-texto-3">Ainda sem dados nos últimos 12 meses.</p>
+        <p className="py-6 text-center text-sm text-faint">Ainda sem dados nos últimos 12 meses.</p>
       ) : (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-3">
           <div className="grid gap-4 lg:grid-cols-2">
             <GraficoDiario titulo="Investido x faturamento" dias={meses} rotulo={rotuloMesCurto} formato={(n) => reais(n)} series={[{ nome: 'Investido total', valores: h.meses.map(investido) }, { nome: 'Faturamento', valores: h.meses.map((m) => m.faturamento ?? 0) }]} />
             <GraficoDiario titulo="Investido por plataforma" dias={meses} rotulo={rotuloMesCurto} formato={(n) => reais(n)} series={[{ nome: 'Meta', valores: h.meses.map((m) => m.investidoMeta) }, { nome: 'Google Ads', valores: h.meses.map((m) => m.investidoGoogle) }]} />
