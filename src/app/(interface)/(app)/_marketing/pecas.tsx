@@ -5,11 +5,11 @@ import type { SlugRede } from '@/dominio/redes-sociais'
 import { cn } from '@/lib/cn'
 import './estilo-novo.css'
 
-export type Rede = SlugRede | 'facebook' | 'google'
+export type Rede = SlugRede | 'facebook' | 'google' | 'google-ads'
 export function Logo({ rede, tamanho = 24 }: { rede: Rede; tamanho?: number }) {
   return (
     <span aria-hidden className="inline-flex shrink-0 overflow-hidden rounded-full ring-1 ring-line [&>*]:!rounded-full" style={{ width: tamanho, height: tamanho }}>
-      {rede === 'facebook' ? <NetLogo name="Facebook" size={tamanho} /> : rede === 'google' ? <NetLogo name="Google" size={tamanho} /> : <LogoRede slug={rede} tamanho={tamanho} />}
+      {rede === 'facebook' ? <NetLogo name="Facebook" size={tamanho} /> : rede === 'google' ? <NetLogo name="Google" size={tamanho} /> : rede === 'google-ads' ? <NetLogo name="Google Ads" size={tamanho} /> : <LogoRede slug={rede} tamanho={tamanho} />}
     </span>
   )
 }

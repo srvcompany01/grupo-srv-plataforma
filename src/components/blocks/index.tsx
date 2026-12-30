@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, ChevronsUpDown, ArrowDown, ArrowUp, Heart, M
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { LOGO } from "@/lib/logos";
+import { LOGO_GOOGLE } from "@/lib/logos-google";
 import { downloadFile, type FileRef } from "@/lib/files";
 import { useStored } from "@/lib/store";
 import { addDays, clientOf, dm, TODAY, type Post } from "@/lib/example";
@@ -230,6 +231,12 @@ const NET: Record<string, [string, string]> = {
   X: ["x", "#000"], Threads: ["th", "#000"], YouTube: ["yt", "#c00"], Pinterest: ["pt", "#BD081C"], Kwai: ["kw", "#FF4906"],
 };
 export function NetLogo({ name, size = 28 }: { name: string; size?: number }) {
+  const google = name === "Google" ? LOGO_GOOGLE.Google : name === "Google Ads" ? LOGO_GOOGLE["Google Ads"] : null;
+  if (google) return (
+    <span aria-hidden className="inline-flex shrink-0 items-center justify-center rounded-lg bg-white ring-1 ring-line" style={{ width: size, height: size }}>
+      <svg width={size * 0.66} height={size * 0.66} viewBox={google.vb} dangerouslySetInnerHTML={{ __html: google.corpo }} />
+    </span>
+  );
   const [key, bg] = NET[name] ?? ["", name === "Blog" ? "#5a1136" : "#1a5fc4"];
   return (
     <span aria-hidden className="inline-flex shrink-0 items-center justify-center rounded-lg font-bold text-white" style={{ width: size, height: size, background: bg, fontSize: size * 0.45 }}>

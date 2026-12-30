@@ -58,7 +58,7 @@ export default async function Anuncios({ searchParams }: PageProps<'/anuncios'>)
     <div data-barra><Toolbar>
       <span className="w-64 max-sm:w-full"><ClientSelect /></span>
       <Periodo key={`${periodo.de}:${periodo.ate}`} base={base} periodo={periodo} hoje={hoje} />
-      <Segmentos rotulo="Plataforma de anúncios" atual={canal} itens={([['todos', 'Todas'], ['meta', 'Meta Ads'], ['google', 'Google Ads']] as const).map(([id, name]) => ({ id, name, mark: id === 'meta' ? <Logo rede="facebook" tamanho={16} /> : id === 'google' ? <Logo rede="google" tamanho={16} /> : undefined, href: urlAnuncios({ cliente: escolhido?.id, periodo, canal: id, aba }) }))} />
+      <Segmentos rotulo="Plataforma de anúncios" atual={canal} itens={([['todos', 'Todas'], ['meta', 'Meta Ads'], ['google', 'Google Ads']] as const).map(([id, name]) => ({ id, name, mark: id === 'meta' ? <Logo rede="facebook" tamanho={16} /> : id === 'google' ? <Logo rede="google-ads" tamanho={16} /> : undefined, href: urlAnuncios({ cliente: escolhido?.id, periodo, canal: id, aba }) }))} />
       <span className="ml-auto"><NovaCampanha key={escolhido?.id ?? 'todos'} clientes={clientes.map(c => ({ id: c.id, nome: c.nome }))} clienteInicial={escolhido?.id ?? null} /></span>
     </Toolbar></div>
     {aviso && <Alerta>{aviso}</Alerta>}
@@ -108,7 +108,7 @@ async function VisaoGeral({ ctx }: { ctx: Contexto }) {
   const porPlataforma = (
     <Card title="Investimento por plataforma">
       <ul className="flex flex-col gap-4">
-        {[...(meta ? [{ nome: 'Meta Ads', valor: t.meta ?? 0, logos: ['facebook', 'instagram'] as const }] : []), ...(google ? [{ nome: 'Google Ads', valor: t.google ?? 0, logos: ['google'] as const }] : [])].map((l) => <li key={l.nome} className="flex flex-col gap-1.5">
+        {[...(meta ? [{ nome: 'Meta Ads', valor: t.meta ?? 0, logos: ['facebook', 'instagram'] as const }] : []), ...(google ? [{ nome: 'Google Ads', valor: t.google ?? 0, logos: ['google-ads'] as const }] : [])].map((l) => <li key={l.nome} className="flex flex-col gap-1.5">
           <span className="flex items-center gap-1.5">{l.logos.map((r) => <Logo key={r} rede={r} tamanho={20} />)}<span className="ml-1">{l.nome}</span><strong className="ml-auto tabular-nums">{reais(l.valor)}</strong></span>
           <span className="h-2 overflow-hidden rounded-full bg-subtle"><span className="block h-full rounded-full" style={{ background: l.nome === 'Meta Ads' ? '#1668e3' : '#16a34a', width: `${Math.round((l.valor / Math.max(t.meta ?? 0, t.google ?? 0, 1)) * 100)}%` }} /></span>
         </li>)}
