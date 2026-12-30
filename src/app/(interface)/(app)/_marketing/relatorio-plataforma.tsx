@@ -14,6 +14,7 @@ const inteiro = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits
 const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const pct = (n: number) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`
 const vezes = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+const retorno = (n: number) => `${vezes(n)}x`
 const div = (a: number, b: number) => (b > 0 ? a / b : null)
 
 /** 'neutro' = subir não é bom nem ruim (investimento). 'menor' = cair é melhora (custos). */
@@ -33,7 +34,7 @@ function metricas(p: Plataforma): Metrica[] {
     { rotulo: p === 'meta' ? 'Contatos' : 'Conversões', valor: (n) => n.contatos, formato: inteiro, sentido: 'maior' },
     { rotulo: p === 'meta' ? 'Custo por contato' : 'Custo por conversão', valor: (n) => div(n.gastoContatos, n.contatos), formato: reais, sentido: 'menor' },
     p === 'meta' && { rotulo: 'Vendas', valor: (n) => n.vendas || null, formato: inteiro, sentido: 'maior' },
-    { rotulo: 'ROAS', valor: (n) => (n.valor > 0 ? div(n.valor, n.gasto) : null), formato: vezes, sentido: 'maior' },
+    { rotulo: 'ROAS', valor: (n) => (n.valor > 0 ? div(n.valor, n.gasto) : null), formato: retorno, sentido: 'maior' },
   ]
   return lista.filter(Boolean) as Metrica[]
 }
@@ -64,7 +65,7 @@ function Quadros({ p, r }: { p: Plataforma; r: RelatorioPlataforma }) {
             <span className={cn('text-xs font-medium', !m.destaque && 'text-muted')}>{m.rotulo}</span>
             <strong className="max-w-full truncate text-2xl font-bold tabular-nums tracking-tight">{agora === null ? '—' : m.formato(agora)}</strong>
             <Variacao agora={agora} antes={antes} sentido={m.sentido} claro={m.destaque} />
-            <span className={cn('text-xs', !m.destaque && 'text-faint')}>{antes === null ? 'sem período anterior' : `${m.formato(antes)} no período anterior`}</span>
+            <span className={cn('text-xs', !m.destaque && 'text-faint')}>{antes !== null ? `${m.formato(antes)} no período anterior` : agora === null ? 'a plataforma não informou' : 'sem período anterior'}</span>
           </div>
         )
       })}
@@ -126,7 +127,8 @@ function Pizza({ titulo, fatias }: { titulo: string; fatias: Fatia[] }) {
 }
 
 function Grade({ children }: { children: React.ReactNode }) {
-  return <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(24rem, 100%), 1fr))' }}>{children}</div>
+  // Duas colunas; sobrando um quadro, ele ocupa a linha inteira.
+  return <div className="grid gap-3 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">{children}</div>
 }
 
 function Titulo({ p, extra }: { p: Plataforma; extra: string }) {
